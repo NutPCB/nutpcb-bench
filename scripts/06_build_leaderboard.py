@@ -164,11 +164,11 @@ def build_data_payload() -> dict[str, Any]:
 
 
 HTML_TEMPLATE = """<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenPCB v0 — Physics-Grounded PCB Design Benchmark (Unsealed Preview)</title>
+  <title>OpenPCB v0.2 — Physics-Grounded PCB Design Benchmark (Unsealed Research Preview)</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -248,7 +248,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 </head>
 <body>
   <div class="unsealed-banner">
-    ⚠️ 公开榜未密封验证 (UNSEALED PUBLIC PREVIEW) · 本静态站点仅展示本地容器可复现实验结果，不承载密钥与隐藏测试集；主榜严格限制 ≤ 8 层板，成本采用冻结 BOM 快照。
+    UNSEALED PUBLIC PREVIEW — Static research prototype displaying locally reproducible small-sample &amp; fixture pilot results. Holds NO secrets and NO hidden test sets. Main leaderboard capped at ≤ 8 copper layers; cost uses frozen BOM snapshot only.
   </div>
 
   <header>
@@ -261,9 +261,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       </div>
     </div>
     <p class="subtitle">
-      先做硬核电气判定器与可控物理题库，再做排行榜套壳。面向真实 KiCad 9.0.9 工程的端到端 PCB 评测原型：
-      <strong>Canonical Baseline Suite</strong>（连通/DRC/电气/成本/时延）+ <strong>Signature Track: Counterfactual Physics Variants</strong>
-      + <strong>Meta-Benchmark 独立审计层 (EFDP)</strong> + <strong>Showcase 传播赛道</strong> + <strong>RSI v0 人工门禁接口</strong>。
+      Judge &amp; physics-grounded tasks first, leaderboard shell second. An end-to-end KiCad 9.0.9 PCB evaluation prototype:
+      <strong>Canonical Baseline Suite</strong> (connectivity, DRC, electrical proxies, frozen BOM cost, latency) +
+      <strong>Signature Track: Counterfactual Physics Variants</strong> +
+      <strong>Independent Meta-Benchmark Audit Layer (EFDP)</strong> +
+      <strong>Showcase Track</strong> + <strong>Human-Gated RSI v0 Interfaces</strong>.
     </p>
     <div class="meta-strip" id="meta-strip"></div>
   </header>
@@ -271,17 +273,17 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <main>
     <!-- KPI Overview -->
     <section>
-      <h2>v0.2 核心实测指标总览 (Zero API Spend · Small-Sample Pilot &amp; Fixture Results)</h2>
-      <p class="desc">所有指标均由本地容器化脚本实测生成并落盘 JSON；小样本与夹具结果仅验证机制可行性，不外推为大规模统计结论。未标注电气规格的真实开源板严格报联合通过率区间。</p>
+      <h2>v0.2 Empirical Pilot Overview (Zero API Spend · Small-Sample &amp; Fixture Results)</h2>
+      <p class="desc">All metrics are generated locally via containerized scripts and logged as JSON. Small-sample and fixture results validate benchmark mechanics only and do not establish large-scale statistical ceilings. Unannotated open-source boards report Joint Pass Rate intervals.</p>
       <div class="kpi-grid" id="kpi-grid"></div>
     </section>
 
     <!-- Main Leaderboard -->
     <section>
-      <h2>1. 主榜 (Main Leaderboard — Joint Pass Rate) <span class="badge warn">≤ 8 层 · 冻结 BOM · 未密封</span></h2>
+      <h2>1. Main Leaderboard — Joint Pass Rate <span class="badge warn">≤ 8 Layers · Frozen BOM · Unsealed Preview</span></h2>
       <p class="desc">
-        主榜以<strong>联合通过率 (L1 完整性 ∧ L2 KiCad 9.0.9 DRC ∧ L3 电气物理代理)</strong>为核心指标；无法判定电气规格时严格以 <code>[lower, upper]</code> 区间上报。
-        EFDP 不作为主榜计分列，而是单列于下方独立 Meta-Benchmark 审计层。
+        Main leaderboard scores <strong>Joint Pass Rate (L1 Integrity ∧ L2 KiCad 9.0.9 DRC &amp; Fab ∧ L3 Electrical Physics Proxy)</strong>; when electrical specs are absent, results are reported as <code>[lower, upper]</code> intervals.
+        EFDP is excluded from leaderboard ranking and reported separately in the Meta-Benchmark Audit Layer below.
       </p>
       <div class="tabs">
         <button class="tab-btn active" onclick="showTrack('sig', this)">Signature Track: Counterfactual Physics (5 Variants)</button>
@@ -294,7 +296,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               <th>Solver / Reference</th>
               <th>Category</th>
               <th>KiCad 9 DRC Pass</th>
-              <th>主榜：Joint Pass Rate</th>
+              <th>Main: Joint Pass Rate</th>
               <th>API Tokens</th>
               <th>Verification</th>
               <th>Repro Command</th>
@@ -311,7 +313,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               <th>Tasks (T1–T3)</th>
               <th>0-Unconnected</th>
               <th>KiCad 9 DRC Clean</th>
-              <th>主榜：Joint Pass 区间 (未标注电气)</th>
+              <th>Main: Joint Pass Interval (Unannotated)</th>
               <th>Mean Route Time</th>
               <th>Repro Command</th>
             </tr>
@@ -319,18 +321,18 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <tbody id="tbody-canon"></tbody>
         </table>
         <p class="desc" style="margin-top:10px;">
-          注：Stock KiCad 9.0.9 CLI 不暴露无头 Push-and-Shove (PnS) 自动布线；无头 PnS 需编译 <code>LGAI-Research/PCBWorld-Engine</code> (GPLv3 C++ fork)。
+          Note: Stock KiCad 9.0.9 CLI does not expose headless Push-and-Shove (PnS) autorouting; headless PnS requires building <code>LGAI-Research/PCBWorld-Engine</code> (GPLv3 C++ fork).
         </p>
       </div>
     </section>
 
     <!-- Independent Meta-Benchmark Audit Layer (EFDP) -->
     <section>
-      <h2>2. Meta-Benchmark 独立审计层 (评测的评测 — EFDP) <span class="badge audit">NON-LEADERBOARD AUDIT LAYER</span></h2>
+      <h2>2. Independent Meta-Benchmark Audit Layer (EFDP) <span class="badge audit">NON-LEADERBOARD AUDIT LAYER</span></h2>
       <div class="audit-box">
-        <strong>EFDP (Electrical Failure rate after DRC Pass) = P(L3 Electrical Fail | L1∧L2 DRC Pass)</strong>：
-        用于审计「仅靠 DRC=0 放行了多少实际电气失效的设计」，<strong>不进入主榜计分排序</strong>。
-        同时展示 Electrical Judge v0 的已知好板假阳性测试（FPR）与受控变异检出率（MDR）。
+        <strong>EFDP (Electrical Failure rate after DRC Pass) = P(L3 Electrical Fail | L1∧L2 Hard Gates Pass)</strong>:
+        audits how often geometry/DRC-clean layouts fail electrical physics proxy checks. <strong>Excluded from main leaderboard ranking.</strong>
+        Right panel summarizes Electrical Judge v0.2 sanity checks (annotated known-good fixtures + controlled mutations &amp; adversarial regressions).
       </div>
       <div class="two-col">
         <div class="table-wrap">
@@ -338,7 +340,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             <thead>
               <tr>
                 <th>Solver (Counterfactual Physics)</th>
-                <th>DRC Passed</th>
+                <th>Hard Gates Passed</th>
                 <th>EFDP Failures</th>
                 <th>EFDP Rate</th>
               </tr>
@@ -349,7 +351,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Electrical Judge v0 Audit Check</th><th>Measured Result</th></tr>
+              <tr><th>Electrical Judge v0.2 Audit Check</th><th>Measured Result</th></tr>
             </thead>
             <tbody id="tbody-judge-audit"></tbody>
           </table>
@@ -359,9 +361,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     <!-- Signature Track Detailed Counterfactual Matrix -->
     <section>
-      <h2>3. Signature Track 明细：Counterfactual Physics Variants (受控物理变体：纯单变量 CF3/CF4 + 复合激活 CF1/CF2)</h2>
+      <h2>3. Signature Track Detail: Counterfactual Physics Variants (Single-Variable CF3/CF4 + Compound CF1/CF2)</h2>
       <p class="desc">
-        同一原理图、同一不可变网表与封装布局，对比纯单变量扰动（CF3 电流 0.4→4A @ 1oz、CF4 边沿 50→0.5ns）与复合机制激活（CF1 叠层 H + 50Ω 规格、CF2 参考平面分割 + 1ns 回流规格）。
+        Identical schematic, immutable reference netlist, and footprint placement across 5 variants: pure single-variable perturbations (CF3 current 0.4→4 A at 1 oz; CF4 edge rate 50→0.5 ns) and compound regime activations (CF1 stackup H + 50 Ω spec; CF2 reference-plane split + 1 ns return-path check).
       </p>
       <div class="table-wrap">
         <table>
@@ -382,9 +384,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     <!-- Data Funnel & RSI Governance -->
     <section>
-      <h2>4. 数据漏斗审计 &amp; RSI v0 自我进化接口 <span class="badge">Human Review Gate: REQUIRED</span></h2>
+      <h2>4. Data Funnel Audit &amp; RSI v0 Interfaces <span class="badge">Human Review Gate: REQUIRED</span></h2>
       <p class="desc">
-        左侧为 <code>open-schematics</code> 与 <code>PCBench/PCBWorld</code> 真实抽样漏斗；右侧为 RSI v0 结构化失败案例入库池（含 <code>task_version</code>、<code>judge_version</code>，<strong>严格禁用自动闭环</strong>，任何新题升级或判定器修改须经人工审核门禁）。
+        Left: empirical sampling funnel on <code>open-schematics</code> and <code>PCBench/PCBWorld</code>. Right: structured RSI v0 failure intake pool (with <code>task_version</code>, <code>judge_version</code>, and <code>failure_origin</code>; <strong>automatic closed-loop mutation is strictly disabled</strong> and requires explicit human audit sign-off).
       </p>
       <div class="two-col">
         <div class="table-wrap">
@@ -408,10 +410,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     <!-- Showcase Track (Non-Leaderboard) -->
     <section>
-      <h2>5. Showcase Track：迷宫电流原型 (Maze Current PCB) <span class="badge pass">只传播 · 不进主榜计分</span></h2>
+      <h2>5. Showcase Track: Maze Current PCB Prototype <span class="badge pass">Outreach Only · Non-Leaderboard</span></h2>
       <p class="desc">
-        80×80 mm 双层 FR4 可打样原型：5V 电流经 11×11 生成树唯一铜箔迷宫路径点亮终点 LED；周围为双独立测试点锚定的铜箔迷宫墙（零短路）。
-        后续规划：锦鲤宣传图、单次打样 FPC 折纸立方体；魔方滑环因结构不可行已砍掉；鹈鹕骑车玩梗不用。
+        80 × 80 mm 2-layer FR4 fabrication-ready prototype (pending physical bench test): 5 V current traverses a unique 11×11 spanning-tree copper corridor to an indicator LED, surrounded by dual pad-anchored isolated copper wall trees (zero shorts).
+        Roadmap: Koi promotional art and single-shot FPC origami cube; Rubik's cube slip-ring concept dropped as mechanically infeasible.
       </p>
       <div class="two-col">
         <div>
@@ -423,9 +425,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     <!-- Submission Contract & Reproducibility Index -->
     <section>
-      <h2>6. 提交入口架构规范 &amp; 完整复现索引 (Submission Spec &amp; Reproducibility Index)</h2>
+      <h2>6. Submission Isolation Contract &amp; Reproducibility Index</h2>
       <p class="desc">
-        物理隔离架构：本静态榜单仅部署于 GitHub Pages 作公开展示，不存放任何密钥或隐藏题库；未来正式评测提交将在隔离容器中按固定 <code>kicad/kicad:9.0</code> 镜像重跑，并强制设置 token 上限与单板墙钟超时上限。
+        Physical isolation: this static site is display-only and stores no credentials or hidden test sets. Sealed evaluation runs execute inside isolated containers pinned to the KiCad 9.0.9 SHA-256 image digest with enforced token and wall-clock timeout budgets.
       </p>
       <div class="table-wrap">
         <table>

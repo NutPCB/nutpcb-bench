@@ -152,9 +152,9 @@ def main() -> None:
     routers_src = (ROOT / "openpcb" / "routers.py").read_text(encoding="utf-8")
     pyproject_src = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     readme_src = (ROOT / "README.md").read_text(encoding="utf-8")
-    for banned in ("许可证清洗", "57.4%", "100% 确定性复现"):
-        assert banned not in d1_script, f"Retracted phrase '{banned}' still present in 01_data_funnel_audit.py!"
-    assert "毫无差异化价值" not in d2_script, "Retracted phrase still present in 02_router_ceiling.py!"
+    for banned in ("license laundering", "57.4%", "100% deterministic"):
+        assert banned not in d1_script.lower(), f"Retracted phrase '{banned}' still present in 01_data_funnel_audit.py!"
+    assert "zero differentiation" not in d2_script.lower(), "Retracted phrase still present in 02_router_ceiling.py!"
     assert "p.returncode == 0" in d1_script, "01_data_funnel_audit.py must check kicad-cli DRC returncode == 0!"
     assert 'if not st["ok"]:' in d4_script, "04_signature_counterfactual.py must check strip_tracks_for_routing return status!"
     assert "5 controlled single-variable" not in d4_script, "Legacy single-variable blanket note still in 04_signature_counterfactual.py!"
@@ -171,13 +171,12 @@ def main() -> None:
     assert abs(j1_pitch - 2.54) < 0.01, f"J1 pitch should be 2.54mm, got {j1_pitch}mm"
     print(f"[PASS] P2-1 Live: Maze J1 HDR_1x2_2.54 verified pitch = {j1_pitch:.2f} mm")
 
-    # 8. Static leaderboard & no path leak check
+    # 10. Static leaderboard, English-only & no path leak check
     html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     data_txt = (ROOT / "docs" / "data.json").read_text(encoding="utf-8")
-    assert "UNSEALED" in html and "未密封验证" in html
+    assert "UNSEALED PUBLIC PREVIEW" in html
     assert "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER" in data_txt
     assert home_prefix not in html and home_prefix not in data_txt
-    assert "同一电路改单一物理条件" not in html, "Legacy heading still in docs/index.html!"
     assert "5 controlled single-variable" not in data_txt, "Legacy pilot_scope_note still in docs/data.json!"
 
     print("\nALL LIVE ADVERSARIAL, DETERMINISM, AND RED-LINE CHECKS PASSED!")

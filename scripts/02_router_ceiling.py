@@ -262,37 +262,37 @@ def main() -> None:
             f"{'PASS' if kc.get('drc_clean') else 'FAIL'} (err={kc.get('drc_errors')}, unconn={kc.get('drc_unconnected')}, {kc.get('route_elapsed_s')}s) |"
         )
 
-    md = f"""# Deliverable 2: 传统布线器天花板基线报告 (Traditional Router Ceiling)
+    md = f"""# Deliverable 2: Traditional Router Ceiling Baseline Report
 
-- **Bench Version**: `{BENCH_VERSION}` | **KiCad DRC Pin**: `{KICAD_VERSION_PIN}` | **单板超时预算**: `60s` | **总耗时**: {summary['elapsed_s']}s
-- **评估对象**: {len(per_board_results)} 块分层真实板/夹具板（先用 `pcbnew` 剥离全部已有走线与过孔，再由传统布线器从零布线，最后用容器化 KiCad 9.0.9 DRC + Electrical Judge v0 统一判定）。
+- **Bench Version**: `{BENCH_VERSION}` | **KiCad DRC Pin**: `{KICAD_VERSION_PIN}` | **Per-Board Timeout Budget**: `60 s` | **Total Runtime**: {summary['elapsed_s']} s
+- **Evaluation Protocol**: {len(per_board_results)} stratified real open-source and fixture boards. Existing tracks/vias are stripped via `pcbnew`, an immutable `reference_manifest` is extracted prior to routing, each router routes from scratch, and outputs are judged by containerized KiCad 9.0.9 DRC + Electrical Judge `{JUDGE_VERSION}`.
 
-## 1. 总体天花板汇总 (Aggregate Ceiling)
+## 1. Aggregate Ceiling Summary (Small Sample, n={len(per_board_results)})
 
-| 传统布线器 | 版本 | 100% 连通率 (0 Unconn) | KiCad 9 DRC 全绿率 | 平均布线耗时 | 联合通过率区间 (未标注电气规格) |
+| Traditional Router | Version | 100% Connectivity (0 Unconn) | KiCad 9 DRC Clean | Mean Route Time | Joint Pass Rate Interval (Unannotated Specs) |
 |---|---|---:|---:|---:|---|
-| **Freerouting CLI** | `v{FREEROUTING_VERSION}` | {fr_agg['zero_unconnected_count']}/{fr_agg['n_boards']} ({fr_agg['zero_unconnected_rate']*100:.1f}%) | **{fr_agg['drc_clean_count']}/{fr_agg['n_boards']} ({fr_agg['drc_clean_rate']*100:.1f}%)** | {fr_agg['mean_route_time_s']}s | `{fr_agg['meta_metrics']['joint_pass_rate_interval']}` |
-| **kicad-tools (`kct route`)** | `v{KCT_VERSION}` (`negotiated`) | {kct_agg['zero_unconnected_count']}/{kct_agg['n_boards']} ({kct_agg['zero_unconnected_rate']*100:.1f}%) | **{kct_agg['drc_clean_count']}/{kct_agg['n_boards']} ({kct_agg['drc_clean_rate']*100:.1f}%)** | {kct_agg['mean_route_time_s']}s | `{kct_agg['meta_metrics']['joint_pass_rate_interval']}` |
-| **KiCad PnS (Headless)** | Stock KiCad `9.0.9` | N/A (不支持无头调用) | N/A | N/A | 需编译 `PCBWorld-Engine` (GPLv3 C++ fork) |
+| **Freerouting CLI** | `v{FREEROUTING_VERSION}` | {fr_agg['zero_unconnected_count']}/{fr_agg['n_boards']} ({fr_agg['zero_unconnected_rate']*100:.1f}%) | **{fr_agg['drc_clean_count']}/{fr_agg['n_boards']} ({fr_agg['drc_clean_rate']*100:.1f}%)** | {fr_agg['mean_route_time_s']} s | `{fr_agg['meta_metrics']['joint_pass_rate_interval']}` |
+| **kicad-tools (`kct route`)** | `v{KCT_VERSION}` (`negotiated`) | {kct_agg['zero_unconnected_count']}/{kct_agg['n_boards']} ({kct_agg['zero_unconnected_rate']*100:.1f}%) | **{kct_agg['drc_clean_count']}/{kct_agg['n_boards']} ({kct_agg['drc_clean_rate']*100:.1f}%)** | {kct_agg['mean_route_time_s']} s | `{kct_agg['meta_metrics']['joint_pass_rate_interval']}` |
+| **KiCad PnS (Headless)** | Stock KiCad `9.0.9` | N/A (not exposed headlessly) | N/A | N/A | Requires building `PCBWorld-Engine` (GPLv3 C++ fork) |
 
-> **KiCad PnS 实测卡点如实报告**：官方标准 KiCad 9.0.9（`kicad-cli` + `pcbnew` Python API）**不暴露无头 Push-and-Shove 自动布线接口**（`PNS::ROUTER` 绑定在交互式 GUI 工具层）。这也是 `LGAI-Research/PCBWorld` 必须 fork KiCad C++ 源码编译 `PCBWorld-Engine`（GPLv3）的根本原因。外部文献参考（*非本地重跑*，来自 PCBWorld arXiv:2607.05915 Table 3, D3-A 99 块小板）：Freerouting CP=0.80, KRT CP=0.74, PPO+PnS CP=0.86, GPT-5.4+PnS CP=0.65。
+> **Headless KiCad PnS Blocker**: Stock KiCad 9.0.9 (`kicad-cli` + `pcbnew` Python API) does **not** expose headless Push-and-Shove (PnS) autorouting (`PNS::ROUTER` resides in the interactive GUI tool layer). Running KiCad PnS headlessly requires compiling LG AI Research's `PCBWorld-Engine` (GPLv3 C++ fork). External literature reference (*not locally re-run*, from PCBWorld arXiv:2607.05915 Table 3, D3-A 99 small boards): Freerouting CP=0.80, KRT CP=0.74, PPO+PnS CP=0.86, GPT-5.4+PnS CP=0.65.
 
-## 2. 按复杂度分层对比 (Ceiling by Complexity Tier)
+## 2. Breakdown by Complexity Tier
 
 - **Freerouting CLI**: `{json.dumps(fr_agg['by_tier'])}`
 - **kicad-tools (`kct`)**: `{json.dumps(kct_agg['by_tier'])}`
 
-## 3. 逐板实测明细 (Per-Board Empirical Results)
+## 3. Per-Board Empirical Results
 
-| Task ID | 复杂度层级 | 规格 (层数/网络) | Freerouting v{FREEROUTING_VERSION} | kct v{KCT_VERSION} (`negotiated`) |
+| Task ID | Tier | Board Spec (Layers / Nets) | Freerouting v{FREEROUTING_VERSION} | kct v{KCT_VERSION} (`negotiated`) |
 |---|---|---|---|---|
 {chr(10).join(rows_md)}
 
-## 4. 关键工程发现（小样本 n={len(per_board_results)} 限定结论）
+## 4. Key Engineering Findings (Scoped to n={len(per_board_results)} Pilot)
 
-1. **本组小样本（n={len(per_board_results)}）仅作传统布线器可行性摸底，不足以确定传统布线器在大规模真实板上的能力上限**：Freerouting 在几何连通上达到 {fr_agg['zero_unconnected_count']}/{fr_agg['n_boards']}（{fr_agg['mean_route_time_s']}s 均耗时），而 `kct` 为 {kct_agg['zero_unconnected_count']}/{kct_agg['n_boards']}，说明 `kct` 现阶段更适合做解析/辅助工具而非高难度布线天花板。
-2. **原始真实板的既有封装 DRC 噪音**：部分抽样板（含 PCBench `processed`/`raw`）自带非布线类历史 DRC 报错，因此正式 Canonical Suite 必须经过清洗基线确认（原板参考解保证 DRC=0）。
-3. **不可变参考网表一致性与区间报告已统一接入**：本赛道与 Signature Track 一致，每块板均强制比对 `reference_manifest`（防删网作弊）；因真实开源板缺乏电流/边沿速率/特征阻抗规格，Electrical Judge 严格输出 `L3=INDETERMINATE` 并以 `[0.0, hard_gate_pass_rate]` 区间上报，不伪造电气通过分。
+1. **Pilot sizing caveat**: This {len(per_board_results)}-board sample serves as a feasibility baseline only and is **insufficient to establish a global ceiling** for traditional autorouters across arbitrary boards. Within this sample, Freerouting achieved {fr_agg['zero_unconnected_count']}/{fr_agg['n_boards']} full connectivity ({fr_agg['mean_route_time_s']} s mean) vs `kct` {kct_agg['zero_unconnected_count']}/{kct_agg['n_boards']}, indicating `kct` is currently better suited as an analysis/tooling utility than a high-complexity routing ceiling.
+2. **Pre-existing footprint DRC noise on raw open-source boards**: Several sampled PCBench (`processed`/`raw`) and `open-schematics` boards carry pre-existing footprint/clearance DRC errors unrelated to routing; formal Canonical Suite tasks must verify DRC=0 reference baselines prior to inclusion.
+3. **Immutable netlist parity & interval reporting enforced**: Every D2 board is verified against its pre-routing `reference_manifest`. Because these raw open-source boards lack electrical specs, Electrical Judge reports `L3=INDETERMINATE` and bounds joint pass rate as `[0.0, hard_gate_pass_rate]`.
 """
     (REPORTS_DIR / "02_router_ceiling.md").write_text(md, encoding="utf-8")
     print("\n=== Deliverable 2 Complete ===")

@@ -383,7 +383,7 @@ def main() -> None:
     (RESULTS_DIR / "03_judge_validation.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
 
     kg_rows_md = "\n".join(
-        f"| `{r['case_id']}` | {'PASS' if r['kicad_raw_drc'] else 'FAIL'} (err={r['drc_errors']}, unconn={r['drc_unconn']}) | `{r['actual_l1']}` | {'PASS' if r['actual_l2_fab'] else 'FAIL'} | `{r['actual_l3']}` (期望 `{r['expected_l3']}`) | {'PASS' if not r['false_positive'] else 'FP'} |"
+        f"| `{r['case_id']}` | {'PASS' if r['kicad_raw_drc'] else 'FAIL'} (err={r['drc_errors']}, unconn={r['drc_unconn']}) | `{r['actual_l1']}` | {'PASS' if r['actual_l2_fab'] else 'FAIL'} | `{r['actual_l3']}` (expected `{r['expected_l3']}`) | {'PASS' if not r['false_positive'] else 'FP'} |"
         for r in kg_results
     )
     mut_rows_md = "\n".join(
@@ -391,37 +391,37 @@ def main() -> None:
         for r in mut_results
     )
 
-    md = f"""# Deliverable 3: Electrical Judge v0.2 四层门禁与验证报告
+    md = f"""# Deliverable 3: Electrical Judge v0.2 Four-Layer Gate & Validation Report
 
-- **Judge Version**: `{JUDGE_VERSION}` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`{KICAD_VERSION_PIN}`) | **耗时**: {out['elapsed_s']}s
+- **Judge Version**: `{JUDGE_VERSION}` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`{KICAD_VERSION_PIN}`) | **Runtime**: {out['elapsed_s']} s
 
-## 1. 独立门禁分层（审核修复后严格拆列）
+## 1. Independently Reported Four-Layer Gate Architecture
 
-1. **原始 KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**：纯 `kicad-cli pcb drc`（执行前强制删除旧 JSON，防 rc=3 复用陈旧结果）。
-2. **L1 完整性与拓扑硬校验 (`l1_integrity_passed`)**：不可变参考网表/焊盘/器件一致性校验（防删网作弊 `L1_REF_NETLIST_TAMPERED`）、`≤ 8` 层上限、`Edge.Cuts` 真闭合环路检查、Shapely 短路检测、NetworkX 连通图、冻结 BOM 快照（含 2 oz 铜厚差价）。
-3. **L2 工厂工艺底线 (`l2_fab_rules_passed`)**：线宽 `≥ 0.127 mm`、钻孔 `≥ 0.25 mm`（与原始 KiCad DRC 独立报告）。
-4. **L3 电气物理代理检查 (`l3_electrical_proxy`)**：全量 Fail-Closed（声明网络缺失即判失败，不返回 999 mm/0 耦合）：
-   - `E1_AMPACITY_IPC2221_PROXY`（准确标注 IPC-2221 代理公式）与 `E1_IR_DROP`（基于 KCL 节点电导矩阵求解，正确处理并联分流）
-   - `E2_RETURN_PATH_SPLIT`（`unary_union` 合并几何后减除实际填充覆铜平面，对走线任意分段数学不变）
-   - `E3_IMPEDANCE_MISMATCH`（Hammerstad-Jensen 微带线 / IPC-2141 带状线）
-   - `E4_DECOUPLING_DISTANCE`（实测 IC 电源焊盘到电容电源焊盘的焊盘级距离）
-   - `E5_HV_CLEARANCE_IPC2221` 与 `E5_CROSSTALK_NEXT_PROXY`（基于边沿速率饱和长度 `L_sat = 0.5·v_p·t_r` 与微带耦合系数 `1/(1+(D/H)^2)`）
-5. **L4 实物抽检接口 (`l4_hardware_spot_check`)**：`NOT_EXECUTED_IN_V0_SIM_ONLY`（仅接口协议，未执行硬件测试）。
+1. **Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**: Pure containerized `kicad-cli pcb drc` (unlinks any pre-existing output JSON before execution and enforces `returncode == 0` to prevent stale-report reuse).
+2. **L1 Integrity & Topology Hard Check (`l1_integrity_passed`)**: Immutable reference netlist/footprint/pad parity (`L1_REF_NETLIST_TAMPERED`), `≤ 8` copper-layer cap, true closed `Edge.Cuts` loop check, independent Shapely cross-net short detection, NetworkX connectivity graph, and frozen BOM snapshot cost model (including 2 oz surcharge).
+3. **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: Minimum track width (`≥ 0.127 mm`) and minimum via drill (`≥ 0.25 mm`), reported independently from raw KiCad DRC.
+4. **L3 Electrical Physics Proxy Checks (`l3_electrical_proxy`)**: Strictly fail-closed when any spec-declared net is missing or unrouted (`E*_NET_MISSING`):
+   - `E1_AMPACITY_IPC2221_PROXY` (IPC-2221 proxy formula) & `E1_IR_DROP` (KCL nodal-conductance matrix solver handling parallel branches)
+   - `E2_RETURN_PATH_SPLIT` (`unary_union` merged trace geometry subtracted against actual filled copper plane polygons — invariant to arbitrary segment subdivision)
+   - `E3_IMPEDANCE_MISMATCH` (Hammerstad-Jensen microstrip / IPC-2141 stripline closed-form proxy)
+   - `E4_DECOUPLING_DISTANCE` (pad-to-pad distance from IC power pad to decoupling capacitor power pad)
+   - `E5_HV_CLEARANCE_IPC2221` & `E5_CROSSTALK_NEXT_PROXY` (edge-rate saturation length `L_sat = 0.5 · v_p · t_r` and microstrip backward coupling `1 / (1 + (D/H)^2)`)
+5. **L4 Hardware Spot-Check Interface (`l4_hardware_spot_check`)**: Standardized benchtop test schema (`NOT_EXECUTED_IN_V0_SIM_ONLY`; no physical hardware tests executed in v0).
 
-## 2. 正向夹具假阳性冒烟测试（小样本统计边界声明）
+## 2. Known-Good Sanity Check & Statistical Bound Disclosure
 
-- **正向电气夹具结果**：`{annotated_fp}/{annotated_kg_n}` 误报，另 `1/1` 未标注夹具正确返回 `INDETERMINATE`（自包含夹具，不依赖 `smoke_test/`）。
-- **统计口径诚实声明**：仅凭 `n=4` 个自设正向夹具的 0 误报，单侧 95% Clopper-Pearson 上界仍为 **`{clopper_95_ub*100:.1f}%`**；本次仅作为判定器逻辑冒烟测试，**不能**用于宣称“误报率 < 5% 的止损条件已获统计证明”。
+- **Annotated Known-Good Fixtures**: `{annotated_fp}/{annotated_kg_n}` false positives; `1/1` self-contained unannotated fixture returned `INDETERMINATE` as expected (no dependency on gitignored `smoke_test/`).
+- **Statistical Scope Caveat**: Even under an idealized i.i.d. sampling assumption, `0/{annotated_kg_n}` false positives yields a one-sided 95% Clopper-Pearson upper bound of **`{clopper_95_ub*100:.1f}%`**. This suite serves strictly as a **logic sanity check**, **not** statistical proof that FPR < 5%.
 
-| 夹具 | 原始 KiCad DRC | L1 完整性 | L2 工艺底线 | L3 电气代理 | 结果 |
+| Fixture | Raw KiCad DRC | L1 Integrity | L2 Fab | L3 Electrical Proxy | Outcome |
 |---|---|---|---|---|---|
 {kg_rows_md}
 
-## 3. 受控变异与对抗回归测试（含 P0-2 删网 & P0-3 走线 115 等分反例）
+## 3. Controlled Mutations & Adversarial Regressions (Incl. Net Deletion & 115-Segment Subdivision)
 
-- **预设变异与对抗回归检出**：`{detected}/{len(mut_cases)}`；其中纯 EFDP 变异（硬门禁全通过、L3 精准拦截）：`{efdp_confirmed_n}/{efdp_expected_n}`。
+- **Preset Mutations & Regressions Caught**: `{detected}/{len(mut_cases)}`; pure EFDP cases (hard gates pass, L3 catches physics violation): `{efdp_confirmed_n}/{efdp_expected_n}`.
 
-| 用例 | 目标规则 | 原始 KiCad DRC | L1 完整性 | L2 工艺 | L3 电气 | EFDP | 实际触发规则 |
+| Case | Target Rule | Raw KiCad DRC | L1 Integrity | L2 Fab | L3 Electrical | EFDP | Triggered Rules |
 |---|---|---|---|---|---|---|---|
 {mut_rows_md}
 """

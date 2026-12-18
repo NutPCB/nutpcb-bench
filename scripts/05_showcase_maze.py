@@ -436,27 +436,27 @@ def main() -> None:
     }
     (RESULTS_DIR / "05_showcase_maze.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    md = f"""# Deliverable 5: Showcase Track 原型报告 — 迷宫电流 (Maze Current PCB)
+    md = f"""# Deliverable 5: Showcase Track Prototype Report — Maze Current PCB
 
-- **赛道定位**: `Showcase Track`（**只传播、不进主榜计分**；**待实物打样验证的制造原型**）
-- **板卡规格**: `80 mm × 80 mm` 双层标准 FR4 (1 oz 铜厚, 0.45 mm 线宽, ≥ 0.45 mm 迷宫墙隔离间隙, `J1` 标准 `2.54 mm` 排针孔距)
-- **核心电路**: `5V IN (J1)` → **11×11 生成树唯一铜箔迷宫路径 ({meta['solution_path_length_mm']} mm)** → `330 Ω 限流电阻 (R1)` → `终点指示 LED (D1)` → `B.Cu 底层回流 GND`，周围分布 {meta['wall_segment_count']} 段独立铜箔迷宫墙并引出双测试点 `TP1 / TP2`。
-- **估算电气参数（尚未实物验证）**: 迷宫铜走线直流电阻估算 ≈ `{meta['expected_dc_resistance_ohm']} Ω`，按假定绿光 LED `Vf ≈ 2.0 V` 估算电流 ≈ `{meta['expected_led_current_ma']} mA`；当前仅完成数字化制造文件与 DRC 校验（0 错误、0 未连通、{v_valid['drc_summary']['warning_count']} 条非阻断警告如悬空死胡同墙段与自定义封装库提示），尚待实际打样与上电测试。
+- **Track Role**: `Showcase Track` (**outreach/demonstration only — excluded from Main Leaderboard scoring**; **fabrication-ready prototype pending physical bench verification**)
+- **Board Specification**: `80 mm × 80 mm` 2-layer standard FR4 (1 oz copper, `0.45 mm` trace width, `≥ 0.45 mm` wall isolation gap, standard `2.54 mm` `J1` header pitch)
+- **Circuit Topology**: `5V IN (J1)` -> **11×11 spanning-tree unique copper maze corridor ({meta['solution_path_length_mm']} mm)** -> `330 Ω current-limiting resistor (R1)` -> `Goal indicator LED (D1)` -> `B.Cu GND return`, surrounded by {meta['wall_segment_count']} isolated copper maze-wall segments partitioned into two pad-anchored test trees (`TP1` / `TP2`).
+- **Estimated Electrical Parameters (Unverified Physically)**: Estimated copper path DC resistance ≈ `{meta['expected_dc_resistance_ohm']} Ω`; estimated LED current ≈ `{meta['expected_led_current_ma']} mA` at 5 V assuming green LED `Vf ≈ 2.0 V`. Digital verification passed with **0 DRC errors, 0 unconnected items, and {v_valid['drc_summary']['warning_count']} non-blocking warnings** (dangling dead-end wall stubs and custom footprint library notices); physical fabrication and power-on testing are pending.
 
-## 1. 连通 / 短路 / 可制造性判定结果
+## 1. Connectivity, Short-Circuit & Manufacturability Verification
 
-| 检验对象 | L1 完整性/拓扑 | L2 KiCad 9.0.9 DRC | L3 电气代理 | 判定结论 |
+| Test Artifact | L1 Integrity / Topology | L2 KiCad 9.0.9 DRC | L3 Electrical Proxy | Verdict |
 |---|---|---|---|---|
-| **有效迷宫板 (`maze_current_valid.kicad_pcb`)** | `{v_valid['layers']['L1_integrity']}` | `{v_valid['layers']['L2_factory_drc']}` (err={v_valid['drc_summary']['error_count']}, unconn={v_valid['drc_summary']['unconnected_count']}) | `{v_valid['layers']['L3_electrical_proxy']}` | **PASS（可打板）** |
-| **短路对抗变异 (`maze_current_shorted_mutant`)** | `{v_short['layers']['L1_integrity']}` | `{v_short['layers']['L2_factory_drc']}` | `{v_short['layers']['L3_electrical_proxy']}` | **精准拦截短路** (`{', '.join(out['verifications']['shorted_mutant_rules'])}`) |
-| **断路对抗变异 (`maze_current_broken_mutant`)** | `{v_open['layers']['L1_integrity']}` | `{v_open['layers']['L2_factory_drc']}` | `{v_open['layers']['L3_electrical_proxy']}` | **精准拦截断路** (`{', '.join(out['verifications']['broken_mutant_rules'])}`) |
+| **Valid Maze Board (`maze_current_valid.kicad_pcb`)** | `{v_valid['layers']['L1_integrity']}` | `{v_valid['layers']['L2_factory_drc']}` (err={v_valid['drc_summary']['error_count']}, unconn={v_valid['drc_summary']['unconnected_count']}, warn={v_valid['drc_summary']['warning_count']}) | `{v_valid['layers']['L3_electrical_proxy']}` | **PASS (Fab-Ready Prototype)** |
+| **Shorted Mutant (`maze_current_shorted_mutant`)** | `{v_short['layers']['L1_integrity']}` | `{v_short['layers']['L2_factory_drc']}` | `{v_short['layers']['L3_electrical_proxy']}` | **Short Caught** (`{', '.join(out['verifications']['shorted_mutant_rules'])}`) |
+| **Broken Mutant (`maze_current_broken_mutant`)** | `{v_open['layers']['L1_integrity']}` | `{v_open['layers']['L2_factory_drc']}` | `{v_open['layers']['L3_electrical_proxy']}` | **Open Caught** (`{', '.join(out['verifications']['broken_mutant_rules'])}`) |
 
-## 2. 可打板交付物清单 (Fab-Ready Files)
+## 2. Fabrication-Ready Deliverables
 
-- KiCad 9 源文件：`data/showcase_maze/maze_current_valid.kicad_pcb`
-- Gerber + Excellon 钻孔打包文件：`data/showcase_maze/maze_current_gerbers.zip`（含 {len(fab['files'])} 个标准制造文件：`{', '.join(fab['files'])}`）
-- 矢量与高清预览图：`data/showcase_maze/fab_output/maze_current_valid.svg`、`data/showcase_maze/maze_current_preview.png`
-- 冻结 BOM 快照估价：`US${v_valid['cost_frozen_bom']['total_estimated_usd']:.2f}`（2L 80×80mm 标准打样+4 颗元件）
+- KiCad 9 source file: `data/showcase_maze/maze_current_valid.kicad_pcb`
+- Gerber + Excellon drill archive: `data/showcase_maze/maze_current_gerbers.zip` ({len(fab['files'])} standard manufacturing files: `{', '.join(fab['files'])}`)
+- Vector & PNG previews: `data/showcase_maze/fab_output/maze_current_valid.svg`, `data/showcase_maze/maze_current_preview.png`
+- Frozen BOM snapshot estimate: `US${v_valid['cost_frozen_bom']['total_estimated_usd']:.2f}` (2L 80×80 mm standard fab + 4 components)
 """
     (REPORTS_DIR / "05_showcase_maze.md").write_text(md, encoding="utf-8")
     print("\n=== Deliverable 5 Complete ===")

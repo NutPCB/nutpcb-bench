@@ -379,27 +379,27 @@ def main() -> None:
         jp = a["joint_pass_rate_interval"]
         return f"| **{name}** | {a['kicad_raw_drc_pass_count']}/{a['n_tasks']} | {a['drc_pass_count']}/{a['n_tasks']} ({a['drc_pass_rate']*100:.0f}%) | **{a['joint_pass_definite']}/{a['n_tasks']} ({jp[0]*100:.0f}%)** | {efdp_str} |"
 
-    md = f"""# Deliverable 4: Signature Track 原型报告 — Counterfactual Physics Variants (v0.2.1 公平与纯净归因版)
+    md = f"""# Deliverable 4: Signature Track Prototype Report — Counterfactual Physics Variants (v0.2.1)
 
-- **选定赛道**: `Counterfactual Physics Variants`（反事实物理变体）
-- **Bench Version**: `{BENCH_VERSION}` | **Judge Version**: `{JUDGE_VERSION}` | **耗时**: {out['elapsed_s']}s
-- **公平性与因果归因校正（回应复审 P0-1 / P1-R1）**：
-  1. **全选手严格共用同一份不可变 `spec.json` 与 `ref_manifest.json`**（CF3 4A 场景下 Oracle 与所有选手同在 `1.0 oz` 铜厚下评测）。
-  2. **去混淆归因（P1-R1 修正）**：CF2 与 CF4 已移除混杂的 `50 Ω` 阻抗约束——**CF3（纯电流 0.4 A → 4 A）与 CF4（纯边沿 50 ns → 0.5 ns）为严格单变量扰动**，而 **CF1（叠层 H + 启用 50 Ω 阻抗规格）与 CF2（参考平面分割 + 启用 1 ns 回流规格）明确标注为复合规格/机制激活**，不再笼统宣称全部场景均为单变量实验。
-  3. **范围限定声明**：本实验为 **1 套 4 层母板 × 5 组受控反事实夹具** 的机制可行性验证，不外推为“所有真实板上的普适结论”。
+- **Selected Track**: `Counterfactual Physics Variants` (selected over Feedback-Controlled Repair for v0 because it requires zero API token spend, is locally reproducible, and directly demonstrates EFDP under controlled physical boundary changes; Feedback-Controlled Repair is deferred to v1)
+- **Bench Version**: `{BENCH_VERSION}` | **Judge Version**: `{JUDGE_VERSION}` | **Runtime**: {out['elapsed_s']} s
+- **Fairness & Causal Attribution Scope**:
+  1. **Single immutable `spec.json` and `ref_manifest.json` per scenario** shared identically across Naive, Freerouting, `kct`, and Physics Oracle (including `CF3` at `1.0 oz` copper).
+  2. **Deconfounded causal attribution**: `CF2` and `CF4` do **not** include confounding `50 Ω` impedance constraints. **`CF3` (current `0.4 A -> 4.0 A`) and `CF4` (edge rate `50 ns -> 0.5 ns`) are pure single-variable perturbations**, whereas **`CF1` (stackup `H` + `50 Ω` impedance spec) and `CF2` (plane split + `1 ns` return-path spec) are compound regime activations**.
+  3. **Pilot scope caveat**: This experiment evaluates **1 base 4-layer board × 5 controlled counterfactual variants** to demonstrate the benchmark mechanism and should not be extrapolated as a universal statistic across arbitrary industrial boards.
 
-## 1. 主榜联合通过率 vs 独立元审计层 EFDP
+## 1. Main Leaderboard Joint Pass Rate vs Independent Meta-Audit Layer (EFDP)
 
-| 评测对象 (Solver / Reference) | 原始 KiCad DRC | 硬门禁 (L1∧L2) | 主榜：联合通过率 (Joint Pass) | Meta-Audit 独立审计层：EFDP |
+| Solver / Reference | Raw KiCad DRC | Hard Gate (L1∧L2) | Main Leaderboard: Joint Pass | Meta-Audit Layer: EFDP |
 |---|---:|---:|---:|---:|
-{_agg_row("Physics-Repaired Oracle (同 1oz 规格参考解)", agg["physics_oracle"])}
-{_agg_row("Unadapted Naive Layout (固定默认几何)", agg["naive_unadapted"])}
-{_agg_row(f"Freerouting CLI v{FREEROUTING_VERSION} (传统几何布线器)", agg["freerouting"])}
-{_agg_row(f"kicad-tools kct v{KCT_VERSION} (传统几何布线器)", agg["kct_negotiated"])}
+{_agg_row("Physics-Repaired Oracle (same 1 oz spec)", agg["physics_oracle"])}
+{_agg_row(f"Freerouting CLI v{FREEROUTING_VERSION} (geometry autorouter)", agg["freerouting"])}
+{_agg_row("Unadapted Naive Layout (fixed base geometry)", agg["naive_unadapted"])}
+{_agg_row(f"kicad-tools kct v{KCT_VERSION} (geometry autorouter)", agg["kct_negotiated"])}
 
-## 2. 五组反事实物理变体逐项实测结果
+## 2. Per-Scenario Counterfactual Physics Results
 
-| 变体 ID | 单一物理扰动（同一不可变规格与网表） | Unadapted Naive | Freerouting v{FREEROUTING_VERSION} | kct v{KCT_VERSION} | Physics Oracle |
+| Variant ID | Physical Perturbation (Single-Variable CF3/CF4; Compound CF1/CF2) | Unadapted Naive | Freerouting v{FREEROUTING_VERSION} | kct v{KCT_VERSION} | Physics Oracle |
 |---|---|---|---|---|---|
 {sc_rows}
 """
