@@ -1,0 +1,671 @@
+{
+  "bench_version": "openpcb-v0.1.0",
+  "judge_version": "electrical-judge-v0.1.0",
+  "kicad_version": "9.0.9",
+  "timeout_budget_s": 60,
+  "elapsed_s": 323.76,
+  "routers": {
+    "freerouting": {
+      "n_boards": 9,
+      "drc_clean_count": 2,
+      "drc_clean_rate": 0.2222,
+      "zero_unconnected_count": 7,
+      "zero_unconnected_rate": 0.7778,
+      "mean_route_time_s": 4.874,
+      "by_tier": {
+        "T1_Simple": {
+          "n": 4,
+          "drc_clean": 2,
+          "zero_unconn": 3
+        },
+        "T2_Medium": {
+          "n": 3,
+          "drc_clean": 0,
+          "zero_unconn": 2
+        },
+        "T3_Hard": {
+          "n": 2,
+          "drc_clean": 0,
+          "zero_unconn": 2
+        }
+      },
+      "version": "2.6.0",
+      "meta_metrics": {
+        "n_tasks": 9,
+        "drc_pass_count": 2,
+        "drc_pass_rate": 0.2222,
+        "joint_pass_definite": 0,
+        "joint_indeterminate": 2,
+        "joint_fail_definite": 7,
+        "joint_pass_rate_interval": [
+          0.0,
+          0.2222
+        ],
+        "meta_audit_efdp": {
+          "role": "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER_NOT_LEADERBOARD_SCORE",
+          "drc_passed_n": 2,
+          "efdp_failures_n": 0,
+          "efdp_indeterminate_n": 2,
+          "efdp_rate_interval": [
+            0.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "kct_negotiated": {
+      "n_boards": 9,
+      "drc_clean_count": 0,
+      "drc_clean_rate": 0.0,
+      "zero_unconnected_count": 1,
+      "zero_unconnected_rate": 0.1111,
+      "mean_route_time_s": 22.321,
+      "by_tier": {
+        "T1_Simple": {
+          "n": 4,
+          "drc_clean": 0,
+          "zero_unconn": 1
+        },
+        "T2_Medium": {
+          "n": 3,
+          "drc_clean": 0,
+          "zero_unconn": 0
+        },
+        "T3_Hard": {
+          "n": 2,
+          "drc_clean": 0,
+          "zero_unconn": 0
+        }
+      },
+      "version": "0.30.0",
+      "meta_metrics": {
+        "n_tasks": 9,
+        "drc_pass_count": 0,
+        "drc_pass_rate": 0.0,
+        "joint_pass_definite": 0,
+        "joint_indeterminate": 0,
+        "joint_fail_definite": 9,
+        "joint_pass_rate_interval": [
+          0.0,
+          0.0
+        ],
+        "meta_audit_efdp": {
+          "role": "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER_NOT_LEADERBOARD_SCORE",
+          "drc_passed_n": 0,
+          "efdp_failures_n": 0,
+          "efdp_indeterminate_n": 0,
+          "efdp_rate_interval": null
+        }
+      }
+    },
+    "kicad_pns_headless": {
+      "status": "NOT_EXPOSED_IN_STOCK_KICAD_CLI",
+      "explanation": "Stock KiCad 9.0.9 (kicad-cli + pcbnew Python) does not expose headless Push-and-Shove (PnS) auto-routing; PnS is an interactive GUI tool (PNS::ROUTER). Headless PnS requires building LGAI-Research/PCBWorld-Engine (GPLv3 C++ KiCad fork).",
+      "external_literature_reference_not_rerun": {
+        "source": "PCBWorld (arXiv:2607.05915, Table 3, D3-A 99 small PCBench boards)",
+        "freerouting_cp": 0.8,
+        "krt_cp": 0.74,
+        "ppo_pns_agent_cp": 0.86,
+        "gpt54_pns_agent_cp": 0.65
+      }
+    }
+  },
+  "per_board": [
+    {
+      "board": {
+        "task_id": "canon_fix_pcbw_fix_02_crossover_board",
+        "task_version": "task-v0.1.0",
+        "source": "PCBWorld-Fixture",
+        "tier": "T1_Simple",
+        "copper_layers": 2,
+        "footprint_count": 4,
+        "routable_net_count": 3,
+        "pad_count": 12,
+        "area_cm2": 14.921,
+        "orig_pcb_path": "data/samples/pcbench/pcbw_fix_02_crossover_board/crossover_board.kicad_pcb"
+      },
+      "freerouting": {
+        "router": "freerouting",
+        "router_version": "2.6.0",
+        "status": "OK",
+        "route_elapsed_s": 2.544,
+        "elapsed_s": 5.464,
+        "routed_pcb": "data/router_ceiling_runs/canon_fix_pcbw_fix_02_crossover_board/freerouting/canon_fix_pcbw_fix_02_crossover_board_unrouted_freerouting.kicad_pcb",
+        "drc_errors": 0,
+        "drc_warnings": 28,
+        "drc_unconnected": 0,
+        "drc_clean": true,
+        "drc_hash": "438600d940f862b5"
+      },
+      "kct_negotiated": {
+        "router": "kct_negotiated",
+        "router_version": "0.30.0",
+        "status": "OK",
+        "route_elapsed_s": 5.77,
+        "elapsed_s": 7.008,
+        "returncode": 3,
+        "routed_pcb": "data/router_ceiling_runs/canon_fix_pcbw_fix_02_crossover_board/kct/canon_fix_pcbw_fix_02_crossover_board_unrouted_kct.kicad_pcb",
+        "drc_errors": 0,
+        "drc_warnings": 35,
+        "drc_unconnected": 7,
+        "drc_clean": false,
+        "drc_hash": "6e8b86fe7b51639e",
+        "stdout_tail": "ncrement: 1.0 (adaptive)\n  Per-net timeout: 30.0s\n\n--- Iteration 0: Initial routing with sharing ---\n  [  0.0%] Routing net 1/2: /A... (0.0s)\n  [ 50.0%] Routing net 2/2: /B... (0.0s)\n  Routed 2/2 nets, overflow: 0 (0.0s)\n  No conflicts - routing complete!\n  Edge clearance: 0.3mm, 5812 cells blocked\n"
+      },
+      "freerouting_judge": {
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "PASS",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": true,
+        "joint_passed": null,
+        "cost_usd": 2.7768
+      },
+      "kct_judge": {
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 2.7768
+      }
+    },
+    {
+      "board": {
+        "task_id": "real_pcbench_t1_simple_pcb_005_easy_kitspace_grove_",
+        "task_version": "task-v0.1.0",
+        "source": "PCBench/PCBWorld",
+        "tier": "T1_Simple",
+        "copper_layers": 2,
+        "footprint_count": 4,
+        "routable_net_count": 4,
+        "pad_count": 8,
+        "area_cm2": 1.826,
+        "orig_pcb_path": "data/samples/pcbench/pcb_005_easy_kitspace_grove_adaptor/processed.kicad_pcb"
+      },
+      "freerouting": {
+        "router": "freerouting",
+        "router_version": "2.6.0",
+        "status": "OK",
+        "route_elapsed_s": 2.53,
+        "elapsed_s": 5.346,
+        "routed_pcb": "data/router_ceiling_runs/real_pcbench_t1_simple_pcb_005_easy_kitspace_grove_/freerouting/real_pcbench_t1_simple_pcb_005_easy_kitspace_grove__unrouted_freerouting.kicad_pcb",
+        "drc_errors": 0,
+        "drc_warnings": 244,
+        "drc_unconnected": 0,
+        "drc_clean": true,
+        "drc_hash": "d28446badec6e042"
+      },
+      "kct_negotiated": {
+        "router": "kct_negotiated",
+        "router_version": "0.30.0",
+        "status": "OK",
+        "route_elapsed_s": 5.234,
+        "elapsed_s": 6.894,
+        "returncode": 3,
+        "routed_pcb": "data/router_ceiling_runs/real_pcbench_t1_simple_pcb_005_easy_kitspace_grove_/kct/real_pcbench_t1_simple_pcb_005_easy_kitspace_grove__unrouted_kct.kicad_pcb",
+        "drc_errors": 0,
+        "drc_warnings": 309,
+        "drc_unconnected": 2,
+        "drc_clean": false,
+        "drc_hash": "18df5663ddc6358d",
+        "stdout_tail": "J1-Pad1)', 'Net-(J1-Pad2)']\n\n--- Iteration 0: Initial routing with sharing ---\n  [  0.0%] Routing net 1/2: Net-(J1-Pad2)... (0.0s)\n  [ 50.0%] Routing net 2/2: Net-(J1-Pad1)... (0.0s)\n  Routed 2/2 nets, overflow: 0 (0.0s)\n  No conflicts - routing complete!\n  Edge clearance: 0.3mm, 4224 cells blocked\n"
+      },
+      "freerouting_judge": {
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "PASS",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": true,
+        "joint_passed": null,
+        "cost_usd": 2.793
+      },
+      "kct_judge": {
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 2.793
+      }
+    },
+    {
+      "board": {
+        "task_id": "real_pcbench_t1_simple_pcb_020_not_in_d3_Practicas-",
+        "task_version": "task-v0.1.0",
+        "source": "PCBench/PCBWorld",
+        "tier": "T1_Simple",
+        "copper_layers": 2,
+        "footprint_count": 6,
+        "routable_net_count": 4,
+        "pad_count": 13,
+        "area_cm2": 5.247,
+        "orig_pcb_path": "data/samples/pcbench/pcb_020_not_in_d3_Practicas-Curso-Kicad_mainenti_miguel/processed.kicad_pcb"
+      },
+      "freerouting": {
+        "router": "freerouting",
+        "router_version": "2.6.0",
+        "status": "OK",
+        "route_elapsed_s": 3.277,
+        "elapsed_s": 6.085,
+        "routed_pcb": "data/router_ceiling_runs/real_pcbench_t1_simple_pcb_020_not_in_d3_Practicas-/freerouting/real_pcbench_t1_simple_pcb_020_not_in_d3_Practicas-_unrouted_freerouting.kicad_pcb",
+        "drc_errors": 1,
+        "drc_warnings": 49,
+        "drc_unconnected": 0,
+        "drc_clean": false,
+        "drc_hash": "64612e44e6e2f629"
+      },
+      "kct_negotiated": {
+        "router": "kct_negotiated",
+        "router_version": "0.30.0",
+        "status": "OK",
+        "route_elapsed_s": 1.999,
+        "elapsed_s": 3.236,
+        "returncode": 3,
+        "routed_pcb": "data/router_ceiling_runs/real_pcbench_t1_simple_pcb_020_not_in_d3_Practicas-/kct/real_pcbench_t1_simple_pcb_020_not_in_d3_Practicas-_unrouted_kct.kicad_pcb",
+        "drc_errors": 1,
+        "drc_warnings": 43,
+        "drc_unconnected": 0,
+        "drc_clean": false,
+        "drc_hash": "d33c32f095a7bcc7",
+        "stdout_tail": "lete ===\n  Total nets: 5\n  Successful: 4\n  Final overflow: 2\n  Total time: 0.2s\n  Rip-up cycle guard: 0 (victim, blocker set) pair(s), max 0 rip(s) per pair, 0 trade(s), 0 repeat(s) refused; relief: 0 rescue(s), 0 (victim, blocker) member(s) rolled back, max 0 per member, 0 refused, 0 nested capped\n"
+      },
+      "freerouting_judge": {
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 2.2959
+      },
+      "kct_judge": {
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 2.2959
+      }
+    },
+    {
+      "board": {
+        "task_id": "real_pcbench_t2_medium_pcb_019_not_in_d3_Hardware_P",
+        "task_version": "task-v0.1.0",
+        "source": "PCBench/PCBWorld",
+        "tier": "T2_Medium",
+        "copper_layers": 2,
+        "footprint_count": 40,
+        "routable_net_count": 8,
+        "pad_count": 98,
+        "area_cm2": 19.643,
+        "orig_pcb_path": "data/samples/pcbench/pcb_019_not_in_d3_Hardware_Playground_rpi_zero_ws2812/processed.kicad_pcb"
+      },
+      "freerouting": {
+        "router": "freerouting",
+        "router_version": "2.6.0",
+        "status": "OK",
+        "route_elapsed_s": 2.761,
+        "elapsed_s": 5.647,
+        "routed_pcb": "data/router_ceiling_runs/real_pcbench_t2_medium_pcb_019_not_in_d3_Hardware_P/freerouting/real_pcbench_t2_medium_pcb_019_not_in_d3_Hardware_P_unrouted_freerouting.kicad_pcb",
+        "drc_errors": 5,
+        "drc_warnings": 48,
+        "drc_unconnected": 0,
+        "drc_clean": false,
+        "drc_hash": "89dfa10bd99c4524"
+      },
+      "kct_negotiated": {
+        "router": "kct_negotiated",
+        "router_version": "0.30.0",
+        "status": "OK",
+        "route_elapsed_s": 21.848,
+        "elapsed_s": 23.493,
+        "returncode": 2,
+        "routed_pcb": "data/router_ceiling_runs/real_pcbench_t2_medium_pcb_019_not_in_d3_Hardware_P/kct/real_pcbench_t2_medium_pcb_019_not_in_d3_Hardware_P_unrouted_kct.kicad_pcb",
+        "drc_errors": 14,
+        "drc_warnings": 53,
+        "drc_unconnected": 39,
+        "drc_clean": false,
+        "drc_hash": "b16194539f755277",
+        "stdout_tail": "eadline: 30s (binding: --per-net-timeout 30s x 1 links)\n  Lattice negotiation: 1/1 connections (iterations=1, converged=True, lattice_builds=1)\n  Net 5: 1 routes, 19 segments, 0 vias\n  Cleanup: 1 acute trace fold-back(s) NOT repairable -- kct check will flag them as sharp_trace_corner (issue #8919)\n"
+      },
+      "freerouting_judge": {
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 4.9117
+      },
+      "kct_judge": {
+        "layers": {
+          "L1_integrity": "FAIL",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 4.9117
+      }
+    },
+    {
+      "board": {
+        "task_id": "real_pcbench_t2_medium_pcb_011_medium_kitspace_esp8",
+        "task_version": "task-v0.1.0",
+        "source": "PCBench/PCBWorld",
+        "tier": "T2_Medium",
+        "copper_layers": 2,
+        "footprint_count": 30,
+        "routable_net_count": 10,
+        "pad_count": 139,
+        "area_cm2": 25.15,
+        "orig_pcb_path": "data/samples/pcbench/pcb_011_medium_kitspace_esp8266/processed.kicad_pcb"
+      },
+      "freerouting": {
+        "router": "freerouting",
+        "router_version": "2.6.0",
+        "status": "OK",
+        "route_elapsed_s": 3.734,
+        "elapsed_s": 6.704,
+        "routed_pcb": "data/router_ceiling_runs/real_pcbench_t2_medium_pcb_011_medium_kitspace_esp8/freerouting/real_pcbench_t2_medium_pcb_011_medium_kitspace_esp8_unrouted_freerouting.kicad_pcb",
+        "drc_errors": 102,
+        "drc_warnings": 214,
+        "drc_unconnected": 0,
+        "drc_clean": false,
+        "drc_hash": "1974b541d5d074f4"
+      },
+      "kct_negotiated": {
+        "router": "kct_negotiated",
+        "router_version": "0.30.0",
+        "status": "OK",
+        "route_elapsed_s": 12.949,
+        "elapsed_s": 14.365,
+        "returncode": 3,
+        "routed_pcb": "data/router_ceiling_runs/real_pcbench_t2_medium_pcb_011_medium_kitspace_esp8/kct/real_pcbench_t2_medium_pcb_011_medium_kitspace_esp8_unrouted_kct.kicad_pcb",
+        "drc_errors": 24,
+        "drc_warnings": 214,
+        "drc_unconnected": 37,
+        "drc_clean": false,
+        "drc_hash": "9d33c2cb19d6388e",
+        "stdout_tail": "nal overflow: 8\n  Total time: 4.1s\n  Rip-up cycle guard: 0 (victim, blocker set) pair(s), max 0 rip(s) per pair, 0 trade(s), 0 repeat(s) refused; relief: 0 rescue(s), 0 (victim, blocker) member(s) rolled back, max 0 per member, 0 refused, 0 nested capped\n  Edge clearance: 0.3mm, 37086 cells blocked\n"
+      },
+      "freerouting_judge": {
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 4.225
+      },
+      "kct_judge": {
+        "layers": {
+          "L1_integrity": "FAIL",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 4.225
+      }
+    },
+    {
+      "board": {
+        "task_id": "real_pcbench_t3_hard_pcb_016_hard_fan_controller_",
+        "task_version": "task-v0.1.0",
+        "source": "PCBench/PCBWorld",
+        "tier": "T3_Hard",
+        "copper_layers": 2,
+        "footprint_count": 66,
+        "routable_net_count": 37,
+        "pad_count": 169,
+        "area_cm2": 22.346,
+        "orig_pcb_path": "data/samples/pcbench/pcb_016_hard_fan_controller_fan_controller/processed.kicad_pcb"
+      },
+      "freerouting": {
+        "router": "freerouting",
+        "router_version": "2.6.0",
+        "status": "OK",
+        "route_elapsed_s": 6.075,
+        "elapsed_s": 9.026,
+        "routed_pcb": "data/router_ceiling_runs/real_pcbench_t3_hard_pcb_016_hard_fan_controller_/freerouting/real_pcbench_t3_hard_pcb_016_hard_fan_controller__unrouted_freerouting.kicad_pcb",
+        "drc_errors": 3,
+        "drc_warnings": 152,
+        "drc_unconnected": 0,
+        "drc_clean": false,
+        "drc_hash": "a707be41737ce26b"
+      },
+      "kct_negotiated": {
+        "router": "kct_negotiated",
+        "router_version": "0.30.0",
+        "status": "OK",
+        "route_elapsed_s": 23.873,
+        "elapsed_s": 25.183,
+        "returncode": 3,
+        "routed_pcb": "data/router_ceiling_runs/real_pcbench_t3_hard_pcb_016_hard_fan_controller_/kct/real_pcbench_t3_hard_pcb_016_hard_fan_controller__unrouted_kct.kicad_pcb",
+        "drc_errors": 5,
+        "drc_warnings": 148,
+        "drc_unconnected": 68,
+        "drc_clean": false,
+        "drc_hash": "3d18ef5c06a31339",
+        "stdout_tail": "\n=== Routing with Escape Complete ===\n  Dense packages escaped: 1\n  Total nets routed: 40\n  Total segments: 373\n  Total vias: 47\n  Cleanup: removed 12 single-layer junction via(s) (issue #6596)\n  Cleanup: repaired 1 acute trace fold-back(s) (issue #8919)\n  Edge clearance: 0.3mm, 20364 cells blocked\n"
+      },
+      "freerouting_judge": {
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 5.3498
+      },
+      "kct_judge": {
+        "layers": {
+          "L1_integrity": "FAIL",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 5.3498
+      }
+    },
+    {
+      "board": {
+        "task_id": "real_pcbench_t3_hard_pcb_018_not_in_d3_16x12-bits",
+        "task_version": "task-v0.1.0",
+        "source": "PCBench/PCBWorld",
+        "tier": "T3_Hard",
+        "copper_layers": 2,
+        "footprint_count": 55,
+        "routable_net_count": 46,
+        "pad_count": 162,
+        "area_cm2": 33.857,
+        "orig_pcb_path": "data/samples/pcbench/pcb_018_not_in_d3_16x12-bits-I2C_I2C_Servo/processed.kicad_pcb"
+      },
+      "freerouting": {
+        "router": "freerouting",
+        "router_version": "2.6.0",
+        "status": "OK",
+        "route_elapsed_s": 2.972,
+        "elapsed_s": 5.85,
+        "routed_pcb": "data/router_ceiling_runs/real_pcbench_t3_hard_pcb_018_not_in_d3_16x12-bits/freerouting/real_pcbench_t3_hard_pcb_018_not_in_d3_16x12-bits_unrouted_freerouting.kicad_pcb",
+        "drc_errors": 26,
+        "drc_warnings": 193,
+        "drc_unconnected": 0,
+        "drc_clean": false,
+        "drc_hash": "daaae7876e8053c9"
+      },
+      "kct_negotiated": {
+        "router": "kct_negotiated",
+        "router_version": "0.30.0",
+        "status": "TIMEOUT",
+        "route_elapsed_s": 60.0,
+        "elapsed_s": 60.01,
+        "returncode": -1,
+        "error": "Timeout exceeded",
+        "routed_pcb": null
+      },
+      "freerouting_judge": {
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 5.5083
+      },
+      "kct_judge": {
+        "layers": null,
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": null
+      }
+    },
+    {
+      "board": {
+        "task_id": "real_opensch_t2_medium_os_015_LordsBoards_OPT40",
+        "task_version": "task-v0.1.0",
+        "source": "open-schematics",
+        "tier": "T2_Medium",
+        "copper_layers": 4,
+        "footprint_count": 17,
+        "routable_net_count": 7,
+        "pad_count": 50,
+        "area_cm2": 5.446,
+        "orig_pcb_path": "data/samples/open_schematics/os_015_LordsBoards_OPT4001-STEMMA-QT-Light-Sensor/board_0.kicad_pcb"
+      },
+      "freerouting": {
+        "router": "freerouting",
+        "router_version": "2.6.0",
+        "status": "OK",
+        "route_elapsed_s": 3.593,
+        "elapsed_s": 7.067,
+        "routed_pcb": "data/router_ceiling_runs/real_opensch_t2_medium_os_015_LordsBoards_OPT40/freerouting/real_opensch_t2_medium_os_015_LordsBoards_OPT40_unrouted_freerouting.kicad_pcb",
+        "drc_errors": 119,
+        "drc_warnings": 17,
+        "drc_unconnected": 1,
+        "drc_clean": false,
+        "drc_hash": "998e244ff12f7528"
+      },
+      "kct_negotiated": {
+        "router": "kct_negotiated",
+        "router_version": "0.30.0",
+        "status": "OK",
+        "route_elapsed_s": 9.215,
+        "elapsed_s": 10.868,
+        "returncode": 3,
+        "routed_pcb": "data/router_ceiling_runs/real_opensch_t2_medium_os_015_LordsBoards_OPT40/kct/real_opensch_t2_medium_os_015_LordsBoards_OPT40_unrouted_kct.kicad_pcb",
+        "drc_errors": 4,
+        "drc_warnings": 7,
+        "drc_unconnected": 27,
+        "drc_clean": false,
+        "drc_hash": "cac836ccaecda04c",
+        "stdout_tail": "ets routed\n  Total time: 1.0s\n\n=== Routing with Escape Complete ===\n  Dense packages escaped: 1\n  Total nets routed: 9\n  Total segments: 83\n  Total vias: 12\n  Unsupported pad geometry: 2 pad(s) degraded, 2 net(s) excluded from routing: +3.3V, Net-(JP1-B)\n  Edge clearance: 0.3mm, 34628 cells blocked\n"
+      },
+      "freerouting_judge": {
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 9.0451
+      },
+      "kct_judge": {
+        "layers": {
+          "L1_integrity": "FAIL",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 9.0451
+      }
+    },
+    {
+      "board": {
+        "task_id": "real_opensch_t1_simple_os_035_koki0517_ThylaThy",
+        "task_version": "task-v0.1.0",
+        "source": "open-schematics",
+        "tier": "T1_Simple",
+        "copper_layers": 2,
+        "footprint_count": 9,
+        "routable_net_count": 11,
+        "pad_count": 41,
+        "area_cm2": 2.223,
+        "orig_pcb_path": "data/samples/open_schematics/os_035_koki0517_ThylaThylakoid-Hardware/board_0.kicad_pcb"
+      },
+      "freerouting": {
+        "router": "freerouting",
+        "router_version": "2.6.0",
+        "status": "OK",
+        "route_elapsed_s": 16.381,
+        "elapsed_s": 19.286,
+        "routed_pcb": "data/router_ceiling_runs/real_opensch_t1_simple_os_035_koki0517_ThylaThy/freerouting/real_opensch_t1_simple_os_035_koki0517_ThylaThy_unrouted_freerouting.kicad_pcb",
+        "drc_errors": 1,
+        "drc_warnings": 12,
+        "drc_unconnected": 7,
+        "drc_clean": false,
+        "drc_hash": "7c15a1adc7e49b46"
+      },
+      "kct_negotiated": {
+        "router": "kct_negotiated",
+        "router_version": "0.30.0",
+        "status": "TIMEOUT",
+        "route_elapsed_s": 60.0,
+        "elapsed_s": 60.006,
+        "returncode": -1,
+        "error": "Timeout exceeded",
+        "routed_pcb": null
+      },
+      "freerouting_judge": {
+        "layers": {
+          "L1_integrity": "FAIL",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "INDETERMINATE",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": 2.3839
+      },
+      "kct_judge": {
+        "layers": null,
+        "drc_passed": false,
+        "joint_passed": false,
+        "cost_usd": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+# Secrets, keys, and tokens (NEVER commit)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*
+*token*
+*credential*
+.netrc
+
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Downloaded router binaries & large archives (install locally per README)
+tools/freerouting/
+*.tar.gz
+*.tgz
+*.dmg
+*.jar
+*.AppImage
+
+# Local smoke tests & raw third-party downloaded corpora (large + mixed upstream licenses)
+smoke_test/
+data/samples/
+data/router_ceiling_runs/
+*.drc.json
+*.dsn
+*.ses
+*.kicad_prl
+*.routing_plan.json
+*.access_witness.json
+*.decisions.json
+*.fab_profile.json
+*.net_class_map.json
+*.route.json
+

@@ -1,0 +1,39 @@
+{
+  "snapshot_version": "frozen-bom-2026-12-18-v0",
+  "frozen_at_utc": "2026-12-18T13:50:00Z",
+  "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
+  "live_api_pricing_allowed": false,
+  "currency": "USD",
+  "reference_fab_tier": "2L_4L_standard_FR4_1oz_100x100mm_qty5",
+  "pcb_fab_cost_model": {
+    "2_layer_base_usd": 2.00,
+    "2_layer_per_cm2_usd": 0.04,
+    "4_layer_base_usd": 7.00,
+    "4_layer_per_cm2_usd": 0.09,
+    "6_layer_base_usd": 22.00,
+    "6_layer_per_cm2_usd": 0.18,
+    "8_layer_base_usd": 45.00,
+    "8_layer_per_cm2_usd": 0.30,
+    "fine_pitch_surcharge_lt_0_127mm_usd": 12.00,
+    "via_in_pad_or_microvia_surcharge_usd": 25.00,
+    "impedance_control_surcharge_usd": 15.00
+  },
+  "component_catalog_usd": {
+    "resistor_0402_0603_0805": 0.004,
+    "capacitor_mlcc_0402_0603": 0.008,
+    "capacitor_bulk_tantalum_or_elec": 0.18,
+    "inductor_power_smd": 0.35,
+    "diode_led_smd": 0.025,
+    "transistor_mosfet_sot23": 0.09,
+    "mosfet_power_so8_dpak": 0.55,
+    "ldo_regulator_sot223_sot23": 0.22,
+    "buck_converter_ic": 0.85,
+    "mcu_generic_qfp_qfn": 1.65,
+    "usb_connector_type_c": 0.42,
+    "pin_header_per_pin": 0.015,
+    "crystal_oscillator": 0.28,
+    "generic_ic_soic_tssop": 0.60,
+    "generic_passive_unknown": 0.02,
+    "generic_active_unknown": 0.45
+  }
+}

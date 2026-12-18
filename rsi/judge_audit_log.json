@@ -1,0 +1,41 @@
+{
+  "bench_version": "openpcb-v0.1.0",
+  "current_judge_version": "electrical-judge-v0.1.0",
+  "auto_closed_loop": false,
+  "human_review_gate": "REQUIRED",
+  "audit_history": [
+    {
+      "judge_version": "electrical-judge-v0.1.0",
+      "timestamp_utc": "2026-12-18T13:52:01.788127+00:00",
+      "action": "INITIAL_RELEASE",
+      "reviewer": "human_gate_required_for_updates",
+      "summary": "Initial 4-layer Electrical Judge v0 (L1 Integrity, L2 KiCad 9.0.9 DRC, L3 Electrical Physics Proxy, L4 Hardware Spot-Check Interface).",
+      "false_positive_rate_tested": null,
+      "mutation_detection_rate_tested": null
+    },
+    {
+      "action": "VALIDATION_SUITE_RUN",
+      "reviewer": "automated_validation_pending_human_signoff",
+      "summary": "Known-good FPR=20.0% (1/5); Mutation Detection=100.0% (11/11); Pure EFDP confirmed=5/7.",
+      "false_positive_rate_tested": 0.2,
+      "mutation_detection_rate_tested": 1.0,
+      "efdp_confirmed_mutations": "5/7",
+      "judge_version": "electrical-judge-v0.1.0",
+      "timestamp_utc": "2026-12-18T13:58:19.790673+00:00",
+      "auto_closed_loop": false,
+      "human_review_gate": "REQUIRED"
+    },
+    {
+      "action": "VALIDATION_SUITE_RUN",
+      "reviewer": "automated_validation_pending_human_signoff",
+      "summary": "Known-good FPR=0.0% (0/5); Mutation Detection=100.0% (11/11); Pure EFDP confirmed=7/7.",
+      "false_positive_rate_tested": 0.0,
+      "mutation_detection_rate_tested": 1.0,
+      "efdp_confirmed_mutations": "7/7",
+      "judge_version": "electrical-judge-v0.1.0",
+      "timestamp_utc": "2026-12-18T14:00:25.096783+00:00",
+      "auto_closed_loop": false,
+      "human_review_gate": "REQUIRED"
+    }
+  ]
+}

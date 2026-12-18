@@ -1,0 +1,192 @@
+{
+  "bench_version": "openpcb-v0.1.0",
+  "schema_version": "openpcb-schema-v0.1",
+  "judge_version": "electrical-judge-v0.1.0",
+  "rsi_policy": {
+    "rsi_interface_version": "rsi-v0.1",
+    "auto_closed_loop": false,
+    "human_review_gate": "REQUIRED",
+    "failure_intake_enabled": true,
+    "task_versioning_enabled": true,
+    "judge_versioning_enabled": true,
+    "difficulty_escalation_policy": "manual_release_cycle_only_in_v0",
+    "notes": "v0 embeds structured failure-case ingestion, task_version, and judge_version fields. Automatic promotion of failure candidates or automatic judge mutation is strictly disabled; every loop closure requires explicit human audit sign-off."
+  },
+  "updated_at_utc": "2026-12-18T14:05:37.089974+00:00",
+  "tasks": [
+    {
+      "task_id": "canon_fix_pcbw_fix_02_crossover_board",
+      "task_version": "task-v0.1.0",
+      "track": "canonical_baseline_router_ceiling",
+      "source": "PCBWorld-Fixture",
+      "difficulty_tier": "T1_Simple",
+      "copper_layers": 2,
+      "routable_net_count": 3,
+      "has_electrical_spec": false,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "real_opensch_t1_simple_os_035_koki0517_ThylaThy",
+      "task_version": "task-v0.1.0",
+      "track": "canonical_baseline_router_ceiling",
+      "source": "open-schematics",
+      "difficulty_tier": "T1_Simple",
+      "copper_layers": 2,
+      "routable_net_count": 11,
+      "has_electrical_spec": false,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "real_opensch_t2_medium_os_015_LordsBoards_OPT40",
+      "task_version": "task-v0.1.0",
+      "track": "canonical_baseline_router_ceiling",
+      "source": "open-schematics",
+      "difficulty_tier": "T2_Medium",
+      "copper_layers": 4,
+      "routable_net_count": 7,
+      "has_electrical_spec": false,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "real_pcbench_t1_simple_pcb_005_easy_kitspace_grove_",
+      "task_version": "task-v0.1.0",
+      "track": "canonical_baseline_router_ceiling",
+      "source": "PCBench/PCBWorld",
+      "difficulty_tier": "T1_Simple",
+      "copper_layers": 2,
+      "routable_net_count": 4,
+      "has_electrical_spec": false,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "real_pcbench_t1_simple_pcb_020_not_in_d3_Practicas-",
+      "task_version": "task-v0.1.0",
+      "track": "canonical_baseline_router_ceiling",
+      "source": "PCBench/PCBWorld",
+      "difficulty_tier": "T1_Simple",
+      "copper_layers": 2,
+      "routable_net_count": 4,
+      "has_electrical_spec": false,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "real_pcbench_t2_medium_pcb_011_medium_kitspace_esp8",
+      "task_version": "task-v0.1.0",
+      "track": "canonical_baseline_router_ceiling",
+      "source": "PCBench/PCBWorld",
+      "difficulty_tier": "T2_Medium",
+      "copper_layers": 2,
+      "routable_net_count": 10,
+      "has_electrical_spec": false,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "real_pcbench_t2_medium_pcb_019_not_in_d3_Hardware_P",
+      "task_version": "task-v0.1.0",
+      "track": "canonical_baseline_router_ceiling",
+      "source": "PCBench/PCBWorld",
+      "difficulty_tier": "T2_Medium",
+      "copper_layers": 2,
+      "routable_net_count": 8,
+      "has_electrical_spec": false,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "real_pcbench_t3_hard_pcb_016_hard_fan_controller_",
+      "task_version": "task-v0.1.0",
+      "track": "canonical_baseline_router_ceiling",
+      "source": "PCBench/PCBWorld",
+      "difficulty_tier": "T3_Hard",
+      "copper_layers": 2,
+      "routable_net_count": 37,
+      "has_electrical_spec": false,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "real_pcbench_t3_hard_pcb_018_not_in_d3_16x12-bits",
+      "task_version": "task-v0.1.0",
+      "track": "canonical_baseline_router_ceiling",
+      "source": "PCBench/PCBWorld",
+      "difficulty_tier": "T3_Hard",
+      "copper_layers": 2,
+      "routable_net_count": 46,
+      "has_electrical_spec": false,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "showcase::maze_current_v0",
+      "task_version": "task-v0.1.0",
+      "track": "showcase_non_leaderboard",
+      "in_main_leaderboard": false,
+      "difficulty_tier": "Showcase",
+      "copper_layers": 2,
+      "has_electrical_spec": true,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "sig_cf::CF0_Baseline_Nominal",
+      "task_version": "task-v0.1.0",
+      "track": "signature_counterfactual_physics",
+      "difficulty_tier": "T2_Medium_Physics",
+      "copper_layers": 4,
+      "perturbation": "Nominal 4L FR4 (H=0.20mm, 1oz, solid GND plane, 1.0A PWR, 1.0ns 50Ω CLK, 2.7mm SIG gap)",
+      "has_electrical_spec": true,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "sig_cf::CF1_Stackup_ThickCore_H080",
+      "task_version": "task-v0.1.0",
+      "track": "signature_counterfactual_physics",
+      "difficulty_tier": "T2_Medium_Physics",
+      "copper_layers": 4,
+      "perturbation": "Stackup dielectric H: 0.20mm -> 0.80mm (4x thicker core, Z0 target stays 50Ω ±15%)",
+      "has_electrical_spec": true,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "sig_cf::CF2_RefPlane_Split_Slot",
+      "task_version": "task-v0.1.0",
+      "track": "signature_counterfactual_physics",
+      "difficulty_tier": "T2_Medium_Physics",
+      "copper_layers": 4,
+      "perturbation": "Reference plane In1.Cu split by 3.0mm isolation slot at x=[26.5,29.5], y=[1,26] (bridge at y>26)",
+      "has_electrical_spec": true,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "sig_cf::CF3_Current_Escalation_4A",
+      "task_version": "task-v0.1.0",
+      "track": "signature_counterfactual_physics",
+      "difficulty_tier": "T2_Medium_Physics",
+      "copper_layers": 4,
+      "perturbation": "Operating load current PWR_5V: 1.0A -> 4.0A (max ΔT=10°C, max IR drop=0.15V)",
+      "has_electrical_spec": true,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    },
+    {
+      "task_id": "sig_cf::CF4_FastEdge_Crosstalk_05ns",
+      "task_version": "task-v0.1.0",
+      "track": "signature_counterfactual_physics",
+      "difficulty_tier": "T2_Medium_Physics",
+      "copper_layers": 4,
+      "perturbation": "Signal edge rate 50ns -> 0.5ns with tight parallel SIG_ADC coupling (0.25mm gap over 19mm; 3W limit 0.60mm / max 8mm)",
+      "has_electrical_spec": true,
+      "judge_version": "electrical-judge-v0.1.0",
+      "human_approved": true
+    }
+  ]
+}

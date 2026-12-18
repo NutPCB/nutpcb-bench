@@ -1,0 +1,16 @@
+[project]
+name = "openpcb-v0"
+version = "0.1.0"
+description = "OpenPCB v0: Physics-grounded PCB design benchmark feasibility harness, 4-layer Electrical Judge v0, Counterfactual Physics Signature Track, Maze Current Showcase, and RSI v0 interfaces."
+requires-python = ">=3.12"
+dependencies = [
+    "kicad-tools>=0.30.0",
+    "networkx>=3.5",
+    "shapely>=2.0",
+    "numpy>=2.0",
+    "scipy>=1.14",
+    "matplotlib>=3.9",
+    "pillow>=11.0",
+    "requests>=2.32",
+    "pyyaml>=6.0",
+]

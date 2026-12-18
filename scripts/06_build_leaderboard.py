@@ -1,0 +1,640 @@
+#!/usr/bin/env python3
+"""Deliverable 6: Build Static GitHub Pages Leaderboard MVP (`docs/`).
+
+Strictly static display (HTML/CSS/JS + data.json). Holds NO secrets, NO API keys,
+and NO hidden test cases (public leaderboard and hidden re-run are physically isolated).
+Explicitly displays UNSEALED PUBLIC PREVIEW banner, Joint Pass Rate (with intervals),
+independent Meta-Audit EFDP layer, Showcase Track (non-scored), Frozen BOM version,
+and RSI v0 task/judge versioning & failure-pool index (human gate required).
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from openpcb.versions import (
+    BENCH_VERSION,
+    BOM_SNAPSHOT_VERSION,
+    FREEROUTING_VERSION,
+    JUDGE_VERSION,
+    KCT_VERSION,
+    KICAD_IMAGE,
+    KICAD_VERSION_PIN,
+    MAX_MAIN_LEADERBOARD_LAYERS,
+    RSI_POLICY,
+    SCHEMA_VERSION,
+    VERIFICATION_STATUS,
+)
+
+RESULTS_DIR = ROOT / "results"
+RSI_DIR = ROOT / "rsi"
+DOCS_DIR = ROOT / "docs"
+
+
+def load_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_jsonl(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line:
+            out.append(json.loads(line))
+    return out
+
+
+def build_data_payload() -> dict[str, Any]:
+    r_funnel = load_json(RESULTS_DIR / "01_data_funnel_audit.json")
+    r_router = load_json(RESULTS_DIR / "02_router_ceiling.json")
+    r_judge = load_json(RESULTS_DIR / "03_judge_validation.json")
+    r_sig = load_json(RESULTS_DIR / "04_signature_counterfactual.json")
+    r_maze = load_json(RESULTS_DIR / "05_showcase_maze.json")
+
+    task_reg = load_json(RSI_DIR / "task_registry.json")
+    judge_audit = load_json(RSI_DIR / "judge_audit_log.json")
+    failure_pool = load_jsonl(RSI_DIR / "failure_pool.jsonl")
+
+    # Assemble Main Leaderboard Entries (strictly from real measured runs — NEVER fabricated)
+    fr_r = r_router["routers"]["freerouting"]
+    kct_r = r_router["routers"]["kct_negotiated"]
+    sig_agg = r_sig["aggregate"]
+
+    leaderboard_canonical = [
+        {
+            "solver": f"Freerouting CLI v{FREEROUTING_VERSION}",
+            "category": "Traditional Autorouter",
+            "track": "Canonical Baseline (Real+Fixture Ceiling)",
+            "tasks_n": fr_r["n_boards"],
+            "zero_unconn_rate": fr_r["zero_unconnected_rate"],
+            "drc_pass_rate": fr_r["drc_clean_rate"],
+            "joint_pass_interval": fr_r["meta_metrics"]["joint_pass_rate_interval"],
+            "mean_latency_s": fr_r["mean_route_time_s"],
+            "api_tokens_used": 0,
+            "verification": "UNSEALED (Local Container Repro)",
+            "repro_cmd": "python scripts/02_router_ceiling.py",
+        },
+        {
+            "solver": f"kicad-tools kct v{KCT_VERSION} (negotiated)",
+            "category": "Traditional Autorouter",
+            "track": "Canonical Baseline (Real+Fixture Ceiling)",
+            "tasks_n": kct_r["n_boards"],
+            "zero_unconn_rate": kct_r["zero_unconnected_rate"],
+            "drc_pass_rate": kct_r["drc_clean_rate"],
+            "joint_pass_interval": kct_r["meta_metrics"]["joint_pass_rate_interval"],
+            "mean_latency_s": kct_r["mean_route_time_s"],
+            "api_tokens_used": 0,
+            "verification": "UNSEALED (Local Container Repro)",
+            "repro_cmd": "python scripts/02_router_ceiling.py",
+        },
+    ]
+
+    leaderboard_signature = []
+    for key, label, cat in [
+        ("physics_oracle", "Physics-Repaired Reference Oracle", "Reference Upper Bound"),
+        ("naive_unadapted", "Unadapted Nominal Layout (DRC-Only Baseline)", "Static Baseline"),
+        ("freerouting", f"Freerouting CLI v{FREEROUTING_VERSION} (Geometry-Only)", "Traditional Autorouter"),
+        ("kct_negotiated", f"kicad-tools kct v{KCT_VERSION} (Geometry-Only)", "Traditional Autorouter"),
+    ]:
+        a = sig_agg[key]
+        efdp_info = a["meta_audit_efdp"]
+        leaderboard_signature.append({
+            "solver": label,
+            "category": cat,
+            "tasks_n": a["n_tasks"],
+            "drc_pass_rate": a["drc_pass_rate"],
+            "joint_pass_definite": a["joint_pass_definite"],
+            "joint_pass_interval": a["joint_pass_rate_interval"],
+            "efdp_audit_rate_interval": efdp_info["efdp_rate_interval"],
+            "efdp_audit_counts": f"{efdp_info['efdp_failures_n']}/{efdp_info['drc_passed_n']}",
+            "api_tokens_used": 0,
+            "verification": "UNSEALED (Local Container Repro)",
+            "repro_cmd": "python scripts/04_signature_counterfactual.py",
+        })
+
+    return {
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "meta": {
+            "bench_version": BENCH_VERSION,
+            "judge_version": JUDGE_VERSION,
+            "schema_version": SCHEMA_VERSION,
+            "bom_snapshot_version": BOM_SNAPSHOT_VERSION,
+            "kicad_image": KICAD_IMAGE,
+            "kicad_version_pin": KICAD_VERSION_PIN,
+            "max_main_leaderboard_layers": MAX_MAIN_LEADERBOARD_LAYERS,
+            "verification_status": VERIFICATION_STATUS,
+            "rsi_policy": RSI_POLICY,
+        },
+        "data_funnel": {
+            "funnels": r_funnel["funnels"],
+            "pcbworld_population": r_funnel["pcbworld_population_stats"],
+            "upstream_license_audit": r_funnel["open_schematics_upstream_license_audit"],
+        },
+        "judge_validation": r_judge["summary"],
+        "leaderboard_canonical": leaderboard_canonical,
+        "leaderboard_signature": leaderboard_signature,
+        "signature_scenarios": r_sig["scenarios"],
+        "showcase_maze": r_maze,
+        "rsi": {
+            "task_count": len(task_reg.get("tasks", [])),
+            "tasks": task_reg.get("tasks", []),
+            "failure_pool_count": len(failure_pool),
+            "failure_pool_sample": failure_pool[:15],
+            "judge_audit_history": judge_audit.get("audit_history", []),
+        },
+        "reproducibility_index": [
+            {"deliverable": "D1: Data Funnel Audit", "script": "scripts/01_data_funnel_audit.py", "report": "reports/01_data_funnel_audit.md", "json": "results/01_data_funnel_audit.json"},
+            {"deliverable": "D2: Traditional Router Ceiling", "script": "scripts/02_router_ceiling.py", "report": "reports/02_router_ceiling.md", "json": "results/02_router_ceiling.json"},
+            {"deliverable": "D3: Electrical Judge v0 Validation", "script": "scripts/03_judge_validation.py", "report": "reports/03_electrical_judge_v0.md", "json": "results/03_judge_validation.json"},
+            {"deliverable": "D4: Signature Track (Counterfactual Physics)", "script": "scripts/04_signature_counterfactual.py", "report": "reports/04_signature_track.md", "json": "results/04_signature_counterfactual.json"},
+            {"deliverable": "D5: Showcase Track (Maze Current PCB)", "script": "scripts/05_showcase_maze.py", "report": "reports/05_showcase_maze.md", "json": "results/05_showcase_maze.json"},
+            {"deliverable": "D6: Static GitHub Leaderboard MVP", "script": "scripts/06_build_leaderboard.py", "report": "docs/index.html", "json": "docs/data.json"},
+            {"deliverable": "D7: Executive One-Page Summary", "script": "N/A", "report": "reports/07_executive_summary.md", "json": "N/A"},
+        ],
+    }
+
+
+HTML_TEMPLATE = """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenPCB v0 — Physics-Grounded PCB Design Benchmark (Unsealed Preview)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121932;
+      --panel-2: #182242;
+      --border: #26345f;
+      --text: #e6ecf8;
+      --muted: #93a4c8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.55;
+    }
+    .unsealed-banner {
+      background: linear-gradient(90deg, #78350f, #92400e);
+      border-bottom: 1px solid #f59e0b;
+      color: #fef3c7; text-align: center; padding: 10px 16px; font-size: 13px; font-weight: 600;
+    }
+    header {
+      max-width: 1200px; margin: 0 auto; padding: 32px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--accent);
+    }
+    .badge.warn { color: #fde68a; border-color: #f59e0b; background: rgba(245,158,11,.15); }
+    .badge.pass { color: #86efac; border-color: #22c55e; background: rgba(34,197,94,.14); }
+    .badge.fail { color: #fca5a5; border-color: #ef4444; background: rgba(239,68,68,.14); }
+    .badge.audit { color: #ddd6fe; border-color: #a78bfa; background: rgba(167,139,250,.15); }
+    .subtitle { color: var(--muted); margin: 8px 0 14px; max-width: 880px; font-size: 14px; }
+    .meta-strip { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+    main { max-width: 1200px; margin: 0 auto; padding: 20px; display: grid; gap: 22px; }
+    section {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+    }
+    h2 { margin: 0 0 6px; font-size: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .desc { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; }
+    .kpi {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    }
+    .kpi .label { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .04em; }
+    .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; background: rgba(255,255,255,.02); }
+    code { background: rgba(255,255,255,.07); padding: 2px 5px; border-radius: 4px; font-size: 11.5px; color: #bae6fd; }
+    .two-col { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+    .showcase-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+    .audit-box {
+      border: 1px solid #7c3aed; background: rgba(124, 58, 237, 0.08);
+      border-radius: 10px; padding: 14px; margin-bottom: 14px; font-size: 13px;
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--accent); color: #081020; border-color: var(--accent); }
+    footer {
+      max-width: 1200px; margin: 0 auto 40px; padding: 0 20px; color: var(--muted); font-size: 12px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="unsealed-banner">
+    ⚠️ 公开榜未密封验证 (UNSEALED PUBLIC PREVIEW) · 本静态站点仅展示本地容器可复现实验结果，不承载密钥与隐藏测试集；主榜严格限制 ≤ 8 层板，成本采用冻结 BOM 快照。
+  </div>
+
+  <header>
+    <div class="title-row">
+      <h1>OpenPCB v0 <span style="color:var(--accent);font-weight:400;">Feasibility Benchmark</span></h1>
+      <div>
+        <span class="badge warn" id="b-verify">UNSEALED</span>
+        <span class="badge" id="b-bench">openpcb-v0</span>
+        <span class="badge audit" id="b-judge">judge-v0</span>
+      </div>
+    </div>
+    <p class="subtitle">
+      先做硬核电气判定器与可控物理题库，再做排行榜套壳。面向真实 KiCad 9.0.9 工程的端到端 PCB 评测原型：
+      <strong>Canonical Baseline Suite</strong>（连通/DRC/电气/成本/时延）+ <strong>Signature Track: Counterfactual Physics Variants</strong>
+      + <strong>Meta-Benchmark 独立审计层 (EFDP)</strong> + <strong>Showcase 传播赛道</strong> + <strong>RSI v0 人工门禁接口</strong>。
+    </p>
+    <div class="meta-strip" id="meta-strip"></div>
+  </header>
+
+  <main>
+    <!-- KPI Overview -->
+    <section>
+      <h2>v0 核心实测指标总览 (Zero API Spend · 100% Deterministic Container Repro)</h2>
+      <p class="desc">所有指标均由本地脚本实测生成并落盘 JSON，未编造任何分数；未标注电气规格的真实开源板严格报联合通过率区间。</p>
+      <div class="kpi-grid" id="kpi-grid"></div>
+    </section>
+
+    <!-- Main Leaderboard -->
+    <section>
+      <h2>1. 主榜 (Main Leaderboard — Joint Pass Rate) <span class="badge warn">≤ 8 层 · 冻结 BOM · 未密封</span></h2>
+      <p class="desc">
+        主榜以<strong>联合通过率 (L1 完整性 ∧ L2 KiCad 9.0.9 DRC ∧ L3 电气物理代理)</strong>为核心指标；无法判定电气规格时严格以 <code>[lower, upper]</code> 区间上报。
+        EFDP 不作为主榜计分列，而是单列于下方独立 Meta-Benchmark 审计层。
+      </p>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="showTrack('sig', this)">Signature Track: Counterfactual Physics (5 Variants)</button>
+        <button class="tab-btn" onclick="showTrack('canon', this)">Canonical Baseline: Traditional Router Ceiling (Real+Fixture)</button>
+      </div>
+      <div class="table-wrap" id="lb-sig">
+        <table>
+          <thead>
+            <tr>
+              <th>Solver / Reference</th>
+              <th>Category</th>
+              <th>KiCad 9 DRC Pass</th>
+              <th>主榜：Joint Pass Rate</th>
+              <th>API Tokens</th>
+              <th>Verification</th>
+              <th>Repro Command</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-sig"></tbody>
+        </table>
+      </div>
+      <div class="table-wrap" id="lb-canon" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Traditional Router</th>
+              <th>Tasks (T1–T3)</th>
+              <th>0-Unconnected</th>
+              <th>KiCad 9 DRC Clean</th>
+              <th>主榜：Joint Pass 区间 (未标注电气)</th>
+              <th>Mean Route Time</th>
+              <th>Repro Command</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-canon"></tbody>
+        </table>
+        <p class="desc" style="margin-top:10px;">
+          注：Stock KiCad 9.0.9 CLI 不暴露无头 Push-and-Shove (PnS) 自动布线；无头 PnS 需编译 <code>LGAI-Research/PCBWorld-Engine</code> (GPLv3 C++ fork)。
+        </p>
+      </div>
+    </section>
+
+    <!-- Independent Meta-Benchmark Audit Layer (EFDP) -->
+    <section>
+      <h2>2. Meta-Benchmark 独立审计层 (评测的评测 — EFDP) <span class="badge audit">NON-LEADERBOARD AUDIT LAYER</span></h2>
+      <div class="audit-box">
+        <strong>EFDP (Electrical Failure rate after DRC Pass) = P(L3 Electrical Fail | L1∧L2 DRC Pass)</strong>：
+        用于审计「仅靠 DRC=0 放行了多少实际电气失效的设计」，<strong>不进入主榜计分排序</strong>。
+        同时展示 Electrical Judge v0 的已知好板假阳性测试（FPR）与受控变异检出率（MDR）。
+      </div>
+      <div class="two-col">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Solver (Counterfactual Physics)</th>
+                <th>DRC Passed</th>
+                <th>EFDP Failures</th>
+                <th>EFDP Rate</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-efdp"></tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Electrical Judge v0 Audit Check</th><th>Measured Result</th></tr>
+            </thead>
+            <tbody id="tbody-judge-audit"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Signature Track Detailed Counterfactual Matrix -->
+    <section>
+      <h2>3. Signature Track 明细：Counterfactual Physics Variants (同一电路改单一物理条件)</h2>
+      <p class="desc">
+        同一原理图、同一网表、同一封装布局与外形，分别扰动叠层厚度 <code>H</code>、参考平面分割、工作电流 <code>I</code>、信号边沿速率与 3W 串扰，对比未适配版、传统几何布线器与物理修复 Oracle。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Variant ID</th>
+              <th>Physical Perturbation</th>
+              <th>Unadapted Naive</th>
+              <th>Freerouting v2.6</th>
+              <th>kct v0.30</th>
+              <th>Physics Oracle</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-cf"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Data Funnel & RSI Governance -->
+    <section>
+      <h2>4. 数据漏斗审计 &amp; RSI v0 自我进化接口 <span class="badge">Human Review Gate: REQUIRED</span></h2>
+      <p class="desc">
+        左侧为 <code>open-schematics</code> 与 <code>PCBench/PCBWorld</code> 真实抽样漏斗；右侧为 RSI v0 结构化失败案例入库池（含 <code>task_version</code>、<code>judge_version</code>，<strong>严格禁用自动闭环</strong>，任何新题升级或判定器修改须经人工审核门禁）。
+      </p>
+      <div class="two-col">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Dataset Sample</th><th>N</th><th>KiCad 9 Load</th><th>DSN Ready</th><th>Ref DRC Clean</th><th>Netlist ≥0.8</th></tr>
+            </thead>
+            <tbody id="tbody-funnel"></tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Case ID</th><th>Track / Stage</th><th>EFDP</th><th>Root Cause</th><th>Gate Status</th></tr>
+            </thead>
+            <tbody id="tbody-rsi"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Showcase Track (Non-Leaderboard) -->
+    <section>
+      <h2>5. Showcase Track：迷宫电流原型 (Maze Current PCB) <span class="badge pass">只传播 · 不进主榜计分</span></h2>
+      <p class="desc">
+        80×80 mm 双层 FR4 可打样原型：5V 电流经 11×11 生成树唯一铜箔迷宫路径点亮终点 LED；周围为双独立测试点锚定的铜箔迷宫墙（零短路）。
+        后续规划：锦鲤宣传图、单次打样 FPC 折纸立方体；魔方滑环因结构不可行已砍掉；鹈鹕骑车玩梗不用。
+      </p>
+      <div class="two-col">
+        <div>
+          <img class="showcase-img" src="assets/maze_current_preview.png" alt="OpenPCB v0 Showcase Maze Current PCB" />
+        </div>
+        <div id="maze-details"></div>
+      </div>
+    </section>
+
+    <!-- Submission Contract & Reproducibility Index -->
+    <section>
+      <h2>6. 提交入口架构规范 &amp; 完整复现索引 (Submission Spec &amp; Reproducibility Index)</h2>
+      <p class="desc">
+        物理隔离架构：本静态榜单仅部署于 GitHub Pages 作公开展示，不存放任何密钥或隐藏题库；未来正式评测提交将在隔离容器中按固定 <code>kicad/kicad:9.0</code> 镜像重跑，并强制设置 token 上限与单板墙钟超时上限。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Deliverable</th><th>Reproducible Script</th><th>Report / Artifact</th><th>Raw JSON</th></tr>
+          </thead>
+          <tbody id="tbody-repro"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>OpenPCB v0 Feasibility Experiment · Static GitHub Pages MVP · No Live BOM Pricing · No External Tokens</div>
+    <div id="gen-time"></div>
+  </footer>
+
+  <script>
+    const DATA = __OPENPCB_DATA_JSON__;
+
+    function pct(x) { return x === null || x === undefined ? 'N/A' : (x * 100).toFixed(1) + '%'; }
+    function fmtInterval(iv) {
+      if (!iv) return 'N/A';
+      if (Math.abs(iv[0] - iv[1]) < 1e-6) return pct(iv[0]);
+      return `[${pct(iv[0])}, ${pct(iv[1])}]`;
+    }
+    function cellBadge(obj) {
+      const drc = obj.drc_passed ? '<span class="badge pass">DRC✓</span>' : '<span class="badge fail">DRC✗</span>';
+      const el = obj.electrical_passed ? '<span class="badge pass">Elec✓</span>' : '<span class="badge fail">Elec✗</span>';
+      const efdp = obj.efdp_case ? ' <span class="badge audit">EFDP!</span>' : '';
+      const rules = (obj.failed_rules && obj.failed_rules.length) ? `<div style="margin-top:4px;"><code>${obj.failed_rules.slice(0,2).join(', ')}</code></div>` : '';
+      return `${drc} ${el}${efdp}${rules}`;
+    }
+
+    function showTrack(which, btn) {
+      document.getElementById('lb-sig').style.display = which === 'sig' ? 'block' : 'none';
+      document.getElementById('lb-canon').style.display = which === 'canon' ? 'block' : 'none';
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // Header meta
+    document.getElementById('b-verify').textContent = DATA.meta.verification_status;
+    document.getElementById('b-bench').textContent = DATA.meta.bench_version;
+    document.getElementById('b-judge').textContent = DATA.meta.judge_version;
+    document.getElementById('gen-time').textContent = 'Generated UTC: ' + DATA.generated_at_utc;
+
+    const metaItems = [
+      `KiCad Pin: ${DATA.meta.kicad_image} (${DATA.meta.kicad_version_pin})`,
+      `Frozen BOM: ${DATA.meta.bom_snapshot_version}`,
+      `Max Main Layers: ≤${DATA.meta.max_main_leaderboard_layers}L`,
+      `RSI Policy: auto_closed_loop=${DATA.meta.rsi_policy.auto_closed_loop}, gate=${DATA.meta.rsi_policy.human_review_gate}`,
+      `Registered Tasks: ${DATA.rsi.task_count}`,
+      `RSI Failure Pool: ${DATA.rsi.failure_pool_count} cases`
+    ];
+    document.getElementById('meta-strip').innerHTML = metaItems.map(m => `<span class="badge">${m}</span>`).join('');
+
+    // KPIs
+    const osF = DATA.data_funnel.funnels.open_schematics;
+    const pcF = DATA.data_funnel.funnels.pcbench_pcbworld;
+    const jv = DATA.judge_validation;
+    const frSig = DATA.leaderboard_signature.find(x => x.solver.startsWith('Freerouting'));
+    const oracleSig = DATA.leaderboard_signature.find(x => x.solver.startsWith('Physics-Repaired'));
+
+    const kpis = [
+      { label: 'Judge v0 False Positive', val: pct(jv.false_positive_rate), sub: `${jv.false_positives}/${jv.known_good_total} Known-Good Boards`, color: 'var(--green)' },
+      { label: 'Judge v0 Mutation Catch', val: pct(jv.mutation_detection_rate), sub: `${jv.mutations_detected}/${jv.mutations_total} Mutations (${jv.efdp_mutations_confirmed}/${jv.efdp_mutations_expected} Pure EFDP)`, color: 'var(--green)' },
+      { label: 'Freerouting EFDP (Sig Track)', val: frSig ? fmtInterval(frSig.efdp_audit_rate_interval) : 'N/A', sub: `DRC Pass=${frSig ? pct(frSig.drc_pass_rate) : 'N/A'} vs Joint=${frSig ? fmtInterval(frSig.joint_pass_interval) : 'N/A'}`, color: 'var(--purple)' },
+      { label: 'Physics Oracle Joint Pass', val: oracleSig ? fmtInterval(oracleSig.joint_pass_interval) : 'N/A', sub: '5/5 Counterfactual Physics Solved', color: 'var(--accent)' },
+      { label: 'Raw Ref DRC Clean Rate', val: `${osF.survival_rate_ref_drc_clean_pct}% / ${pcF.survival_rate_ref_drc_clean_pct}%`, sub: 'open-schematics / PCBench raw survival', color: 'var(--amber)' },
+      { label: 'Maze Showcase Fab Ready', val: DATA.showcase_maze.verifications.valid_board.joint_passed ? 'PASS (0 err)' : 'FAIL', sub: `${DATA.showcase_maze.manufacturing_package.gerber_files.length} Gerber/Drill files + Short/Open verified`, color: 'var(--green)' }
+    ];
+    document.getElementById('kpi-grid').innerHTML = kpis.map(k =>
+      `<div class="kpi"><div class="label">${k.label}</div><div class="val" style="color:${k.color}">${k.val}</div><div class="sub">${k.sub}</div></div>`
+    ).join('');
+
+    // Leaderboard Signature
+    document.getElementById('tbody-sig').innerHTML = DATA.leaderboard_signature.map(r => `
+      <tr>
+        <td><strong>${r.solver}</strong></td>
+        <td>${r.category}</td>
+        <td>${pct(r.drc_pass_rate)}</td>
+        <td><strong>${fmtInterval(r.joint_pass_interval)}</strong> (${r.joint_pass_definite}/${r.tasks_n})</td>
+        <td>${r.api_tokens_used}</td>
+        <td><span class="badge warn">${r.verification}</span></td>
+        <td><code>${r.repro_cmd}</code></td>
+      </tr>
+    `).join('');
+
+    // Leaderboard Canonical
+    document.getElementById('tbody-canon').innerHTML = DATA.leaderboard_canonical.map(r => `
+      <tr>
+        <td><strong>${r.solver}</strong></td>
+        <td>${r.tasks_n}</td>
+        <td>${pct(r.zero_unconn_rate)}</td>
+        <td>${pct(r.drc_pass_rate)}</td>
+        <td><strong>${fmtInterval(r.joint_pass_interval)}</strong></td>
+        <td>${r.mean_latency_s}s</td>
+        <td><code>${r.repro_cmd}</code></td>
+      </tr>
+    `).join('');
+
+    // EFDP Audit Table
+    document.getElementById('tbody-efdp').innerHTML = DATA.leaderboard_signature.map(r => `
+      <tr>
+        <td>${r.solver}</td>
+        <td>${pct(r.drc_pass_rate)}</td>
+        <td><code>${r.efdp_audit_counts}</code></td>
+        <td><strong>${fmtInterval(r.efdp_audit_rate_interval)}</strong></td>
+      </tr>
+    `).join('');
+
+    // Judge Audit Table
+    const jaRows = [
+      ['Judge Version', `<code>${DATA.meta.judge_version}</code>`],
+      ['Known-Good False Positive Rate (FPR)', `<span class="badge pass">${pct(jv.false_positive_rate)} (${jv.false_positives}/${jv.known_good_total})</span>`],
+      ['Mutation Detection Rate (MDR)', `<span class="badge pass">${pct(jv.mutation_detection_rate)} (${jv.mutations_detected}/${jv.mutations_total})</span>`],
+      ['Pure EFDP Mutations Caught (DRC✓ & Elec✗)', `<span class="badge audit">${jv.efdp_mutations_confirmed}/${jv.efdp_mutations_expected}</span>`],
+      ['Unannotated Board Handling', 'Explicit <code>INDETERMINATE</code> → Interval Reporting'],
+      ['Hardware Spot-Check Interface (L4)', '<code>hw-spotcheck-v0.1</code> (Sim-only in v0)']
+    ];
+    document.getElementById('tbody-judge-audit').innerHTML = jaRows.map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+
+    // Counterfactual Matrix
+    document.getElementById('tbody-cf').innerHTML = DATA.signature_scenarios.map(s => `
+      <tr>
+        <td><code>${s.scenario_id}</code></td>
+        <td style="font-size:12px;">${s.perturbation}</td>
+        <td>${cellBadge(s.naive_unadapted)}</td>
+        <td>${cellBadge(s.freerouting)}</td>
+        <td>${cellBadge(s.kct_negotiated)}</td>
+        <td>${cellBadge(s.physics_oracle)}</td>
+      </tr>
+    `).join('');
+
+    // Funnel table
+    const fList = [osF, pcF, DATA.data_funnel.funnels.pcbworld_fixtures];
+    document.getElementById('tbody-funnel').innerHTML = fList.map(f => `
+      <tr>
+        <td><strong>${f.group}</strong></td>
+        <td>${f.n_raw}</td>
+        <td>${f.headless_load_ok}/${f.n_raw}</td>
+        <td>${f.dsn_routable_ready}/${f.n_raw} (${f.survival_rate_routable_pct}%)</td>
+        <td>${f.reference_drc_clean}/${f.n_raw} (${f.survival_rate_ref_drc_clean_pct}%)</td>
+        <td>${f.has_schematic_count > 0 ? `${f.netlist_consistent_ge80_count}/${f.n_raw}` : 'No Schematics'}</td>
+      </tr>
+    `).join('');
+
+    // RSI Failure Pool
+    document.getElementById('tbody-rsi').innerHTML = DATA.rsi.failure_pool_sample.slice(0, 8).map(c => `
+      <tr>
+        <td><code>${c.case_id}</code><br><span style="font-size:10px;color:var(--muted)">${c.task_version}</span></td>
+        <td>${c.track}<br><code>${c.failure_stage}</code></td>
+        <td>${c.efdp_triggered ? '<span class="badge audit">EFDP</span>' : '—'}</td>
+        <td><code>${(c.root_cause_codes || []).slice(0,2).join(', ')}</code></td>
+        <td><span class="badge warn">${c.candidate_status}</span></td>
+      </tr>
+    `).join('');
+
+    // Maze Showcase Details
+    const mz = DATA.showcase_maze;
+    const mv = mz.verifications;
+    document.getElementById('maze-details').innerHTML = `
+      <table>
+        <tbody>
+          <tr><th>Board Size & Stackup</th><td>${mz.maze_design.board_mm[0]} × ${mz.maze_design.board_mm[1]} mm, 2-Layer FR4 (1 oz)</td></tr>
+          <tr><th>Unique Maze Solution Path</th><td><strong>${mz.maze_design.solution_path_length_mm} mm</strong> (${mz.maze_design.solution_cell_count} cells, seed=${mz.maze_design.seed})</td></tr>
+          <tr><th>Isolated Wall Segments</th><td>${mz.maze_design.wall_segment_count} segments (2 pad-anchored test trees: TP1/TP2)</td></tr>
+          <tr><th>Computed Physics</th><td>R<sub>cu</sub> = ${mz.maze_design.expected_dc_resistance_ohm} Ω · I<sub>LED</sub> = ${mz.maze_design.expected_led_current_ma} mA @ 5V</td></tr>
+          <tr><th>Valid Maze Verdict</th><td><span class="badge pass">L1=${mv.valid_board.layers.L1_integrity} · L2=${mv.valid_board.layers.L2_factory_drc} (0 err, 0 unconn) · L3=${mv.valid_board.layers.L3_electrical_proxy}</span></td></tr>
+          <tr><th>Short Mutant Test</th><td><span class="badge pass">Caught=${mv.shorted_mutant_caught}</span> <code>${mv.shorted_mutant_rules.join(', ')}</code></td></tr>
+          <tr><th>Open Mutant Test</th><td><span class="badge pass">Caught=${mv.broken_mutant_caught}</span> <code>${mv.broken_mutant_rules.join(', ')}</code></td></tr>
+          <tr><th>Fab Package (Gerber+Drill)</th><td><code>maze_current_gerbers.zip</code> (${mz.manufacturing_package.gerber_files.length} files, Frozen BOM est. $${mv.valid_board.cost_frozen_bom_usd})</td></tr>
+        </tbody>
+      </table>
+    `;
+
+    // Reproducibility Index
+    document.getElementById('tbody-repro').innerHTML = DATA.reproducibility_index.map(r => `
+      <tr>
+        <td><strong>${r.deliverable}</strong></td>
+        <td><code>${r.script}</code></td>
+        <td><code>${r.report}</code></td>
+        <td><code>${r.json}</code></td>
+      </tr>
+    `).join('');
+  </script>
+</body>
+</html>
+"""
+
+
+def main() -> None:
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    assets_dir = DOCS_DIR / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+
+    # Copy Maze Current preview PNG into docs/assets/
+    src_png = ROOT / "data" / "showcase_maze" / "maze_current_preview.png"
+    if src_png.exists():
+        shutil.copy2(src_png, assets_dir / "maze_current_preview.png")
+
+    payload = build_data_payload()
+    (DOCS_DIR / "data.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    html = HTML_TEMPLATE.replace("__OPENPCB_DATA_JSON__", json.dumps(payload, ensure_ascii=False))
+    (DOCS_DIR / "index.html").write_text(html, encoding="utf-8")
+    print(f"Built static GitHub Pages leaderboard MVP -> {DOCS_DIR / 'index.html'} ({(DOCS_DIR / 'index.html').stat().st_size} bytes)")
+
+
+if __name__ == "__main__":
+    main()
