@@ -1,4 +1,4 @@
-"""OpenPCB v0.2 Electrical Judge (4-Layer Gate + Immutable Netlist Parity + Geometry-Invariant Physics Proxies).
+"""OpenPCB Bench v0.2 Electrical Judge (4-Layer Gate + Immutable Netlist Parity + Geometry-Invariant Physics Proxies).
 
 Remediations in electrical-judge-v0.2.0 (addressing independent audit P0/P1 findings):
   - P0-2: L1 enforces immutable reference netlist/footprint/pad parity (`L1_REF_NETLIST_TAMPERED`);

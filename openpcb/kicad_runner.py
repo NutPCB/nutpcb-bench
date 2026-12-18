@@ -5,7 +5,7 @@ Security & Determinism fixes (v0.2.0):
   - Unlinks any pre-existing DRC output JSON BEFORE running kicad-cli and verifies
     returncode == 0 + fresh output creation (fixes P0-4 stale DRC JSON reuse bug).
   - Canonicalizes DRC outputs by stripping per-load random UUIDs (stabilizes all controlled
-    OpenPCB fixtures and 23/24 sampled PCBench boards; upstream KiCad jitter on 1/24 legacy
+    OpenPCB Bench fixtures and 23/24 sampled PCBench boards; upstream KiCad jitter on 1/24 legacy
     PCBench boards is documented honestly as a known caveat).
   - Extracts true Edge.Cuts primitives for outline-closure checks and filled zone polygons.
 """

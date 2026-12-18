@@ -4,7 +4,7 @@ This repository (`openpcb-v0`) does **not** redistribute raw third-party PCB cor
 
 Below is the provenance and license ledger for external tools and datasets referenced during local evaluation:
 
-| Component / Dataset | Upstream URL | Pinned Version / Digest | Upstream License | Usage in OpenPCB v0 |
+| Component / Dataset | Upstream URL | Pinned Version / Digest | Upstream License | Usage in OpenPCB Bench v0 |
 |---|---|---|---|---|
 | **KiCad** (Docker headless image) | https://hub.docker.com/r/kicad/kicad | `9.0.9` (`kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729`) | GPL-3.0-or-later | Executed out-of-process in Docker container via `kicad-cli` / `pcbnew` |
 | **Freerouting CLI** | https://github.com/freerouting/freerouting | `v2.6.0` | GPL-3.0 | Executed out-of-process as local CLI binary (not committed) |

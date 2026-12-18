@@ -649,7 +649,7 @@ def main() -> None:
     pc_raw_n = sum(1 for r in pcb_rows if "raw" in (r.get("repo_path") or ""))
     d3_survival_pct = round(100.0 * d3_summary["total_d3_pool"] / max(1, d3_summary["upstream_pcbench_raw_claimed"]), 1)
 
-    md = f"""# Deliverable 1: OpenPCB v0 Data Funnel Audit Report
+    md = f"""# Deliverable 1: OpenPCB Bench v0 Data Funnel Audit Report
 
 - **Bench Version**: `{BENCH_VERSION}` | **Judge Version**: `{JUDGE_VERSION}` | **KiCad Pin**: `{KICAD_IMAGE}` (`{KICAD_VERSION_PIN}`)
 - **Audit Runtime**: {summary['elapsed_s']} s (zero API spend, zero external tokens; raw third-party samples are not redistributed in this repository)
@@ -660,7 +660,7 @@ def main() -> None:
 |---|---:|---|---|---|
 | `bshada/open-schematics` (HF) | 87,931 rows (355 GB) | `CC-BY-4.0` (Dataset Card) | Audited {len(upstream_licenses)} upstream GitHub repos: `{json.dumps(lic_counts, ensure_ascii=False)}`. **Incomplete upstream licensing metadata; redistribution risk** — the dataset card declares `CC-BY-4.0`, which cannot automatically confirm redistribution rights for each upstream design (`NOASSERTION/NONE` indicates GitHub API detected no standard SPDX license, not confirmed absence of license). | **No direct bulk ingestion**; requires per-repo license verification, allowlisting, and attribution tracking |
 | `PCBench/PCBench` (PCBWorld D3 upstream) | {d3_summary.get('pcbench_git_kicad_pcb_count', 2365)} `.kicad_pcb` files (~1,182 board folders containing `raw` and `processed` files) | `MIT` (repo wrapper) | Ships `.kicad_pcb` files only; **{d3_summary.get('pcbench_git_dirs_with_schematic', 0)} folders include schematics**. Per-board original hardware licenses still require verification. The {len(pcb_rows)} sampled files consist of **{pc_processed_n} `processed` + {pc_raw_n} `raw`** files and must not be conflated as raw boards. | **Routing baseline / research reference only**; formal public benchmark requires per-board license provenance |
-| `LGAI-Research/PCBWorld` | Env + synth + D3 index ({d3_summary['total_d3_pool']} boards) | Env `BSD-3-Clause` / Engine `GPLv3` / Checkpoints `EXAONE 1.2 NC` | Separate licensing terms apply to environment (`BSD-3-Clause`) vs engine (`GPLv3`); HF weights are **Non-Commercial (NC)** and are **not used** in OpenPCB. | Env & D3 metadata usable as reference; **do not use NC checkpoints** |
+| `LGAI-Research/PCBWorld` | Env + synth + D3 index ({d3_summary['total_d3_pool']} boards) | Env `BSD-3-Clause` / Engine `GPLv3` / Checkpoints `EXAONE 1.2 NC` | Separate licensing terms apply to environment (`BSD-3-Clause`) vs engine (`GPLv3`); HF weights are **Non-Commercial (NC)** and are **not used** in OpenPCB Bench. | Env & D3 metadata usable as reference; **do not use NC checkpoints** |
 
 ## 2. End-to-End Survival Funnel
 
@@ -691,9 +691,9 @@ def main() -> None:
 - **`open-schematics` tiers**: `{json.dumps(f_os['complexity_tiers'])}` | Copper layers: `{json.dumps(f_os['copper_layers_dist'])}` | Format version prefixes: `{json.dumps(f_os['pcb_version_prefix_dist'])}`
 - **`PCBench/PCBWorld` tiers**: `{json.dumps(f_pc['complexity_tiers'])}` | Copper layers: `{json.dumps(f_pc['copper_layers_dist'])}` | Format version prefixes: `{json.dumps(f_pc['pcb_version_prefix_dist'])}`
 - **Layer-cap enforcement**: The judge and ingestion pipeline enforce `copper_layers <= {MAX_MAIN_LEADERBOARD_LAYERS}` in code (boards exceeding 8 layers are classified as `EXCLUDED_GT8L` and blocked from the main leaderboard).
-- **KiCad 9.0.9 determinism scope**: `openpcb.kicad_runner.canonicalize_drc()` strips per-load random UUIDs and stabilizes canonical hashes across verified OpenPCB fixtures and 23/24 sampled PCBench boards, while 1/24 legacy PCBench boards (`navelino_navelino/raw.kicad_pcb`) exhibits upstream KiCad DRC count jitter (37–38 errors, 15–16 shorts). Universal determinism across arbitrary legacy third-party boards is not claimed.
+- **KiCad 9.0.9 determinism scope**: `openpcb.kicad_runner.canonicalize_drc()` strips per-load random UUIDs and stabilizes canonical hashes across verified OpenPCB Bench fixtures and 23/24 sampled PCBench boards, while 1/24 legacy PCBench boards (`navelino_navelino/raw.kicad_pcb`) exhibits upstream KiCad DRC count jitter (37–38 errors, 15–16 shorts). Universal determinism across arbitrary legacy third-party boards is not claimed.
 
-## 5. Key Takeaways for OpenPCB
+## 5. Key Takeaways for OpenPCB Bench
 
 1. **Raw scraped corpora cannot be used directly as benchmark suites**: Unpatched KiCad 9 DRC cleanliness is low (`open-schematics`: {f_os['survival_rate_ref_drc_clean_pct']}%, `PCBench` mixed sample: {f_pc['survival_rate_ref_drc_clean_pct']}%), alongside schematic-to-PCB mismatches and incomplete upstream license metadata.
 2. **Viable curation strategy**: Combine per-board license-verified open-source boards with parametric controlled real-circuit reference templates.

@@ -1,4 +1,7 @@
-# OpenPCB v0.2.1 — Physics-Grounded PCB Benchmark Feasibility Prototype
+# OpenPCB Bench v0.2.1 — Physics-Grounded PCB Benchmark Feasibility Prototype
+
+> Renamed from OpenPCB to **OpenPCB Bench** on 2026-12-19 to avoid confusion with the unrelated OpenPCB.app desktop EDA editor; this project is a benchmark, not an editor, and is not affiliated with it.
+
 
 > **UNSEALED RESEARCH PREVIEW · SMALL-SAMPLE & FIXTURE PILOT RESULTS**
 >

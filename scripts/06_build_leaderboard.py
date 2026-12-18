@@ -168,7 +168,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenPCB v0.2 — Physics-Grounded PCB Design Benchmark (Unsealed Research Preview)</title>
+  <title>OpenPCB Bench v0.2 — Physics-Grounded PCB Design Benchmark (Unsealed Research Preview)</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -253,7 +253,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
   <header>
     <div class="title-row">
-      <h1>OpenPCB v0 <span style="color:var(--accent);font-weight:400;">Feasibility Benchmark</span></h1>
+      <h1>OpenPCB Bench v0 <span style="color:var(--accent);font-weight:400;">Feasibility Benchmark</span></h1>
       <div>
         <span class="badge warn" id="b-verify">UNSEALED</span>
         <span class="badge" id="b-bench">openpcb-v0</span>
@@ -417,7 +417,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       </p>
       <div class="two-col">
         <div>
-          <img class="showcase-img" src="assets/maze_current_preview.png" alt="OpenPCB v0 Showcase Maze Current PCB" />
+          <img class="showcase-img" src="assets/maze_current_preview.png" alt="OpenPCB Bench v0 Showcase Maze Current PCB" />
         </div>
         <div id="maze-details"></div>
       </div>
@@ -441,7 +441,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   </main>
 
   <footer>
-    <div>OpenPCB v0 Feasibility Experiment · Static GitHub Pages MVP · No Live BOM Pricing · No External Tokens</div>
+    <div>OpenPCB Bench v0 Feasibility Experiment · Static GitHub Pages MVP · No Live BOM Pricing · No External Tokens</div>
     <div id="gen-time"></div>
   </footer>
 

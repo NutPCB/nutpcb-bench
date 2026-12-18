@@ -1,4 +1,4 @@
-"""OpenPCB v0: Benchmark feasibility harness, electrical judge, and RSI interfaces."""
+"""OpenPCB Bench v0: Benchmark feasibility harness, electrical judge, and RSI interfaces."""
 from .versions import (
     BENCH_VERSION,
     JUDGE_VERSION,

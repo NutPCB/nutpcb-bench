@@ -1,4 +1,4 @@
-"""OpenPCB v0 RSI (Recursive Self-Improvement) Interface Layer.
+"""OpenPCB Bench v0 RSI (Recursive Self-Improvement) Interface Layer.
 
 Policy in v0:
 - Embed structured failure-case ingestion (JSONL) for future new-task candidate generation.

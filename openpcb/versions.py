@@ -1,4 +1,4 @@
-"""Central version registry for OpenPCB v0 (tasks, judge, schema, frozen BOM, RSI policy)."""
+"""Central version registry for OpenPCB Bench v0 (tasks, judge, schema, frozen BOM, RSI policy)."""
 
 BENCH_VERSION = "openpcb-v0.2.1-preview"
 JUDGE_VERSION = "electrical-judge-v0.2.1"
