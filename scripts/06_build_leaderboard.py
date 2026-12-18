@@ -359,9 +359,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     <!-- Signature Track Detailed Counterfactual Matrix -->
     <section>
-      <h2>3. Signature Track 明细：Counterfactual Physics Variants (同一电路改单一物理条件)</h2>
+      <h2>3. Signature Track 明细：Counterfactual Physics Variants (受控物理变体：纯单变量 CF3/CF4 + 复合激活 CF1/CF2)</h2>
       <p class="desc">
-        同一原理图、同一网表、同一封装布局与外形，分别扰动叠层厚度 <code>H</code>、参考平面分割、工作电流 <code>I</code>、信号边沿速率与 3W 串扰，对比未适配版、传统几何布线器与物理修复 Oracle。
+        同一原理图、同一不可变网表与封装布局，对比纯单变量扰动（CF3 电流 0.4→4A @ 1oz、CF4 边沿 50→0.5ns）与复合机制激活（CF1 叠层 H + 50Ω 规格、CF2 参考平面分割 + 1ns 回流规格）。
       </p>
       <div class="table-wrap">
         <table>

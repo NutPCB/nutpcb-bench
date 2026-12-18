@@ -15,7 +15,7 @@
 
 ## 项目架构与 v0.2 核心修复
 
-- **四层门禁独立报告**（`electrical-judge-v0.2.0`）：原始 KiCad 9.0.9 DRC、L1 完整性（不可变参考网表一致性 `L1_REF_NETLIST_TAMPERED`、真闭合 `Edge.Cuts`、`≤ 8` 层、独立拓扑）、L2 工艺底线、L3 电气代理（Fail-Closed、IPC-2221 载流代理、KCL 节点电导压降、`unary_union` 分段不变参考平面回流、焊盘级去耦、边沿速率 `L_sat` 串扰代理）、L4 实物抽检接口（v0 未执行硬件测试）。
+- **四层门禁独立报告**（`electrical-judge-v0.2.1`）：原始 KiCad 9.0.9 DRC、L1 完整性（不可变参考网表一致性 `L1_REF_NETLIST_TAMPERED`、真闭合 `Edge.Cuts`、`≤ 8` 层、独立拓扑）、L2 工艺底线、L3 电气代理（Fail-Closed、IPC-2221 载流代理、KCL 节点电导压降、`unary_union` 分段不变参考平面回流、焊盘级去耦、边沿速率 `L_sat` 串扰代理）、L4 实物抽检接口（v0 未执行硬件测试）。
 - **Signature Track（Counterfactual Physics Variants）**：全选手严格共用同一不可变 `spec.json` 与 `ref_manifest.json`；CF0 为低应力基准（Naive 与 Freerouting 均通过），CF3（电流 0.4 A → 4 A @ 1.0 oz）与 CF4（边沿 50 ns → 0.5 ns，不叠加 Z0）为纯单变量扰动，CF1（叠层 H + 启用 50 Ω 规格）与 CF2（参考平面分割 + 启用 1 ns 回流规格，不叠加 Z0）为复合机制激活。
 - **Meta-Benchmark 独立审计层**：EFDP (`P(Electrical Fail | Hard Gates Pass)`) 独立审计，不进主榜计分；主榜统一报联合通过率（缺电气规格报 `[lower, upper]` 区间）。
 - **Showcase Track（只传播、不进主榜计分）**：**迷宫电流 PCB**（80×80 mm 双层待实物验证制造原型，标准 `2.54 mm` J1 孔距、双测试点锚定迷宫墙、短路/断路变异检验与 20 份 Gerber/钻孔打包）。

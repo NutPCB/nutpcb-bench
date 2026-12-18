@@ -282,7 +282,9 @@ def main() -> None:
 
         # 3. Traditional Geometry-Only Autorouters (Freerouting v2.6.0 & kct v0.30.0) — EXACT SAME `spec` & `ref_manifest`!
         unrouted = sdir / f"{sid}_unrouted.kicad_pcb"
-        strip_tracks_for_routing(naive_pcb, unrouted)
+        st = strip_tracks_for_routing(naive_pcb, unrouted)
+        if not st["ok"]:
+            raise RuntimeError(f"strip_tracks_for_routing failed for {sid} (rc={st.get('returncode')}): {st.get('stderr')}")
 
         fr_run = run_freerouting(unrouted, sdir / "freerouting", max_passes=15, timeout_s=45)
         if fr_run.get("routed_pcb"):
@@ -352,7 +354,7 @@ def main() -> None:
         "kicad_version": KICAD_VERSION_PIN,
         "signature_track_selected": "counterfactual_physics_variants",
         "immutable_spec_enforced_across_all_solvers": True,
-        "pilot_scope_note": "1 base 4L mixed-signal board x 5 controlled single-variable counterfactual variants (pilot mechanism demonstration).",
+        "pilot_scope_note": "1 base 4L mixed-signal board x 5 controlled counterfactual variants (CF3/CF4 pure single-variable; CF1/CF2 compound regime activation).",
         "elapsed_s": round(time.perf_counter() - t0, 2),
         "aggregate": agg,
         "scenarios": scenario_records,

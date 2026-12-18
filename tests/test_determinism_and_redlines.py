@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 from openpcb.bom_snapshot import load_frozen_bom_snapshot
 from openpcb.judge import evaluate_board, extract_reference_manifest
-from openpcb.kicad_runner import inspect_board_pcbnew, run_kicad_drc
+from openpcb.kicad_runner import inspect_board_pcbnew, run_kicad_drc, strip_tracks_for_routing
 from openpcb.routers import run_freerouting, run_kct_router
 from openpcb.versions import KICAD_IMAGE, MAX_MAIN_LEADERBOARD_LAYERS, RSI_POLICY, VERIFICATION_STATUS
 
@@ -115,7 +115,14 @@ def main() -> None:
         rf_bad = run_freerouting(tmp_pcb, fr_dir, max_passes=2, timeout_s=20)
         assert rf_bad["status"] != "OK" and rf_bad["routed_pcb"] is None, f"Freerouting reused stale board: {rf_bad}"
         assert not stale_fr.exists(), "Stale Freerouting output board was not unlinked!"
-    print("[PASS] P0-4 & P0-R1 Live: Stale outputs NEVER reused in run_kicad_drc, run_kct_router, or run_freerouting")
+
+        # Final Audit Live: strip_tracks_for_routing must NEVER reuse a stale unrouted board when input is corrupted
+        stale_unrouted = td_path / "stale_unrouted.kicad_pcb"
+        shutil.copy2(val_dir / "kg1_4l_mixed_clean.kicad_pcb", stale_unrouted)
+        st_bad = strip_tracks_for_routing(tmp_pcb, stale_unrouted)
+        assert st_bad["ok"] is False, f"strip_tracks_for_routing returned ok=True on corrupted input: {st_bad}"
+        assert not stale_unrouted.exists(), "Stale unrouted board was not unlinked!"
+    print("[PASS] P0-4 & P0-R1 Live: Stale outputs NEVER reused in run_kicad_drc, strip_tracks, run_kct_router, or run_freerouting")
 
     # 6. P1-2 & P1-R1 LIVE TEST: Pure CF4 edge-rate perturbation (no Z0/ref-plane confounding!)
     cf0_dir = ROOT / "data" / "signature_counterfactual" / "CF0_Baseline_Nominal"
@@ -138,14 +145,23 @@ def main() -> None:
     assert "L1_REF_NETLIST_TAMPERED" in [f["rule_id"] for f in v_d2_del["findings"] if f["status"] == "FAIL"]
     print("[PASS] P1-R2 Live: Unannotated D2 path blocks net deletion at L1_REF_NETLIST_TAMPERED (cannot inflate upper bound)")
 
-    # 8. P1-R3 Static Regression Guard: Report-generating scripts must NEVER re-emit retracted legacy phrases
+    # 8. P1-R3 & Final Audit Static Guards: scripts, kct status semantics, copy/version alignment
     d1_script = (ROOT / "scripts" / "01_data_funnel_audit.py").read_text(encoding="utf-8")
     d2_script = (ROOT / "scripts" / "02_router_ceiling.py").read_text(encoding="utf-8")
+    d4_script = (ROOT / "scripts" / "04_signature_counterfactual.py").read_text(encoding="utf-8")
+    routers_src = (ROOT / "openpcb" / "routers.py").read_text(encoding="utf-8")
+    pyproject_src = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    readme_src = (ROOT / "README.md").read_text(encoding="utf-8")
     for banned in ("许可证清洗", "57.4%", "100% 确定性复现"):
         assert banned not in d1_script, f"Retracted phrase '{banned}' still present in 01_data_funnel_audit.py!"
     assert "毫无差异化价值" not in d2_script, "Retracted phrase still present in 02_router_ceiling.py!"
     assert "p.returncode == 0" in d1_script, "01_data_funnel_audit.py must check kicad-cli DRC returncode == 0!"
-    print("[PASS] P1-R3 Guard: D1/D2 report generator scripts synced with retracted phrases removed & D1 rc==0 enforced")
+    assert 'if not st["ok"]:' in d4_script, "04_signature_counterfactual.py must check strip_tracks_for_routing return status!"
+    assert "5 controlled single-variable" not in d4_script, "Legacy single-variable blanket note still in 04_signature_counterfactual.py!"
+    assert "PARTIAL_NONZERO_EXIT" in routers_src and '"router_succeeded": router_ok' in routers_src, "kct status must distinguish non-zero exit!"
+    assert 'version = "0.2.1"' in pyproject_src, "pyproject.toml version must be 0.2.1!"
+    assert "electrical-judge-v0.2.1" in readme_src and "electrical-judge-v0.2.0" not in readme_src, "README judge version mismatch!"
+    print("[PASS] P1-R3 & Final Audit Guards: scripts, strip_tracks check, kct status semantics, and versions all aligned")
 
     # 9. P2-1 LIVE TEST: Maze Current J1 pin header drill pitch == 2.54mm
     maze_geom = inspect_board_pcbnew(ROOT / "data" / "showcase_maze" / "maze_current_valid.kicad_pcb")
@@ -161,6 +177,8 @@ def main() -> None:
     assert "UNSEALED" in html and "未密封验证" in html
     assert "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER" in data_txt
     assert home_prefix not in html and home_prefix not in data_txt
+    assert "同一电路改单一物理条件" not in html, "Legacy heading still in docs/index.html!"
+    assert "5 controlled single-variable" not in data_txt, "Legacy pilot_scope_note still in docs/data.json!"
 
     print("\nALL LIVE ADVERSARIAL, DETERMINISM, AND RED-LINE CHECKS PASSED!")
 

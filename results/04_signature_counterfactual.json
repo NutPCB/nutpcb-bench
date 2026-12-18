@@ -4,7 +4,7 @@
   "kicad_version": "9.0.9",
   "signature_track_selected": "counterfactual_physics_variants",
   "immutable_spec_enforced_across_all_solvers": true,
-  "pilot_scope_note": "1 base 4L mixed-signal board x 5 controlled single-variable counterfactual variants (pilot mechanism demonstration).",
+  "pilot_scope_note": "1 base 4L mixed-signal board x 5 controlled counterfactual variants (CF3/CF4 pure single-variable; CF1/CF2 compound regime activation).",
   "elapsed_s": 100.91,
   "aggregate": {
     "naive_unadapted": {

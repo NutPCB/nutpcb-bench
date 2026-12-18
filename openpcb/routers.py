@@ -147,16 +147,14 @@ def run_kct_router(
         timed_out = True
         proc = None
 
-    # P0-R1 FIX: Check BOTH non-timeout AND fresh non-empty output file!
-    # Note: kct route exits with rc=1 when routing fails to parse/load OR when partial routing leaves
-    # unrouted nets; if kct did NOT write a fresh routed_pcb (e.g. corrupted input), it fails immediately.
-    # If kct wrote a partial routed_pcb with rc!=0, we still reject if file is empty or unreadable by KiCad!
     if timed_out or proc is None or not routed_pcb.exists() or routed_pcb.stat().st_size == 0:
         routed_pcb.unlink(missing_ok=True)
         return {
             "router": f"kct_{strategy}",
             "router_version": KCT_VERSION,
             "status": "TIMEOUT" if timed_out else "ROUTE_FAIL",
+            "router_succeeded": False,
+            "artifact_produced": False,
             "route_elapsed_s": route_s,
             "elapsed_s": round(time.perf_counter() - t0, 3),
             "returncode": proc.returncode if proc else -1,
@@ -164,8 +162,8 @@ def run_kct_router(
             "routed_pcb": None,
         }
 
-    # Note: If kct returned non-zero AND emitted an error without writing tracks (e.g. parse failure),
-    # kct does not write routed_pcb (already unlinked above). Still run fresh KiCad DRC to verify the fresh board.
+    # Run independent KiCad 9.0.9 DRC on the freshly generated artifact, while keeping
+    # router exit status (`status`) strictly distinct from independent DRC outcome (`drc_clean`).
     drc = run_kicad_drc(routed_pcb, output_json=drc_json)
     if not drc.get("ok"):
         routed_pcb.unlink(missing_ok=True)
@@ -173,6 +171,8 @@ def run_kct_router(
             "router": f"kct_{strategy}",
             "router_version": KCT_VERSION,
             "status": "DRC_FAIL",
+            "router_succeeded": (proc.returncode == 0),
+            "artifact_produced": False,
             "route_elapsed_s": route_s,
             "elapsed_s": round(time.perf_counter() - t0, 3),
             "returncode": proc.returncode,
@@ -180,10 +180,14 @@ def run_kct_router(
             "routed_pcb": None,
         }
 
+    router_ok = (proc.returncode == 0)
+    drc_clean = bool(drc.get("error_count") == 0 and drc.get("unconnected_count") == 0)
     return {
         "router": f"kct_{strategy}",
         "router_version": KCT_VERSION,
-        "status": "OK",
+        "status": "OK" if router_ok else "PARTIAL_NONZERO_EXIT",
+        "router_succeeded": router_ok,
+        "artifact_produced": True,
         "route_elapsed_s": route_s,
         "elapsed_s": round(time.perf_counter() - t0, 3),
         "returncode": proc.returncode,
@@ -191,7 +195,8 @@ def run_kct_router(
         "drc_errors": drc.get("error_count"),
         "drc_warnings": drc.get("warning_count"),
         "drc_unconnected": drc.get("unconnected_count"),
-        "drc_clean": bool(drc.get("error_count") == 0 and drc.get("unconnected_count") == 0),
+        "drc_clean": drc_clean,
+        "router_and_drc_clean": bool(router_ok and drc_clean),
         "drc_hash": drc.get("canonical_hash"),
         "stdout_tail": proc.stdout[-300:],
     }

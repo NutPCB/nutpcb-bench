@@ -189,25 +189,31 @@ def import_ses(pcb_path: Path, ses_path: Path, out_pcb_path: Path, timeout_s: in
 
 
 def strip_tracks_for_routing(pcb_path: Path, out_pcb_path: Path, timeout_s: int = 90) -> dict[str, Any]:
-    """Remove all tracks and vias from a routed board while preserving footprints, outline, zones, and nets."""
+    """Remove all tracks and vias from a routed board while preserving footprints, outline, zones, and nets (stale-file safe)."""
     pcb_path = pcb_path.resolve()
     out_pcb_path = out_pcb_path.resolve()
     out_pcb_path.parent.mkdir(parents=True, exist_ok=True)
+    # Unlink any pre-existing unrouted board BEFORE running KiCad so a failed load can NEVER reuse stale input!
+    out_pcb_path.unlink(missing_ok=True)
     mount_dir = Path(os.path.commonpath([pcb_path.parent, out_pcb_path.parent]))
     rel_pcb = pcb_path.relative_to(mount_dir)
     rel_out = out_pcb_path.relative_to(mount_dir)
 
     py = (
-        "import pcbnew; "
+        "import pcbnew, sys; "
         f"b = pcbnew.LoadBoard('/work/{rel_pcb}'); "
         "tracks = list(b.GetTracks()); "
         "n = len(tracks); "
         "[b.Remove(t) for t in tracks]; "
-        f"pcbnew.SaveBoard('/work/{rel_out}', b); "
-        "print(f'STRIPPED:{n}')"
+        f"ok = pcbnew.SaveBoard('/work/{rel_out}', b); "
+        "print(f'STRIPPED:{n}'); "
+        "sys.exit(0 if ok else 2)"
     )
     proc = subprocess.run(_docker_base(mount_dir) + ["python3", "-c", py], capture_output=True, text=True, timeout=timeout_s)
-    return {"ok": proc.returncode == 0 and out_pcb_path.exists(), "stdout": proc.stdout.strip(), "stderr": proc.stderr.strip()[-400:]}
+    ok = proc.returncode == 0 and out_pcb_path.exists() and out_pcb_path.stat().st_size > 0
+    if not ok:
+        out_pcb_path.unlink(missing_ok=True)
+    return {"ok": ok, "returncode": proc.returncode, "stdout": proc.stdout.strip(), "stderr": proc.stderr.strip()[-400:]}
 
 
 def inspect_board_pcbnew(pcb_path: Path, timeout_s: int = 90) -> dict[str, Any]:
