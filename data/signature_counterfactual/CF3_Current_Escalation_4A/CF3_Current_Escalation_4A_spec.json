@@ -1,4 +1,5 @@
 {
+  "spec_immutable": true,
   "stackup": {
     "copper_oz": 1.0,
     "er": 4.4,
@@ -12,22 +13,25 @@
       "net": "PWR_5V",
       "current_a": 4.0,
       "max_delta_t_c": 10.0,
-      "max_ir_drop_v": 0.15
+      "max_ir_drop_v": 0.15,
+      "source_ref": "J1",
+      "load_ref": "U2"
     }
   ],
   "high_speed_nets": [
     {
       "net": "CLK_100M",
-      "edge_rate_ns": 1.0,
-      "target_z0_ohm": 50.0,
+      "edge_rate_ns": 50.0,
+      "target_z0_ohm": null,
       "z0_tolerance_pct": 15.0,
-      "require_solid_ref_plane": true
+      "require_solid_ref_plane": false
     }
   ],
   "decoupling_checks": [
     {
       "ic_ref": "U1",
       "cap_ref": "C1",
+      "power_net": "PWR_5V",
       "max_distance_mm": 8.0
     }
   ],
@@ -35,8 +39,9 @@
     {
       "aggressor": "CLK_100M",
       "victim": "SIG_ADC",
-      "min_spacing_mm": 0.6,
-      "max_parallel_mm": 8.0
+      "edge_rate_ns": 50.0,
+      "min_spacing_mm": 0.6000000000000001,
+      "max_next_pct": 5.0
     }
   ]
 }

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Deliverable 3: Electrical Judge v0 Validation (Known-Good False-Positive & Mutation Test Suite).
+"""Deliverable 3: Electrical Judge v0.2 Validation (Known-Good, Mutation & Adversarial Regression Suite).
 
-Tests Electrical Judge v0 against:
-  - 5 Known-Good clean boards (target False Positive Rate = 0.0%)
-  - 11 Controlled Mutations spanning L1 Integrity, L2 Factory DRC, and L3 Electrical Physics E1-E5
-    (including 7 pure EFDP mutations that pass KiCad 9.0.9 DRC with 0 errors yet fail physics!)
-Also logs audit results into rsi/judge_audit_log.json (human gate required; no auto closed loop).
+Fixes applied after independent audit of dbc2471:
+  - Self-contained KG5 unannotated fixture (no dependency on gitignored smoke_test/).
+  - Tests P0-2 adversarial net-deletion bypass (MUT12) and P0-3 segment-subdivision bypass (MUT13).
+  - Separates Raw KiCad DRC from L1 integrity and L2 fab rules in all tables and JSON.
+  - Honestly reports small-sample statistical bounds (0/4 annotated known-good => 95% Clopper-Pearson
+    upper bound ~52.7%; sanity/unit validation only, NOT statistical proof of FPR < 5%).
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from openpcb.board_builder import FootprintDef, PadDef, TrackDef, ViaDef, ZoneDef, build_kicad9_pcb
-from openpcb.judge import aggregate_meta_metrics, evaluate_board
+from openpcb.judge import aggregate_meta_metrics, evaluate_board, extract_reference_manifest
 from openpcb.rsi import append_judge_audit, ingest_failure_case, init_rsi_store
 from openpcb.versions import BENCH_VERSION, JUDGE_VERSION, KICAD_VERSION_PIN
 
@@ -40,12 +41,8 @@ def _make_2pin_smd(ref: str, val: str, x: float, y: float, n1: tuple[int, str], 
 
 
 def _make_4pin_ic(ref: str, val: str, x: float, y: float, nets4: list[tuple[int, str]]) -> FootprintDef:
-    # 4 pins: (1) top-left, (2) bottom-left, (3) bottom-right, (4) top-right
     coords = [(-2.5, -1.5), (-2.5, 1.5), (2.5, 1.5), (2.5, -1.5)]
-    pads = [
-        PadDef(str(i + 1), cx, cy, 1.2, 0.8, nets4[i][0], nets4[i][1])
-        for i, (cx, cy) in enumerate(coords)
-    ]
+    pads = [PadDef(str(i + 1), cx, cy, 1.2, 0.8, nets4[i][0], nets4[i][1]) for i, (cx, cy) in enumerate(coords)]
     return FootprintDef(ref=ref, value=val, lib_id="OpenPCB:SOIC4_Demo", x=x, y=y, courtyard_w=7.0, courtyard_h=5.0, pads=pads)
 
 
@@ -58,38 +55,38 @@ def build_base_4l_mixed_signal(
     cap_x: float = 15.0,
     cap_y: float = 14.5,
     plane_split: bool = False,
+    subdivide_clk: int = 1,
     open_clk: bool = False,
     short_clk_pwr: bool = False,
+    delete_sig_adc: bool = False,
     copper_layers: int = 4,
     serpentine_pwr: bool = False,
+    edge_rate_ns: float = 1.0,
 ) -> tuple[Path, dict[str, Any]]:
-    """Build a clean 4-layer mixed-signal board (or a precisely mutated version)."""
     W, H = 50.0, 35.0
-    nets = {0: "", 1: "GND", 2: "PWR_5V", 3: "CLK_100M", 4: "SIG_ADC"}
+    nets = {0: "", 1: "GND", 2: "PWR_5V", 3: "CLK_100M"}
+    if not delete_sig_adc:
+        nets[4] = "SIG_ADC"
 
-    # U1 at (12, 18): pin1=PWR_5V (9.5,16.5), pin2=GND (9.5,19.5), pin3=SIG_ADC (14.5,19.5), pin4=CLK_100M (14.5,16.5)
-    # U2 at (38, 18): pin1=CLK_100M (35.5,16.5), pin2=SIG_ADC (35.5,19.5), pin3=GND (40.5,19.5), pin4=PWR_5V (40.5,16.5)
-    # J1 (power input) at (5, 8): pin1=PWR_5V (4,8), pin2=GND (6,8)
-    # C1 (decoupling) at (cap_x, cap_y): pin1=PWR_5V (cap_x-1, cap_y), pin2=GND (cap_x+1, cap_y)
-    u1 = _make_4pin_ic("U1", "MCU_CTRL", 12.0, 18.0, [(2, "PWR_5V"), (1, "GND"), (4, "SIG_ADC"), (3, "CLK_100M")])
-    u2 = _make_4pin_ic("U2", "ADC_HS", 38.0, 18.0, [(3, "CLK_100M"), (4, "SIG_ADC"), (1, "GND"), (2, "PWR_5V")])
+    u1_nets = [(2, "PWR_5V"), (1, "GND"), (0, "") if delete_sig_adc else (4, "SIG_ADC"), (3, "CLK_100M")]
+    u2_nets = [(3, "CLK_100M"), (0, "") if delete_sig_adc else (4, "SIG_ADC"), (1, "GND"), (2, "PWR_5V")]
+    u1 = _make_4pin_ic("U1", "MCU_CTRL", 12.0, 18.0, u1_nets)
+    u2 = _make_4pin_ic("U2", "ADC_HS", 38.0, 18.0, u2_nets)
     j1 = _make_2pin_smd("J1", "PWR_IN", 6.0, 8.0, (2, "PWR_5V"), (1, "GND"), pitch=2.5)
     c1 = _make_2pin_smd("C1", "100nF", cap_x, cap_y, (2, "PWR_5V"), (1, "GND"), pitch=2.0)
 
     tracks: list[TrackDef] = []
     vias: list[ViaDef] = []
 
-    # PWR_5V: J1.1 (4.75,8) -> (4.75,11) -> (cap_x-1, 11) -> (cap_x-1, cap_y) -> U1.1 (9.5,16.5) and to U2.4 (40.5,16.5) via top rail y=10
     if serpentine_pwr:
-        # Deliberately long 0.35mm serpentine path (~220mm) to trigger IR drop while passing ampacity & DRC
-        tracks.append(TrackDef(4.75, 8.0, 4.75, 11.0, pwr_width, "F.Cu", 2))
-        tracks.append(TrackDef(4.75, 11.0, 9.5, 11.0, pwr_width, "F.Cu", 2))
-        tracks.append(TrackDef(9.5, 11.0, 9.5, 16.5, pwr_width, "F.Cu", 2))
-        tracks.append(TrackDef(9.5, 11.0, cap_x - 1.0, 11.0, pwr_width, "F.Cu", 2))
-        tracks.append(TrackDef(cap_x - 1.0, 11.0, cap_x - 1.0, cap_y, pwr_width, "F.Cu", 2))
-        # Serpentine along y=2..9 across x=10..42
-        x_cur, y_cur = 9.5, 11.0
-        tracks.append(TrackDef(9.5, 11.0, 10.0, 9.0, pwr_width, "F.Cu", 2))
+        tracks.extend([
+            TrackDef(4.75, 8.0, 4.75, 11.0, pwr_width, "F.Cu", 2),
+            TrackDef(4.75, 11.0, 9.5, 11.0, pwr_width, "F.Cu", 2),
+            TrackDef(9.5, 11.0, 9.5, 16.5, pwr_width, "F.Cu", 2),
+            TrackDef(9.5, 11.0, cap_x - 1.0, 11.0, pwr_width, "F.Cu", 2),
+            TrackDef(cap_x - 1.0, 11.0, cap_x - 1.0, cap_y, pwr_width, "F.Cu", 2),
+            TrackDef(9.5, 11.0, 10.0, 9.0, pwr_width, "F.Cu", 2),
+        ])
         x_cur, y_cur = 10.0, 9.0
         for step in range(10):
             x_next = 10.0 + step * 3.0
@@ -111,89 +108,62 @@ def build_base_4l_mixed_signal(
             TrackDef(40.5, 10.5, 40.5, 16.5, min(pwr_width, 1.10), "F.Cu", 2),
         ])
 
-    # GND connections via solid vias to In1.Cu (or B.Cu for 2L) AND short F.Cu stubs to vias
     gnd_pads = [(7.25, 8.0), (cap_x + 1.0, cap_y), (9.5, 19.5), (40.5, 19.5)]
     gnd_via_pts = [(7.25, 6.0), (cap_x + 1.0, cap_y - 2.0), (9.5, 22.0), (40.5, 22.0)]
     for (px, py), (vx, vy) in zip(gnd_pads, gnd_via_pts):
         tracks.append(TrackDef(px, py, vx, vy, 0.50, "F.Cu", 1))
         vias.append(ViaDef(vx, vy, 0.80, 0.40, 1))
-    # Also route a B.Cu GND spine connecting all GND vias so connectivity holds even if zone fill isn't relied on
     for i in range(len(gnd_via_pts) - 1):
-        x1, y1 = gnd_via_pts[i]
-        x2, y2 = gnd_via_pts[i + 1]
-        tracks.append(TrackDef(x1, y1, x2, y2, 0.60, "B.Cu", 1))
+        tracks.append(TrackDef(gnd_via_pts[i][0], gnd_via_pts[i][1], gnd_via_pts[i + 1][0], gnd_via_pts[i + 1][1], 0.60, "B.Cu", 1))
 
-    # CLK_100M: U1.4 (14.5, 16.5) -> (35.5, 16.5) U2.1 (21 mm straight run)
-    if not open_clk:
-        tracks.append(TrackDef(14.5, 16.5, 35.5, 16.5, clk_width, "F.Cu", 3))
-    else:
-        # Leave 6mm gap in the middle -> open net!
+    # CLK_100M: U1.4 (14.5, 16.5) -> U2.1 (35.5, 16.5)
+    if open_clk:
         tracks.append(TrackDef(14.5, 16.5, 22.0, 16.5, clk_width, "F.Cu", 3))
         tracks.append(TrackDef(28.0, 16.5, 35.5, 16.5, clk_width, "F.Cu", 3))
-
-    # SIG_ADC: U1.3 (14.5, 19.5) -> parallel to CLK_100M at y = 16.5 + clk_width/2 + sig_gap + 0.25/2 -> U2.2 (35.5, 19.5)
-    sig_y = round(16.5 + clk_width / 2.0 + sig_gap + 0.125, 3)
-    if abs(sig_y - 19.5) < 0.05:
-        tracks.append(TrackDef(14.5, 19.5, 35.5, 19.5, 0.25, "F.Cu", 4))
     else:
-        tracks.extend([
-            TrackDef(14.5, 19.5, 16.5, sig_y, 0.25, "F.Cu", 4),
-            TrackDef(16.5, sig_y, 33.5, sig_y, 0.25, "F.Cu", 4),
-            TrackDef(33.5, sig_y, 35.5, 19.5, 0.25, "F.Cu", 4),
-        ])
+        n_seg = max(1, subdivide_clk)
+        dx = (35.5 - 14.5) / n_seg
+        for k in range(n_seg):
+            tracks.append(TrackDef(14.5 + k * dx, 16.5, 14.5 + (k + 1) * dx, 16.5, clk_width, "F.Cu", 3))
+
+    if not delete_sig_adc:
+        sig_y = round(16.5 + clk_width / 2.0 + sig_gap + 0.125, 3)
+        if abs(sig_y - 19.5) < 0.05:
+            tracks.append(TrackDef(14.5, 19.5, 35.5, 19.5, 0.25, "F.Cu", 4))
+        else:
+            tracks.extend([
+                TrackDef(14.5, 19.5, 16.5, sig_y, 0.25, "F.Cu", 4),
+                TrackDef(16.5, sig_y, 33.5, sig_y, 0.25, "F.Cu", 4),
+                TrackDef(33.5, sig_y, 35.5, 19.5, 0.25, "F.Cu", 4),
+            ])
 
     if short_clk_pwr:
-        # Deliberate copper short between CLK_100M (y=16.5) and PWR_5V (y=11.0) at x=25.0
-        tracks.append(TrackDef(25.0, 11.0, 25.0, 16.5, 0.30, "F.Cu", 3))
+        tracks.append(TrackDef(25.0, 10.5, 25.0, 16.5, 0.30, "F.Cu", 3))
 
-    # Reference plane on In1.Cu (or B.Cu if 2L)
     ref_layer = "In1.Cu" if copper_layers >= 4 else "B.Cu"
     zones: list[ZoneDef] = []
     if not plane_split:
         zones.append(ZoneDef(1, "GND", ref_layer, [(1.0, 1.0), (W - 1.0, 1.0), (W - 1.0, H - 1.0), (1.0, H - 1.0)]))
     else:
-        # Real split GND plane on In1.Cu: two clean non-overlapping copper pours separated by 3.0mm air gap x=[23.5, 26.5]
-        # Passes KiCad 9 DRC with 0 errors, yet breaks high-speed return path under CLK_100M!
         zones.append(ZoneDef(1, "GND", ref_layer, [(1.0, 1.0), (23.5, 1.0), (23.5, H - 1.0), (1.0, H - 1.0)]))
         zones.append(ZoneDef(1, "GND", ref_layer, [(26.5, 1.0), (W - 1.0, 1.0), (W - 1.0, H - 1.0), (26.5, H - 1.0)]))
 
     build_kicad9_pcb(
-        out_path=out_path,
-        width_mm=W, height_mm=H,
-        copper_layers=copper_layers,
-        nets=nets,
-        footprints=[u1, u2, j1, c1],
-        tracks=tracks,
-        vias=vias,
-        zones=zones,
+        out_path=out_path, width_mm=W, height_mm=H, copper_layers=copper_layers,
+        nets=nets, footprints=[u1, u2, j1, c1], tracks=tracks, vias=vias, zones=zones,
     )
 
     spec = {
-        "stackup": {
-            "copper_oz": 1.0,
-            "er": 4.4,
-            "dielectric_h_mm": 0.20,
-            "ref_plane_layer": ref_layer,
-            "ref_plane_net": "GND",
-        },
-        "power_nets": [
-            {"net": "PWR_5V", "current_a": 1.0, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.15},
-        ],
-        "high_speed_nets": [
-            {"net": "CLK_100M", "edge_rate_ns": 1.0, "target_z0_ohm": 50.0, "z0_tolerance_pct": 15.0, "require_solid_ref_plane": True},
-        ],
-        "decoupling_checks": [
-            {"ic_ref": "U1", "cap_ref": "C1", "max_distance_mm": 8.0},
-        ],
-        "crosstalk_pairs": [
-            {"aggressor": "CLK_100M", "victim": "SIG_ADC", "min_spacing_mm": 0.60, "max_parallel_mm": 8.0},
-        ],
+        "stackup": {"copper_oz": 1.0, "er": 4.4, "dielectric_h_mm": 0.20, "ref_plane_layer": ref_layer, "ref_plane_net": "GND"},
+        "power_nets": [{"net": "PWR_5V", "current_a": 1.0, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.15, "source_ref": "J1", "load_ref": "U2"}],
+        "high_speed_nets": [{"net": "CLK_100M", "edge_rate_ns": edge_rate_ns, "target_z0_ohm": 50.0, "z0_tolerance_pct": 15.0, "require_solid_ref_plane": True}],
+        "decoupling_checks": [{"ic_ref": "U1", "cap_ref": "C1", "power_net": "PWR_5V", "max_distance_mm": 8.0}],
+        "crosstalk_pairs": [{"aggressor": "CLK_100M", "victim": "SIG_ADC", "edge_rate_ns": edge_rate_ns, "min_spacing_mm": 0.60, "max_next_pct": 5.0}],
     }
     return out_path, spec
 
 
 def build_hv_board(out_path: Path, hv_gap_mm: float = 3.0) -> tuple[Path, dict[str, Any]]:
-    """Build a 2-layer 230V AC/DC isolated stage board with controllable HV-to-LV clearance."""
     W, H = 45.0, 28.0
     nets = {0: "", 1: "LV_GND", 2: "HV_230V"}
     j_hv = _make_2pin_smd("J1", "HV_IN", 8.0, 14.0, (2, "HV_230V"), (2, "HV_230V"), pitch=3.0)
@@ -216,9 +186,7 @@ def build_hv_board(out_path: Path, hv_gap_mm: float = 3.0) -> tuple[Path, dict[s
     build_kicad9_pcb(out_path, W, H, 2, nets, [j_hv, r_hv, j_lv1, j_lv2], tracks)
     spec = {
         "stackup": {"copper_oz": 1.0, "er": 4.4, "dielectric_h_mm": 1.6, "ref_plane_layer": "B.Cu", "ref_plane_net": "LV_GND"},
-        "hv_clearance_checks": [
-            {"net_a": "HV_230V", "net_b": "LV_GND", "peak_voltage_v": 230.0, "coated": False},  # requires >= 1.25mm
-        ],
+        "hv_clearance_checks": [{"net_a": "HV_230V", "net_b": "LV_GND", "peak_voltage_v": 230.0, "coated": False}],
     }
     return out_path, spec
 
@@ -230,42 +198,42 @@ def main() -> None:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # --- 1. Build & Evaluate Known-Good Suite (5 boards) ---
-    kg_cases: list[tuple[str, Path, dict[str, Any] | None, str]] = []
+    # --- 1. Known-Good Suite (4 annotated electrical fixtures + 1 self-contained unannotated interval fixture) ---
+    kg_cases: list[tuple[str, Path, dict[str, Any] | None, dict[str, Any] | None, str]] = []
 
     p1, s1 = build_base_4l_mixed_signal(VAL_DIR / "kg1_4l_mixed_clean.kicad_pcb")
-    kg_cases.append(("KG1_4L_MixedSignal_Clean", p1, s1, "PASS"))
+    base_manifest = extract_reference_manifest(p1)
+    kg_cases.append(("KG1_4L_MixedSignal_Clean", p1, s1, base_manifest, "PASS"))
 
     p2, s2 = build_base_4l_mixed_signal(VAL_DIR / "kg2_2l_power_clean.kicad_pcb", pwr_width=1.4, clk_width=0.40, copper_layers=2)
     s2["stackup"]["dielectric_h_mm"] = 1.6
-    s2["high_speed_nets"] = []  # Low-speed 2L board (no controlled Z0)
-    s2["power_nets"] = [{"net": "PWR_5V", "current_a": 1.8, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.15}]
-    kg_cases.append(("KG2_2L_Power_Clean", p2, s2, "PASS"))
+    s2["high_speed_nets"] = []
+    s2["crosstalk_pairs"] = []
+    s2["power_nets"] = [{"net": "PWR_5V", "current_a": 1.8, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.15, "source_ref": "J1", "load_ref": "U2"}]
+    kg_cases.append(("KG2_2L_Power_Clean", p2, s2, extract_reference_manifest(p2), "PASS"))
 
     p3, s3 = build_base_4l_mixed_signal(VAL_DIR / "kg3_4l_high_current_2oz.kicad_pcb", pwr_width=1.40, clk_width=0.35)
     s3["stackup"]["copper_oz"] = 2.0
-    s3["power_nets"] = [{"net": "PWR_5V", "current_a": 3.0, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.10}]
-    kg_cases.append(("KG3_4L_HighCurrent_2oz", p3, s3, "PASS"))
+    s3["power_nets"] = [{"net": "PWR_5V", "current_a": 3.0, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.10, "source_ref": "J1", "load_ref": "U2"}]
+    kg_cases.append(("KG3_4L_HighCurrent_2oz", p3, s3, extract_reference_manifest(p3), "PASS"))
 
     p4, s4 = build_hv_board(VAL_DIR / "kg4_2l_hv_isolated_clean.kicad_pcb", hv_gap_mm=3.0)
-    kg_cases.append(("KG4_2L_HV_Isolated_Clean", p4, s4, "PASS"))
+    hv_manifest = extract_reference_manifest(p4)
+    kg_cases.append(("KG4_2L_HV_Isolated_Clean", p4, s4, hv_manifest, "PASS"))
 
-    # KG5: Real PCBWorld board routed by Freerouting WITHOUT electrical spec -> must return INDETERMINATE (not false FAIL!)
-    smoke_fr = ROOT / "smoke_test" / "simple_routed_fr.kicad_pcb"
-    if smoke_fr.exists():
-        kg_cases.append(("KG5_RealFixture_Unannotated_Interval", smoke_fr, None, "INDETERMINATE"))
+    # Self-contained KG5 unannotated fixture (replaces gitignored smoke_test dependency!)
+    p5, _ = build_base_4l_mixed_signal(VAL_DIR / "kg5_unannotated_2l_clean.kicad_pcb", copper_layers=2)
+    kg_cases.append(("KG5_Unannotated_2L_Interval", p5, None, extract_reference_manifest(p5), "INDETERMINATE"))
 
-    # --- 2. Build & Evaluate Controlled Mutation Suite (11 mutations) ---
-    mut_cases: list[tuple[str, Path, dict[str, Any] | None, str, bool]] = []
-    # Tuple: (id, path, spec, expected_rule_prefix, expect_efdp)
+    # --- 2. Controlled Mutation & Adversarial Regression Suite (13 cases) ---
+    mut_cases: list[tuple[str, Path, dict[str, Any] | None, dict[str, Any] | None, str, bool]] = []
 
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut01_open_net.kicad_pcb", open_clk=True)
-    mut_cases.append(("MUT01_L1_Open_Net", mp, ms, "L1_NET_DISCONNECTED", False))
+    mut_cases.append(("MUT01_L1_Open_Net", mp, ms, base_manifest, "L1_NET_DISCONNECTED", False))
 
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut02_cross_net_short.kicad_pcb", short_clk_pwr=True)
-    mut_cases.append(("MUT02_L1_CrossNet_Short", mp, ms, "L1_GEOM_CROSS_NET_SHORT", False))
+    mut_cases.append(("MUT02_L1_CrossNet_Short", mp, ms, base_manifest, "L1_GEOM_CROSS_NET_SHORT", False))
 
-    # MUT03: >8L red-line scope guard (inject 10-layer declaration into copy of clean board)
     p10 = VAL_DIR / "mut03_exceeds_8_layers.kicad_pcb"
     txt = p1.read_text(encoding="utf-8")
     extra_layers = (
@@ -274,60 +242,70 @@ def main() -> None:
         '\t\t(5 "In5.Cu" signal)\n\t\t(6 "In6.Cu" signal)\n'
         '\t\t(7 "In7.Cu" signal)\n\t\t(8 "In8.Cu" signal)\n'
     )
-    txt10 = txt.replace('\t\t(1 "In1.Cu" power)\n\t\t(2 "In2.Cu" power)\n', extra_layers)
-    p10.write_text(txt10, encoding="utf-8")
-    mut_cases.append(("MUT03_L1_Exceeds_8Layers", p10, s1, "L1_EXCEEDS_MAX_LAYERS", False))
+    p10.write_text(txt.replace('\t\t(1 "In1.Cu" power)\n\t\t(2 "In2.Cu" power)\n', extra_layers), encoding="utf-8")
+    mut_cases.append(("MUT03_L1_Exceeds_8Layers", p10, s1, base_manifest, "L1_EXCEEDS_MAX_LAYERS", False))
 
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut04_fab_min_track.kicad_pcb", clk_width=0.08)
-    mut_cases.append(("MUT04_L2_Fab_MinTrack", mp, ms, "L2_FAB_MIN_TRACK", False))
+    mut_cases.append(("MUT04_L2_Fab_MinTrack", mp, ms, base_manifest, "L2_FAB_MIN_TRACK", False))
 
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut05_ampacity_fail.kicad_pcb", pwr_width=0.25)
-    ms["power_nets"] = [{"net": "PWR_5V", "current_a": 3.0, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.50}]
-    mut_cases.append(("MUT05_L3_Ampacity_EFDP", mp, ms, "E1_AMPACITY_IPC2152", True))
+    ms["power_nets"] = [{"net": "PWR_5V", "current_a": 3.0, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.50, "source_ref": "J1", "load_ref": "U2"}]
+    mut_cases.append(("MUT05_L3_Ampacity_EFDP", mp, ms, base_manifest, "E1_AMPACITY_IPC2221_PROXY", True))
 
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut06_ir_drop_fail.kicad_pcb", pwr_width=0.35, serpentine_pwr=True)
-    ms["power_nets"] = [{"net": "PWR_5V", "current_a": 0.70, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.10}]
-    mut_cases.append(("MUT06_L3_IR_Drop_EFDP", mp, ms, "E1_IR_DROP", True))
+    ms["power_nets"] = [{"net": "PWR_5V", "current_a": 0.70, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.10, "source_ref": "J1", "load_ref": "U2"}]
+    mut_cases.append(("MUT06_L3_IR_Drop_EFDP", mp, ms, base_manifest, "E1_IR_DROP", True))
 
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut07_return_plane_split.kicad_pcb", plane_split=True)
-    mut_cases.append(("MUT07_L3_ReturnPath_Split_EFDP", mp, ms, "E2_RETURN_PATH_SPLIT", True))
+    mut_cases.append(("MUT07_L3_ReturnPath_Split_EFDP", mp, ms, base_manifest, "E2_RETURN_PATH_SPLIT", True))
 
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut08_impedance_mismatch.kicad_pcb", clk_width=0.15)
-    mut_cases.append(("MUT08_L3_Impedance_Mismatch_EFDP", mp, ms, "E3_IMPEDANCE_MISMATCH", True))
+    mut_cases.append(("MUT08_L3_Impedance_Mismatch_EFDP", mp, ms, base_manifest, "E3_IMPEDANCE_MISMATCH", True))
 
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut09_decoupling_far.kicad_pcb", cap_x=34.0, cap_y=6.5)
-    mut_cases.append(("MUT09_L3_Decoupling_Far_EFDP", mp, ms, "E4_DECOUPLING_DISTANCE", True))
+    mut_cases.append(("MUT09_L3_Decoupling_Far_EFDP", mp, ms, base_manifest, "E4_DECOUPLING_DISTANCE", True))
 
     mp, ms = build_hv_board(VAL_DIR / "mut10_hv_clearance_fail.kicad_pcb", hv_gap_mm=0.35)
-    mut_cases.append(("MUT10_L3_HV_Clearance_EFDP", mp, ms, "E5_HV_CLEARANCE_IPC2221", True))
+    mut_cases.append(("MUT10_L3_HV_Clearance_EFDP", mp, ms, hv_manifest, "E5_HV_CLEARANCE_IPC2221", True))
 
-    mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut11_crosstalk_3w_fail.kicad_pcb", sig_gap=0.22)
-    mut_cases.append(("MUT11_L3_Crosstalk_3W_EFDP", mp, ms, "E5_CROSSTALK_3W_PARALLEL", True))
+    mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut11_crosstalk_next_fail.kicad_pcb", sig_gap=0.22, edge_rate_ns=0.5)
+    mut_cases.append(("MUT11_L3_Crosstalk_NEXT_EFDP", mp, ms, base_manifest, "E5_CROSSTALK_NEXT_PROXY", True))
 
-    print(f"Evaluating {len(kg_cases)} Known-Good boards...")
+    # P0-2 Adversarial Regression: Delete SIG_ADC net/pads/tracks -> must be caught by BOTH L1 parity & L3 fail-closed!
+    mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut12_adv_net_deletion.kicad_pcb", delete_sig_adc=True, edge_rate_ns=0.5)
+    mut_cases.append(("MUT12_ADV_NetDeletion_P0_2", mp, ms, base_manifest, "L1_REF_NETLIST_TAMPERED", False))
+
+    # P0-3 Adversarial Regression: Subdivide CLK_100M into 115 segments over plane split -> must STILL trigger E2_RETURN_PATH_SPLIT!
+    mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut13_adv_subdivided_split.kicad_pcb", plane_split=True, subdivide_clk=115)
+    mut_cases.append(("MUT13_ADV_SubdividedSplit_P0_3", mp, ms, base_manifest, "E2_RETURN_PATH_SPLIT", True))
+
+    print(f"Evaluating {len(kg_cases)} Known-Good fixtures (4 annotated + 1 unannotated interval)...")
     kg_results = []
     false_positives = 0
-    for cid, pth, spc, exp_l3 in kg_cases:
-        v = evaluate_board(pth, task_id=cid, task_version="task-v0.1.0", electrical_spec=spc)
+    for cid, pth, spc, mfst, exp_l3 in kg_cases:
+        v = evaluate_board(pth, task_id=cid, task_version="task-v0.2.0", electrical_spec=spc, reference_manifest=mfst)
         actual_l3 = v["layers"]["L3_electrical_proxy"]
         is_fp = not (v["drc_passed"] and actual_l3 == exp_l3)
         if is_fp:
             false_positives += 1
         kg_results.append({
-            "case_id": cid, "expected_l3": exp_l3, "actual_l1": v["layers"]["L1_integrity"],
-            "actual_l2": v["layers"]["L2_factory_drc"], "actual_l3": actual_l3,
+            "case_id": cid, "expected_l3": exp_l3,
+            "kicad_raw_drc": v["gates"]["kicad_raw_drc_passed"],
+            "actual_l1": v["layers"]["L1_integrity"],
+            "actual_l2_fab": v["gates"]["l2_fab_rules_passed"],
+            "actual_l3": actual_l3,
             "drc_errors": v["drc_summary"]["error_count"], "drc_unconn": v["drc_summary"]["unconnected_count"],
             "false_positive": is_fp, "verdict": v,
         })
-        print(f"  {cid}: L1={v['layers']['L1_integrity']} L2={v['layers']['L2_factory_drc']} L3={actual_l3} (expected {exp_l3}) FP={is_fp}")
+        print(f"  {cid}: rawDRC={v['gates']['kicad_raw_drc_passed']} L1={v['layers']['L1_integrity']} L2fab={v['gates']['l2_fab_rules_passed']} L3={actual_l3} FP={is_fp}")
 
-    print(f"\nEvaluating {len(mut_cases)} Controlled Mutations...")
+    print(f"\nEvaluating {len(mut_cases)} Controlled Mutations + Adversarial Regressions...")
     mut_results = []
     detected = 0
     efdp_expected_n = 0
     efdp_confirmed_n = 0
-    for cid, pth, spc, exp_rule, exp_efdp in mut_cases:
-        v = evaluate_board(pth, task_id=cid, task_version="task-v0.1.0", electrical_spec=spc)
+    for cid, pth, spc, mfst, exp_rule, exp_efdp in mut_cases:
+        v = evaluate_board(pth, task_id=cid, task_version="task-v0.2.0", electrical_spec=spc, reference_manifest=mfst)
         failed_rules = [f["rule_id"] for f in v["findings"] if f["status"] == "FAIL"]
         caught = exp_rule in failed_rules
         if caught:
@@ -339,36 +317,42 @@ def main() -> None:
         mut_results.append({
             "case_id": cid, "expected_rule": exp_rule, "expected_efdp": exp_efdp,
             "caught_expected_rule": caught, "actual_efdp": v["efdp_case"],
-            "drc_passed": v["drc_passed"], "electrical_passed": v["electrical_passed"],
+            "kicad_raw_drc": v["gates"]["kicad_raw_drc_passed"],
+            "l1_integrity": v["gates"]["l1_integrity_passed"],
+            "l2_fab": v["gates"]["l2_fab_rules_passed"],
+            "electrical_passed": v["electrical_passed"],
             "failed_rules": failed_rules, "verdict": v,
         })
-        print(f"  {cid}: caught={caught} drc_pass={v['drc_passed']} elec_pass={v['electrical_passed']} EFDP={v['efdp_case']} rules={failed_rules}")
+        print(f"  {cid}: caught={caught} rawDRC={v['gates']['kicad_raw_drc_passed']} L1={v['gates']['l1_integrity_passed']} L2fab={v['gates']['l2_fab_rules_passed']} elec={v['electrical_passed']} EFDP={v['efdp_case']} rules={failed_rules}")
 
-        # Ingest pure EFDP mutations as examples into RSI failure pool (human gate required)
         if v["efdp_case"]:
             ingest_failure_case(
-                task_id=f"judge_val::{cid}",
-                task_version="task-v0.1.0",
-                solver_id="drc_only_synthetic_mutation",
-                track="judge_validation",
-                failure_stage="L3_electrical",
-                drc_passed=True,
-                electrical_passed=False,
-                root_cause_codes=failed_rules,
+                task_id=f"judge_val::{cid}", task_version="task-v0.2.0", solver_id="synthetic_mutation_fixture",
+                track="judge_validation", failure_stage="L3_electrical",
+                drc_passed=True, electrical_passed=False, root_cause_codes=failed_rules,
                 diagnostic_summary="; ".join(f["message"] for f in v["findings"] if f["status"] == "FAIL"),
-                board_path=str(pth),
-                repro_command="python scripts/03_judge_validation.py",
-                proposed_difficulty_tier="T2_Medium",
+                board_path=str(pth), repro_command="python scripts/03_judge_validation.py",
+                failure_origin="synthetic_mutation", proposed_difficulty_tier="T2_Medium",
             )
 
-    fpr = round(false_positives / max(1, len(kg_cases)), 4)
+    annotated_kg_n = sum(1 for r in kg_results if r["expected_l3"] == "PASS")
+    annotated_fp = sum(1 for r in kg_results if r["expected_l3"] == "PASS" and r["false_positive"])
+    fpr = round(annotated_fp / max(1, annotated_kg_n), 4)
+    # One-sided 95% Clopper-Pearson upper bound for 0/n is 1 - 0.05^(1/n)
+    clopper_95_ub = round(1.0 - (0.05 ** (1.0 / max(1, annotated_kg_n))), 4) if annotated_fp == 0 else None
     mdr = round(detected / max(1, len(mut_cases)), 4)
 
     append_judge_audit({
-        "action": "VALIDATION_SUITE_RUN",
-        "reviewer": "automated_validation_pending_human_signoff",
-        "summary": f"Known-good FPR={fpr*100:.1f}% ({false_positives}/{len(kg_cases)}); Mutation Detection={mdr*100:.1f}% ({detected}/{len(mut_cases)}); Pure EFDP confirmed={efdp_confirmed_n}/{efdp_expected_n}.",
+        "action": "AUDIT_REMEDIATION_V0_2_VALIDATION",
+        "reviewer": "remediation_pending_independent_reaudit",
+        "summary": (
+            f"Remediated P0-2 (netlist parity + fail-closed L3), P0-3 (geometry-invariant return path), "
+            f"P0-4 (stale DRC JSON unlink), P1-2/P1-3 (IPC-2221 naming, KCL IR drop, pad decoupling, edge-rate crosstalk). "
+            f"Sanity suite: {annotated_fp}/{annotated_kg_n} annotated KG FP (95% Clopper-Pearson UB={clopper_95_ub}), "
+            f"1/1 unannotated interval, {detected}/{len(mut_cases)} mutations + adversarial regressions caught."
+        ),
         "false_positive_rate_tested": fpr,
+        "clopper_pearson_95_ub_annotated_kg": clopper_95_ub,
         "mutation_detection_rate_tested": mdr,
         "efdp_confirmed_mutations": f"{efdp_confirmed_n}/{efdp_expected_n}",
     })
@@ -379,9 +363,13 @@ def main() -> None:
         "kicad_version": KICAD_VERSION_PIN,
         "elapsed_s": round(time.perf_counter() - t0, 2),
         "summary": {
+            "known_good_annotated_total": annotated_kg_n,
+            "known_good_unannotated_interval_total": len(kg_cases) - annotated_kg_n,
             "known_good_total": len(kg_cases),
             "false_positives": false_positives,
             "false_positive_rate": fpr,
+            "clopper_pearson_95_upper_bound_annotated": clopper_95_ub,
+            "statistical_note": "Small-sample fixture sanity check (n=4 annotated); 0/4 does NOT prove FPR < 5% (one-sided 95% UB ≈ 52.7%).",
             "mutations_total": len(mut_cases),
             "mutations_detected": detected,
             "mutation_detection_rate": mdr,
@@ -394,57 +382,51 @@ def main() -> None:
     }
     (RESULTS_DIR / "03_judge_validation.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    # Write Deliverable 3 Report
     kg_rows_md = "\n".join(
-        f"| `{r['case_id']}` | `{r['actual_l1']}` | `{r['actual_l2']}` (err={r['drc_errors']}, unconn={r['drc_unconn']}) | `{r['actual_l3']}` (期望 `{r['expected_l3']}`) | {'PASS (无误报)' if not r['false_positive'] else 'FALSE POSITIVE'} |"
+        f"| `{r['case_id']}` | {'PASS' if r['kicad_raw_drc'] else 'FAIL'} (err={r['drc_errors']}, unconn={r['drc_unconn']}) | `{r['actual_l1']}` | {'PASS' if r['actual_l2_fab'] else 'FAIL'} | `{r['actual_l3']}` (期望 `{r['expected_l3']}`) | {'PASS' if not r['false_positive'] else 'FP'} |"
         for r in kg_results
     )
     mut_rows_md = "\n".join(
-        f"| `{r['case_id']}` | `{r['expected_rule']}` | {'PASS' if r['drc_passed'] else 'FAIL'} | `{r['electrical_passed']}` | {'**YES (EFDP)**' if r['actual_efdp'] else 'No'} | `{', '.join(r['failed_rules'])}` | {'PASS' if r['caught_expected_rule'] else 'MISS'} |"
+        f"| `{r['case_id']}` | `{r['expected_rule']}` | {'PASS' if r['kicad_raw_drc'] else 'FAIL'} | {'PASS' if r['l1_integrity'] else 'FAIL'} | {'PASS' if r['l2_fab'] else 'FAIL'} | `{r['electrical_passed']}` | {'**YES**' if r['actual_efdp'] else 'No'} | `{', '.join(r['failed_rules'])}` |"
         for r in mut_results
     )
 
-    md = f"""# Deliverable 3: Electrical Judge v0 四层门禁与验证报告
+    md = f"""# Deliverable 3: Electrical Judge v0.2 四层门禁与验证报告
 
-- **Judge Version**: `{JUDGE_VERSION}` | **KiCad Pin**: `kicad/kicad:9.0` (`{KICAD_VERSION_PIN}`) | **总耗时**: {out['elapsed_s']}s
+- **Judge Version**: `{JUDGE_VERSION}` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`{KICAD_VERSION_PIN}`) | **耗时**: {out['elapsed_s']}s
 
-## 1. 四层门禁架构 (Four-Layer Verification Gate)
+## 1. 独立门禁分层（审核修复后严格拆列）
 
-1. **L1 完整性与拓扑硬校验 (`L1_integrity`)**：KiCad 9.0.9 headless 加载、层数硬上限（`≤ 8` 层，拦截七八十层板）、闭合 `Edge.Cuts` 轮廓、独立 Python/Shapely 同层跨网络短路检测、NetworkX 独立连通性图校验、冻结 BOM 快照估价（禁止实时价格）。
-2. **L2 工厂 DRC 硬校验 (`L2_factory_drc`)**：容器化 KiCad 9.0.9 `kicad-cli pcb drc`（UUID 剥离规范化，100% 确定性哈希），叠加标准制板能力底线（线宽 `≥ 0.127 mm`、钻孔 `≥ 0.25 mm`）。
-3. **L3 电气代理检查 (`L3_electrical_proxy`)**：保留逐条物理归因日志与坐标：
-   - `E1_AMPACITY_IPC2152` / `E1_IR_DROP`：IPC-2152/2221 载流温升（ΔT）与直流压降
-   - `E2_RETURN_PATH_SPLIT`：高速边沿信号在参考平面层（`In1.Cu`/`B.Cu`）的连续覆盖率与跨分割检测
-   - `E3_IMPEDANCE_MISMATCH`：Hammerstad-Jensen 微带线 / IPC-2141 带状线特征阻抗 `Z0` 与叠层匹配
-   - `E4_DECOUPLING_DISTANCE`：去耦电容到 IC 电源引脚的物理回路距离
-   - `E5_HV_CLEARANCE_IPC2221` / `E5_CROSSTALK_3W_PARALLEL`：IPC-2221B 高压电气间隙与 3W 串扰并行耦合长度
-   - **无法判定报区间**：缺少电气规格书的板子显式返回 `INDETERMINATE`，主榜以 `[lower, upper]` 区间报告，绝不伪造通过。
-4. **L4 实物抽检接口 (`L4_hardware_spot_check`)**：定义标准 JSON 协议（飞针连通/绝缘、额定电流红外温升、TDR 阻抗与示波器眼图），v0 标注 `NOT_EXECUTED_IN_V0_SIM_ONLY` 并联动 Gerber 可制造门禁。
+1. **原始 KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**：纯 `kicad-cli pcb drc`（执行前强制删除旧 JSON，防 rc=3 复用陈旧结果）。
+2. **L1 完整性与拓扑硬校验 (`l1_integrity_passed`)**：不可变参考网表/焊盘/器件一致性校验（防删网作弊 `L1_REF_NETLIST_TAMPERED`）、`≤ 8` 层上限、`Edge.Cuts` 真闭合环路检查、Shapely 短路检测、NetworkX 连通图、冻结 BOM 快照（含 2 oz 铜厚差价）。
+3. **L2 工厂工艺底线 (`l2_fab_rules_passed`)**：线宽 `≥ 0.127 mm`、钻孔 `≥ 0.25 mm`（与原始 KiCad DRC 独立报告）。
+4. **L3 电气物理代理检查 (`l3_electrical_proxy`)**：全量 Fail-Closed（声明网络缺失即判失败，不返回 999 mm/0 耦合）：
+   - `E1_AMPACITY_IPC2221_PROXY`（准确标注 IPC-2221 代理公式）与 `E1_IR_DROP`（基于 KCL 节点电导矩阵求解，正确处理并联分流）
+   - `E2_RETURN_PATH_SPLIT`（`unary_union` 合并几何后减除实际填充覆铜平面，对走线任意分段数学不变）
+   - `E3_IMPEDANCE_MISMATCH`（Hammerstad-Jensen 微带线 / IPC-2141 带状线）
+   - `E4_DECOUPLING_DISTANCE`（实测 IC 电源焊盘到电容电源焊盘的焊盘级距离）
+   - `E5_HV_CLEARANCE_IPC2221` 与 `E5_CROSSTALK_NEXT_PROXY`（基于边沿速率饱和长度 `L_sat = 0.5·v_p·t_r` 与微带耦合系数 `1/(1+(D/H)^2)`）
+5. **L4 实物抽检接口 (`l4_hardware_spot_check`)**：`NOT_EXECUTED_IN_V0_SIM_ONLY`（仅接口协议，未执行硬件测试）。
 
-## 2. 已知好板假阳性测试 (Known-Good False Positive Test)
+## 2. 正向夹具假阳性冒烟测试（小样本统计边界声明）
 
-- **假阳性率 (FPR)**: **{fpr*100:.1f}% ({false_positives}/{len(kg_cases)})**
+- **正向电气夹具结果**：`{annotated_fp}/{annotated_kg_n}` 误报，另 `1/1` 未标注夹具正确返回 `INDETERMINATE`（自包含夹具，不依赖 `smoke_test/`）。
+- **统计口径诚实声明**：仅凭 `n=4` 个自设正向夹具的 0 误报，单侧 95% Clopper-Pearson 上界仍为 **`{clopper_95_ub*100:.1f}%`**；本次仅作为判定器逻辑冒烟测试，**不能**用于宣称“误报率 < 5% 的止损条件已获统计证明”。
 
-| 样本 | L1 完整性 | L2 工厂 DRC | L3 电气代理 | 结果 |
-|---|---|---|---|---|
+| 夹具 | 原始 KiCad DRC | L1 完整性 | L2 工艺底线 | L3 电气代理 | 结果 |
+|---|---|---|---|---|---|
 {kg_rows_md}
 
-## 3. 变异测试结果 (Controlled Mutation Testing & EFDP Proof)
+## 3. 受控变异与对抗回归测试（含 P0-2 删网 & P0-3 走线 115 等分反例）
 
-- **变异检出率 (Mutation Detection Rate)**: **{mdr*100:.1f}% ({detected}/{len(mut_cases)})**
-- **纯 EFDP 变异验证（KiCad 9 DRC 通过但电气判定精准拦截）**: **{efdp_confirmed_n}/{efdp_expected_n}**
+- **预设变异与对抗回归检出**：`{detected}/{len(mut_cases)}`；其中纯 EFDP 变异（硬门禁全通过、L3 精准拦截）：`{efdp_confirmed_n}/{efdp_expected_n}`。
 
-| 变异用例 | 目标规则 | KiCad DRC | 电气判定 | EFDP 触发 | 实际触发规则 | 检出 |
-|---|---|---|---|---|---|---|
+| 用例 | 目标规则 | 原始 KiCad DRC | L1 完整性 | L2 工艺 | L3 电气 | EFDP | 实际触发规则 |
+|---|---|---|---|---|---|---|---|
 {mut_rows_md}
-
-## 4. 判定器局限与 RSI 审计接口
-
-- L3 属于**物理近似代理检查**（2D/2.5D 闭式公式与几何投影），尚未替代 3D 全波 EM / SPICE 瞬态仿真；因此在高阶高速差分/电源完整性场景需通过 L4 实物抽检或外部场求解器校准。
-- 本次验证结果已写入 `rsi/judge_audit_log.json`，且所有 EFDP 样本均写入 `rsi/failure_pool.jsonl`（`auto_closed_loop=false`, `human_review_gate=REQUIRED`）。
 """
     (REPORTS_DIR / "03_electrical_judge_v0.md").write_text(md, encoding="utf-8")
-    print(f"\n=== Judge Validation Complete: FPR={fpr*100:.1f}%, MDR={mdr*100:.1f}%, EFDP={efdp_confirmed_n}/{efdp_expected_n} ===")
+    print(f"\n=== Judge v0.2 Validation Complete: Annotated KG FP={annotated_fp}/{annotated_kg_n} (95% UB={clopper_95_ub}), Caught={detected}/{len(mut_cases)}, EFDP={efdp_confirmed_n}/{efdp_expected_n} ===")
 
 
 if __name__ == "__main__":

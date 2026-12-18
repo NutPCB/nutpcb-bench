@@ -1,10 +1,10 @@
 {
-  "bench_version": "openpcb-v0.1.0",
-  "judge_version": "electrical-judge-v0.1.0",
+  "bench_version": "openpcb-v0.2.0-preview",
+  "judge_version": "electrical-judge-v0.2.0",
   "kicad_version": "9.0.9",
   "track": "showcase_non_leaderboard",
   "in_main_leaderboard": false,
-  "elapsed_s": 9.55,
+  "elapsed_s": 8.48,
   "maze_design": {
     "board_mm": [
       80.0,
@@ -30,8 +30,10 @@
         "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
       },
       "drc_errors": 0,
+      "drc_warnings": 39,
       "drc_unconnected": 0,
       "joint_passed": true,
+      "j1_header_pitch_mm": 2.54,
       "cost_frozen_bom_usd": 4.6286
     },
     "shorted_mutant_caught": true,

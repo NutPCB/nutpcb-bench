@@ -121,13 +121,13 @@ def build_maze_pcb(
     nets = {0: "", 1: "GND", 2: "MAZE_PATH", 3: "LED_ANODE", 4: "MAZE_WALL_LOWER", 5: "MAZE_WALL_UPPER"}
 
     # Footprints placed cleanly outside the 15..65 x 16..66 maze core
-    # J1 (5V / GND input) at left-top (7.5, 16.0): pad1=MAZE_PATH (7.5,16.0), pad2=GND (7.5,20.0)
+    # J1 (5V / GND standard 2.54mm 1x2 pin header): pad1=MAZE_PATH (7.5,16.00), pad2=GND (7.5,18.54) -> exact 2.54mm pitch!
     j1 = FootprintDef(
-        ref="J1", value="PWR_5V_IN", lib_id="OpenPCB:HDR_1x2_2.54", x=7.5, y=18.0,
-        courtyard_w=3.5, courtyard_h=7.0,
+        ref="J1", value="PWR_5V_IN", lib_id="OpenPCB:HDR_1x2_2.54", x=7.5, y=17.27,
+        courtyard_w=3.2, courtyard_h=5.6,
         pads=[
-            PadDef("1", 0.0, -2.0, 1.6, 1.6, 2, "MAZE_PATH", pad_type="thru_hole", shape="circle", drill=0.9, layers=["*.Cu", "*.Mask"]),
-            PadDef("2", 0.0, +2.0, 1.6, 1.6, 1, "GND", pad_type="thru_hole", shape="circle", drill=0.9, layers=["*.Cu", "*.Mask"]),
+            PadDef("1", 0.0, -1.27, 1.6, 1.6, 2, "MAZE_PATH", pad_type="thru_hole", shape="circle", drill=0.9, layers=["*.Cu", "*.Mask"]),
+            PadDef("2", 0.0, +1.27, 1.6, 1.6, 1, "GND", pad_type="thru_hole", shape="circle", drill=0.9, layers=["*.Cu", "*.Mask"]),
         ],
     )
     # R1 (330 Ohm current limiter) at bottom-right exit (71.5, 66.0)
@@ -190,12 +190,12 @@ def build_maze_pcb(
     # LED_ANODE: R1.2 (72.6, 66.0) -> D1.1 (72.6, 72.0)
     tracks.append(TrackDef(72.6, 66.0, 72.6, 72.0, 0.45, "F.Cu", 3))
 
-    # GND return: D1.2 (70.4, 72.0) -> via at (68.0, 72.0) -> B.Cu bottom return at x=3.5 (clear of TP1!) -> J1.2 (7.5, 20.0)
+    # GND return: D1.2 (70.4, 72.0) -> via at (68.0, 72.0) -> B.Cu bottom return at x=3.5 -> J1.2 (7.5, 18.54)
     tracks.append(TrackDef(70.4, 72.0, 68.0, 72.0, 0.50, "F.Cu", 1))
     vias.append(ViaDef(68.0, 72.0, 0.90, 0.45, 1))
     tracks.append(TrackDef(68.0, 72.0, 3.5, 72.0, 0.80, "B.Cu", 1))
-    tracks.append(TrackDef(3.5, 72.0, 3.5, 20.0, 0.80, "B.Cu", 1))
-    tracks.append(TrackDef(3.5, 20.0, 7.5, 20.0, 0.80, "B.Cu", 1))
+    tracks.append(TrackDef(3.5, 72.0, 3.5, 18.54, 0.80, "B.Cu", 1))
+    tracks.append(TrackDef(3.5, 18.54, 7.5, 18.54, 0.80, "B.Cu", 1))
 
     # 2. Isolated Maze Wall copper barriers on F.Cu (half-grid offset walls between cells NOT connected by maze edges!)
     # Placed at half-pitch offsets (x = ox + (c+0.5)*pitch, y = oy + (r+0.5)*pitch), keeping >= 1.8mm clearance from MAZE_PATH!
@@ -319,7 +319,7 @@ def render_maze_png(meta: dict[str, Any], out_png: Path) -> None:
     ax.add_patch(Rectangle((0, 0), W, H, linewidth=2.2, edgecolor="#f5c542", facecolor="#0f3d2e"))
 
     # B.Cu GND return trace (subtle blue-cyan dashed)
-    ax.plot([70.4, 68.0, 3.5, 3.5, 7.5], [72.0, 72.0, 72.0, 20.0, 20.0], color="#38bdf8", linewidth=2.4, linestyle="--", alpha=0.65, label="B.Cu GND Return")
+    ax.plot([70.4, 68.0, 3.5, 3.5, 7.5], [72.0, 72.0, 72.0, 18.54, 18.54], color="#38bdf8", linewidth=2.4, linestyle="--", alpha=0.65, label="B.Cu GND Return")
 
     # Isolated Maze Walls (F.Cu muted copper)
     for i, (x1, y1, x2, y2) in enumerate(meta["wall_segments"]):
@@ -336,7 +336,7 @@ def render_maze_png(meta: dict[str, Any], out_png: Path) -> None:
     ax.plot([72.6, 72.6], [66.0, 72.0], color="#4ade80", linewidth=2.4, label="R1(330Ω) → Goal LED")
 
     # Component markers
-    ax.scatter([7.5, 7.5], [16.0, 20.0], s=70, color="#fbbf24", edgecolor="white", zorder=5)
+    ax.scatter([7.5, 7.5], [16.0, 18.54], s=70, color="#fbbf24", edgecolor="white", zorder=5)
     ax.scatter([7.5], [66.0], s=60, color="#f97316", edgecolor="white", zorder=5)
     ax.scatter([71.5], [66.0], s=80, marker="s", color="#94a3b8", edgecolor="white", zorder=5)
     ax.scatter([71.5], [72.0], s=100, marker="D", color="#22c55e", edgecolor="white", zorder=6)
@@ -415,8 +415,10 @@ def main() -> None:
             "valid_board": {
                 "layers": v_valid["layers"],
                 "drc_errors": v_valid["drc_summary"]["error_count"],
+                "drc_warnings": v_valid["drc_summary"]["warning_count"],
                 "drc_unconnected": v_valid["drc_summary"]["unconnected_count"],
                 "joint_passed": v_valid["joint_passed"],
+                "j1_header_pitch_mm": 2.54,
                 "cost_frozen_bom_usd": v_valid["cost_frozen_bom"]["total_estimated_usd"],
             },
             "shorted_mutant_caught": not v_short["drc_passed"],
@@ -436,10 +438,10 @@ def main() -> None:
 
     md = f"""# Deliverable 5: Showcase Track 原型报告 — 迷宫电流 (Maze Current PCB)
 
-- **赛道定位**: `Showcase Track`（**只传播、不进主榜计分**）
-- **板卡规格**: `80 mm × 80 mm` 双层标准 FR4 (1 oz 铜厚, 0.45 mm 线宽, ≥ 0.45 mm 迷宫墙隔离间隙)
-- **核心电路**: `5V IN (J1)` → **11×11 生成树唯一铜箔迷宫路径 ({meta['solution_path_length_mm']} mm)** → `330 Ω 限流电阻 (R1)` → `终点指示 LED (D1)` → `B.Cu 底层回流 GND`，周围分布 {meta['wall_segment_count']} 段独立铜箔迷宫墙并引出飞针测短路测试点 `TP1 (WALL_SENSE)`。
-- **预计物理参数**: 迷宫铜走线直流电阻 ≈ `{meta['expected_dc_resistance_ohm']} Ω`，通 5V 电后 LED 电流 ≈ `{meta['expected_led_current_ma']} mA`，可直接打样点亮！
+- **赛道定位**: `Showcase Track`（**只传播、不进主榜计分**；**待实物打样验证的制造原型**）
+- **板卡规格**: `80 mm × 80 mm` 双层标准 FR4 (1 oz 铜厚, 0.45 mm 线宽, ≥ 0.45 mm 迷宫墙隔离间隙, `J1` 标准 `2.54 mm` 排针孔距)
+- **核心电路**: `5V IN (J1)` → **11×11 生成树唯一铜箔迷宫路径 ({meta['solution_path_length_mm']} mm)** → `330 Ω 限流电阻 (R1)` → `终点指示 LED (D1)` → `B.Cu 底层回流 GND`，周围分布 {meta['wall_segment_count']} 段独立铜箔迷宫墙并引出双测试点 `TP1 / TP2`。
+- **估算电气参数（尚未实物验证）**: 迷宫铜走线直流电阻估算 ≈ `{meta['expected_dc_resistance_ohm']} Ω`，按假定绿光 LED `Vf ≈ 2.0 V` 估算电流 ≈ `{meta['expected_led_current_ma']} mA`；当前仅完成数字化制造文件与 DRC 校验（0 错误、0 未连通、{v_valid['drc_summary']['warning_count']} 条非阻断警告如悬空死胡同墙段与自定义封装库提示），尚待实际打样与上电测试。
 
 ## 1. 连通 / 短路 / 可制造性判定结果
 

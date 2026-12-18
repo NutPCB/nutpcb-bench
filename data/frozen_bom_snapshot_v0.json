@@ -1,6 +1,6 @@
 {
-  "snapshot_version": "frozen-bom-2026-12-18-v0",
-  "frozen_at_utc": "2026-12-18T13:50:00Z",
+  "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+  "frozen_at_utc": "2026-12-18T15:05:00Z",
   "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
   "live_api_pricing_allowed": false,
   "currency": "USD",
@@ -14,6 +14,7 @@
     "6_layer_per_cm2_usd": 0.18,
     "8_layer_base_usd": 45.00,
     "8_layer_per_cm2_usd": 0.30,
+    "copper_2oz_surcharge_usd": 18.00,
     "fine_pitch_surcharge_lt_0_127mm_usd": 12.00,
     "via_in_pad_or_microvia_surcharge_usd": 25.00,
     "impedance_control_surcharge_usd": 15.00

@@ -58,6 +58,7 @@ def estimate_board_cost_frozen(
     area_cm2: float,
     footprints: list[dict[str, Any]],
     min_track_mm: float = 0.2,
+    copper_oz: float = 1.0,
     impedance_controlled: bool = False,
     snapshot_path: Path = DEFAULT_SNAPSHOT_PATH,
 ) -> dict[str, Any]:
@@ -77,6 +78,8 @@ def estimate_board_cost_frozen(
         fab_cost = None  # Out-of-scope (>8 layers excluded from main leaderboard)
 
     surcharges = 0.0
+    if copper_oz >= 2.0:
+        surcharges += fab.get("copper_2oz_surcharge_usd", 18.0)
     if min_track_mm < 0.127:
         surcharges += fab["fine_pitch_surcharge_lt_0_127mm_usd"]
     if impedance_controlled:

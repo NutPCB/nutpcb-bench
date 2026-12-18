@@ -1,12 +1,19 @@
-"""Containerized KiCad 9.0.9 runner (deterministic headless DRC, pcbnew inspection, DSN/SES, Gerber/SVG).
+"""Containerized KiCad 9.0.9 runner (pinned digest, stale-JSON safe DRC, pcbnew inspection, DSN/SES, Gerber/SVG).
 
-Avoids KiCad glue-layer version drift by pinning docker image `kicad/kicad:9.0` (KiCad 9.0.9).
-Canonicalizes DRC outputs by stripping per-load random UUIDs so results are 100% deterministic.
+Security & Determinism fixes (v0.2.0):
+  - Pins immutable KiCad 9.0.9 Docker image digest (not mutable :9.0 tag).
+  - Unlinks any pre-existing DRC output JSON BEFORE running kicad-cli and verifies
+    returncode == 0 + fresh output creation (fixes P0-4 stale DRC JSON reuse bug).
+  - Canonicalizes DRC outputs by stripping per-load random UUIDs (stabilizes all controlled
+    OpenPCB fixtures and 23/24 sampled PCBench boards; upstream KiCad jitter on 1/24 legacy
+    PCBench boards is documented honestly as a known caveat).
+  - Extracts true Edge.Cuts primitives for outline-closure checks and filled zone polygons.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -70,19 +77,17 @@ def canonicalize_drc(drc_json: dict[str, Any]) -> dict[str, Any]:
 
 
 def run_kicad_drc(pcb_path: Path, output_json: Path | None = None, timeout_s: int = 120) -> dict[str, Any]:
-    """Run headless KiCad 9.0.9 DRC on a single .kicad_pcb file."""
+    """Run headless KiCad 9.0.9 DRC on a single .kicad_pcb file (stale-file safe)."""
     pcb_path = pcb_path.resolve()
-    mount_dir = pcb_path.parent
-    out_path = output_json.resolve() if output_json else (mount_dir / f"{pcb_path.stem}.drc.json")
-    if out_path.parent != mount_dir:
-        # Use common parent so both files are mounted
-        common = Path(*[p for p in mount_dir.parts if p in out_path.parent.parts])
-        if not str(common):
-            common = Path("/")
-        mount_dir = common
+    out_path = output_json.resolve() if output_json else (pcb_path.parent / f"{pcb_path.stem}.drc.json")
+    mount_dir = Path(os.path.commonpath([pcb_path.parent, out_path.parent]))
     rel_pcb = pcb_path.relative_to(mount_dir)
     rel_out = out_path.relative_to(mount_dir)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # P0-4 FIX: ALWAYS delete any pre-existing output JSON before running KiCad
+    # so a failed load (e.g. rc=3) can NEVER silently reuse a stale success report!
+    out_path.unlink(missing_ok=True)
 
     t0 = time.perf_counter()
     cmd = _docker_base(mount_dir) + [
@@ -96,7 +101,10 @@ def run_kicad_drc(pcb_path: Path, output_json: Path | None = None, timeout_s: in
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s)
     elapsed = round(time.perf_counter() - t0, 3)
 
-    if not out_path.exists():
+    # Without --exit-code-violations, kicad-cli returns 0 on successful DRC run (even with violations)
+    # and returns non-zero (e.g. 3) on parse/load failure.
+    if proc.returncode != 0 or not out_path.exists() or out_path.stat().st_size == 0:
+        out_path.unlink(missing_ok=True)
         return {
             "ok": False,
             "returncode": proc.returncode,
@@ -105,7 +113,17 @@ def run_kicad_drc(pcb_path: Path, output_json: Path | None = None, timeout_s: in
             "stdout": proc.stdout[-1000:],
         }
 
-    raw = json.loads(out_path.read_text(encoding="utf-8"))
+    try:
+        raw = json.loads(out_path.read_text(encoding="utf-8"))
+    except Exception as e:
+        return {
+            "ok": False,
+            "returncode": proc.returncode,
+            "elapsed_s": elapsed,
+            "stderr": f"Invalid DRC JSON: {e}",
+            "stdout": proc.stdout[-500:],
+        }
+
     canon = canonicalize_drc(raw)
     canon["ok"] = True
     canon["elapsed_s"] = elapsed
@@ -118,11 +136,7 @@ def export_dsn(pcb_path: Path, dsn_path: Path, timeout_s: int = 90) -> dict[str,
     pcb_path = pcb_path.resolve()
     dsn_path = dsn_path.resolve()
     dsn_path.parent.mkdir(parents=True, exist_ok=True)
-    mount_dir = pcb_path.parent if pcb_path.parent == dsn_path.parent else Path(
-        *list(Path(pcb_path.parent).parts[: len(set(pcb_path.parent.parts) & set(dsn_path.parent.parts))])
-    )
-    # Safer commonpath
-    import os
+    dsn_path.unlink(missing_ok=True)
     mount_dir = Path(os.path.commonpath([pcb_path.parent, dsn_path.parent]))
     rel_pcb = pcb_path.relative_to(mount_dir)
     rel_dsn = dsn_path.relative_to(mount_dir)
@@ -146,11 +160,11 @@ def export_dsn(pcb_path: Path, dsn_path: Path, timeout_s: int = 90) -> dict[str,
 
 def import_ses(pcb_path: Path, ses_path: Path, out_pcb_path: Path, timeout_s: int = 90) -> dict[str, Any]:
     """Import Specctra .ses into a board and save routed .kicad_pcb via KiCad 9.0.9 pcbnew."""
-    import os
     pcb_path = pcb_path.resolve()
     ses_path = ses_path.resolve()
     out_pcb_path = out_pcb_path.resolve()
     out_pcb_path.parent.mkdir(parents=True, exist_ok=True)
+    out_pcb_path.unlink(missing_ok=True)
     mount_dir = Path(os.path.commonpath([pcb_path.parent, ses_path.parent, out_pcb_path.parent]))
     rel_pcb = pcb_path.relative_to(mount_dir)
     rel_ses = ses_path.relative_to(mount_dir)
@@ -176,7 +190,6 @@ def import_ses(pcb_path: Path, ses_path: Path, out_pcb_path: Path, timeout_s: in
 
 def strip_tracks_for_routing(pcb_path: Path, out_pcb_path: Path, timeout_s: int = 90) -> dict[str, Any]:
     """Remove all tracks and vias from a routed board while preserving footprints, outline, zones, and nets."""
-    import os
     pcb_path = pcb_path.resolve()
     out_pcb_path = out_pcb_path.resolve()
     out_pcb_path.parent.mkdir(parents=True, exist_ok=True)
@@ -198,7 +211,7 @@ def strip_tracks_for_routing(pcb_path: Path, out_pcb_path: Path, timeout_s: int 
 
 
 def inspect_board_pcbnew(pcb_path: Path, timeout_s: int = 90) -> dict[str, Any]:
-    """Extract detailed physical geometry, stackup, nets, tracks, vias, zones, and footprints via pcbnew."""
+    """Extract detailed physical geometry, closed-outline primitives, stackup, nets, tracks, vias, zones, and footprints."""
     pcb_path = pcb_path.resolve()
     mount_dir = pcb_path.parent
     rel_pcb = pcb_path.relative_to(mount_dir)
@@ -222,17 +235,19 @@ area_cm2 = round((width_mm * height_mm) / 100.0, 4)
 
 ds = b.GetDesignSettings()
 copper_layers = b.GetCopperLayerCount()
-layer_names = {}
-for lid in range(pcbnew.PCB_LAYER_ID_COUNT):
-    name = b.GetLayerName(lid)
-    if name:
-        layer_names[lid] = name
 
-# Board outline edge segments count
-edge_count = 0
+# Edge.Cuts primitives (for true geometric outline-closure verification!)
+edge_primitives = []
 for d in b.GetDrawings():
     if d.GetLayer() == pcbnew.Edge_Cuts:
-        edge_count += 1
+        shape_name = d.GetShapeStr() if hasattr(d, "GetShapeStr") else d.GetClass()
+        is_closed = shape_name.lower() in ("rect", "rectangle", "circle", "polygon", "poly")
+        entry = {"shape": shape_name, "is_closed": is_closed}
+        if hasattr(d, "GetStart") and hasattr(d, "GetEnd") and not is_closed:
+            s, e = d.GetStart(), d.GetEnd()
+            entry["x1"], entry["y1"] = mm(s.x), mm(s.y)
+            entry["x2"], entry["y2"] = mm(e.x), mm(e.y)
+        edge_primitives.append(entry)
 
 # Nets
 netinfo = b.GetNetInfo()
@@ -261,11 +276,14 @@ for fp in b.GetFootprints():
             nets[nc]["pad_count"] += 1
         ppos = pad.GetPosition()
         psize = pad.GetSize()
+        shape_code = int(pad.GetShape())
+        shape_str = "circle" if shape_code == pcbnew.PAD_SHAPE_CIRCLE else ("oval" if shape_code == pcbnew.PAD_SHAPE_OVAL else "rect")
         pads.append({
             "ref": ref, "pad": pad.GetNumber(),
             "net_code": nc, "net_name": pad.GetNetname(),
             "x_mm": mm(ppos.x), "y_mm": mm(ppos.y),
             "w_mm": mm(psize.x), "h_mm": mm(psize.y),
+            "shape": shape_str,
             "drill_mm": mm(pad.GetDrillSize().x),
             "attr": int(pad.GetAttribute()),
             "is_th": pad.GetDrillSize().x > 0,
@@ -308,7 +326,7 @@ for t in b.GetTracks():
             if nets[nc]["min_width_mm"] is None or w < nets[nc]["min_width_mm"]:
                 nets[nc]["min_width_mm"] = w
 
-# Zones (copper pours & keepouts)
+# Zones (copper pours & keepouts, including actual filled polygons + holes!)
 zones = []
 for z in b.Zones():
     is_keepout = z.GetIsRuleArea()
@@ -319,6 +337,21 @@ for z in b.Zones():
         for i in range(chain.PointCount()):
             pt = chain.CPoint(i)
             poly_pts.append([mm(pt.x), mm(pt.y)])
+    filled_polys = []
+    if not is_keepout and z.IsFilled():
+        for lid in z.GetLayerSet().CuStack():
+            try:
+                fset = z.GetFilledPolysList(lid)
+            except TypeError:
+                fset = z.GetFilledPolysList()
+            for oi in range(fset.OutlineCount()):
+                ext = fset.Outline(oi)
+                ext_pts = [[mm(ext.CPoint(k).x), mm(ext.CPoint(k).y)] for k in range(ext.PointCount())]
+                holes = []
+                for hi in range(fset.HoleCount(oi)):
+                    hc = fset.Hole(oi, hi)
+                    holes.append([[mm(hc.CPoint(k).x), mm(hc.CPoint(k).y)] for k in range(hc.PointCount())])
+                filled_polys.append({"layer": b.GetLayerName(lid), "exterior": ext_pts, "holes": holes})
     z_layers = [b.GetLayerName(l) for l in z.GetLayerSet().CuStack()]
     zones.append({
         "net_code": z.GetNetCode(),
@@ -329,13 +362,12 @@ for z in b.Zones():
         "layers": z_layers,
         "is_filled": bool(z.IsFilled()),
         "outline_mm": poly_pts,
+        "filled_polygons_mm": filled_polys,
     })
 
-# Stackup / board thickness
 board_thickness_mm = mm(ds.GetBoardThickness())
 min_track_rule = mm(ds.m_TrackMinWidth)
 min_clearance_rule = mm(ds.GetDefault().GetClearance()) if hasattr(ds, 'GetDefault') else 0.0
-
 routable_nets = [n for code, n in nets.items() if code > 0 and n["pad_count"] >= 2]
 
 out = {
@@ -346,7 +378,8 @@ out = {
     "width_mm": width_mm,
     "height_mm": height_mm,
     "area_cm2": area_cm2,
-    "edge_cuts_segments": edge_count,
+    "edge_cuts_segments": len(edge_primitives),
+    "edge_cuts_primitives": edge_primitives,
     "footprint_count": len(footprints),
     "pad_count": len(pads),
     "net_count_total": len([c for c in nets if c > 0]),
@@ -379,7 +412,6 @@ print(json.dumps(out))
 
 def export_gerbers_and_drill(pcb_path: Path, out_dir: Path, timeout_s: int = 120) -> dict[str, Any]:
     """Export Gerber files, Excellon drill files, and SVG renders via kicad-cli."""
-    import os
     pcb_path = pcb_path.resolve()
     out_dir = out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)

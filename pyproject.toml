@@ -1,16 +1,26 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "openpcb-v0"
-version = "0.1.0"
-description = "OpenPCB v0: Physics-grounded PCB design benchmark feasibility harness, 4-layer Electrical Judge v0, Counterfactual Physics Signature Track, Maze Current Showcase, and RSI v0 interfaces."
+version = "0.2.0"
+description = "OpenPCB v0: Physics-grounded PCB design benchmark feasibility harness (unsealed preview)."
+readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.12"
 dependencies = [
-    "kicad-tools>=0.30.0",
-    "networkx>=3.5",
-    "shapely>=2.0",
-    "numpy>=2.0",
-    "scipy>=1.14",
-    "matplotlib>=3.9",
-    "pillow>=11.0",
-    "requests>=2.32",
-    "pyyaml>=6.0",
+    "kicad-tools>=0.30.0,<1.0",
+    "networkx>=3.5,<4.0",
+    "shapely>=2.0,<3.0",
+    "numpy>=2.0,<3.0",
+    "scipy>=1.14,<2.0",
+    "matplotlib>=3.9,<4.0",
+    "pillow>=11.0,<14.0",
+    "requests>=2.32,<3.0",
+    "pyyaml>=6.0,<7.0",
 ]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["openpcb*"]

@@ -1,38 +1,37 @@
-# Deliverable 7: OpenPCB v0 一页可行性总结 (Go / Modify / Stop)
+# Deliverable 7: OpenPCB v0.2 一页可行性总结 (Pilot Audit Remediated)
 
-- **决策建议**: **GO WITH MODIFICATIONS（有条件推进至 v0.2 / v1）**
-- **版本与环境**: `openpcb-v0.1.0` | `electrical-judge-v0.1.0` | `kicad/kicad:9.0` (`9.0.9`) | `Freerouting v2.6.0` | `kicad-tools v0.30.0` | **API 花费: \$0 / 0 tokens**
+- **决策建议**:
+  - 继续内部研发 & 建设反事实物理赛道：**GO**
+  - 当前版本保持私有、待复审后再决定是否对外发布未密封研究预览：**HOLD PRIVATE / CONDITIONAL GO AFTER RE-AUDIT**
+  - 作为大规模正式科学 Benchmark 对外发布：**NO-GO（样本量与物理校准尚不足）**
+- **版本与环境**: `openpcb-v0.2.0-preview` | `electrical-judge-v0.2.0` | `kicad/kicad@sha256:e638b79b...` (`9.0.9`) | `Freerouting v2.6.0` | `kicad-tools v0.30.0` | **API 花费: \$0 / 0 tokens**
 
 ---
 
-## 1. 七项交付实测结果总览
+## 1. 独立审核（dbc2471）全部 P0 / P1 / P2 修复验收
 
-| 交付项 | 核心实测数据 | 关键结论 |
+| 审核项 | 原问题 | v0.2 修复与实测验证 |
 |---|---|---|
-| **D1 数据漏斗审计** | `open-schematics` (n=36): KiCad9 加载 100%, DSN 就绪 50.0%, 原板 DRC 全绿 **5.6%**, 原理图-PCB 强一致 36.1%, 上游许可证抽检仅 **4/15 MIT**（8/15 无证、2/15 GPL、1/15 CC-BY-SA）。`PCBench/PCBWorld` (n=24): 100% 2L 旧版格式、**0 份原理图**、DSN 就绪 91.7%、原板 DRC 全绿 **20.8%**。 | **不可把开源抓取集直接当题库**；必须走「许可证白名单清洗 + 参数化受控真实电路母板」双轨。 |
-| **D2 传统布线器天花板** | 9 块分层真实/夹具板（剥离走线重布，60s 超时）：`Freerouting v2.6.0` 连通率 **7/9 (77.8%)**（均耗时 4.9s），原板未修前 DRC 全绿 2/9；`kct v0.30.0` 连通 1/9、全绿 0/9、超时 2/9；Stock `kicad-cli` **无无头 PnS**（需编 GPLv3 `PCBWorld-Engine`）。 | 传统布线器纯几何连通极强，**纯比连通+DRC 没有壁垒**；`kct` 适合解析与工具链，不适合充当高难度布线天花板。 |
-| **D3 电气判定器 v0** | 四层门禁（L1 完整性/独立拓扑+冻结 BOM、L2 容器化 KiCad9 确定性 DRC、L3 物理代理 E1–E5、L4 实物抽检接口）。已知好板假阳性 **FPR = 0.0% (0/5)**；受控变异检出 **MDR = 100.0% (11/11)**；纯 EFDP 变异 **7/7** 精准拦截。 | 确定性容器化判定器完全跑通；发现并修复了 KiCad9 加载旧文件生成随机 UUID 导致的非确定性坑。 |
-| **D4 Signature 原型** | 选定 **Counterfactual Physics Variants**（零 token、100% 确定性、直击 EFDP）。5 组同图异物变体（叠层/平面分割/4A 电流/0.5ns 串扰）：`Physics Oracle` **5/5 (100% Joint, 0% EFDP)**；`Unadapted Naive` **5/5 DRC 通过但 1/5 Joint (80% EFDP)**；`Freerouting v2.6.0` **5/5 DRC 通过但 0/5 Joint (100% EFDP)**！ | **OpenPCB 核心命题得到 100% 实证**：传统几何布线器在反事实物理条件变化下 DRC 全绿却全军覆没。 |
-| **D5 迷宫电流 Showcase** | 80×80mm 2L FR4，352.9mm 唯一铜箔路径（R=0.389Ω, I_LED=9.08mA），双测试点锚定迷宫墙。有效板 **L1/L2/L3 全通过（0 err, 0 unconn）**，短路/断路变异 100% 拦截，已导出 **20 份 Gerber/钻孔打包 zip**（\$4.63 冻结 BOM 估价）。 | 只传播不进主榜计分；具备直接下单打板点亮与短视频传播条件。 |
-| **D6 GitHub 静态榜单** | `docs/index.html` + `docs/data.json`（零密钥、零隐藏题、醒目标注**未密封验证**、主榜联合通过率+区间、独立 Meta-Audit EFDP 层、RSI 失败池视图与全量复现索引）。 | 可直接推 GitHub Pages 占坑，满足公开展示与隐藏重跑物理隔离。 |
-| **RSI v0 接口（追加）** | 已埋 `task_version`、`judge_version`、`rsi/task_registry.json`（15 题）、`rsi/judge_audit_log.json`、`rsi/failure_pool.jsonl`（37 条真实失败样本，含 16 条 EFDP），**硬锁 `auto_closed_loop=false`, `human_review_gate=REQUIRED`**。 | 为未来难度抬升与判定器审计修正留齐数据结构，不越线自动闭环。 |
+| **🔴 P0-1 Oracle 不公平比较** | CF3 规格为 1 oz，Oracle 暗中改用 2 oz | 全选手强制共用同一不可变 `spec.json`；CF3 在 **1.0 oz** 下 Oracle 通过 `2.25 mm` 走线公平达到 `5/5 (100%)`；冻结 BOM 同步加入 2 oz 差价。 |
+| **🔴 P0-2 删网绕过判定器** | 删除 `SIG_ADC` 后 L1/L2/L3 全通过 | L1 新增不可变 `reference_manifest` 网表/焊盘/器件一致性校验（`L1_REF_NETLIST_TAMPERED`）；L3 全量改为 Fail-Closed（缺网报 `E*_NET_MISSING`）。Live 对抗回归通过。 |
+| **🔴 P0-3 走线分段绕过平面分割** | 115 等分后未覆盖长度从 3 mm 变 0 mm | L3 改为 `unary_union` 合并几何后再减除实际填充覆铜平面；实测 1 段与 115 等分均精准报 `3.000 mm` 未覆盖并判失败。 |
+| **🔴 P0-4 旧 DRC 复用与确定性夸大** | 报错时复用旧 JSON；夸大 100% 确定性 | `run_kicad_drc` 执行前强制删旧文件并检查 `returncode == 0`（Live 损坏板测试通过）；诚实限定确定性范围（15/15 自建夹具与 23/24 PCBench 稳定，1/24 `navelino_navelino/raw.kicad_pcb` 存在 KiCad 上游抖动）。 |
+| **🟠 P1-1 数字外推与 KG5 依赖** | 0/4 正向夹具外推为 FPR<5%；KG5 依赖 `smoke_test/` | 补齐自包含 `KG5`；诚实标注 0/4 单侧 95% Clopper-Pearson 上界为 **52.7%**（仅冒烟测试）；`rsi/failure_pool.jsonl` 按 `failure_origin` 区分真实板与夹具失败。 |
+| **🟠 P1-2 反事实因果缺陷** | Freerouting 在 CF0 即失败；CF4 同时改边沿与间距 | CF0 改为低应力基准（0.40 A / 50 ns），**Naive 与 Freerouting 在 CF0 均通过（1/1）**，在 CF1–CF4 均 DRC 通过但物理失效（EFDP **4/5 = 80%**）；CF4 在与 CF0 **完全相同几何**下仅提速 `50 ns -> 0.5 ns` 触发基于 `L_sat` 的串扰失效。 |
+| **🟠 P1-3 L3 公式命名与拆列汇报** | IPC-2221 误标 IPC-2152；串联加总 IR；中心距去耦 | 改名 `E1_AMPACITY_IPC2221_PROXY`；升级为 KCL 节点电导矩阵压降求解、焊盘级去耦距离、边沿速率串扰代理、`Edge.Cuts` 真闭合环路校验；独立拆列 Raw KiCad DRC / L1 / L2 Fab / L3 / L4。 |
+| **🟠 P1-4 许可证表述与口径** | “许可证清洗”过重；57.4% 误差；未区分 raw/processed | 改为“上游授权状态不完整，存在再分发风险”；修正 `677/1182 = 57.3%`、标明 PCBench 抽样含 18 processed + 6 raw；新增根 `LICENSE`（MIT）与 `THIRD_PARTY_NOTICES.md`。 |
+| **🟠 P1-5 干净安装与锁版本** | `pyproject.toml` 多顶层包报错；缺镜像 digest 与锁文件 | 修正 `[tool.setuptools.packages.find]` 验证 `uv pip install -e .` 通过；锁定 KiCad SHA-256 digest 与 `requirements.lock.txt`；验收测试改为 Live 在线执行。 |
+| **🟡 P2-1 迷宫 J1 孔距与措辞** | `J1` 标 2.54 mm 实际 4.00 mm；“可直接点亮”过早 | 修正 `J1` 焊盘与钻孔为精确 **`2.54 mm`**（Live 测试通过）；措辞改为“待实物打样验证的制造原型”，如实汇报 DRC 警告数。 |
 
 ---
 
-## 2. 止损条件核查 (Stop-Loss Trigger Check)
+## 2. 止损条件与当前诚实定位
 
-| 止损检查项 | 触发阈值 | v0 实测状态 | 是否触发？ |
-|---|---|---|---|
-| KiCad 胶水层非确定性 / 无法无头运行 | 无法在容器内稳定复现 DRC | `kicad/kicad:9.0` (`9.0.9`) 稳定运行；UUID 剥离后哈希 **100% 确定性** | **未触发** |
-| 电气判定器高误报或高漏报 | FPR > 5% 或核心物理变异漏检 | 实测 **FPR = 0.0% (0/5)**，**MDR = 100.0% (11/11)** | **未触发** |
-| EFDP 现象不显著（DRC 已经够用） | 传统布线器在反事实物理上 EFDP < 20% | Freerouting 实测 **EFDP = 100% (5/5)**，Naive **80% (4/5)** | **未触发（强正向信号）** |
-| 开源原始板可直接免清洗入库假设 | 原始存活率 < 30% 需调整建库策略 | `open-schematics` 原板 DRC 全绿仅 **5.6%** 且存在许可证清洗风险 | **触发局部修正（Modify）**：放弃无脑爬全量，改走「小而精白名单清洗 + 参数化受控真实电路母板」 |
-| Stock KiCad 无头 PnS 不可用 | 无法免编译跑 KiCad PnS | 确认 Stock KiCad 9.0.9 无无头 PnS | **触发局部修正（Modify）**：v0/v1 传统基线以 Freerouting + kct 为主，若需 PnS 单独隔离容器构建 GPLv3 `PCBWorld-Engine` |
+- **已验证可行**：容器化 KiCad 9.0.9 管线、可解释四层门禁、防作弊网表一致性、几何分段不变性、以及 1 套母板 × 5 组同规格单变量反事实物理机制（Oracle 5/5 vs Naive 1/5 vs Freerouting 1/5，EFDP 80%）。
+- **尚未证明（不越界宣称）**：`n=4` 正向夹具的 0 误报**尚未**在统计意义上证明 FPR < 5%；`n=9` 真实板不足以定论传统布线器全局上限；L3 仍为 2D/2.5D 物理代理，尚未经过 3D EM 仿真或 L4 实物打样校准。
 
----
+## 3. 下一步（v0.3 → v1）
 
-## 3. 下一步行动计划 (Next Steps for v0.2 → v1)
-
-1. **扩充 Canonical + Counterfactual 题库（20–30 题，100% 清晰许可）**：基于开源白名单（MIT/CERN-OHL-P）与典型电源/高速/模拟混合母板（LDO、Buck、USB-C、SPI/I2C+ADC、CAN/RS485），为每道题补齐原理图真值、电气规格 `spec.json` 与 2–4 个反事实物理变体，物理拆分 **Public Dev** 与 **Sealed Hidden Test**。
-2. **引入 L3.5 外部物理校准 + L4 首次实物抽检**：将迷宫电流板（\$2–\$5）与 1 块反事实对比板实际打样验证（飞针+红外温升+示波器），校准 L3 代理公式误差边界。
-3. **汇报 API 预算后启动 v1 Agent 基线与第二招牌赛道**：待用户审批明确 token/费用上限后，在隔离容器内运行主流 LLM Agent 与 **Feedback-Controlled Repair（四种反馈受控对照）**，并开启首批人工审核的 RSI 失败案例晋级评审。
+1. 完成本次 `v0.2` 私有仓复审，确认全部 P0/P1 修复闭环；公开前另行决定是否清理 Git 历史中的个人邮箱。
+2. 扩充清晰许可证与原理图真值的多母板 Canonical + Counterfactual 题库（目标 ≥ 25 块独立电路板、≥ 60 个正向/反事实样本），以将 95% 误报率统计上界压低至目标阈值内。
+3. 安排迷宫板与 1 块反事实对比板的首次 L4 实物打样测量（飞针 + 红外温升 + 示波器），校准 L3 物理代理误差；再在审批 API 预算后启动 v1 LLM Agent 与 Feedback-Controlled Repair 赛道。

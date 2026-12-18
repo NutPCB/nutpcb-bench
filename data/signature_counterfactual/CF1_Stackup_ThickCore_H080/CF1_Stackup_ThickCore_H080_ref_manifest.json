@@ -1,0 +1,31 @@
+{
+  "copper_layers": 4,
+  "footprint_pad_nets": {
+    "U1": {
+      "1": "PWR_5V",
+      "2": "GND",
+      "3": "SIG_ADC",
+      "4": "CLK_100M"
+    },
+    "U2": {
+      "1": "CLK_100M",
+      "2": "SIG_ADC",
+      "3": "GND",
+      "4": "PWR_5V"
+    },
+    "J1": {
+      "1": "PWR_5V",
+      "2": "GND"
+    },
+    "C1": {
+      "1": "PWR_5V",
+      "2": "GND"
+    }
+  },
+  "routable_nets": [
+    "CLK_100M",
+    "GND",
+    "PWR_5V",
+    "SIG_ADC"
+  ]
+}

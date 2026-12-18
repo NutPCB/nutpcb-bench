@@ -271,8 +271,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <main>
     <!-- KPI Overview -->
     <section>
-      <h2>v0 核心实测指标总览 (Zero API Spend · 100% Deterministic Container Repro)</h2>
-      <p class="desc">所有指标均由本地脚本实测生成并落盘 JSON，未编造任何分数；未标注电气规格的真实开源板严格报联合通过率区间。</p>
+      <h2>v0.2 核心实测指标总览 (Zero API Spend · Small-Sample Pilot &amp; Fixture Results)</h2>
+      <p class="desc">所有指标均由本地容器化脚本实测生成并落盘 JSON；小样本与夹具结果仅验证机制可行性，不外推为大规模统计结论。未标注电气规格的真实开源板严格报联合通过率区间。</p>
       <div class="kpi-grid" id="kpi-grid"></div>
     </section>
 
@@ -491,12 +491,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const oracleSig = DATA.leaderboard_signature.find(x => x.solver.startsWith('Physics-Repaired'));
 
     const kpis = [
-      { label: 'Judge v0 False Positive', val: pct(jv.false_positive_rate), sub: `${jv.false_positives}/${jv.known_good_total} Known-Good Boards`, color: 'var(--green)' },
-      { label: 'Judge v0 Mutation Catch', val: pct(jv.mutation_detection_rate), sub: `${jv.mutations_detected}/${jv.mutations_total} Mutations (${jv.efdp_mutations_confirmed}/${jv.efdp_mutations_expected} Pure EFDP)`, color: 'var(--green)' },
-      { label: 'Freerouting EFDP (Sig Track)', val: frSig ? fmtInterval(frSig.efdp_audit_rate_interval) : 'N/A', sub: `DRC Pass=${frSig ? pct(frSig.drc_pass_rate) : 'N/A'} vs Joint=${frSig ? fmtInterval(frSig.joint_pass_interval) : 'N/A'}`, color: 'var(--purple)' },
-      { label: 'Physics Oracle Joint Pass', val: oracleSig ? fmtInterval(oracleSig.joint_pass_interval) : 'N/A', sub: '5/5 Counterfactual Physics Solved', color: 'var(--accent)' },
-      { label: 'Raw Ref DRC Clean Rate', val: `${osF.survival_rate_ref_drc_clean_pct}% / ${pcF.survival_rate_ref_drc_clean_pct}%`, sub: 'open-schematics / PCBench raw survival', color: 'var(--amber)' },
-      { label: 'Maze Showcase Fab Ready', val: DATA.showcase_maze.verifications.valid_board.joint_passed ? 'PASS (0 err)' : 'FAIL', sub: `${DATA.showcase_maze.manufacturing_package.gerber_files.length} Gerber/Drill files + Short/Open verified`, color: 'var(--green)' }
+      { label: 'Judge v0.2 Annotated KG FP', val: `${jv.false_positives}/${jv.known_good_annotated_total}`, sub: `1/1 unannotated interval · 95% Clopper-Pearson UB=${pct(jv.clopper_pearson_95_upper_bound_annotated)}`, color: 'var(--green)' },
+      { label: 'Mutations + P0 Regressions', val: `${jv.mutations_detected}/${jv.mutations_total}`, sub: `Incl. P0-2 net deletion & P0-3 115-seg split (${jv.efdp_mutations_confirmed}/${jv.efdp_mutations_expected} EFDP)`, color: 'var(--green)' },
+      { label: 'Freerouting EFDP (1-Board Pilot)', val: frSig ? fmtInterval(frSig.efdp_audit_rate_interval) : 'N/A', sub: `DRC Pass=${frSig ? pct(frSig.drc_pass_rate) : 'N/A'} vs Joint=${frSig ? fmtInterval(frSig.joint_pass_interval) : 'N/A'}`, color: 'var(--purple)' },
+      { label: 'Physics Oracle (Same 1oz Spec)', val: oracleSig ? fmtInterval(oracleSig.joint_pass_interval) : 'N/A', sub: `${oracleSig ? oracleSig.joint_pass_definite : 0}/5 under immutable spec.json`, color: 'var(--accent)' },
+      { label: 'Raw Ref DRC Clean Rate', val: `${osF.survival_rate_ref_drc_clean_pct}% / ${pcF.survival_rate_ref_drc_clean_pct}%`, sub: 'open-schematics (n=36) / PCBench (n=24)', color: 'var(--amber)' },
+      { label: 'Maze Showcase Prototype', val: DATA.showcase_maze.verifications.valid_board.joint_passed ? 'DRC 0 err' : 'FAIL', sub: `J1 2.54mm · ${DATA.showcase_maze.manufacturing_package.gerber_files.length} Gerber/Drill files (pending fab test)`, color: 'var(--green)' }
     ];
     document.getElementById('kpi-grid').innerHTML = kpis.map(k =>
       `<div class="kpi"><div class="label">${k.label}</div><div class="val" style="color:${k.color}">${k.val}</div><div class="sub">${k.sub}</div></div>`
@@ -541,11 +541,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     // Judge Audit Table
     const jaRows = [
       ['Judge Version', `<code>${DATA.meta.judge_version}</code>`],
-      ['Known-Good False Positive Rate (FPR)', `<span class="badge pass">${pct(jv.false_positive_rate)} (${jv.false_positives}/${jv.known_good_total})</span>`],
-      ['Mutation Detection Rate (MDR)', `<span class="badge pass">${pct(jv.mutation_detection_rate)} (${jv.mutations_detected}/${jv.mutations_total})</span>`],
-      ['Pure EFDP Mutations Caught (DRC✓ & Elec✗)', `<span class="badge audit">${jv.efdp_mutations_confirmed}/${jv.efdp_mutations_expected}</span>`],
-      ['Unannotated Board Handling', 'Explicit <code>INDETERMINATE</code> → Interval Reporting'],
-      ['Hardware Spot-Check Interface (L4)', '<code>hw-spotcheck-v0.1</code> (Sim-only in v0)']
+      ['Annotated Known-Good Sanity Check', `<span class="badge pass">${jv.false_positives}/${jv.known_good_annotated_total} FP</span> (95% Clopper-Pearson UB: ${pct(jv.clopper_pearson_95_upper_bound_annotated)})`],
+      ['Mutations & Adversarial Regressions', `<span class="badge pass">${jv.mutations_detected}/${jv.mutations_total} caught</span> (incl. P0-2 net deletion & P0-3 115-seg split)`],
+      ['Pure EFDP Mutations Caught', `<span class="badge audit">${jv.efdp_mutations_confirmed}/${jv.efdp_mutations_expected}</span>`],
+      ['Unannotated Board Handling', 'Explicit <code>INDETERMINATE</code> → Interval Reporting (1/1 verified)'],
+      ['Hardware Spot-Check Interface (L4)', '<code>hw-spotcheck-v0.2</code> (Sim-only in v0; no physical fab test yet)']
     ];
     document.getElementById('tbody-judge-audit').innerHTML = jaRows.map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
 
@@ -577,7 +577,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     // RSI Failure Pool
     document.getElementById('tbody-rsi').innerHTML = DATA.rsi.failure_pool_sample.slice(0, 8).map(c => `
       <tr>
-        <td><code>${c.case_id}</code><br><span style="font-size:10px;color:var(--muted)">${c.task_version}</span></td>
+        <td><code>${c.case_id}</code><br><span style="font-size:10px;color:var(--muted)">${c.failure_origin || c.track} · ${c.task_version}</span></td>
         <td>${c.track}<br><code>${c.failure_stage}</code></td>
         <td>${c.efdp_triggered ? '<span class="badge audit">EFDP</span>' : '—'}</td>
         <td><code>${(c.root_cause_codes || []).slice(0,2).join(', ')}</code></td>
@@ -591,14 +591,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     document.getElementById('maze-details').innerHTML = `
       <table>
         <tbody>
-          <tr><th>Board Size & Stackup</th><td>${mz.maze_design.board_mm[0]} × ${mz.maze_design.board_mm[1]} mm, 2-Layer FR4 (1 oz)</td></tr>
+          <tr><th>Board Size & Stackup</th><td>${mz.maze_design.board_mm[0]} × ${mz.maze_design.board_mm[1]} mm, 2-Layer FR4 (1 oz), J1 Pitch = ${mv.valid_board.j1_header_pitch_mm || 2.54} mm</td></tr>
           <tr><th>Unique Maze Solution Path</th><td><strong>${mz.maze_design.solution_path_length_mm} mm</strong> (${mz.maze_design.solution_cell_count} cells, seed=${mz.maze_design.seed})</td></tr>
           <tr><th>Isolated Wall Segments</th><td>${mz.maze_design.wall_segment_count} segments (2 pad-anchored test trees: TP1/TP2)</td></tr>
-          <tr><th>Computed Physics</th><td>R<sub>cu</sub> = ${mz.maze_design.expected_dc_resistance_ohm} Ω · I<sub>LED</sub> = ${mz.maze_design.expected_led_current_ma} mA @ 5V</td></tr>
-          <tr><th>Valid Maze Verdict</th><td><span class="badge pass">L1=${mv.valid_board.layers.L1_integrity} · L2=${mv.valid_board.layers.L2_factory_drc} (0 err, 0 unconn) · L3=${mv.valid_board.layers.L3_electrical_proxy}</span></td></tr>
+          <tr><th>Estimated Physics (Unverified)</th><td>R<sub>cu</sub> ≈ ${mz.maze_design.expected_dc_resistance_ohm} Ω · I<sub>LED</sub> ≈ ${mz.maze_design.expected_led_current_ma} mA @ 5V (assumed Vf=2.0V, pending fab test)</td></tr>
+          <tr><th>Valid Maze Verdict</th><td><span class="badge pass">L1=${mv.valid_board.layers.L1_integrity} · L2=${mv.valid_board.layers.L2_factory_drc} (0 err, 0 unconn, ${mv.valid_board.drc_warnings ?? 'N/A'} warn) · L3=${mv.valid_board.layers.L3_electrical_proxy}</span></td></tr>
           <tr><th>Short Mutant Test</th><td><span class="badge pass">Caught=${mv.shorted_mutant_caught}</span> <code>${mv.shorted_mutant_rules.join(', ')}</code></td></tr>
           <tr><th>Open Mutant Test</th><td><span class="badge pass">Caught=${mv.broken_mutant_caught}</span> <code>${mv.broken_mutant_rules.join(', ')}</code></td></tr>
-          <tr><th>Fab Package (Gerber+Drill)</th><td><code>maze_current_gerbers.zip</code> (${mz.manufacturing_package.gerber_files.length} files, Frozen BOM est. $${mv.valid_board.cost_frozen_bom_usd})</td></tr>
+          <tr><th>Fab Package (Pending Test)</th><td><code>maze_current_gerbers.zip</code> (${mz.manufacturing_package.gerber_files.length} files, Frozen BOM est. $${mv.valid_board.cost_frozen_bom_usd})</td></tr>
         </tbody>
       </table>
     `;

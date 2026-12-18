@@ -12,7 +12,7 @@
     "difficulty_escalation_policy": "manual_release_cycle_only_in_v0",
     "notes": "v0 embeds structured failure-case ingestion, task_version, and judge_version fields. Automatic promotion of failure candidates or automatic judge mutation is strictly disabled; every loop closure requires explicit human audit sign-off."
   },
-  "updated_at_utc": "2026-12-18T14:05:37.089974+00:00",
+  "updated_at_utc": "2026-12-18T15:09:06.133313+00:00",
   "tasks": [
     {
       "task_id": "canon_fix_pcbw_fix_02_crossover_board",
@@ -130,62 +130,62 @@
       "difficulty_tier": "Showcase",
       "copper_layers": 2,
       "has_electrical_spec": true,
-      "judge_version": "electrical-judge-v0.1.0",
+      "judge_version": "electrical-judge-v0.2.0",
       "human_approved": true
     },
     {
       "task_id": "sig_cf::CF0_Baseline_Nominal",
-      "task_version": "task-v0.1.0",
+      "task_version": "task-v0.2.0",
       "track": "signature_counterfactual_physics",
       "difficulty_tier": "T2_Medium_Physics",
       "copper_layers": 4,
-      "perturbation": "Nominal 4L FR4 (H=0.20mm, 1oz, solid GND plane, 1.0A PWR, 1.0ns 50Ω CLK, 2.7mm SIG gap)",
+      "perturbation": "Nominal low-stress 4L FR4 (H=0.20mm, 1oz, solid GND, 0.40A PWR, slow 50ns edge, no controlled Z0)",
       "has_electrical_spec": true,
-      "judge_version": "electrical-judge-v0.1.0",
+      "judge_version": "electrical-judge-v0.2.0",
       "human_approved": true
     },
     {
       "task_id": "sig_cf::CF1_Stackup_ThickCore_H080",
-      "task_version": "task-v0.1.0",
+      "task_version": "task-v0.2.0",
       "track": "signature_counterfactual_physics",
       "difficulty_tier": "T2_Medium_Physics",
       "copper_layers": 4,
-      "perturbation": "Stackup dielectric H: 0.20mm -> 0.80mm (4x thicker core, Z0 target stays 50Ω ±15%)",
+      "perturbation": "Perturb ONLY stackup H: 0.20 -> 0.80mm + 50Ω ±15% impedance spec (1oz, 0.40A, 50ns)",
       "has_electrical_spec": true,
-      "judge_version": "electrical-judge-v0.1.0",
+      "judge_version": "electrical-judge-v0.2.0",
       "human_approved": true
     },
     {
       "task_id": "sig_cf::CF2_RefPlane_Split_Slot",
-      "task_version": "task-v0.1.0",
+      "task_version": "task-v0.2.0",
       "track": "signature_counterfactual_physics",
       "difficulty_tier": "T2_Medium_Physics",
       "copper_layers": 4,
-      "perturbation": "Reference plane In1.Cu split by 3.0mm isolation slot at x=[26.5,29.5], y=[1,26] (bridge at y>26)",
+      "perturbation": "Perturb ONLY ref plane (3mm In1.Cu GND slot at x=[29.5,32.5], y=[1,30]) + 1.0ns fast edge",
       "has_electrical_spec": true,
-      "judge_version": "electrical-judge-v0.1.0",
+      "judge_version": "electrical-judge-v0.2.0",
       "human_approved": true
     },
     {
       "task_id": "sig_cf::CF3_Current_Escalation_4A",
-      "task_version": "task-v0.1.0",
+      "task_version": "task-v0.2.0",
       "track": "signature_counterfactual_physics",
       "difficulty_tier": "T2_Medium_Physics",
       "copper_layers": 4,
-      "perturbation": "Operating load current PWR_5V: 1.0A -> 4.0A (max ΔT=10°C, max IR drop=0.15V)",
+      "perturbation": "Perturb ONLY load current PWR_5V: 0.40A -> 4.0A at IMMUTABLE 1.0 oz copper (all solvers share exact 1oz spec!)",
       "has_electrical_spec": true,
-      "judge_version": "electrical-judge-v0.1.0",
+      "judge_version": "electrical-judge-v0.2.0",
       "human_approved": true
     },
     {
       "task_id": "sig_cf::CF4_FastEdge_Crosstalk_05ns",
-      "task_version": "task-v0.1.0",
+      "task_version": "task-v0.2.0",
       "track": "signature_counterfactual_physics",
       "difficulty_tier": "T2_Medium_Physics",
       "copper_layers": 4,
-      "perturbation": "Signal edge rate 50ns -> 0.5ns with tight parallel SIG_ADC coupling (0.25mm gap over 19mm; 3W limit 0.60mm / max 8mm)",
+      "perturbation": "Perturb ONLY signal edge rate: 50ns -> 0.5ns on IDENTICAL naive trace geometry (0.25mm gap, 22mm parallel)",
       "has_electrical_spec": true,
-      "judge_version": "electrical-judge-v0.1.0",
+      "judge_version": "electrical-judge-v0.2.0",
       "human_approved": true
     }
   ]

@@ -32,8 +32,8 @@
 | `real_opensch_t2_medium_os_015_LordsBoards_OPT40` | `T2_Medium` | 4L / 7 nets | FAIL (err=119, unconn=1, 3.593s) | FAIL (err=4, unconn=27, 9.215s) |
 | `real_opensch_t1_simple_os_035_koki0517_ThylaThy` | `T1_Simple` | 2L / 11 nets | FAIL (err=1, unconn=7, 16.381s) | FAIL (err=None, unconn=None, 60.0s) |
 
-## 4. 关键工程发现
+## 4. 关键工程发现（小样本 n=9 限定结论）
 
-1. **传统布线器在纯几何连通性上天花板已经很高（尤其 Freerouting），但对电气物理完全盲视**：这直接决定了 OpenPCB 不能只比「连通+DRC」，否则普通开源布线器几秒钟即可打穿简单/中等题，LLM Agent 毫无差异化价值。
-2. **原始真实板的 `Edge.Cuts` / 既有封装 DRC 噪音**：部分真实开源板在原始封装或已有丝印/阻焊/覆铜规则上自带非布线类 DRC 错误，因此正式 Canonical Suite 必须经过清洗基线确认（原板参考解保证 DRC=0）。
-3. **联合通过率区间报告生效**：因上述真实开源板缺乏电流/边沿速率/特征阻抗规格，Electrical Judge v0 严格按红线输出 `L3=INDETERMINATE` 并以 `[0.0, drc_pass_rate]` 区间上报，不伪造电气通过分。
+1. **本组小样本（n=9）仅作传统布线器可行性摸底，不足以确定传统布线器在大规模真实板上的能力上限**：在 9 块分层样本中，Freerouting 在几何连通上达到 7/9（4.87s 均耗时），而 `kct` 仅 1/9 且 2 块超时，说明 `kct` 现阶段更适合做解析/辅助工具而非高难度布线天花板。
+2. **原始真实板的既有封装 DRC 噪音**：部分抽样板（含 PCBench `processed`/`raw`）自带非布线类历史 DRC 报错，因此正式 Canonical Suite 必须经过清洗基线确认（原板参考解保证 DRC=0）。
+3. **联合通过率区间报告生效**：因上述真实开源板缺乏电流/边沿速率/特征阻抗规格，Electrical Judge 严格按红线输出 `L3=INDETERMINATE` 并以 `[0.0, drc_pass_rate]` 区间上报，不伪造电气通过分。

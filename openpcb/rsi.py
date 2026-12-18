@@ -44,6 +44,7 @@ class FailureCaseRecord:
     diagnostic_summary: str
     board_path: str
     repro_command: str
+    failure_origin: str = "synthetic_fixture"  # real_board_funnel | real_board_router | synthetic_mutation | counterfactual_fixture
     proposed_difficulty_tier: str = "T2_medium"
     # RSI governance fields (v0: human gate required, never auto-promoted)
     candidate_status: str = "PENDING_HUMAN_REVIEW"
@@ -107,10 +108,22 @@ def ingest_failure_case(
     board_path: str,
     repro_command: str,
     proposed_difficulty_tier: str = "T2_medium",
+    failure_origin: str | None = None,
     metadata: dict[str, Any] | None = None,
 ) -> FailureCaseRecord:
     """Append a deduplicated structured failure case to rsi/failure_pool.jsonl."""
     init_rsi_store()
+    root_prefix = str(RSI_DIR.parent.resolve()) + "/"
+    rel_board_path = board_path.replace(root_prefix, "") if board_path else ""
+    if failure_origin is None:
+        if track == "data_funnel_audit":
+            failure_origin = "real_board_funnel"
+        elif track == "router_ceiling":
+            failure_origin = "real_board_router"
+        elif track == "judge_validation":
+            failure_origin = "synthetic_mutation"
+        else:
+            failure_origin = "counterfactual_fixture"
     cid = make_case_id(task_id, solver_id, failure_stage, root_cause_codes)
     efdp = bool(drc_passed and (electrical_passed is False))
     rec = FailureCaseRecord(
@@ -129,8 +142,9 @@ def ingest_failure_case(
         efdp_triggered=efdp,
         root_cause_codes=sorted(set(root_cause_codes)),
         diagnostic_summary=diagnostic_summary,
-        board_path=board_path,
+        board_path=rel_board_path,
         repro_command=repro_command,
+        failure_origin=failure_origin,
         proposed_difficulty_tier=proposed_difficulty_tier,
         candidate_status="PENDING_HUMAN_REVIEW",
         human_review_gate="REQUIRED",
