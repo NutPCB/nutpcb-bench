@@ -77,178 +77,14 @@
 	(net 2 "PWR_5V")
 	(net 3 "CLK_100M")
 	(net 4 "SIG_ADC")
-	(footprint "OpenPCB:SOIC4_Power"
-		(layer "F.Cu")
-		(uuid "ba44bb02-aaef-42c3-a7fb-ae10030d74a5")
-		(at 48 21)
-		(property "Reference" "U2"
-			(at 0 -4.8 0)
-			(layer "F.SilkS")
-			(uuid "36fac543-b6c4-45dc-bb2b-4a56f50cbd11")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "ADC_HS"
-			(at 0 4.8 0)
-			(layer "F.Fab")
-			(uuid "5ef8aac5-326a-4aeb-bfbb-56ff0d451988")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "9e957fe8-1ed7-41de-adc3-de30cacb1fe2")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "622f6375-7a12-48c4-8d00-349912526b90")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(fp_rect (start -4.25 -3.6) (end 4.25 3.6)
-			(stroke
-				(width 0.05)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.CrtYd")
-			(uuid "b9d5a1cc-3deb-42f6-96f4-b83af0aee04d")
-		)
-		(pad "1" smd rect
-			(at -3 -2.5)
-			(size 1.6 1.2)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net 3 "CLK_100M")
-			(uuid "851fbc7b-1e7f-4fde-8743-71688dacf37a")
-		)
-		(pad "2" smd rect
-			(at -3 2.5)
-			(size 1.6 1.2)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net 4 "SIG_ADC")
-			(uuid "fbe07751-005d-454b-916a-1f27ee07876f")
-		)
-		(pad "3" smd rect
-			(at 3 2.5)
-			(size 1.6 1.2)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net 1 "GND")
-			(uuid "0984b1ed-c3a5-4682-8d26-4274eb32bd0f")
-		)
-		(pad "4" smd rect
-			(at 3 -2.5)
-			(size 1.6 1.2)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net 2 "PWR_5V")
-			(uuid "67b83f9f-4c2d-444b-b455-cf1bdc29efac")
-		)
-		(embedded_fonts no)
-	)
 	(footprint "OpenPCB:PWR_2PIN"
 		(layer "F.Cu")
-		(uuid "d5f75065-2c3d-44a5-8adf-84c49b76d16a")
-		(at 8.5 6)
-		(property "Reference" "J1"
-			(at 0 -2.6 0)
-			(layer "F.SilkS")
-			(uuid "e296c169-d51f-40ea-8c26-738ad9bb576c")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "PWR_IN"
-			(at 0 2.6 0)
-			(layer "F.Fab")
-			(uuid "39a8c075-7ed7-4759-9a2f-d408dcc68fbe")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "6eef9238-718b-4329-8b2b-f3869a70b0c5")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "82d8298c-9155-4a72-9587-ee1758dd1f2f")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(fp_rect (start -3.4 -1.4) (end 3.4 1.4)
-			(stroke
-				(width 0.05)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.CrtYd")
-			(uuid "0c01e4e5-42b9-4187-9e74-de9e4ecf9425")
-		)
-		(pad "1" smd rect
-			(at -2.2 0)
-			(size 1.6 1.8)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net 2 "PWR_5V")
-			(uuid "03d7ea9d-f42c-418d-b491-bebd234e3d73")
-		)
-		(pad "2" smd rect
-			(at 2.2 0)
-			(size 1.6 1.8)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net 1 "GND")
-			(uuid "2988562e-6dbb-4d9c-adf8-49a722fff96b")
-		)
-		(embedded_fonts no)
-	)
-	(footprint "OpenPCB:PWR_2PIN"
-		(layer "F.Cu")
-		(uuid "ddc986c5-f381-4afb-9742-a8c27ed13ff1")
+		(uuid "39244304-3bbf-42ec-8afb-1b729aa6da3f")
 		(at 18.5 13.8)
 		(property "Reference" "C1"
 			(at 0 -2.6 0)
 			(layer "F.SilkS")
-			(uuid "b59bc0db-c19c-43ae-b4fa-2a88180be1b2")
+			(uuid "4d576767-9ce4-4b31-a373-d17eeb2cb637")
 			(effects
 				(font
 					(size 1 1)
@@ -259,7 +95,7 @@
 		(property "Value" "100nF"
 			(at 0 2.6 0)
 			(layer "F.Fab")
-			(uuid "52ffacec-5fb2-4588-b4c7-6c8138f61782")
+			(uuid "54ac06ea-0f83-4e00-883c-65a836785510")
 			(effects
 				(font
 					(size 1 1)
@@ -271,7 +107,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "9328d517-b96f-4b03-8ac7-c2197e0b844c")
+			(uuid "6d7c0b5d-e316-40a4-a421-b8087a4fddd7")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -283,7 +119,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "a410e472-6322-4fe3-b9c6-fe4c7bc12785")
+			(uuid "5d63d653-c359-4b38-be06-bdc2a55359b6")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -298,32 +134,32 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "7599ef50-61e7-4d3b-9bf3-79450f845b85")
+			(uuid "029b857d-44d5-4daa-9281-ddbe5f28885b")
 		)
 		(pad "1" smd rect
 			(at -2.2 0)
 			(size 1.6 1.8)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(net 2 "PWR_5V")
-			(uuid "17ccbffb-4f42-4282-a98c-09d35cd92c94")
+			(uuid "90f11745-844a-4570-b4f0-4a719bb1be8c")
 		)
 		(pad "2" smd rect
 			(at 2.2 0)
 			(size 1.6 1.8)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(net 1 "GND")
-			(uuid "2343cb25-3c6a-4cfd-a3e6-5db6a1f52105")
+			(uuid "ecf8f5cc-48cb-4b62-a720-7985f89567db")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "OpenPCB:SOIC4_Power"
+	(footprint "OpenPCB:PWR_2PIN"
 		(layer "F.Cu")
-		(uuid "fbb90f51-785d-4f06-b56c-7dd5f554504c")
-		(at 14 21)
-		(property "Reference" "U1"
-			(at 0 -4.35 0)
+		(uuid "87572983-32b6-405a-9719-66930d0bb09f")
+		(at 8.5 6)
+		(property "Reference" "J1"
+			(at 0 -2.6 0)
 			(layer "F.SilkS")
-			(uuid "c58986dc-2503-43ca-9fd3-0fb04611e9a7")
+			(uuid "f9f91b63-b775-45f5-a289-9692a081314e")
 			(effects
 				(font
 					(size 1 1)
@@ -331,10 +167,10 @@
 				)
 			)
 		)
-		(property "Value" "MCU_CTRL"
-			(at 0 4.8 0)
+		(property "Value" "PWR_IN"
+			(at 0 2.6 0)
 			(layer "F.Fab")
-			(uuid "0cb8499d-51c7-4a52-8bcd-86bf5dd1ce47")
+			(uuid "10c73fba-d4a0-4ccd-89b4-30ffefdcdc23")
 			(effects
 				(font
 					(size 1 1)
@@ -346,7 +182,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "61c3bcf2-f9b1-4c68-be6e-ab5c2e431c0b")
+			(uuid "c17af1aa-b0e3-4185-b37d-3b9bf7802492")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -358,7 +194,82 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "a1f1db94-c535-4656-9fcd-a38ef9eae8f0")
+			(uuid "af5d92ba-a67e-4eea-85f1-af02dde83663")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(fp_rect (start -3.4 -1.4) (end 3.4 1.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "bc13c265-c365-4476-af21-2f6857cf7faa")
+		)
+		(pad "1" smd rect
+			(at -2.2 0)
+			(size 1.6 1.8)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(net 2 "PWR_5V")
+			(uuid "53380de6-4ba9-4188-b518-da739e55ba12")
+		)
+		(pad "2" smd rect
+			(at 2.2 0)
+			(size 1.6 1.8)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(net 1 "GND")
+			(uuid "697334f4-e4c1-4794-9454-6d0745b36c99")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "OpenPCB:SOIC4_Power"
+		(layer "F.Cu")
+		(uuid "8cf72727-eb69-42b5-b1cf-3aeb9eb5d115")
+		(at 48 21)
+		(property "Reference" "U2"
+			(at 0 -4.8 0)
+			(layer "F.SilkS")
+			(uuid "8fbf2de7-ced8-493c-bbb2-c6c2de540f98")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "ADC_HS"
+			(at 0 4.8 0)
+			(layer "F.Fab")
+			(uuid "5b222b77-ffb1-4ca3-a848-2675915996d6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5128ea27-1c4b-4f97-9e10-335c6ab95fc5")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e5636e99-c34f-4fa6-9bd3-e499ec1da37c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -373,35 +284,124 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "c03e841a-e38d-43ce-a38b-cbd0ace6a057")
+			(uuid "6fe116b4-ffa4-4953-b010-f09050ddc476")
+		)
+		(pad "1" smd rect
+			(at -3 -2.5)
+			(size 1.6 1.2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(net 3 "CLK_100M")
+			(uuid "d1aacbcc-1461-4c48-b200-e5ed11d12693")
+		)
+		(pad "2" smd rect
+			(at -3 2.5)
+			(size 1.6 1.2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(net 4 "SIG_ADC")
+			(uuid "595911b3-d6df-48f8-8484-86cac1716275")
+		)
+		(pad "3" smd rect
+			(at 3 2.5)
+			(size 1.6 1.2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(net 1 "GND")
+			(uuid "1ce6d23e-57a2-418f-bc1b-d94387a7e6d2")
+		)
+		(pad "4" smd rect
+			(at 3 -2.5)
+			(size 1.6 1.2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(net 2 "PWR_5V")
+			(uuid "fe2b1bad-41b5-49df-a538-fe5c94ae7dee")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "OpenPCB:SOIC4_Power"
+		(layer "F.Cu")
+		(uuid "ed6a7ec4-5053-480f-86e4-6d86e0c7ad22")
+		(at 14 21)
+		(property "Reference" "U1"
+			(at 0 -4.35 0)
+			(layer "F.SilkS")
+			(uuid "d47ac3ec-efa6-4dd0-b8ce-5817c92f111f")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "MCU_CTRL"
+			(at 0 4.8 0)
+			(layer "F.Fab")
+			(uuid "abf4c66d-8094-4c11-9734-b5aa16920a43")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "04f19b11-c7c5-44fa-9a56-02d5d5d0d526")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5d400123-0fc8-4536-b920-414808a51472")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(fp_rect (start -4.25 -3.6) (end 4.25 3.6)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "a7a90d72-c7f5-40e8-997e-da5c4f90c27f")
 		)
 		(pad "1" smd rect
 			(at -3 -2.5)
 			(size 1.6 1.2)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(net 2 "PWR_5V")
-			(uuid "363a391b-6cc7-4669-90e3-5e792ba91bc5")
+			(uuid "9dd18629-7ed8-4c05-a72d-65387771b953")
 		)
 		(pad "2" smd rect
 			(at -3 2.5)
 			(size 1.6 1.2)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(net 1 "GND")
-			(uuid "3f74793d-c56d-4529-9e6e-4afff79d1a1d")
+			(uuid "fe3359c4-69a0-4070-8fd7-f9f0e287d135")
 		)
 		(pad "3" smd rect
 			(at 3 2.5)
 			(size 1.6 1.2)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(net 4 "SIG_ADC")
-			(uuid "c059c04a-f42a-4edc-8294-147af84aefab")
+			(uuid "415e9f15-33d4-4579-83b2-bbba43f09c8a")
 		)
 		(pad "4" smd rect
 			(at 3 -2.5)
 			(size 1.6 1.2)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(net 3 "CLK_100M")
-			(uuid "23b86ff7-d07f-4562-88e8-6001886ea820")
+			(uuid "817efeed-838f-422b-9ebf-7add2142135d")
 		)
 		(embedded_fonts no)
 	)
@@ -413,7 +413,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "b926a6be-dbb7-434b-b17d-f15c23d8a2dc")
+		(uuid "3e431bf5-c428-4bd8-b3db-11ca1bcb398c")
 	)
 	(gr_line
 		(start 0 44)
@@ -423,7 +423,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "6e1b432b-83fd-418b-b676-f31cd036e588")
+		(uuid "58e0a5af-c4ee-4033-aa87-9040c7542fc9")
 	)
 	(gr_line
 		(start 62 0)
@@ -433,7 +433,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "62d9733d-86e7-4fce-808a-8ec9f2231add")
+		(uuid "e182f55f-0d66-45dd-afb1-fbf260db2e79")
 	)
 	(gr_line
 		(start 62 44)
@@ -443,13 +443,13 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "2f0c8c8a-bfe8-4efb-bccd-e0136138cf5f")
+		(uuid "fbab4cfe-649a-48aa-aaca-01eb6eba1c81")
 	)
 	(zone
 		(net 1)
 		(net_name "GND")
 		(layer "In1.Cu")
-		(uuid "c463dc61-a007-4325-81c7-bae1b402a4f7")
+		(uuid "33d3a82a-00d8-47c5-9694-cbfb13a0c578")
 		(hatch edge 0.5)
 		(connect_pads (clearance 0.25)
 		)

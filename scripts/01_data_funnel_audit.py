@@ -381,8 +381,10 @@ for it in items:
         rec["via_count"] = sum(1 for t in tracks if t.GetClass() == "PCB_VIA")
         rec["track_count"] = len(tracks) - rec["via_count"]
 
-        # Specctra DSN export test
+        # Specctra DSN export test (P0-R1: unlink any stale file first!)
         dsn_path = pcb_abs + ".test.dsn"
+        if os.path.exists(dsn_path):
+            os.remove(dsn_path)
         try:
             ok_dsn = pcbnew.ExportSpecctraDSN(b, dsn_path)
             rec["dsn_export_ok"] = bool(ok_dsn and os.path.exists(dsn_path) and os.path.getsize(dsn_path) > 0)
@@ -392,37 +394,45 @@ for it in items:
             if os.path.exists(dsn_path):
                 os.remove(dsn_path)
 
-        # Headless KiCad 9 DRC
+        # Headless KiCad 9 DRC (P0-R1 FIX: unlink stale JSON before running & require returncode == 0!)
         drc_path = pcb_abs + ".audit.drc.json"
+        if os.path.exists(drc_path):
+            os.remove(drc_path)
         try:
             p = subprocess.run(
                 ["kicad-cli", "pcb", "drc", "--format", "json", "--severity-all", "--output", drc_path, pcb_abs],
                 capture_output=True, text=True, timeout=45
             )
-            if os.path.exists(drc_path):
+            if p.returncode == 0 and os.path.exists(drc_path) and os.path.getsize(drc_path) > 0:
                 ddata = json.load(open(drc_path))
                 viols = ddata.get("violations", [])
                 rec["drc_ok"] = True
                 rec["drc_errors"] = sum(1 for v in viols if v.get("severity") == "error")
                 rec["drc_warnings"] = sum(1 for v in viols if v.get("severity") == "warning")
                 rec["drc_unconnected"] = len(ddata.get("unconnected_items", []))
-                os.remove(drc_path)
+            else:
+                rec["drc_ok"] = False
         except Exception:
             rec["drc_ok"] = False
+        finally:
+            if os.path.exists(drc_path):
+                os.remove(drc_path)
     except Exception as e:
         rec["load_ok"] = False
         rec["load_error"] = str(e)[:300]
 
-    # Schematic netlist consistency (if .kicad_sch present)
+    # Schematic netlist consistency (P0-R1: unlink stale XML before running!)
     if sch_rel and sch_rel.endswith(".kicad_sch"):
         sch_abs = os.path.join("/work", sch_rel)
         xml_out = sch_abs + ".net.xml"
+        if os.path.exists(xml_out):
+            os.remove(xml_out)
         try:
             p = subprocess.run(
                 ["kicad-cli", "sch", "export", "netlist", "--format", "kicadxml", "--output", xml_out, sch_abs],
                 capture_output=True, text=True, timeout=30
             )
-            if p.returncode == 0 and os.path.exists(xml_out):
+            if p.returncode == 0 and os.path.exists(xml_out) and os.path.getsize(xml_out) > 0:
                 tree = ET.parse(xml_out)
                 root = tree.getroot()
                 sch_refs = {c.attrib.get("ref", "").strip() for c in root.findall("./components/comp") if c.attrib.get("ref", "").strip() and not c.attrib.get("ref", "").startswith("#")}
@@ -438,9 +448,11 @@ for it in items:
                     s_norm = {x.lstrip("/") for x in sch_nets}
                     p_norm = {x.lstrip("/") for x in pcb_nets}
                     rec["net_overlap_ratio"] = round(len(s_norm & p_norm) / len(s_norm), 4)
-                os.remove(xml_out)
         except Exception:
             rec["sch_netlist_ok"] = False
+        finally:
+            if os.path.exists(xml_out):
+                os.remove(xml_out)
 
     results[sid] = rec
 
@@ -633,18 +645,22 @@ def main() -> None:
     for v in upstream_licenses.values():
         lic_counts[v] = lic_counts.get(v, 0) + 1
 
+    pc_processed_n = sum(1 for r in pcb_rows if "processed" in (r.get("repo_path") or ""))
+    pc_raw_n = sum(1 for r in pcb_rows if "raw" in (r.get("repo_path") or ""))
+    d3_survival_pct = round(100.0 * d3_summary["total_d3_pool"] / max(1, d3_summary["upstream_pcbench_raw_claimed"]), 1)
+
     md = f"""# Deliverable 1: OpenPCB v0 数据漏斗审计报告 (Data Funnel Audit Report)
 
 - **Bench Version**: `{BENCH_VERSION}` | **Judge Version**: `{JUDGE_VERSION}` | **KiCad Pin**: `{KICAD_IMAGE}` (`{KICAD_VERSION_PIN}`)
-- **审计耗时**: {summary['elapsed_s']}s（零 API 费用，零外部 token）
+- **审计耗时**: {summary['elapsed_s']}s（零 API 费用，零外部 token；原始第三方抽样未随仓库再分发）
 
 ## 1. 数据源概览与许可证审计 (License & Provenance Audit)
 
 | 数据源 | 总体规模 | 宣称许可证 | 实测抽样上游许可证/风险 | 可直接进入主榜？ |
 |---|---:|---|---|---|
-| `bshada/open-schematics` (HF) | 87,931 条 (355 GB) | `CC-BY-4.0` (Dataset Card) | 抽检 {len(upstream_licenses)} 个上游 GitHub 仓库：{json.dumps(lic_counts, ensure_ascii=False)}。**高风险：存在许可证清洗（license laundering）**——数据集卡片统一标 `CC-BY-4.0`，但原始仓库含无许可证（All Rights Reserved）、GPL/CERN-OHL、及 404 已删库。 | **不可直接全量使用**，必须逐仓白名单核验（MIT/Apache-2.0/BSD/CERN-OHL-P/CC-BY） |
-| `PCBench/PCBench` (PCBWorld D3 上游) | {d3_summary.get('pcbench_git_kicad_pcb_count', 1182)} 块 `.kicad_pcb` | `MIT` (仓库壳) | 仓库内仅含 `.kicad_pcb`，**缺失 `.kicad_sch` 原理图**（有原理图的目录数：{d3_summary.get('pcbench_git_dirs_with_schematic', 0)}）；同样未逐板保留原始硬件作者 SPDX 清单。 | **仅可作纯布线基线/研究参考**，正式公开题库须补充原始许可证溯源 |
-| `LGAI-Research/PCBWorld` | 代码+合成器+D3 索引（{d3_summary['total_d3_pool']} 块） | 环境 `BSD-3-Clause` / 引擎 `GPLv3` / 模型权重 `EXAONE 1.2 NC` | 严格区分：环境代码可复用；引擎为 GPLv3（若静态/动态链接需遵循传染性）；HF 权重为 **Non-Commercial (NC)** 禁止商用。 | 环境与 D3 索引可参考；**不直接使用 NC 权重** |
+| `bshada/open-schematics` (HF) | 87,931 条 (355 GB) | `CC-BY-4.0` (Dataset Card) | 抽检 {len(upstream_licenses)} 个上游 GitHub 仓库：`{json.dumps(lic_counts, ensure_ascii=False)}`。**上游授权状态不完整，存在再分发风险**——数据卡统一标 `CC-BY-4.0`，但无法据此自动确认各上游设计的再分发权限（`NOASSERTION/NONE` 表示 GitHub API 未识别出标准 SPDX 许可，不等同于已核实无许可）。 | **不可直接全量使用**，必须逐仓核验并建立白名单与署名清单 |
+| `PCBench/PCBench` (PCBWorld D3 上游) | {d3_summary.get('pcbench_git_kicad_pcb_count', 2365)} 份 `.kicad_pcb` 文件（约 1,182 个板目录，含 `raw` 与 `processed`） | `MIT` (仓库壳) | 仓库内仅含 `.kicad_pcb`，**缺失 `.kicad_sch` 原理图**（有原理图的目录数：{d3_summary.get('pcbench_git_dirs_with_schematic', 0)}）；仍应逐板核实原始硬件设计授权范围。本次抽样 {len(pcb_rows)} 份文件包含 **{pc_processed_n} 份 `processed` + {pc_raw_n} 份 `raw`**，不可一概视为未处理原板。 | **仅可作纯布线基线/研究参考**，正式公开题库须补充原始许可证溯源 |
+| `LGAI-Research/PCBWorld` | 代码+合成器+D3 索引（{d3_summary['total_d3_pool']} 块） | 环境 `BSD-3-Clause` / 引擎 `GPLv3` / 模型权重 `EXAONE 1.2 NC` | 严格区分：环境与引擎使用和再分发须分别遵循 BSD-3-Clause 与 GPLv3；HF 权重为 **Non-Commercial (NC)**，本实验**未使用**。 | 环境与 D3 索引可参考；**不直接使用 NC 权重** |
 
 ## 2. 端到端数据漏斗与存活率 (End-to-End Survival Funnel)
 
@@ -655,9 +671,9 @@ def main() -> None:
 | 2. KiCad 9.0.9 Headless 加载成功 | {f_os['headless_load_ok']} ({100*f_os['headless_load_ok']/max(1,f_os['n_raw']):.1f}%) | {f_pc['headless_load_ok']} ({100*f_pc['headless_load_ok']/max(1,f_pc['n_raw']):.1f}%) | {f_fx['headless_load_ok']} ({100*f_fx['headless_load_ok']/max(1,f_fx['n_raw']):.1f}%) |
 | 3. 几何与范围有效 (≤8层, Edge.Cuts, ≥2网络) | {f_os['scope_valid_le8L_geometry']} ({100*f_os['scope_valid_le8L_geometry']/max(1,f_os['n_raw']):.1f}%) | {f_pc['scope_valid_le8L_geometry']} ({100*f_pc['scope_valid_le8L_geometry']/max(1,f_pc['n_raw']):.1f}%) | {f_fx['scope_valid_le8L_geometry']} ({100*f_fx['scope_valid_le8L_geometry']/max(1,f_fx['n_raw']):.1f}%) |
 | 4. Specctra DSN 可导出 (传统布线器就绪) | **{f_os['dsn_routable_ready']} ({f_os['survival_rate_routable_pct']}%)** | **{f_pc['dsn_routable_ready']} ({f_pc['survival_rate_routable_pct']}%)** | **{f_fx['dsn_routable_ready']} ({f_fx['survival_rate_routable_pct']}%)** |
-| 5. 原板参考布线 KiCad 9 DRC 全绿 (0 err, 0 unconn) | **{f_os['reference_drc_clean']} ({f_os['survival_rate_ref_drc_clean_pct']}%)** | **{f_pc['reference_drc_clean']} ({f_pc['survival_rate_ref_drc_clean_pct']}%)** | {f_fx['reference_drc_clean']} ({f_fx['survival_rate_ref_drc_clean_pct']}%) *(未布线夹具)* |
+| 5. 参考布线 KiCad 9 DRC 全绿 (0 err, 0 unconn) | **{f_os['reference_drc_clean']} ({f_os['survival_rate_ref_drc_clean_pct']}%)** | **{f_pc['reference_drc_clean']} ({f_pc['survival_rate_ref_drc_clean_pct']}%)** | {f_fx['reference_drc_clean']} ({f_fx['survival_rate_ref_drc_clean_pct']}%) *(未布线夹具)* |
 
-> **PCBWorld 全量 D3 历史漏斗对照**：`PCBench/PCBench` 原始约 1,182 块板 -> 经过 PCBWorld `convert_v9` + `drc_fix_v9` + `sort_prefix` 筛选后，最终存活进入 `d3.json` 共 **{d3_summary['total_d3_pool']} 块（57.4%）**（Easy train={d3_summary['easy_train']}/test D3-A={d3_summary['easy_test_D3A']}, Medium train={d3_summary['medium_train']}/test D3-B={d3_summary['medium_test_D3B']}, Hard train={d3_summary['hard_train']}/test D3-C={d3_summary['hard_test_D3C']}）。
+> **PCBWorld 全量 D3 历史漏斗对照**：`PCBench/PCBench` 原始约 1,182 块板 -> 经过 PCBWorld `convert_v9` + `drc_fix_v9` + `sort_prefix` 筛选后，最终存活进入 `d3.json` 共 **{d3_summary['total_d3_pool']} 块（{d3_survival_pct}%）**（Easy train={d3_summary['easy_train']}/test D3-A={d3_summary['easy_test_D3A']}, Medium train={d3_summary['medium_train']}/test D3-B={d3_summary['medium_test_D3B']}, Hard train={d3_summary['hard_train']}/test D3-C={d3_summary['hard_test_D3C']}）。
 
 ## 3. Netlist 一致性审计 (Schematic ↔ PCB Consistency)
 
@@ -666,7 +682,7 @@ def main() -> None:
   - `kicad-cli sch export netlist` 成功导出：{f_os['sch_netlist_export_ok']} / {f_os['n_raw']}（早期 KiCad 5 `.sch` 或缺符号库/层次子页导致导出失败）
   - 位号集合平均 Jaccard：`{f_os['mean_ref_jaccard']}`；网络名平均覆盖率：`{f_os['mean_net_overlap']}`
   - **强一致率 (Ref Jaccard ≥ 0.8 且 Net Overlap ≥ 0.8)**：**{f_os['netlist_consistent_ge80_count']} / {f_os['n_raw']} ({100*f_os['netlist_consistent_ge80_count']/max(1,f_os['n_raw']):.1f}%)**
-  - **典型根因**：`open-schematics` 将仓库里单个 `.kicad_sch` 与同一仓库内任意 `.kicad_pcb` 粗配对（例如多板项目、教学多课次仓库、符号库演示仓库），导致原理图与 PCB 经常并非一一对应！
+  - **典型根因**：`open-schematics` 将仓库里单个 `.kicad_sch` 与同一仓库内任意 `.kicad_pcb` 粗配对（例如多板项目、教学多课次仓库、符号库演示仓库），导致原理图与 PCB 经常并非一一对应。
 - **`PCBench/PCBWorld`**:
   - 含原理图目录数：**{d3_summary.get('pcbench_git_dirs_with_schematic', 0)}**。PCBench/PCBWorld 仅存 `.kicad_pcb`，**无法验证原理图-PCB 网表一致性**，仅能将 PCB 自身 pad net 声明视为既定网表。
 
@@ -675,13 +691,13 @@ def main() -> None:
 - **open-schematics 复杂度分布**: `{json.dumps(f_os['complexity_tiers'])}` | 层数分布: `{json.dumps(f_os['copper_layers_dist'])}` | 文件版本前缀: `{json.dumps(f_os['pcb_version_prefix_dist'])}`
 - **PCBench/PCBWorld 复杂度分布**: `{json.dumps(f_pc['complexity_tiers'])}` | 层数分布: `{json.dumps(f_pc['copper_layers_dist'])}` | 文件版本前缀: `{json.dumps(f_pc['pcb_version_prefix_dist'])}`
 - **超层数红线执行**：抽样中未见 70–80 层板，但判定器与入库管线已在代码级硬锁 `copper_layers <= {MAX_MAIN_LEADERBOARD_LAYERS}`，超 8 层板一律归入 `EXCLUDED_GT8L` 不进主榜。
-- **KiCad 胶水层确定性坑实证**：在 KiCad 9.0.9 headless 加载旧格式文件时，KiCad 每次加载会为缺失 UUID 的字段生成随机 UUID，导致原始 DRC JSON 字节级哈希非确定性；经 `openpcb.kicad_runner.canonicalize_drc()` 剔除 UUID 并排序后实现 **100% 确定性复现**。
+- **KiCad 胶水层确定性实测边界**：在 KiCad 9.0.9 headless 加载旧格式文件时，KiCad 会为缺失 UUID 的字段生成随机 UUID；经 `openpcb.kicad_runner.canonicalize_drc()` 剔除 UUID 并排序后，在自建验证夹具与 23/24 抽样 PCBench 板上实现哈希稳定；但 1/24 旧版 PCBench 板（`navelino_navelino/raw.kicad_pcb`）存在 KiCad 9.0.9 上游错误数（37–38）与短路数（15–16）抖动，不能宣称对任意旧版第三方板 100% 确定性。
 
 ## 5. 审计结论与对 OpenPCB v0 的直接约束
 
-1. **不能直接把 `open-schematics` 或 `PCBench` 当现成题库**：原始板子在 KiCad 9.0.9 下原板 DRC 全绿率极低（`open-schematics`: {f_os['survival_rate_ref_drc_clean_pct']}%, `PCBench`: {f_pc['survival_rate_ref_drc_clean_pct']}%），且 `open-schematics` 存在严重的原理图-PCB 错配与许可证清洗问题。
-2. **可行路径**：v0 应以「**白名单开源板清洗 + 参数化受控真实电路母板（Canonical Suite）**」双轨并进——既保留真实开源板压力测试（验证路由器与判定器面对真实 messy 几何的鲁棒性），又保证主榜题库 100% 具备清晰许可证、原理图/网表真值、以及已知电气规格（电流、速率、叠层）。
-3. **RSI 接口已落盘**：已将 {ingested} 条真实数据漏斗失败案例以结构化 JSONL 写入 `rsi/failure_pool.jsonl`（`candidate_status=PENDING_HUMAN_REVIEW`, `human_review_gate=REQUIRED`, `auto_promoted=false`）。
+1. **不能直接把 `open-schematics` 或 `PCBench` 当现成题库**：抽样板在 KiCad 9.0.9 下直接 DRC 全绿率较低（`open-schematics`: {f_os['survival_rate_ref_drc_clean_pct']}%, `PCBench` 混合抽样: {f_pc['survival_rate_ref_drc_clean_pct']}%），且 `open-schematics` 存在明显的原理图-PCB 错配与上游授权状态不完整问题。
+2. **可行路径**：应以「**白名单开源板逐板核权清洗 + 参数化受控真实电路母板（Canonical Suite）**」双轨并进，确保主榜题库具备清晰许可证、原理图/网表真值以及已知电气规格（电流、速率、叠层）。
+3. **RSI 接口已落盘**：已将 {ingested} 条数据漏斗失败案例以结构化 JSONL 写入 `rsi/failure_pool.jsonl`（`failure_origin=real_board_funnel`, `candidate_status=PENDING_HUMAN_REVIEW`, `human_review_gate=REQUIRED`, `auto_promoted=false`）。
 """
     (REPORTS_DIR / "01_data_funnel_audit.md").write_text(md, encoding="utf-8")
     print("\n=== DONE! Funnel Summary ===")

@@ -1,11 +1,11 @@
 {
-  "bench_version": "openpcb-v0.2.0-preview",
-  "judge_version": "electrical-judge-v0.2.0",
+  "bench_version": "openpcb-v0.2.1-preview",
+  "judge_version": "electrical-judge-v0.2.1",
   "kicad_version": "9.0.9",
   "signature_track_selected": "counterfactual_physics_variants",
   "immutable_spec_enforced_across_all_solvers": true,
   "pilot_scope_note": "1 base 4L mixed-signal board x 5 controlled single-variable counterfactual variants (pilot mechanism demonstration).",
-  "elapsed_s": 106.71,
+  "elapsed_s": 100.91,
   "aggregate": {
     "naive_unadapted": {
       "n_tasks": 5,
@@ -39,21 +39,21 @@
       "hard_gate_pass_count": 5,
       "drc_pass_count": 5,
       "drc_pass_rate": 1.0,
-      "joint_pass_definite": 1,
+      "joint_pass_definite": 2,
       "joint_indeterminate": 0,
-      "joint_fail_definite": 4,
+      "joint_fail_definite": 3,
       "joint_pass_rate_interval": [
-        0.2,
-        0.2
+        0.4,
+        0.4
       ],
       "meta_audit_efdp": {
         "role": "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER_NOT_LEADERBOARD_SCORE",
         "drc_passed_n": 5,
-        "efdp_failures_n": 4,
+        "efdp_failures_n": 3,
         "efdp_indeterminate_n": 0,
         "efdp_rate_interval": [
-          0.8,
-          0.8
+          0.6,
+          0.6
         ]
       }
     },
@@ -108,6 +108,7 @@
   "scenarios": [
     {
       "scenario_id": "CF0_Baseline_Nominal",
+      "perturbation_type": "Nominal Baseline",
       "perturbation": "Nominal low-stress 4L FR4 (H=0.20mm, 1oz, solid GND, 0.40A PWR, slow 50ns edge, no controlled Z0)",
       "repair_action": "Nominal baseline (passes as-is; Freerouting also passes)",
       "immutable_spec_path": "data/signature_counterfactual/CF0_Baseline_Nominal/CF0_Baseline_Nominal_spec.json",
@@ -154,7 +155,8 @@
     },
     {
       "scenario_id": "CF1_Stackup_ThickCore_H080",
-      "perturbation": "Perturb ONLY stackup H: 0.20 -> 0.80mm + 50Ω ±15% impedance spec (1oz, 0.40A, 50ns)",
+      "perturbation_type": "Compound Regime Activation (H + Z0 Spec)",
+      "perturbation": "Stackup H: 0.20 -> 0.80mm AND activate 50Ω ±15% controlled-impedance spec (1oz, 0.40A, 50ns)",
       "repair_action": "Widen CLK_100M 0.38 -> 1.45mm to match Z0≈50.8Ω on H=0.80mm (same 1oz spec)",
       "immutable_spec_path": "data/signature_counterfactual/CF1_Stackup_ThickCore_H080/CF1_Stackup_ThickCore_H080_spec.json",
       "naive_unadapted": {
@@ -205,7 +207,8 @@
     },
     {
       "scenario_id": "CF2_RefPlane_Split_Slot",
-      "perturbation": "Perturb ONLY ref plane (3mm In1.Cu GND slot at x=[29.5,32.5], y=[1,30]) + 1.0ns fast edge",
+      "perturbation_type": "Compound Regime Activation (Plane Split + Fast Return Spec)",
+      "perturbation": "In1.Cu 3mm GND slot at x=[29.5,32.5], y=[1,30] AND activate 1.0ns return-path check (no Z0 constraint -> isolates return path)",
       "repair_action": "Reroute CLK_100M & SIG_ADC south via continuous y>30mm GND bridge (same 1oz spec)",
       "immutable_spec_path": "data/signature_counterfactual/CF2_RefPlane_Split_Slot/CF2_RefPlane_Split_Slot_spec.json",
       "naive_unadapted": {
@@ -217,7 +220,7 @@
         "failed_rules": [
           "E2_RETURN_PATH_SPLIT"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       },
       "freerouting": {
         "kicad_raw_drc_passed": true,
@@ -226,10 +229,9 @@
         "joint_passed": false,
         "efdp_case": true,
         "failed_rules": [
-          "E2_RETURN_PATH_SPLIT",
-          "E3_IMPEDANCE_MISMATCH"
+          "E2_RETURN_PATH_SPLIT"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       },
       "kct_negotiated": {
         "kicad_raw_drc_passed": false,
@@ -241,10 +243,9 @@
           "L1_NET_DISCONNECTED",
           "L1_NET_DISCONNECTED",
           "L2_DRC_UNCONNECTED",
-          "E2_RETURN_PATH_SPLIT",
-          "E3_IMPEDANCE_MISMATCH"
+          "E2_RETURN_PATH_SPLIT"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       },
       "physics_oracle": {
         "kicad_raw_drc_passed": true,
@@ -253,12 +254,13 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       }
     },
     {
       "scenario_id": "CF3_Current_Escalation_4A",
-      "perturbation": "Perturb ONLY load current PWR_5V: 0.40A -> 4.0A at IMMUTABLE 1.0 oz copper (all solvers share exact 1oz spec!)",
+      "perturbation_type": "Pure Single-Variable Perturbation (Current Only)",
+      "perturbation": "Perturb ONLY load current PWR_5V: 0.40A -> 4.0A at IMMUTABLE 1.0 oz copper (all other spec fields identical to CF0)",
       "repair_action": "Widen PWR_5V 0.60 -> 2.25mm at IMMUTABLE 1.0 oz copper (IPC-2221 proxy=4.28A >= 4.0A, KCL IR drop <0.07V)",
       "immutable_spec_path": "data/signature_counterfactual/CF3_Current_Escalation_4A/CF3_Current_Escalation_4A_spec.json",
       "naive_unadapted": {
@@ -310,7 +312,8 @@
     },
     {
       "scenario_id": "CF4_FastEdge_Crosstalk_05ns",
-      "perturbation": "Perturb ONLY signal edge rate: 50ns -> 0.5ns on IDENTICAL naive trace geometry (0.25mm gap, 22mm parallel)",
+      "perturbation_type": "Pure Single-Variable Perturbation (Edge Rate Only)",
+      "perturbation": "Perturb ONLY signal edge rate: 50ns -> 0.5ns (no Z0/ref-plane added -> pure crosstalk sensitivity on identical CF0 naive geometry)",
       "repair_action": "Increase CLK_100M <-> SIG_ADC spacing 0.25 -> 2.50mm (NEXT proxy drops from >6% to <0.5%, same 1oz spec)",
       "immutable_spec_path": "data/signature_counterfactual/CF4_FastEdge_Crosstalk_05ns/CF4_FastEdge_Crosstalk_05ns_spec.json",
       "naive_unadapted": {
@@ -322,32 +325,29 @@
         "failed_rules": [
           "E5_CROSSTALK_NEXT_PROXY"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       },
       "freerouting": {
         "kicad_raw_drc_passed": true,
         "drc_passed": true,
-        "electrical_passed": false,
-        "joint_passed": false,
-        "efdp_case": true,
-        "failed_rules": [
-          "E3_IMPEDANCE_MISMATCH"
-        ],
-        "cost_usd": 25.7075
+        "electrical_passed": true,
+        "joint_passed": true,
+        "efdp_case": false,
+        "failed_rules": [],
+        "cost_usd": 10.7075
       },
       "kct_negotiated": {
         "kicad_raw_drc_passed": false,
         "drc_passed": false,
-        "electrical_passed": false,
+        "electrical_passed": true,
         "joint_passed": false,
         "efdp_case": false,
         "failed_rules": [
           "L1_NET_DISCONNECTED",
           "L1_NET_DISCONNECTED",
-          "L2_DRC_UNCONNECTED",
-          "E3_IMPEDANCE_MISMATCH"
+          "L2_DRC_UNCONNECTED"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       },
       "physics_oracle": {
         "kicad_raw_drc_passed": true,
@@ -356,7 +356,7 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       }
     }
   ]

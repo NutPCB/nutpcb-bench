@@ -1,6 +1,6 @@
 # Deliverable 1: OpenPCB v0 数据漏斗审计报告 (Data Funnel Audit Report)
 
-- **Bench Version**: `openpcb-v0.2.0-preview` | **Judge Version**: `electrical-judge-v0.2.0` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`9.0.9`)
+- **Data Capture Version**: `openpcb-v0.1.0` (`results/01_data_funnel_audit.json`, captured 2026-12-18) | **Script & Report Revision**: `openpcb-v0.2.1-preview` (`electrical-judge-v0.2.1`) | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`9.0.9`)
 - **审计耗时**: 231.78s（零 API 费用，零外部 token；原始抽样于 2026-12-18 获取，未随仓库再分发）
 
 ## 1. 数据源概览与许可证审计 (License & Provenance Audit)

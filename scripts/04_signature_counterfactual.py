@@ -201,6 +201,7 @@ def main() -> None:
     scenarios = [
         {
             "id": "CF0_Baseline_Nominal",
+            "perturbation_type": "Nominal Baseline",
             "perturbation": "Nominal low-stress 4L FR4 (H=0.20mm, 1oz, solid GND, 0.40A PWR, slow 50ns edge, no controlled Z0)",
             "spec": make_immutable_spec(dielectric_h_mm=0.20, copper_oz=1.0, current_a=0.40, edge_rate_ns=50.0, target_z0_ohm=None, require_solid_ref=False, plane_split=False),
             "naive_geom": {**NAIVE_BASE, "plane_split": False},
@@ -209,7 +210,8 @@ def main() -> None:
         },
         {
             "id": "CF1_Stackup_ThickCore_H080",
-            "perturbation": "Perturb ONLY stackup H: 0.20 -> 0.80mm + 50Ω ±15% impedance spec (1oz, 0.40A, 50ns)",
+            "perturbation_type": "Compound Regime Activation (H + Z0 Spec)",
+            "perturbation": "Stackup H: 0.20 -> 0.80mm AND activate 50Ω ±15% controlled-impedance spec (1oz, 0.40A, 50ns)",
             "spec": make_immutable_spec(dielectric_h_mm=0.80, copper_oz=1.0, current_a=0.40, edge_rate_ns=50.0, target_z0_ohm=50.0, require_solid_ref=False, plane_split=False),
             "naive_geom": {**NAIVE_BASE, "plane_split": False},
             "oracle_geom": dict(pwr_width=0.60, clk_width=1.45, sig_gap_mm=2.50, plane_split=False, reroute_around_split=False),
@@ -217,15 +219,17 @@ def main() -> None:
         },
         {
             "id": "CF2_RefPlane_Split_Slot",
-            "perturbation": "Perturb ONLY ref plane (3mm In1.Cu GND slot at x=[29.5,32.5], y=[1,30]) + 1.0ns fast edge",
-            "spec": make_immutable_spec(dielectric_h_mm=0.20, copper_oz=1.0, current_a=0.40, edge_rate_ns=1.0, target_z0_ohm=50.0, require_solid_ref=True, plane_split=True),
+            "perturbation_type": "Compound Regime Activation (Plane Split + Fast Return Spec)",
+            "perturbation": "In1.Cu 3mm GND slot at x=[29.5,32.5], y=[1,30] AND activate 1.0ns return-path check (no Z0 constraint -> isolates return path)",
+            "spec": make_immutable_spec(dielectric_h_mm=0.20, copper_oz=1.0, current_a=0.40, edge_rate_ns=1.0, target_z0_ohm=None, require_solid_ref=True, plane_split=True),
             "naive_geom": {**NAIVE_BASE, "plane_split": True},
             "oracle_geom": dict(pwr_width=0.60, clk_width=0.38, sig_gap_mm=2.50, plane_split=True, reroute_around_split=True),
             "repair_action": "Reroute CLK_100M & SIG_ADC south via continuous y>30mm GND bridge (same 1oz spec)",
         },
         {
             "id": "CF3_Current_Escalation_4A",
-            "perturbation": "Perturb ONLY load current PWR_5V: 0.40A -> 4.0A at IMMUTABLE 1.0 oz copper (all solvers share exact 1oz spec!)",
+            "perturbation_type": "Pure Single-Variable Perturbation (Current Only)",
+            "perturbation": "Perturb ONLY load current PWR_5V: 0.40A -> 4.0A at IMMUTABLE 1.0 oz copper (all other spec fields identical to CF0)",
             "spec": make_immutable_spec(dielectric_h_mm=0.20, copper_oz=1.0, current_a=4.0, edge_rate_ns=50.0, target_z0_ohm=None, require_solid_ref=False, plane_split=False),
             "naive_geom": {**NAIVE_BASE, "plane_split": False},
             "oracle_geom": dict(pwr_width=2.25, clk_width=0.38, sig_gap_mm=0.25, plane_split=False, reroute_around_split=False),
@@ -233,8 +237,9 @@ def main() -> None:
         },
         {
             "id": "CF4_FastEdge_Crosstalk_05ns",
-            "perturbation": "Perturb ONLY signal edge rate: 50ns -> 0.5ns on IDENTICAL naive trace geometry (0.25mm gap, 22mm parallel)",
-            "spec": make_immutable_spec(dielectric_h_mm=0.20, copper_oz=1.0, current_a=0.40, edge_rate_ns=0.5, target_z0_ohm=50.0, require_solid_ref=True, plane_split=False),
+            "perturbation_type": "Pure Single-Variable Perturbation (Edge Rate Only)",
+            "perturbation": "Perturb ONLY signal edge rate: 50ns -> 0.5ns (no Z0/ref-plane added -> pure crosstalk sensitivity on identical CF0 naive geometry)",
+            "spec": make_immutable_spec(dielectric_h_mm=0.20, copper_oz=1.0, current_a=0.40, edge_rate_ns=0.5, target_z0_ohm=None, require_solid_ref=False, plane_split=False),
             "naive_geom": {**NAIVE_BASE, "plane_split": False},
             "oracle_geom": dict(pwr_width=0.60, clk_width=0.38, sig_gap_mm=2.50, plane_split=False, reroute_around_split=False),
             "repair_action": "Increase CLK_100M <-> SIG_ADC spacing 0.25 -> 2.50mm (NEXT proxy drops from >6% to <0.5%, same 1oz spec)",
@@ -324,6 +329,7 @@ def main() -> None:
 
         scenario_records.append({
             "scenario_id": sid,
+            "perturbation_type": sc["perturbation_type"],
             "perturbation": sc["perturbation"],
             "repair_action": sc["repair_action"],
             "immutable_spec_path": f"data/signature_counterfactual/{sid}/{sid}_spec.json",
@@ -371,13 +377,13 @@ def main() -> None:
         jp = a["joint_pass_rate_interval"]
         return f"| **{name}** | {a['kicad_raw_drc_pass_count']}/{a['n_tasks']} | {a['drc_pass_count']}/{a['n_tasks']} ({a['drc_pass_rate']*100:.0f}%) | **{a['joint_pass_definite']}/{a['n_tasks']} ({jp[0]*100:.0f}%)** | {efdp_str} |"
 
-    md = f"""# Deliverable 4: Signature Track 原型报告 — Counterfactual Physics Variants (v0.2 公平同规格版)
+    md = f"""# Deliverable 4: Signature Track 原型报告 — Counterfactual Physics Variants (v0.2.1 公平与纯净归因版)
 
 - **选定赛道**: `Counterfactual Physics Variants`（反事实物理变体）
 - **Bench Version**: `{BENCH_VERSION}` | **Judge Version**: `{JUDGE_VERSION}` | **耗时**: {out['elapsed_s']}s
-- **公平性与因果修复（回应独立审核 P0-1 / P1-2）**：
-  1. **全选手严格共用同一份不可变 `spec.json` 与 `ref_manifest.json`**（CF3 4A 场景下 Oracle 与所有选手同在 `1.0 oz` 铜厚下评测，Oracle 通过加宽走线至 `2.25 mm` 公平达标，彻底消除铜厚差异）。
-  2. **真单变量反事实因果**：CF0 设为低负载慢边沿基准（0.40 A / 50 ns），**Naive 与 Freerouting 在 CF0 均能通过**；CF1–CF4 每次仅扰动单一物理量（其中 CF4 与 CF0 的 Naive 几何**逐字节完全一致**，仅将边沿从 `50 ns` 提速至 `0.5 ns` 即触发基于 `L_sat` 的串扰失效）。
+- **公平性与因果归因校正（回应复审 P0-1 / P1-R1）**：
+  1. **全选手严格共用同一份不可变 `spec.json` 与 `ref_manifest.json`**（CF3 4A 场景下 Oracle 与所有选手同在 `1.0 oz` 铜厚下评测）。
+  2. **去混淆归因（P1-R1 修正）**：CF2 与 CF4 已移除混杂的 `50 Ω` 阻抗约束——**CF3（纯电流 0.4 A → 4 A）与 CF4（纯边沿 50 ns → 0.5 ns）为严格单变量扰动**，而 **CF1（叠层 H + 启用 50 Ω 阻抗规格）与 CF2（参考平面分割 + 启用 1 ns 回流规格）明确标注为复合规格/机制激活**，不再笼统宣称全部场景均为单变量实验。
   3. **范围限定声明**：本实验为 **1 套 4 层母板 × 5 组受控反事实夹具** 的机制可行性验证，不外推为“所有真实板上的普适结论”。
 
 ## 1. 主榜联合通过率 vs 独立元审计层 EFDP

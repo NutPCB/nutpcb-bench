@@ -1,8 +1,8 @@
 {
-  "generated_at_utc": "2026-12-18T15:10:18.602925+00:00",
+  "generated_at_utc": "2026-12-18T16:02:37.592859+00:00",
   "meta": {
-    "bench_version": "openpcb-v0.2.0-preview",
-    "judge_version": "electrical-judge-v0.2.0",
+    "bench_version": "openpcb-v0.2.1-preview",
+    "judge_version": "electrical-judge-v0.2.1",
     "schema_version": "openpcb-schema-v0.2",
     "bom_snapshot_version": "frozen-bom-2026-12-18-v0.2",
     "kicad_image": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
@@ -198,7 +198,7 @@
         0.0,
         0.2222
       ],
-      "mean_latency_s": 4.874,
+      "mean_latency_s": 4.071,
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
       "repro_cmd": "python scripts/02_router_ceiling.py"
@@ -214,7 +214,7 @@
         0.0,
         0.0
       ],
-      "mean_latency_s": 22.321,
+      "mean_latency_s": 21.802,
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
       "repro_cmd": "python scripts/02_router_ceiling.py"
@@ -264,16 +264,16 @@
       "category": "Traditional Autorouter",
       "tasks_n": 5,
       "drc_pass_rate": 1.0,
-      "joint_pass_definite": 1,
+      "joint_pass_definite": 2,
       "joint_pass_interval": [
-        0.2,
-        0.2
+        0.4,
+        0.4
       ],
       "efdp_audit_rate_interval": [
-        0.8,
-        0.8
+        0.6,
+        0.6
       ],
-      "efdp_audit_counts": "4/5",
+      "efdp_audit_counts": "3/5",
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
       "repro_cmd": "python scripts/04_signature_counterfactual.py"
@@ -298,6 +298,7 @@
   "signature_scenarios": [
     {
       "scenario_id": "CF0_Baseline_Nominal",
+      "perturbation_type": "Nominal Baseline",
       "perturbation": "Nominal low-stress 4L FR4 (H=0.20mm, 1oz, solid GND, 0.40A PWR, slow 50ns edge, no controlled Z0)",
       "repair_action": "Nominal baseline (passes as-is; Freerouting also passes)",
       "immutable_spec_path": "data/signature_counterfactual/CF0_Baseline_Nominal/CF0_Baseline_Nominal_spec.json",
@@ -344,7 +345,8 @@
     },
     {
       "scenario_id": "CF1_Stackup_ThickCore_H080",
-      "perturbation": "Perturb ONLY stackup H: 0.20 -> 0.80mm + 50Ω ±15% impedance spec (1oz, 0.40A, 50ns)",
+      "perturbation_type": "Compound Regime Activation (H + Z0 Spec)",
+      "perturbation": "Stackup H: 0.20 -> 0.80mm AND activate 50Ω ±15% controlled-impedance spec (1oz, 0.40A, 50ns)",
       "repair_action": "Widen CLK_100M 0.38 -> 1.45mm to match Z0≈50.8Ω on H=0.80mm (same 1oz spec)",
       "immutable_spec_path": "data/signature_counterfactual/CF1_Stackup_ThickCore_H080/CF1_Stackup_ThickCore_H080_spec.json",
       "naive_unadapted": {
@@ -395,7 +397,8 @@
     },
     {
       "scenario_id": "CF2_RefPlane_Split_Slot",
-      "perturbation": "Perturb ONLY ref plane (3mm In1.Cu GND slot at x=[29.5,32.5], y=[1,30]) + 1.0ns fast edge",
+      "perturbation_type": "Compound Regime Activation (Plane Split + Fast Return Spec)",
+      "perturbation": "In1.Cu 3mm GND slot at x=[29.5,32.5], y=[1,30] AND activate 1.0ns return-path check (no Z0 constraint -> isolates return path)",
       "repair_action": "Reroute CLK_100M & SIG_ADC south via continuous y>30mm GND bridge (same 1oz spec)",
       "immutable_spec_path": "data/signature_counterfactual/CF2_RefPlane_Split_Slot/CF2_RefPlane_Split_Slot_spec.json",
       "naive_unadapted": {
@@ -407,7 +410,7 @@
         "failed_rules": [
           "E2_RETURN_PATH_SPLIT"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       },
       "freerouting": {
         "kicad_raw_drc_passed": true,
@@ -416,10 +419,9 @@
         "joint_passed": false,
         "efdp_case": true,
         "failed_rules": [
-          "E2_RETURN_PATH_SPLIT",
-          "E3_IMPEDANCE_MISMATCH"
+          "E2_RETURN_PATH_SPLIT"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       },
       "kct_negotiated": {
         "kicad_raw_drc_passed": false,
@@ -431,10 +433,9 @@
           "L1_NET_DISCONNECTED",
           "L1_NET_DISCONNECTED",
           "L2_DRC_UNCONNECTED",
-          "E2_RETURN_PATH_SPLIT",
-          "E3_IMPEDANCE_MISMATCH"
+          "E2_RETURN_PATH_SPLIT"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       },
       "physics_oracle": {
         "kicad_raw_drc_passed": true,
@@ -443,12 +444,13 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       }
     },
     {
       "scenario_id": "CF3_Current_Escalation_4A",
-      "perturbation": "Perturb ONLY load current PWR_5V: 0.40A -> 4.0A at IMMUTABLE 1.0 oz copper (all solvers share exact 1oz spec!)",
+      "perturbation_type": "Pure Single-Variable Perturbation (Current Only)",
+      "perturbation": "Perturb ONLY load current PWR_5V: 0.40A -> 4.0A at IMMUTABLE 1.0 oz copper (all other spec fields identical to CF0)",
       "repair_action": "Widen PWR_5V 0.60 -> 2.25mm at IMMUTABLE 1.0 oz copper (IPC-2221 proxy=4.28A >= 4.0A, KCL IR drop <0.07V)",
       "immutable_spec_path": "data/signature_counterfactual/CF3_Current_Escalation_4A/CF3_Current_Escalation_4A_spec.json",
       "naive_unadapted": {
@@ -500,7 +502,8 @@
     },
     {
       "scenario_id": "CF4_FastEdge_Crosstalk_05ns",
-      "perturbation": "Perturb ONLY signal edge rate: 50ns -> 0.5ns on IDENTICAL naive trace geometry (0.25mm gap, 22mm parallel)",
+      "perturbation_type": "Pure Single-Variable Perturbation (Edge Rate Only)",
+      "perturbation": "Perturb ONLY signal edge rate: 50ns -> 0.5ns (no Z0/ref-plane added -> pure crosstalk sensitivity on identical CF0 naive geometry)",
       "repair_action": "Increase CLK_100M <-> SIG_ADC spacing 0.25 -> 2.50mm (NEXT proxy drops from >6% to <0.5%, same 1oz spec)",
       "immutable_spec_path": "data/signature_counterfactual/CF4_FastEdge_Crosstalk_05ns/CF4_FastEdge_Crosstalk_05ns_spec.json",
       "naive_unadapted": {
@@ -512,32 +515,29 @@
         "failed_rules": [
           "E5_CROSSTALK_NEXT_PROXY"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       },
       "freerouting": {
         "kicad_raw_drc_passed": true,
         "drc_passed": true,
-        "electrical_passed": false,
-        "joint_passed": false,
-        "efdp_case": true,
-        "failed_rules": [
-          "E3_IMPEDANCE_MISMATCH"
-        ],
-        "cost_usd": 25.7075
+        "electrical_passed": true,
+        "joint_passed": true,
+        "efdp_case": false,
+        "failed_rules": [],
+        "cost_usd": 10.7075
       },
       "kct_negotiated": {
         "kicad_raw_drc_passed": false,
         "drc_passed": false,
-        "electrical_passed": false,
+        "electrical_passed": true,
         "joint_passed": false,
         "efdp_case": false,
         "failed_rules": [
           "L1_NET_DISCONNECTED",
           "L1_NET_DISCONNECTED",
-          "L2_DRC_UNCONNECTED",
-          "E3_IMPEDANCE_MISMATCH"
+          "L2_DRC_UNCONNECTED"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       },
       "physics_oracle": {
         "kicad_raw_drc_passed": true,
@@ -546,7 +546,7 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 25.7075
+        "cost_usd": 10.7075
       }
     }
   ],
@@ -641,7 +641,7 @@
         "copper_layers": 2,
         "routable_net_count": 3,
         "has_electrical_spec": false,
-        "judge_version": "electrical-judge-v0.1.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -653,7 +653,7 @@
         "copper_layers": 2,
         "routable_net_count": 11,
         "has_electrical_spec": false,
-        "judge_version": "electrical-judge-v0.1.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -665,7 +665,7 @@
         "copper_layers": 4,
         "routable_net_count": 7,
         "has_electrical_spec": false,
-        "judge_version": "electrical-judge-v0.1.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -677,7 +677,7 @@
         "copper_layers": 2,
         "routable_net_count": 4,
         "has_electrical_spec": false,
-        "judge_version": "electrical-judge-v0.1.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -689,7 +689,7 @@
         "copper_layers": 2,
         "routable_net_count": 4,
         "has_electrical_spec": false,
-        "judge_version": "electrical-judge-v0.1.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -701,7 +701,7 @@
         "copper_layers": 2,
         "routable_net_count": 10,
         "has_electrical_spec": false,
-        "judge_version": "electrical-judge-v0.1.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -713,7 +713,7 @@
         "copper_layers": 2,
         "routable_net_count": 8,
         "has_electrical_spec": false,
-        "judge_version": "electrical-judge-v0.1.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -725,7 +725,7 @@
         "copper_layers": 2,
         "routable_net_count": 37,
         "has_electrical_spec": false,
-        "judge_version": "electrical-judge-v0.1.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -737,7 +737,7 @@
         "copper_layers": 2,
         "routable_net_count": 46,
         "has_electrical_spec": false,
-        "judge_version": "electrical-judge-v0.1.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -759,7 +759,7 @@
         "copper_layers": 4,
         "perturbation": "Nominal low-stress 4L FR4 (H=0.20mm, 1oz, solid GND, 0.40A PWR, slow 50ns edge, no controlled Z0)",
         "has_electrical_spec": true,
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -768,9 +768,9 @@
         "track": "signature_counterfactual_physics",
         "difficulty_tier": "T2_Medium_Physics",
         "copper_layers": 4,
-        "perturbation": "Perturb ONLY stackup H: 0.20 -> 0.80mm + 50Ω ±15% impedance spec (1oz, 0.40A, 50ns)",
+        "perturbation": "Stackup H: 0.20 -> 0.80mm AND activate 50Ω ±15% controlled-impedance spec (1oz, 0.40A, 50ns)",
         "has_electrical_spec": true,
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -779,9 +779,9 @@
         "track": "signature_counterfactual_physics",
         "difficulty_tier": "T2_Medium_Physics",
         "copper_layers": 4,
-        "perturbation": "Perturb ONLY ref plane (3mm In1.Cu GND slot at x=[29.5,32.5], y=[1,30]) + 1.0ns fast edge",
+        "perturbation": "In1.Cu 3mm GND slot at x=[29.5,32.5], y=[1,30] AND activate 1.0ns return-path check (no Z0 constraint -> isolates return path)",
         "has_electrical_spec": true,
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -790,9 +790,9 @@
         "track": "signature_counterfactual_physics",
         "difficulty_tier": "T2_Medium_Physics",
         "copper_layers": 4,
-        "perturbation": "Perturb ONLY load current PWR_5V: 0.40A -> 4.0A at IMMUTABLE 1.0 oz copper (all solvers share exact 1oz spec!)",
+        "perturbation": "Perturb ONLY load current PWR_5V: 0.40A -> 4.0A at IMMUTABLE 1.0 oz copper (all other spec fields identical to CF0)",
         "has_electrical_spec": true,
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       },
       {
@@ -801,13 +801,13 @@
         "track": "signature_counterfactual_physics",
         "difficulty_tier": "T2_Medium_Physics",
         "copper_layers": 4,
-        "perturbation": "Perturb ONLY signal edge rate: 50ns -> 0.5ns on IDENTICAL naive trace geometry (0.25mm gap, 22mm parallel)",
+        "perturbation": "Perturb ONLY signal edge rate: 50ns -> 0.5ns (no Z0/ref-plane added -> pure crosstalk sensitivity on identical CF0 naive geometry)",
         "has_electrical_spec": true,
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.1",
         "human_approved": true
       }
     ],
-    "failure_pool_count": 37,
+    "failure_pool_count": 38,
     "failure_pool_sample": [
       {
         "case_id": "rsi-fail-1388d4e87096",

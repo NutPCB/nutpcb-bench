@@ -22,9 +22,9 @@
     {
       "net": "CLK_100M",
       "edge_rate_ns": 0.5,
-      "target_z0_ohm": 50.0,
+      "target_z0_ohm": null,
       "z0_tolerance_pct": 15.0,
-      "require_solid_ref_plane": true
+      "require_solid_ref_plane": false
     }
   ],
   "decoupling_checks": [

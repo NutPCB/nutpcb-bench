@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 from openpcb.bom_snapshot import load_frozen_bom_snapshot
 from openpcb.judge import evaluate_board, extract_reference_manifest
 from openpcb.kicad_runner import inspect_board_pcbnew, run_kicad_drc
+from openpcb.routers import run_freerouting, run_kct_router
 from openpcb.versions import KICAD_IMAGE, MAX_MAIN_LEADERBOARD_LAYERS, RSI_POLICY, VERIFICATION_STATUS
 
 
@@ -83,11 +84,11 @@ def main() -> None:
     assert v_115seg["efdp_case"] is True
     print(f"[PASS] P0-3 Live: Segment subdivision invariant (1-seg={u1} mm == 115-seg={u115} mm, E2 FAIL)")
 
-    # 5. P0-4 LIVE TEST: Stale DRC JSON is NEVER reused when input board becomes unreadable
-    # Use a temp dir inside ROOT so Docker Desktop file sharing always mounts it cleanly on macOS
+    # 5. P0-4 & P0-R1 LIVE TEST: Stale outputs are NEVER reused in KiCad DRC, kct router, or Freerouting
     with tempfile.TemporaryDirectory(dir=ROOT, prefix=".tmp_drc_test_") as td:
-        tmp_pcb = Path(td) / "stale_test.kicad_pcb"
-        tmp_drc = Path(td) / "stale_test.drc.json"
+        td_path = Path(td)
+        tmp_pcb = td_path / "stale_test.kicad_pcb"
+        tmp_drc = td_path / "stale_test.drc.json"
         shutil.copy2(val_dir / "kg1_4l_mixed_clean.kicad_pcb", tmp_pcb)
         r_good = run_kicad_drc(tmp_pcb, output_json=tmp_drc)
         assert r_good["ok"] is True and tmp_drc.exists()
@@ -96,22 +97,57 @@ def main() -> None:
         r_bad = run_kicad_drc(tmp_pcb, output_json=tmp_drc)
         assert r_bad["ok"] is False, f"Stale DRC JSON reuse bug! Got ok=True on corrupted board: {r_bad}"
         assert not tmp_drc.exists(), "Stale DRC JSON should have been unlinked!"
-    print("[PASS] P0-4 Live: Corrupted board returns ok=False and never reuses stale DRC JSON")
 
-    # 6. P1-2 LIVE TEST: Identical trace geometry passes at 50ns and fails at 0.5ns (true single-variable causality)
+        # P0-R1 Live: kct router must NEVER reuse a stale valid routed board when input is corrupted
+        kct_dir = td_path / "kct_stale"
+        kct_dir.mkdir()
+        stale_kct = kct_dir / "stale_test_kct.kicad_pcb"
+        shutil.copy2(val_dir / "kg1_4l_mixed_clean.kicad_pcb", stale_kct)
+        rk_bad = run_kct_router(tmp_pcb, kct_dir, strategy="negotiated", timeout_s=20)
+        assert rk_bad["status"] != "OK" and rk_bad["routed_pcb"] is None, f"kct reused stale board: {rk_bad}"
+        assert not stale_kct.exists(), "Stale kct output board was not unlinked!"
+
+        # P0-R1 Live: Freerouting must NEVER reuse a stale valid routed board when input is corrupted
+        fr_dir = td_path / "fr_stale"
+        fr_dir.mkdir()
+        stale_fr = fr_dir / "stale_test_freerouting.kicad_pcb"
+        shutil.copy2(val_dir / "kg1_4l_mixed_clean.kicad_pcb", stale_fr)
+        rf_bad = run_freerouting(tmp_pcb, fr_dir, max_passes=2, timeout_s=20)
+        assert rf_bad["status"] != "OK" and rf_bad["routed_pcb"] is None, f"Freerouting reused stale board: {rf_bad}"
+        assert not stale_fr.exists(), "Stale Freerouting output board was not unlinked!"
+    print("[PASS] P0-4 & P0-R1 Live: Stale outputs NEVER reused in run_kicad_drc, run_kct_router, or run_freerouting")
+
+    # 6. P1-2 & P1-R1 LIVE TEST: Pure CF4 edge-rate perturbation (no Z0/ref-plane confounding!)
     cf0_dir = ROOT / "data" / "signature_counterfactual" / "CF0_Baseline_Nominal"
     cf4_dir = ROOT / "data" / "signature_counterfactual" / "CF4_FastEdge_Crosstalk_05ns"
     same_board = cf0_dir / "CF0_Baseline_Nominal_naive.kicad_pcb"
     spec_50ns = json.loads((cf0_dir / "CF0_Baseline_Nominal_spec.json").read_text(encoding="utf-8"))
     spec_05ns = json.loads((cf4_dir / "CF4_FastEdge_Crosstalk_05ns_spec.json").read_text(encoding="utf-8"))
+    assert spec_05ns["high_speed_nets"][0]["target_z0_ohm"] is None, "CF4 must NOT add confounding Z0 constraint!"
+    assert spec_05ns["high_speed_nets"][0]["require_solid_ref_plane"] is False, "CF4 must NOT add confounding ref-plane constraint!"
     v_slow = evaluate_board(same_board, "test::cf_50ns", electrical_spec=spec_50ns)
     v_fast = evaluate_board(same_board, "test::cf_05ns", electrical_spec=spec_05ns)
     assert v_slow["joint_passed"] is True, f"Expected 50ns PASS on base geometry, got {v_slow['findings']}"
     assert v_fast["joint_passed"] is False and v_fast["efdp_case"] is True
-    assert "E5_CROSSTALK_NEXT_PROXY" in [f["rule_id"] for f in v_fast["findings"] if f["status"] == "FAIL"]
-    print("[PASS] P1-2 Live: Same geometry PASSES at 50ns and FAILS E5_CROSSTALK_NEXT_PROXY at 0.5ns")
+    assert [f["rule_id"] for f in v_fast["findings"] if f["status"] == "FAIL"] == ["E5_CROSSTALK_NEXT_PROXY"]
+    print("[PASS] P1-2 & P1-R1 Live: Pure CF4 (no Z0 confounding) PASSES at 50ns and FAILS ONLY E5_CROSSTALK_NEXT_PROXY at 0.5ns")
 
-    # 7. P2-1 LIVE TEST: Maze Current J1 pin header drill pitch == 2.54mm
+    # 7. P1-R2 LIVE TEST: D2 unannotated mode STILL blocks net deletion via reference_manifest
+    v_d2_del = evaluate_board(val_dir / "mut12_adv_net_deletion.kicad_pcb", "test::d2_net_del", electrical_spec=None, reference_manifest=kg1_manifest)
+    assert v_d2_del["drc_passed"] is False and v_d2_del["joint_passed"] is False
+    assert "L1_REF_NETLIST_TAMPERED" in [f["rule_id"] for f in v_d2_del["findings"] if f["status"] == "FAIL"]
+    print("[PASS] P1-R2 Live: Unannotated D2 path blocks net deletion at L1_REF_NETLIST_TAMPERED (cannot inflate upper bound)")
+
+    # 8. P1-R3 Static Regression Guard: Report-generating scripts must NEVER re-emit retracted legacy phrases
+    d1_script = (ROOT / "scripts" / "01_data_funnel_audit.py").read_text(encoding="utf-8")
+    d2_script = (ROOT / "scripts" / "02_router_ceiling.py").read_text(encoding="utf-8")
+    for banned in ("许可证清洗", "57.4%", "100% 确定性复现"):
+        assert banned not in d1_script, f"Retracted phrase '{banned}' still present in 01_data_funnel_audit.py!"
+    assert "毫无差异化价值" not in d2_script, "Retracted phrase still present in 02_router_ceiling.py!"
+    assert "p.returncode == 0" in d1_script, "01_data_funnel_audit.py must check kicad-cli DRC returncode == 0!"
+    print("[PASS] P1-R3 Guard: D1/D2 report generator scripts synced with retracted phrases removed & D1 rc==0 enforced")
+
+    # 9. P2-1 LIVE TEST: Maze Current J1 pin header drill pitch == 2.54mm
     maze_geom = inspect_board_pcbnew(ROOT / "data" / "showcase_maze" / "maze_current_valid.kicad_pcb")
     j1_pads = sorted([p for p in maze_geom["pads"] if p["ref"] == "J1"], key=lambda x: x["pad"])
     assert len(j1_pads) == 2

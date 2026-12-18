@@ -16,7 +16,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from openpcb.judge import aggregate_meta_metrics, evaluate_board
+from openpcb.judge import aggregate_meta_metrics, evaluate_board, extract_reference_manifest
 from openpcb.kicad_runner import strip_tracks_for_routing
 from openpcb.routers import run_freerouting, run_kct_router
 from openpcb.rsi import ingest_failure_case, init_rsi_store, register_task
@@ -117,16 +117,22 @@ def main() -> None:
             print(f"  [ERROR] strip_tracks failed: {st['stderr']}")
             continue
 
+        # P1-R2 FIX: Extract immutable reference netlist/footprint/pad manifest BEFORE routing!
+        ref_manifest = extract_reference_manifest(unrouted_pcb)
+        (bdir / f"{tid}_ref_manifest.json").write_text(json.dumps(ref_manifest, indent=2), encoding="utf-8")
+
         # 1. Freerouting CLI v2.6.0
         print("  -> Running Freerouting v2.6.0...")
         fr_res = run_freerouting(unrouted_pcb, bdir / "freerouting", max_passes=15, timeout_s=60, threads=4)
         fr_verdict = None
         if fr_res.get("routed_pcb"):
-            fr_verdict = evaluate_board(Path(fr_res["routed_pcb"]), task_id=tid, task_version=b["task_version"], electrical_spec=b["electrical_spec"])
+            fr_verdict = evaluate_board(
+                Path(fr_res["routed_pcb"]), task_id=tid, task_version=b["task_version"],
+                electrical_spec=b["electrical_spec"], reference_manifest=ref_manifest,
+            )
             fr_verdicts.append(fr_verdict)
         else:
-            # Synthesize fail verdict for aggregation
-            fr_verdict = {"task_id": tid, "drc_passed": False, "electrical_passed": False, "joint_passed": False, "efdp_case": False}
+            fr_verdict = {"task_id": tid, "kicad_raw_drc_passed": False, "drc_passed": False, "electrical_passed": False, "joint_passed": False, "efdp_case": False}
             fr_verdicts.append(fr_verdict)
         print(f"     Freerouting: status={fr_res['status']} clean={fr_res.get('drc_clean')} err={fr_res.get('drc_errors')} unconn={fr_res.get('drc_unconnected')} time={fr_res.get('route_elapsed_s')}s")
 
@@ -139,6 +145,7 @@ def main() -> None:
                 diagnostic_summary=f"Freerouting failed on {tid} ({b['tier']}): status={fr_res['status']} err={fr_res.get('drc_errors')} unconn={fr_res.get('drc_unconnected')}",
                 board_path=str(fr_res.get("routed_pcb") or unrouted_pcb),
                 repro_command="python scripts/02_router_ceiling.py",
+                failure_origin="real_board_router",
                 proposed_difficulty_tier=b["tier"],
             )
 
@@ -147,10 +154,13 @@ def main() -> None:
         kct_res = run_kct_router(unrouted_pcb, bdir / "kct", strategy="negotiated", timeout_s=60)
         kct_verdict = None
         if kct_res.get("routed_pcb"):
-            kct_verdict = evaluate_board(Path(kct_res["routed_pcb"]), task_id=tid, task_version=b["task_version"], electrical_spec=b["electrical_spec"])
+            kct_verdict = evaluate_board(
+                Path(kct_res["routed_pcb"]), task_id=tid, task_version=b["task_version"],
+                electrical_spec=b["electrical_spec"], reference_manifest=ref_manifest,
+            )
             kct_verdicts.append(kct_verdict)
         else:
-            kct_verdict = {"task_id": tid, "drc_passed": False, "electrical_passed": False, "joint_passed": False, "efdp_case": False}
+            kct_verdict = {"task_id": tid, "kicad_raw_drc_passed": False, "drc_passed": False, "electrical_passed": False, "joint_passed": False, "efdp_case": False}
             kct_verdicts.append(kct_verdict)
         print(f"     kct: status={kct_res['status']} clean={kct_res.get('drc_clean')} err={kct_res.get('drc_errors')} unconn={kct_res.get('drc_unconnected')} time={kct_res.get('route_elapsed_s')}s")
 
@@ -163,6 +173,7 @@ def main() -> None:
                 diagnostic_summary=f"kct failed on {tid} ({b['tier']}): status={kct_res['status']} err={kct_res.get('drc_errors')} unconn={kct_res.get('drc_unconnected')}",
                 board_path=str(kct_res.get("routed_pcb") or unrouted_pcb),
                 repro_command="python scripts/02_router_ceiling.py",
+                failure_origin="real_board_router",
                 proposed_difficulty_tier=b["tier"],
             )
 
@@ -277,11 +288,11 @@ def main() -> None:
 |---|---|---|---|---|
 {chr(10).join(rows_md)}
 
-## 4. 关键工程发现
+## 4. 关键工程发现（小样本 n={len(per_board_results)} 限定结论）
 
-1. **传统布线器在纯几何连通性上天花板已经很高（尤其 Freerouting），但对电气物理完全盲视**：这直接决定了 OpenPCB 不能只比「连通+DRC」，否则普通开源布线器几秒钟即可打穿简单/中等题，LLM Agent 毫无差异化价值。
-2. **原始真实板的 `Edge.Cuts` / 既有封装 DRC 噪音**：部分真实开源板在原始封装或已有丝印/阻焊/覆铜规则上自带非布线类 DRC 错误，因此正式 Canonical Suite 必须经过清洗基线确认（原板参考解保证 DRC=0）。
-3. **联合通过率区间报告生效**：因上述真实开源板缺乏电流/边沿速率/特征阻抗规格，Electrical Judge v0 严格按红线输出 `L3=INDETERMINATE` 并以 `[0.0, drc_pass_rate]` 区间上报，不伪造电气通过分。
+1. **本组小样本（n={len(per_board_results)}）仅作传统布线器可行性摸底，不足以确定传统布线器在大规模真实板上的能力上限**：Freerouting 在几何连通上达到 {fr_agg['zero_unconnected_count']}/{fr_agg['n_boards']}（{fr_agg['mean_route_time_s']}s 均耗时），而 `kct` 为 {kct_agg['zero_unconnected_count']}/{kct_agg['n_boards']}，说明 `kct` 现阶段更适合做解析/辅助工具而非高难度布线天花板。
+2. **原始真实板的既有封装 DRC 噪音**：部分抽样板（含 PCBench `processed`/`raw`）自带非布线类历史 DRC 报错，因此正式 Canonical Suite 必须经过清洗基线确认（原板参考解保证 DRC=0）。
+3. **不可变参考网表一致性与区间报告已统一接入**：本赛道与 Signature Track 一致，每块板均强制比对 `reference_manifest`（防删网作弊）；因真实开源板缺乏电流/边沿速率/特征阻抗规格，Electrical Judge 严格输出 `L3=INDETERMINATE` 并以 `[0.0, hard_gate_pass_rate]` 区间上报，不伪造电气通过分。
 """
     (REPORTS_DIR / "02_router_ceiling.md").write_text(md, encoding="utf-8")
     print("\n=== Deliverable 2 Complete ===")
