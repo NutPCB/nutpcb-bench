@@ -84,7 +84,8 @@ def main() -> None:
     print(f"[PASS] P0-3 Live: Segment subdivision invariant (1-seg={u1} mm == 115-seg={u115} mm, E2 FAIL)")
 
     # 5. P0-4 LIVE TEST: Stale DRC JSON is NEVER reused when input board becomes unreadable
-    with tempfile.TemporaryDirectory() as td:
+    # Use a temp dir inside ROOT so Docker Desktop file sharing always mounts it cleanly on macOS
+    with tempfile.TemporaryDirectory(dir=ROOT, prefix=".tmp_drc_test_") as td:
         tmp_pcb = Path(td) / "stale_test.kicad_pcb"
         tmp_drc = Path(td) / "stale_test.drc.json"
         shutil.copy2(val_dir / "kg1_4l_mixed_clean.kicad_pcb", tmp_pcb)
