@@ -456,7 +456,7 @@ def main() -> None:
 - KiCad 9 source file: `data/showcase_maze/maze_current_valid.kicad_pcb`
 - Gerber + Excellon drill archive: `data/showcase_maze/maze_current_gerbers.zip` ({len(fab['files'])} standard manufacturing files: `{', '.join(fab['files'])}`)
 - Vector & PNG previews: `data/showcase_maze/fab_output/maze_current_valid.svg`, `data/showcase_maze/maze_current_preview.png`
-- Frozen BOM snapshot estimate: `US${v_valid['cost_frozen_bom']['total_estimated_usd']:.2f}` (2L 80×80 mm standard fab + 4 components)
+- Frozen BOM snapshot estimate: `US${v_valid['cost_frozen_bom']['total_estimated_usd']:.2f}` (2L 80×80 mm standard fab, 3 priced components and 2 unpriced test points)
 """
     (REPORTS_DIR / "05_showcase_maze.md").write_text(md, encoding="utf-8")
     print("\n=== Deliverable 5 Complete ===")

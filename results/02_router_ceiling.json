@@ -146,7 +146,7 @@
       "kct_negotiated": {
         "router": "kct_negotiated",
         "router_version": "0.30.0",
-        "status": "OK",
+        "status": "PARTIAL_NONZERO_EXIT",
         "route_elapsed_s": 4.745,
         "elapsed_s": 5.849,
         "returncode": 3,
@@ -156,7 +156,10 @@
         "drc_unconnected": 7,
         "drc_clean": false,
         "drc_hash": "6e8b86fe7b51639e",
-        "stdout_tail": "ncrement: 1.0 (adaptive)\n  Per-net timeout: 30.0s\n\n--- Iteration 0: Initial routing with sharing ---\n  [  0.0%] Routing net 1/2: /A... (0.0s)\n  [ 50.0%] Routing net 2/2: /B... (0.0s)\n  Routed 2/2 nets, overflow: 0 (0.0s)\n  No conflicts - routing complete!\n  Edge clearance: 0.3mm, 5812 cells blocked\n"
+        "stdout_tail": "ncrement: 1.0 (adaptive)\n  Per-net timeout: 30.0s\n\n--- Iteration 0: Initial routing with sharing ---\n  [  0.0%] Routing net 1/2: /A... (0.0s)\n  [ 50.0%] Routing net 2/2: /B... (0.0s)\n  Routed 2/2 nets, overflow: 0 (0.0s)\n  No conflicts - routing complete!\n  Edge clearance: 0.3mm, 5812 cells blocked\n",
+        "router_and_drc_clean": false,
+        "router_succeeded": false,
+        "artifact_produced": true
       },
       "freerouting_judge": {
         "layers": {
@@ -210,7 +213,7 @@
       "kct_negotiated": {
         "router": "kct_negotiated",
         "router_version": "0.30.0",
-        "status": "OK",
+        "status": "PARTIAL_NONZERO_EXIT",
         "route_elapsed_s": 5.149,
         "elapsed_s": 6.517,
         "returncode": 3,
@@ -220,7 +223,10 @@
         "drc_unconnected": 2,
         "drc_clean": false,
         "drc_hash": "18df5663ddc6358d",
-        "stdout_tail": "J1-Pad1)', 'Net-(J1-Pad2)']\n\n--- Iteration 0: Initial routing with sharing ---\n  [  0.0%] Routing net 1/2: Net-(J1-Pad2)... (0.0s)\n  [ 50.0%] Routing net 2/2: Net-(J1-Pad1)... (0.0s)\n  Routed 2/2 nets, overflow: 0 (0.0s)\n  No conflicts - routing complete!\n  Edge clearance: 0.3mm, 4224 cells blocked\n"
+        "stdout_tail": "J1-Pad1)', 'Net-(J1-Pad2)']\n\n--- Iteration 0: Initial routing with sharing ---\n  [  0.0%] Routing net 1/2: Net-(J1-Pad2)... (0.0s)\n  [ 50.0%] Routing net 2/2: Net-(J1-Pad1)... (0.0s)\n  Routed 2/2 nets, overflow: 0 (0.0s)\n  No conflicts - routing complete!\n  Edge clearance: 0.3mm, 4224 cells blocked\n",
+        "router_and_drc_clean": false,
+        "router_succeeded": false,
+        "artifact_produced": true
       },
       "freerouting_judge": {
         "layers": {
@@ -274,7 +280,7 @@
       "kct_negotiated": {
         "router": "kct_negotiated",
         "router_version": "0.30.0",
-        "status": "OK",
+        "status": "PARTIAL_NONZERO_EXIT",
         "route_elapsed_s": 2.277,
         "elapsed_s": 3.529,
         "returncode": 3,
@@ -284,7 +290,10 @@
         "drc_unconnected": 0,
         "drc_clean": false,
         "drc_hash": "d33c32f095a7bcc7",
-        "stdout_tail": "lete ===\n  Total nets: 5\n  Successful: 4\n  Final overflow: 2\n  Total time: 0.2s\n  Rip-up cycle guard: 0 (victim, blocker set) pair(s), max 0 rip(s) per pair, 0 trade(s), 0 repeat(s) refused; relief: 0 rescue(s), 0 (victim, blocker) member(s) rolled back, max 0 per member, 0 refused, 0 nested capped\n"
+        "stdout_tail": "lete ===\n  Total nets: 5\n  Successful: 4\n  Final overflow: 2\n  Total time: 0.2s\n  Rip-up cycle guard: 0 (victim, blocker set) pair(s), max 0 rip(s) per pair, 0 trade(s), 0 repeat(s) refused; relief: 0 rescue(s), 0 (victim, blocker) member(s) rolled back, max 0 per member, 0 refused, 0 nested capped\n",
+        "router_and_drc_clean": false,
+        "router_succeeded": false,
+        "artifact_produced": true
       },
       "freerouting_judge": {
         "layers": {
@@ -338,7 +347,7 @@
       "kct_negotiated": {
         "router": "kct_negotiated",
         "router_version": "0.30.0",
-        "status": "OK",
+        "status": "PARTIAL_NONZERO_EXIT",
         "route_elapsed_s": 21.114,
         "elapsed_s": 22.402,
         "returncode": 2,
@@ -348,7 +357,10 @@
         "drc_unconnected": 39,
         "drc_clean": false,
         "drc_hash": "b16194539f755277",
-        "stdout_tail": "eadline: 30s (binding: --per-net-timeout 30s x 1 links)\n  Lattice negotiation: 1/1 connections (iterations=1, converged=True, lattice_builds=1)\n  Net 5: 1 routes, 19 segments, 0 vias\n  Cleanup: 1 acute trace fold-back(s) NOT repairable -- kct check will flag them as sharp_trace_corner (issue #8919)\n"
+        "stdout_tail": "eadline: 30s (binding: --per-net-timeout 30s x 1 links)\n  Lattice negotiation: 1/1 connections (iterations=1, converged=True, lattice_builds=1)\n  Net 5: 1 routes, 19 segments, 0 vias\n  Cleanup: 1 acute trace fold-back(s) NOT repairable -- kct check will flag them as sharp_trace_corner (issue #8919)\n",
+        "router_and_drc_clean": false,
+        "router_succeeded": false,
+        "artifact_produced": true
       },
       "freerouting_judge": {
         "layers": {
@@ -402,7 +414,7 @@
       "kct_negotiated": {
         "router": "kct_negotiated",
         "router_version": "0.30.0",
-        "status": "OK",
+        "status": "PARTIAL_NONZERO_EXIT",
         "route_elapsed_s": 12.375,
         "elapsed_s": 13.684,
         "returncode": 3,
@@ -412,7 +424,10 @@
         "drc_unconnected": 37,
         "drc_clean": false,
         "drc_hash": "9d33c2cb19d6388e",
-        "stdout_tail": "nal overflow: 8\n  Total time: 4.0s\n  Rip-up cycle guard: 0 (victim, blocker set) pair(s), max 0 rip(s) per pair, 0 trade(s), 0 repeat(s) refused; relief: 0 rescue(s), 0 (victim, blocker) member(s) rolled back, max 0 per member, 0 refused, 0 nested capped\n  Edge clearance: 0.3mm, 37086 cells blocked\n"
+        "stdout_tail": "nal overflow: 8\n  Total time: 4.0s\n  Rip-up cycle guard: 0 (victim, blocker set) pair(s), max 0 rip(s) per pair, 0 trade(s), 0 repeat(s) refused; relief: 0 rescue(s), 0 (victim, blocker) member(s) rolled back, max 0 per member, 0 refused, 0 nested capped\n  Edge clearance: 0.3mm, 37086 cells blocked\n",
+        "router_and_drc_clean": false,
+        "router_succeeded": false,
+        "artifact_produced": true
       },
       "freerouting_judge": {
         "layers": {
@@ -466,7 +481,7 @@
       "kct_negotiated": {
         "router": "kct_negotiated",
         "router_version": "0.30.0",
-        "status": "OK",
+        "status": "PARTIAL_NONZERO_EXIT",
         "route_elapsed_s": 22.154,
         "elapsed_s": 23.511,
         "returncode": 3,
@@ -476,7 +491,10 @@
         "drc_unconnected": 68,
         "drc_clean": false,
         "drc_hash": "3d18ef5c06a31339",
-        "stdout_tail": "\n=== Routing with Escape Complete ===\n  Dense packages escaped: 1\n  Total nets routed: 40\n  Total segments: 373\n  Total vias: 47\n  Cleanup: removed 12 single-layer junction via(s) (issue #6596)\n  Cleanup: repaired 1 acute trace fold-back(s) (issue #8919)\n  Edge clearance: 0.3mm, 20364 cells blocked\n"
+        "stdout_tail": "\n=== Routing with Escape Complete ===\n  Dense packages escaped: 1\n  Total nets routed: 40\n  Total segments: 373\n  Total vias: 47\n  Cleanup: removed 12 single-layer junction via(s) (issue #6596)\n  Cleanup: repaired 1 acute trace fold-back(s) (issue #8919)\n  Edge clearance: 0.3mm, 20364 cells blocked\n",
+        "router_and_drc_clean": false,
+        "router_succeeded": false,
+        "artifact_produced": true
       },
       "freerouting_judge": {
         "layers": {
@@ -535,7 +553,9 @@
         "elapsed_s": 60.009,
         "returncode": -1,
         "error": "Timeout exceeded",
-        "routed_pcb": null
+        "routed_pcb": null,
+        "router_succeeded": false,
+        "artifact_produced": false
       },
       "freerouting_judge": {
         "layers": {
@@ -584,7 +604,7 @@
       "kct_negotiated": {
         "router": "kct_negotiated",
         "router_version": "0.30.0",
-        "status": "OK",
+        "status": "PARTIAL_NONZERO_EXIT",
         "route_elapsed_s": 8.404,
         "elapsed_s": 10.067,
         "returncode": 3,
@@ -594,7 +614,10 @@
         "drc_unconnected": 27,
         "drc_clean": false,
         "drc_hash": "cac836ccaecda04c",
-        "stdout_tail": "ets routed\n  Total time: 0.9s\n\n=== Routing with Escape Complete ===\n  Dense packages escaped: 1\n  Total nets routed: 9\n  Total segments: 83\n  Total vias: 12\n  Unsupported pad geometry: 2 pad(s) degraded, 2 net(s) excluded from routing: +3.3V, Net-(JP1-B)\n  Edge clearance: 0.3mm, 34628 cells blocked\n"
+        "stdout_tail": "ets routed\n  Total time: 0.9s\n\n=== Routing with Escape Complete ===\n  Dense packages escaped: 1\n  Total nets routed: 9\n  Total segments: 83\n  Total vias: 12\n  Unsupported pad geometry: 2 pad(s) degraded, 2 net(s) excluded from routing: +3.3V, Net-(JP1-B)\n  Edge clearance: 0.3mm, 34628 cells blocked\n",
+        "router_and_drc_clean": false,
+        "router_succeeded": false,
+        "artifact_produced": true
       },
       "freerouting_judge": {
         "layers": {
@@ -653,7 +676,9 @@
         "elapsed_s": 60.009,
         "returncode": -1,
         "error": "Timeout exceeded",
-        "routed_pcb": null
+        "routed_pcb": null,
+        "router_succeeded": false,
+        "artifact_produced": false
       },
       "freerouting_judge": {
         "layers": {

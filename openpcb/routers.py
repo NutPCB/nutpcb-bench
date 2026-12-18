@@ -3,11 +3,12 @@
 P0-R1 hardened (v0.2.1):
   - Always unlinks any pre-existing `.dsn`, `.ses`, routed `.kicad_pcb`, and `.drc.json` BEFORE invoking
     the router or KiCad CLI.
-  - Requires `proc.returncode == 0` AND a fresh non-empty output file; cleans up partial outputs on failure
-    so a failed run can NEVER silently reuse a stale routed board or stale DRC report.
+  - Distinguishes a successful router exit from a fresh, inspectable kct artifact.
+    Nonzero exits with valid output are reported as PARTIAL_NONZERO_EXIT.
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -19,6 +20,20 @@ from .versions import FREEROUTING_VERSION, KCT_VERSION
 ROOT = Path(__file__).resolve().parent.parent
 FREEROUTING_BIN = ROOT / "tools" / "freerouting" / "freerouting-cli"
 KCT_BIN = ROOT / ".venv" / "bin" / "kct"
+
+
+def require_routers() -> None:
+    """Check both CLIs before touching any task files or prior run artifacts."""
+    missing = [
+        os.path.relpath(p, ROOT)
+        for p in (FREEROUTING_BIN, KCT_BIN)
+        if not p.is_file() or not os.access(p, os.X_OK)
+    ]
+    if missing:
+        raise SystemExit(
+            "D2 and D4 require executable router binaries. Missing or not executable: "
+            + ", ".join(missing) + ". See README.md (Router experiments)."
+        )
 
 
 def run_freerouting(

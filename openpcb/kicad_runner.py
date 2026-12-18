@@ -16,6 +16,7 @@ import json
 import os
 import subprocess
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -82,7 +83,10 @@ def run_kicad_drc(pcb_path: Path, output_json: Path | None = None, timeout_s: in
     out_path = output_json.resolve() if output_json else (pcb_path.parent / f"{pcb_path.stem}.drc.json")
     mount_dir = Path(os.path.commonpath([pcb_path.parent, out_path.parent]))
     rel_pcb = pcb_path.relative_to(mount_dir)
-    rel_out = out_path.relative_to(mount_dir)
+    # Avoid reusing a container-side filename across runs on shared filesystems.
+    # Publish only a parsed report, by renaming on the same filesystem.
+    pending = out_path.with_name(f".{uuid.uuid4().hex}.drc.json")
+    rel_out = pending.relative_to(mount_dir)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     # P0-4 FIX: ALWAYS delete any pre-existing output JSON before running KiCad
@@ -98,37 +102,28 @@ def run_kicad_drc(pcb_path: Path, output_json: Path | None = None, timeout_s: in
         "--output", f"/work/{rel_out}",
         f"/work/{rel_pcb}",
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s)
-    elapsed = round(time.perf_counter() - t0, 3)
-
-    # Without --exit-code-violations, kicad-cli returns 0 on successful DRC run (even with violations)
-    # and returns non-zero (e.g. 3) on parse/load failure.
-    if proc.returncode != 0 or not out_path.exists() or out_path.stat().st_size == 0:
-        out_path.unlink(missing_ok=True)
-        return {
-            "ok": False,
-            "returncode": proc.returncode,
-            "elapsed_s": elapsed,
-            "stderr": proc.stderr[-1000:],
-            "stdout": proc.stdout[-1000:],
-        }
-
     try:
-        raw = json.loads(out_path.read_text(encoding="utf-8"))
-    except Exception as e:
-        return {
-            "ok": False,
-            "returncode": proc.returncode,
-            "elapsed_s": elapsed,
-            "stderr": f"Invalid DRC JSON: {e}",
-            "stdout": proc.stdout[-500:],
-        }
-
-    canon = canonicalize_drc(raw)
-    canon["ok"] = True
-    canon["elapsed_s"] = elapsed
-    canon["returncode"] = proc.returncode
-    return canon
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s)
+        elapsed = round(time.perf_counter() - t0, 3)
+        if proc.returncode != 0:
+            return {
+                "ok": False, "returncode": proc.returncode, "elapsed_s": elapsed,
+                "stderr": proc.stderr[-1000:], "stdout": proc.stdout[-1000:],
+            }
+        try:
+            raw = json.loads(pending.read_text(encoding="utf-8"))
+            if not all(isinstance(raw.get(key), list) for key in ("violations", "unconnected_items")):
+                raise ValueError("missing violations or unconnected_items arrays")
+            canon = canonicalize_drc(raw)
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            return {
+                "ok": False, "returncode": proc.returncode, "elapsed_s": elapsed,
+                "stderr": f"Missing or invalid DRC JSON: {exc}", "stdout": proc.stdout[-500:],
+            }
+        pending.replace(out_path)
+        return {**canon, "ok": True, "elapsed_s": elapsed, "returncode": proc.returncode}
+    finally:
+        pending.unlink(missing_ok=True)
 
 
 def export_dsn(pcb_path: Path, dsn_path: Path, timeout_s: int = 90) -> dict[str, Any]:

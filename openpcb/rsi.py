@@ -36,7 +36,7 @@ class FailureCaseRecord:
     judge_version: str
     solver_id: str
     track: str  # canonical_baseline | signature_counterfactual | router_ceiling | judge_validation
-    failure_stage: str  # L1_integrity | L2_drc | L3_electrical | router_timeout | parser_error
+    failure_stage: str  # L1_integrity | L2_drc | L3_electrical | router_timeout | router_error | parser_error
     drc_passed: bool
     electrical_passed: bool | None
     efdp_triggered: bool  # True when DRC passed but electrical check failed!

@@ -1,0 +1,56 @@
+[
+  {
+    "task_id": "canon_fix_pcbw_fix_02_crossover_board",
+    "path": "data/samples/pcbench/pcbw_fix_02_crossover_board/crossover_board.kicad_pcb",
+    "sha256": "31ae946133c4fe18cf465ae5c0fca56cad383a5444ea28ba194ec4d9dcf4756a",
+    "url": "https://raw.githubusercontent.com/LGAI-Research/PCBWorld/main/tests/fixtures/crossover_board.kicad_pcb"
+  },
+  {
+    "task_id": "real_pcbench_t1_simple_pcb_005_easy_kitspace_grove_",
+    "path": "data/samples/pcbench/pcb_005_easy_kitspace_grove_adaptor/processed.kicad_pcb",
+    "sha256": "906995b10f457aa605a8fe2becdc67f6e4329b2a2ddf9886e8a85631f77cd45a",
+    "url": "https://raw.githubusercontent.com/PCBench/PCBench/main/PCBs/kitspace_grove_adaptor/processed.kicad_pcb"
+  },
+  {
+    "task_id": "real_pcbench_t1_simple_pcb_020_not_in_d3_Practicas-",
+    "path": "data/samples/pcbench/pcb_020_not_in_d3_Practicas-Curso-Kicad_mainenti_miguel/processed.kicad_pcb",
+    "sha256": "262d1b1229f70a9c9274186f66842d56311b24bd084b19878d5f6f2c1d8b2ecc",
+    "url": "https://raw.githubusercontent.com/PCBench/PCBench/main/PCBs/Practicas-Curso-Kicad_mainenti_miguel/processed.kicad_pcb"
+  },
+  {
+    "task_id": "real_pcbench_t2_medium_pcb_019_not_in_d3_Hardware_P",
+    "path": "data/samples/pcbench/pcb_019_not_in_d3_Hardware_Playground_rpi_zero_ws2812/processed.kicad_pcb",
+    "sha256": "881562ede2c97dcc4f9e556fd7426a75c45940f9fc93697373f3f8632c421822",
+    "url": "https://raw.githubusercontent.com/PCBench/PCBench/main/PCBs/Hardware_Playground_rpi_zero_ws2812/processed.kicad_pcb"
+  },
+  {
+    "task_id": "real_pcbench_t2_medium_pcb_011_medium_kitspace_esp8",
+    "path": "data/samples/pcbench/pcb_011_medium_kitspace_esp8266/processed.kicad_pcb",
+    "sha256": "85b53d34af7c8308058537abd5c895523a9905ce7b479d01bb57a72e679d3c7b",
+    "url": "https://raw.githubusercontent.com/PCBench/PCBench/main/PCBs/kitspace_esp8266/processed.kicad_pcb"
+  },
+  {
+    "task_id": "real_pcbench_t3_hard_pcb_016_hard_fan_controller_",
+    "path": "data/samples/pcbench/pcb_016_hard_fan_controller_fan_controller/processed.kicad_pcb",
+    "sha256": "908ff3564adedc669d3e0682c856fc2719fe0a1c101ea15bc4638293acb120fd",
+    "url": "https://raw.githubusercontent.com/PCBench/PCBench/main/PCBs/fan_controller_fan_controller/processed.kicad_pcb"
+  },
+  {
+    "task_id": "real_pcbench_t3_hard_pcb_018_not_in_d3_16x12-bits",
+    "path": "data/samples/pcbench/pcb_018_not_in_d3_16x12-bits-I2C_I2C_Servo/processed.kicad_pcb",
+    "sha256": "ec191c086aefa87da63c728ce9b3d9f3e7f1d0c9de0df3ff923c53efbe218126",
+    "url": "https://raw.githubusercontent.com/PCBench/PCBench/main/PCBs/16x12-bits-I2C_I2C_Servo/processed.kicad_pcb"
+  },
+  {
+    "task_id": "real_opensch_t2_medium_os_015_LordsBoards_OPT40",
+    "path": "data/samples/open_schematics/os_015_LordsBoards_OPT4001-STEMMA-QT-Light-Sensor/board_0.kicad_pcb",
+    "sha256": "756edcd8ae571262b1d49ed248df5b005d7149358b1325222db1549aac9812da",
+    "dataset_offset": 1503
+  },
+  {
+    "task_id": "real_opensch_t1_simple_os_035_koki0517_ThylaThy",
+    "path": "data/samples/open_schematics/os_035_koki0517_ThylaThylakoid-Hardware/board_0.kicad_pcb",
+    "sha256": "cb2cea3f8c0137c1265195730fa5f03c48b8cb5196001f6ba9ff7bf6ecd96657",
+    "dataset_offset": 10005
+  }
+]

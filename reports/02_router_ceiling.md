@@ -3,6 +3,8 @@
 - **Bench Version**: `openpcb-v0.2.1-preview` | **KiCad DRC Pin**: `9.0.9` | **Per-Board Timeout Budget**: `60 s` | **Total Runtime**: 314.04 s
 - **Evaluation Protocol**: 9 stratified real open-source and fixture boards. All existing tracks and vias are stripped via `pcbnew`, an immutable `reference_manifest` is extracted prior to routing, each traditional router routes from scratch under a 60 s timeout, and outputs are evaluated by containerized KiCad 9.0.9 DRC + Electrical Judge v0.2.1.
 
+D2 requires every board in [the pinned pilot](../data/router_inputs_v0.json). Missing or changed inputs stop the run. Router failures and timeouts stay in the denominator. Connectivity and DRC columns describe the output board. A fresh board from a nonzero `kct` exit is labeled `PARTIAL_NONZERO_EXIT` and inspected separately.
+
 ## 1. Aggregate Ceiling Summary (Small Sample, n=9)
 
 | Traditional Router | Version | 100% Connectivity (0 Unconn) | KiCad 9 DRC Clean | Mean Route Time | Joint Pass Rate Interval (Unannotated Specs) |
@@ -12,6 +14,8 @@
 | **KiCad PnS (Headless)** | Stock KiCad `9.0.9` | N/A (not exposed headlessly) | N/A | N/A | Requires building `PCBWorld-Engine` (GPLv3 C++ fork) |
 
 > **Headless KiCad PnS Blocker**: Stock KiCad 9.0.9 (`kicad-cli` + `pcbnew` Python API) does **not** expose headless Push-and-Shove (PnS) autorouting (`PNS::ROUTER` resides in the interactive GUI tool layer). Running KiCad PnS headlessly requires compiling LG AI Research's `PCBWorld-Engine` (GPLv3 C++ fork). External literature reference (*not locally re-run*, from PCBWorld arXiv:2607.05915 Table 3, D3-A 99 small boards): Freerouting CP=0.80, KRT CP=0.74, PPO+PnS CP=0.86, GPT-5.4+PnS CP=0.65.
+
+The archived run had seven nonzero `kct` exits with output and two timeouts. The single zero-unconnected output still had one DRC error. The JSON status labels have been corrected using the recorded exit codes. All measurements and timings are unchanged.
 
 ## 2. Breakdown by Complexity Tier
 

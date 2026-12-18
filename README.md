@@ -45,24 +45,42 @@
 
 ---
 
-## Clean-Environment Local Reproduction
+## Local reproduction
+
+Run from the repository root. The included JSON snapshots are sufficient to rebuild the preview. The experiments below regenerate files in the checkout, so use a separate clone to compare with the published run.
+
+### Setup and core checks
+
+Use Python 3.12 and uv. Only the live checks and experiments need Docker with Linux AMD64 support. The static site and offline tests can run without Docker or Freerouting.
 
 ```bash
-# 1. Python 3.12 environment with locked dependencies
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.lock.txt
 uv pip install --python .venv/bin/python --no-deps -e .
-
-# 2. Pull the digest-pinned KiCad 9.0.9 Docker image
-docker pull --platform linux/amd64 kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729
-
-# 3. Optional (to re-run autorouters): download Freerouting CLI v2.6.0 to tools/freerouting/freerouting-cli
-# https://github.com/freerouting/freerouting/releases/tag/v2.6.0
-
-# 4. Run validation, counterfactual track, showcase, leaderboard build, and live adversarial tests
-.venv/bin/python scripts/03_judge_validation.py
-.venv/bin/python scripts/04_signature_counterfactual.py
-.venv/bin/python scripts/05_showcase_maze.py
+.venv/bin/python -m unittest discover -s tests -p 'test_reproduction.py'
 .venv/bin/python scripts/06_build_leaderboard.py
-.venv/bin/python tests/test_determinism_and_redlines.py
 ```
+
+For the live regression suite, judge validation and maze demonstration, pull the pinned KiCad image. These checks use the installed Python dependencies, including kct.
+
+```bash
+docker pull --platform linux/amd64 kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729
+.venv/bin/python tests/test_determinism_and_redlines.py
+.venv/bin/python scripts/03_judge_validation.py
+.venv/bin/python scripts/05_showcase_maze.py
+```
+
+### Router experiments
+
+**D2 and D4 both require Freerouting CLI v2.6.0**, the pinned KiCad image and kct v0.30.0 from the Python lockfile. Extract the executable for your platform from the [Freerouting release](https://github.com/freerouting/freerouting/releases/tag/v2.6.0) to `tools/freerouting/freerouting-cli`. Both scripts check the executables before running.
+
+D4 uses the included synthetic fixtures. D2 uses the committed D1 snapshot and [nine pinned inputs](data/router_inputs_v0.json). Review the [third-party notices](THIRD_PARTY_NOTICES.md) before downloading. The first D2 run below downloads missing boards from GitHub and Hugging Face into the ignored `data/samples/` directory. Omit `--fetch-inputs` to use only local files. A missing board, SHA-256 mismatch or failed track removal stops the run and preserves the previous D2 summary. Existing boards are never overwritten by the downloader.
+
+```bash
+chmod +x tools/freerouting/freerouting-cli
+.venv/bin/python scripts/04_signature_counterfactual.py
+.venv/bin/python scripts/02_router_ceiling.py --fetch-inputs
+.venv/bin/python scripts/06_build_leaderboard.py
+```
+
+D1 is a separate, live data audit. Running `scripts/01_data_funnel_audit.py` refreshes the sample from upstream services and can change the selection. Use a separate checkout for that audit. If upstream content drifts, D2 requires the original files matching the published hashes.

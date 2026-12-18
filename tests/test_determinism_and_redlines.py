@@ -92,6 +92,10 @@ def main() -> None:
         shutil.copy2(val_dir / "kg1_4l_mixed_clean.kicad_pcb", tmp_pcb)
         r_good = run_kicad_drc(tmp_pcb, output_json=tmp_drc)
         assert r_good["ok"] is True and tmp_drc.exists()
+        for _ in range(3):
+            repeat = run_kicad_drc(tmp_pcb, output_json=tmp_drc)
+            assert repeat["ok"] and repeat["canonical_hash"] == r_good["canonical_hash"]
+            assert tmp_drc.exists(), "Repeated DRC failed to publish a fresh report"
         # Corrupt the board file while stale tmp_drc exists on disk
         tmp_pcb.write_text("(kicad_pcb CORRUPTED_INVALID_SYNTAX", encoding="utf-8")
         r_bad = run_kicad_drc(tmp_pcb, output_json=tmp_drc)

@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-18T18:05:44.217941+00:00",
+  "generated_at_utc": "2026-12-18T18:31:24.254192+00:00",
   "meta": {
     "bench_version": "openpcb-v0.2.1-preview",
     "judge_version": "electrical-judge-v0.2.1",
@@ -201,7 +201,7 @@
       "mean_latency_s": 4.071,
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": "python scripts/02_router_ceiling.py"
+      "repro_cmd": ".venv/bin/python scripts/02_router_ceiling.py --fetch-inputs"
     },
     {
       "solver": "kicad-tools kct v0.30.0 (negotiated)",
@@ -217,7 +217,7 @@
       "mean_latency_s": 21.802,
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": "python scripts/02_router_ceiling.py"
+      "repro_cmd": ".venv/bin/python scripts/02_router_ceiling.py --fetch-inputs"
     }
   ],
   "leaderboard_signature": [
@@ -238,7 +238,7 @@
       "efdp_audit_counts": "0/5",
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": "python scripts/04_signature_counterfactual.py"
+      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py"
     },
     {
       "solver": "Unadapted Nominal Layout (DRC-Only Baseline)",
@@ -257,7 +257,7 @@
       "efdp_audit_counts": "4/5",
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": "python scripts/04_signature_counterfactual.py"
+      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py"
     },
     {
       "solver": "Freerouting CLI v2.6.0 (Geometry-Only)",
@@ -276,7 +276,7 @@
       "efdp_audit_counts": "3/5",
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": "python scripts/04_signature_counterfactual.py"
+      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py"
     },
     {
       "solver": "kicad-tools kct v0.30.0 (Geometry-Only)",
@@ -292,7 +292,7 @@
       "efdp_audit_counts": "0/0",
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": "python scripts/04_signature_counterfactual.py"
+      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py"
     }
   ],
   "signature_scenarios": [

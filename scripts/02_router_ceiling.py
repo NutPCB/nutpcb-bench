@@ -2,13 +2,15 @@
 """Deliverable 2: Traditional Router Ceiling Baseline (Freerouting v2.6.0, kct 0.30.0, KiCad PnS audit).
 
 Runs traditional routers on a stratified set of real open-source boards (from Deliverable 1 audit)
-plus PCBWorld fixtures and our canonical 4L mixed-signal board, under a strict wall-clock budget.
+plus a PCBWorld fixture, under a strict wall-clock budget.
 Evaluates every routed board with containerized KiCad 9.0.9 DRC + Electrical Judge v0.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -18,7 +20,8 @@ sys.path.insert(0, str(ROOT))
 
 from openpcb.judge import aggregate_meta_metrics, evaluate_board, extract_reference_manifest
 from openpcb.kicad_runner import strip_tracks_for_routing
-from openpcb.routers import run_freerouting, run_kct_router
+from openpcb.router_inputs import check_cohort, prepare_inputs
+from openpcb.routers import require_routers, run_freerouting, run_kct_router
 from openpcb.rsi import ingest_failure_case, init_rsi_store, register_task
 from openpcb.versions import BENCH_VERSION, FREEROUTING_VERSION, JUDGE_VERSION, KCT_VERSION, KICAD_VERSION_PIN
 
@@ -28,7 +31,7 @@ WORK_DIR = ROOT / "data" / "router_ceiling_runs"
 
 
 def select_benchmark_boards(audit_json: Path) -> list[dict[str, Any]]:
-    """Pick a deterministic stratified 10-board set (T1 Simple / T2 Medium / T3 Hard) from real audited boards."""
+    """Pick a deterministic stratified pilot set (T1 Simple / T2 Medium / T3 Hard) from real audited boards."""
     data = json.loads(audit_json.read_text(encoding="utf-8"))
     recs = [r for r in data["records"] if r.get("routable_ready")]
 
@@ -53,8 +56,11 @@ def select_benchmark_boards(audit_json: Path) -> list[dict[str, Any]]:
             "electrical_spec": spec,
         })
 
-    # 1. Include 2 clean PCBWorld fixtures (T1)
-    fixtures = [r for r in recs if r["source"] == "PCBWorld-Fixture" and "simple_routing" in r["sample_id"] or "crossover" in r["sample_id"]]
+    # 1. Include up to two routable PCBWorld fixtures (T1)
+    fixtures = [
+        r for r in recs if r["source"] == "PCBWorld-Fixture"
+        and ("simple_routing" in r["sample_id"] or "crossover" in r["sample_id"])
+    ]
     for r in sorted(fixtures, key=lambda x: x["routable_net_count"])[:2]:
         add_board(r, f"canon_fix_{r['sample_id']}", None)
 
@@ -73,18 +79,31 @@ def select_benchmark_boards(audit_json: Path) -> list[dict[str, Any]]:
     return selected
 
 
-def main() -> None:
+def failure_stage(status: str) -> str:
+    if status == "TIMEOUT":
+        return "router_timeout"
+    if status in {"OK", "DRC_FAIL"}:
+        return "L2_drc"
+    return "router_error"
+
+
+def main(*, fetch_inputs: bool = False) -> None:
     t0 = time.perf_counter()
+    audit_path = RESULTS_DIR / "01_data_funnel_audit.json"
+    if not audit_path.is_file():
+        raise SystemExit("Restore results/01_data_funnel_audit.json from the pilot snapshot.")
+    boards = select_benchmark_boards(audit_path)
+    try:
+        check_cohort(boards)
+        prepare_inputs(ROOT, fetch=fetch_inputs)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    require_routers()
     init_rsi_store()
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    audit_path = RESULTS_DIR / "01_data_funnel_audit.json"
-    if not audit_path.exists():
-        raise FileNotFoundError("Run scripts/01_data_funnel_audit.py first!")
-
-    boards = select_benchmark_boards(audit_path)
     print(f"Selected {len(boards)} stratified boards for Traditional Router Ceiling:")
     for b in boards:
         print(f"  - {b['task_id']} [{b['tier']}] {b['copper_layers']}L, {b['footprint_count']} fp, {b['routable_net_count']} nets, {b['pad_count']} pads")
@@ -97,7 +116,7 @@ def main() -> None:
         tid = b["task_id"]
         bdir = WORK_DIR / tid
         bdir.mkdir(parents=True, exist_ok=True)
-        orig_pcb = Path(b["orig_pcb_path"])
+        orig_pcb = ROOT / b["orig_pcb_path"]
         unrouted_pcb = bdir / f"{tid}_unrouted.kicad_pcb"
 
         register_task({
@@ -114,8 +133,7 @@ def main() -> None:
         print(f"\n=== Board: {tid} ({b['tier']}, {b['copper_layers']}L, {b['routable_net_count']} nets) ===")
         st = strip_tracks_for_routing(orig_pcb, unrouted_pcb)
         if not st["ok"]:
-            print(f"  [ERROR] strip_tracks failed: {st['stderr']}")
-            continue
+            raise SystemExit(f"D2 stopped at {tid}: strip_tracks failed. Previous results retained. {st['stderr']}")
 
         # P1-R2 FIX: Extract immutable reference netlist/footprint/pad manifest BEFORE routing!
         ref_manifest = extract_reference_manifest(unrouted_pcb)
@@ -139,7 +157,7 @@ def main() -> None:
         if not fr_verdict["drc_passed"]:
             ingest_failure_case(
                 task_id=tid, task_version=b["task_version"], solver_id=f"freerouting_{FREEROUTING_VERSION}",
-                track="router_ceiling", failure_stage="L2_drc" if fr_res["status"] == "OK" else "router_timeout",
+                track="router_ceiling", failure_stage=failure_stage(fr_res["status"]),
                 drc_passed=False, electrical_passed=fr_verdict.get("electrical_passed"),
                 root_cause_codes=[f"FR_{fr_res['status']}", f"DRC_ERR_{fr_res.get('drc_errors')}", f"UNCONN_{fr_res.get('drc_unconnected')}"],
                 diagnostic_summary=f"Freerouting failed on {tid} ({b['tier']}): status={fr_res['status']} err={fr_res.get('drc_errors')} unconn={fr_res.get('drc_unconnected')}",
@@ -167,7 +185,7 @@ def main() -> None:
         if not kct_verdict["drc_passed"]:
             ingest_failure_case(
                 task_id=tid, task_version=b["task_version"], solver_id=f"kct_{KCT_VERSION}",
-                track="router_ceiling", failure_stage="L2_drc" if kct_res["status"] == "OK" else "router_timeout",
+                track="router_ceiling", failure_stage=failure_stage(kct_res["status"]),
                 drc_passed=False, electrical_passed=kct_verdict.get("electrical_passed"),
                 root_cause_codes=[f"KCT_{kct_res['status']}", f"DRC_ERR_{kct_res.get('drc_errors')}", f"UNCONN_{kct_res.get('drc_unconnected')}"],
                 diagnostic_summary=f"kct failed on {tid} ({b['tier']}): status={kct_res['status']} err={kct_res.get('drc_errors')} unconn={kct_res.get('drc_unconnected')}",
@@ -177,6 +195,9 @@ def main() -> None:
                 proposed_difficulty_tier=b["tier"],
             )
 
+        for run in (fr_res, kct_res):
+            if run.get("routed_pcb"):
+                run["routed_pcb"] = Path(run["routed_pcb"]).relative_to(ROOT).as_posix()
         per_board_results.append({
             "board": {k: v for k, v in b.items() if k != "electrical_spec"},
             "freerouting": fr_res,
@@ -194,6 +215,8 @@ def main() -> None:
                 "cost_usd": (kct_verdict.get("cost_frozen_bom") or {}).get("total_estimated_usd"),
             },
         })
+
+    check_cohort([row["board"] for row in per_board_results])
 
     # Aggregate by router & tier
     def _agg(key: str) -> dict[str, Any]:
@@ -246,7 +269,6 @@ def main() -> None:
         },
         "per_board": per_board_results,
     }
-    (RESULTS_DIR / "02_router_ceiling.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
 
     # Write Markdown Report
     fr_agg = summary["routers"]["freerouting"]
@@ -266,6 +288,8 @@ def main() -> None:
 
 - **Bench Version**: `{BENCH_VERSION}` | **KiCad DRC Pin**: `{KICAD_VERSION_PIN}` | **Per-Board Timeout Budget**: `60 s` | **Total Runtime**: {summary['elapsed_s']} s
 - **Evaluation Protocol**: {len(per_board_results)} stratified real open-source and fixture boards. Existing tracks/vias are stripped via `pcbnew`, an immutable `reference_manifest` is extracted prior to routing, each router routes from scratch, and outputs are judged by containerized KiCad 9.0.9 DRC + Electrical Judge `{JUDGE_VERSION}`.
+
+D2 requires every board in [the pinned pilot](../data/router_inputs_v0.json). Missing or changed inputs stop the run. Router failures and timeouts stay in the denominator. Connectivity and DRC columns describe the output board. A fresh board from a nonzero `kct` exit is labeled `PARTIAL_NONZERO_EXIT` and inspected separately.
 
 ## 1. Aggregate Ceiling Summary (Small Sample, n={len(per_board_results)})
 
@@ -294,10 +318,21 @@ def main() -> None:
 2. **Pre-existing footprint DRC noise on raw open-source boards**: Several sampled PCBench (`processed`/`raw`) and `open-schematics` boards carry pre-existing footprint/clearance DRC errors unrelated to routing; formal Canonical Suite tasks must verify DRC=0 reference baselines prior to inclusion.
 3. **Immutable netlist parity & interval reporting enforced**: Every D2 board is verified against its pre-routing `reference_manifest`. Because these raw open-source boards lack electrical specs, Electrical Judge reports `L3=INDETERMINATE` and bounds joint pass rate as `[0.0, hard_gate_pass_rate]`.
 """
-    (REPORTS_DIR / "02_router_ceiling.md").write_text(md, encoding="utf-8")
+    # Complete all evaluation and rendering before replacing the previous reports.
+    payload = json.dumps(summary, indent=2, ensure_ascii=False)
+    with tempfile.TemporaryDirectory(dir=RESULTS_DIR) as staging:
+        results = Path(staging) / "02_router_ceiling.json"
+        report = Path(staging) / "02_router_ceiling.md"
+        results.write_text(payload, encoding="utf-8")
+        report.write_text(md, encoding="utf-8")
+        report.replace(REPORTS_DIR / report.name)
+        results.replace(RESULTS_DIR / results.name)
     print("\n=== Deliverable 2 Complete ===")
     print("Freerouting:", fr_agg["drc_clean_count"], "/", fr_agg["n_boards"], "clean | kct:", kct_agg["drc_clean_count"], "/", kct_agg["n_boards"], "clean")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fetch-inputs", action="store_true",
+                        help="Download missing third-party boards and verify their SHA-256 before routing.")
+    main(fetch_inputs=parser.parse_args().fetch_inputs)

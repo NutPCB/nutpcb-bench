@@ -18,4 +18,4 @@
 - KiCad 9 source file: `data/showcase_maze/maze_current_valid.kicad_pcb`
 - Gerber + Excellon drill archive: `data/showcase_maze/maze_current_gerbers.zip` (20 standard manufacturing files: `maze_current_valid-B_Adhesive.gba, maze_current_valid-B_Courtyard.gbr, maze_current_valid-B_Cu.gbl, maze_current_valid-B_Fab.gbr, maze_current_valid-B_Mask.gbs, maze_current_valid-B_Paste.gbp, maze_current_valid-B_Silkscreen.gbo, maze_current_valid-Edge_Cuts.gm1, maze_current_valid-F_Adhesive.gta, maze_current_valid-F_Courtyard.gbr, maze_current_valid-F_Cu.gtl, maze_current_valid-F_Fab.gbr, maze_current_valid-F_Mask.gts, maze_current_valid-F_Paste.gtp, maze_current_valid-F_Silkscreen.gto, maze_current_valid-Margin.gbr, maze_current_valid-User_Drawings.gbr, maze_current_valid-drl_map.pdf, maze_current_valid-job.gbrjob, maze_current_valid.drl`)
 - Vector & PNG previews: `data/showcase_maze/fab_output/maze_current_valid.svg`, `data/showcase_maze/maze_current_preview.png`
-- Frozen BOM snapshot estimate: `US$4.63` (2L 80×80 mm standard fab + 4 components)
+- Frozen BOM snapshot estimate: `US$4.63` (2L 80×80 mm standard fab, 3 priced components and 2 unpriced test points)

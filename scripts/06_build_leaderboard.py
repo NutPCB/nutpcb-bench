@@ -2,7 +2,7 @@
 """Deliverable 6: Build Static GitHub Pages Leaderboard MVP (`docs/`).
 
 Strictly static display (HTML/CSS/JS + data.json). Holds NO secrets, NO API keys,
-and NO hidden test cases (public leaderboard and hidden re-run are physically isolated).
+and NO hidden test cases. Sealed evaluation is future work.
 Explicitly displays UNSEALED PUBLIC PREVIEW banner, Joint Pass Rate (with intervals),
 independent Meta-Audit EFDP layer, Showcase Track (non-scored), Frozen BOM version,
 and RSI v0 task/judge versioning & failure-pool index (human gate required).
@@ -19,6 +19,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from openpcb.router_inputs import check_cohort
 from openpcb.versions import (
     BENCH_VERSION,
     BOM_SNAPSHOT_VERSION,
@@ -56,6 +57,12 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
 def build_data_payload() -> dict[str, Any]:
     r_funnel = load_json(RESULTS_DIR / "01_data_funnel_audit.json")
     r_router = load_json(RESULTS_DIR / "02_router_ceiling.json")
+    boards = [row["board"] for row in r_router["per_board"]]
+    check_cohort(boards)
+    for solver in ("freerouting", "kct_negotiated"):
+        summary = r_router["routers"][solver]
+        if summary["n_boards"] != len(boards) or summary["meta_metrics"].get("n_tasks") != len(boards):
+            raise ValueError(f"Inconsistent D2 sample count for {solver}. Re-run D2 before building the site.")
     r_judge = load_json(RESULTS_DIR / "03_judge_validation.json")
     r_sig = load_json(RESULTS_DIR / "04_signature_counterfactual.json")
     r_maze = load_json(RESULTS_DIR / "05_showcase_maze.json")
@@ -81,7 +88,7 @@ def build_data_payload() -> dict[str, Any]:
             "mean_latency_s": fr_r["mean_route_time_s"],
             "api_tokens_used": 0,
             "verification": "UNSEALED (Local Container Repro)",
-            "repro_cmd": "python scripts/02_router_ceiling.py",
+            "repro_cmd": ".venv/bin/python scripts/02_router_ceiling.py --fetch-inputs",
         },
         {
             "solver": f"kicad-tools kct v{KCT_VERSION} (negotiated)",
@@ -94,7 +101,7 @@ def build_data_payload() -> dict[str, Any]:
             "mean_latency_s": kct_r["mean_route_time_s"],
             "api_tokens_used": 0,
             "verification": "UNSEALED (Local Container Repro)",
-            "repro_cmd": "python scripts/02_router_ceiling.py",
+            "repro_cmd": ".venv/bin/python scripts/02_router_ceiling.py --fetch-inputs",
         },
     ]
 
@@ -118,7 +125,7 @@ def build_data_payload() -> dict[str, Any]:
             "efdp_audit_counts": f"{efdp_info['efdp_failures_n']}/{efdp_info['drc_passed_n']}",
             "api_tokens_used": 0,
             "verification": "UNSEALED (Local Container Repro)",
-            "repro_cmd": "python scripts/04_signature_counterfactual.py",
+            "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py",
         })
 
     return {
@@ -386,7 +393,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <section>
       <h2>4. Data Funnel Audit &amp; RSI v0 Interfaces <span class="badge">Human Review Gate: REQUIRED</span></h2>
       <p class="desc">
-        Left: empirical sampling funnel on <code>open-schematics</code> and <code>PCBench/PCBWorld</code>. Right: structured RSI v0 failure intake pool (with <code>task_version</code>, <code>judge_version</code>, and <code>failure_origin</code>; <strong>automatic closed-loop mutation is strictly disabled</strong> and requires explicit human audit sign-off).
+        Left: empirical sampling funnel on <code>open-schematics</code> and <code>PCBench/PCBWorld</code>. Right: historical RSI failure records retain their original labels. In v0.1.0, <code>KCT_OK</code> indicated that an output board was available. Current D2 results distinguish nonzero exits. Changes require human review.
       </p>
       <div class="two-col">
         <div class="table-wrap">
@@ -425,9 +432,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     <!-- Submission Contract & Reproducibility Index -->
     <section>
-      <h2>6. Submission Isolation Contract &amp; Reproducibility Index</h2>
+      <h2>6. Reproducing the Preview</h2>
       <p class="desc">
-        Physical isolation: this static site is display-only and stores no credentials or hidden test sets. Sealed evaluation runs execute inside isolated containers pinned to the KiCad 9.0.9 SHA-256 image digest with enforced token and wall-clock timeout budgets.
+        This site displays local runs using a pinned KiCad 9.0.9 container. Sealed submissions and token budgets are planned for a future release.
+        Both router experiments require Freerouting CLI v2.6.0 and kct v0.30.0. D2 uses nine boards.
+        The <code>--fetch-inputs</code> option downloads missing boards from GitHub and Hugging Face and verifies their SHA-256 hashes.
       </p>
       <div class="table-wrap">
         <table>
@@ -579,7 +588,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     // RSI Failure Pool
     document.getElementById('tbody-rsi').innerHTML = DATA.rsi.failure_pool_sample.slice(0, 8).map(c => `
       <tr>
-        <td><code>${c.case_id}</code><br><span style="font-size:10px;color:var(--muted)">${c.failure_origin || c.track} · ${c.task_version}</span></td>
+        <td><code>${c.case_id}</code><br><span style="font-size:10px;color:var(--muted)">${c.failure_origin || c.track} · ${c.task_version} · ${c.bench_version}</span></td>
         <td>${c.track}<br><code>${c.failure_stage}</code></td>
         <td>${c.efdp_triggered ? '<span class="badge audit">EFDP</span>' : '—'}</td>
         <td><code>${(c.root_cause_codes || []).slice(0,2).join(', ')}</code></td>
@@ -621,6 +630,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
 
 def main() -> None:
+    payload = build_data_payload()
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
     assets_dir = DOCS_DIR / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
@@ -630,7 +640,6 @@ def main() -> None:
     if src_png.exists():
         shutil.copy2(src_png, assets_dir / "maze_current_preview.png")
 
-    payload = build_data_payload()
     (DOCS_DIR / "data.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
     html = HTML_TEMPLATE.replace("__OPENPCB_DATA_JSON__", json.dumps(payload, ensure_ascii=False))

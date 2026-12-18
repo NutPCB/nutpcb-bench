@@ -6,10 +6,10 @@ Remediations after independent audit of dbc2471:
     used identically for Naive, Freerouting, kct, AND Physics Oracle (asserted programmatically!).
     On CF3 (4.0 A), ALL solvers — including Oracle — are judged at 1.0 oz copper; Oracle solves it
     fairly via 2.25 mm copper trace width (IPC-2221 proxy = 4.28 A >= 4.0 A) with 0 KiCad DRC errors!
-  - P1-2 FIX (True Single-Variable Causal Counterfactual):
+  - P1-2 FIX (compound CF1/CF2 and single-variable CF3/CF4):
     * CF0 Nominal is low-stress (0.40 A, slow 50 ns edge) so BOTH Naive AND Freerouting PASS CF0!
-    * CF1 perturbs ONLY stackup dielectric H (0.20 -> 0.80 mm) & 50 Ohm impedance spec.
-    * CF2 perturbs ONLY reference-plane continuity (In1.Cu 3 mm slot) & fast 1.0 ns edge.
+    * CF1 changes stackup dielectric H (0.20 -> 0.80 mm) & 50 Ohm impedance spec.
+    * CF2 changes reference-plane continuity (In1.Cu 3 mm slot) & fast 1.0 ns edge.
     * CF3 perturbs ONLY load current (0.40 A -> 4.0 A) at fixed 1.0 oz copper.
     * CF4 perturbs ONLY signal edge rate (50 ns -> 0.5 ns) on the EXACT SAME trace geometry as CF0!
   - P1-1 FIX: Explicitly scoped as a 1-base-board x 5-variant pilot mechanism demonstration.
@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 from openpcb.board_builder import FootprintDef, PadDef, TrackDef, ViaDef, ZoneDef, build_kicad9_pcb
 from openpcb.judge import aggregate_meta_metrics, evaluate_board, extract_reference_manifest
 from openpcb.kicad_runner import strip_tracks_for_routing
-from openpcb.routers import run_freerouting, run_kct_router
+from openpcb.routers import require_routers, run_freerouting, run_kct_router
 from openpcb.rsi import ingest_failure_case, init_rsi_store, register_task
 from openpcb.versions import BENCH_VERSION, FREEROUTING_VERSION, JUDGE_VERSION, KCT_VERSION, KICAD_VERSION_PIN
 
@@ -189,13 +189,14 @@ def make_immutable_spec(
 
 
 def main() -> None:
+    require_routers()
     t0 = time.perf_counter()
     init_rsi_store()
     SIG_DIR.mkdir(parents=True, exist_ok=True)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Identical base naive routing parameters across ALL 5 scenarios (true single-variable counterfactual!)
+    # Identical base naive routing parameters across ALL 5 scenarios
     NAIVE_BASE = dict(pwr_width=0.60, clk_width=0.38, sig_gap_mm=0.25, reroute_around_split=False)
 
     scenarios = [

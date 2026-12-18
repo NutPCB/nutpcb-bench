@@ -289,6 +289,7 @@ def run_batch_kicad_audit(samples: list[dict[str, Any]]) -> list[dict[str, Any]]
     """Run a single containerized KiCad 9.0.9 batch script over all sampled boards."""
     manifest_in = SAMPLES_DIR / "_audit_manifest_in.json"
     manifest_out = SAMPLES_DIR / "_audit_manifest_out.json"
+    manifest_out.unlink(missing_ok=True)
     # Convert paths to /work relative paths
     work_items = []
     for s in samples:
@@ -478,6 +479,9 @@ print(f"AUDITED:{len(results)}")
     for s in samples:
         r = res_map.get(s["sample_id"], {})
         item = {**s, **r}
+        for key in ("pcb_path", "schematic_path"):
+            if item.get(key):
+                item[key] = Path(item[key]).relative_to(ROOT).as_posix()
         # Classify complexity tier & survival
         layers = item.get("copper_layers", 0)
         fps = item.get("footprint_count", 0)
