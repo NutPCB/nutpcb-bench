@@ -392,5 +392,342 @@
     "fab_tier": "economy",
     "main_leaderboard_score_flips": 0,
     "note": "Preserves original collection run (electrical-judge-v0.2.1) and artifacts; re-verified under electrical-judge-v0.2.2 (economy tier, 0.30 mm drill)."
+  },
+  "historical_judge_version_preserved": "electrical-judge-v0.2.2",
+  "v0_3_0_historical_reevaluation": {
+    "judge_version": "electrical-judge-v0.3.0",
+    "fab_tier": "economy",
+    "rule_changes": [
+      "L1_DUPLICATE_REFDES (unique component reference designators)",
+      "L1_PIN_INTEGRITY (minimum pin counts for R/C/L/D >=2 and U/IC/Q >=3)",
+      "L2_FAB_TRACK_ANGLE (straight track interior bend < 135 deg rejected; arcs, T-junctions, pad exits exempt)",
+      "KiCad 9.0.9 strict 42-rule error promotion + --all-track-errors"
+    ],
+    "aggregate_v0_3_0": {
+      "physics_oracle": {
+        "n_tasks": 5,
+        "kicad_raw_drc_pass_count": 5,
+        "kicad_raw_drc_pass_rate": 1.0,
+        "hard_gate_pass_count": 0,
+        "drc_pass_count": 0,
+        "drc_pass_rate": 0.0,
+        "joint_pass_definite": 0,
+        "joint_indeterminate": 0,
+        "joint_fail_definite": 5,
+        "joint_pass_rate_interval": [
+          0.0,
+          0.0
+        ],
+        "meta_audit_efdp": {
+          "role": "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER_NOT_LEADERBOARD_SCORE",
+          "drc_passed_n": 0,
+          "efdp_failures_n": 0,
+          "efdp_indeterminate_n": 0,
+          "efdp_rate_interval": null
+        }
+      },
+      "naive_unadapted": {
+        "n_tasks": 5,
+        "kicad_raw_drc_pass_count": 5,
+        "kicad_raw_drc_pass_rate": 1.0,
+        "hard_gate_pass_count": 0,
+        "drc_pass_count": 0,
+        "drc_pass_rate": 0.0,
+        "joint_pass_definite": 0,
+        "joint_indeterminate": 0,
+        "joint_fail_definite": 5,
+        "joint_pass_rate_interval": [
+          0.0,
+          0.0
+        ],
+        "meta_audit_efdp": {
+          "role": "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER_NOT_LEADERBOARD_SCORE",
+          "drc_passed_n": 0,
+          "efdp_failures_n": 0,
+          "efdp_indeterminate_n": 0,
+          "efdp_rate_interval": null
+        }
+      },
+      "freerouting": {
+        "n_tasks": 5,
+        "kicad_raw_drc_pass_count": 5,
+        "kicad_raw_drc_pass_rate": 1.0,
+        "hard_gate_pass_count": 0,
+        "drc_pass_count": 0,
+        "drc_pass_rate": 0.0,
+        "joint_pass_definite": 0,
+        "joint_indeterminate": 0,
+        "joint_fail_definite": 5,
+        "joint_pass_rate_interval": [
+          0.0,
+          0.0
+        ],
+        "meta_audit_efdp": {
+          "role": "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER_NOT_LEADERBOARD_SCORE",
+          "drc_passed_n": 0,
+          "efdp_failures_n": 0,
+          "efdp_indeterminate_n": 0,
+          "efdp_rate_interval": null
+        }
+      },
+      "kct_negotiated": {
+        "n_tasks": 5,
+        "kicad_raw_drc_pass_count": 0,
+        "kicad_raw_drc_pass_rate": 0.0,
+        "hard_gate_pass_count": 0,
+        "drc_pass_count": 0,
+        "drc_pass_rate": 0.0,
+        "joint_pass_definite": 0,
+        "joint_indeterminate": 0,
+        "joint_fail_definite": 5,
+        "joint_pass_rate_interval": [
+          0.0,
+          0.0
+        ],
+        "meta_audit_efdp": {
+          "role": "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER_NOT_LEADERBOARD_SCORE",
+          "drc_passed_n": 0,
+          "efdp_failures_n": 0,
+          "efdp_indeterminate_n": 0,
+          "efdp_rate_interval": null
+        }
+      }
+    },
+    "score_flips_vs_v0_2_2": {
+      "total_board_instances_flipped": 15,
+      "summary_fractions": {
+        "physics_oracle": {
+          "v0_2_2_joint": "5/5",
+          "v0_3_0_joint": "0/5",
+          "v0_2_2_efdp": "0/5",
+          "v0_3_0_efdp": "N/A (0/0)"
+        },
+        "freerouting": {
+          "v0_2_2_joint": "2/5",
+          "v0_3_0_joint": "0/5",
+          "v0_2_2_efdp": "3/5",
+          "v0_3_0_efdp": "N/A (0/0)"
+        },
+        "naive_unadapted": {
+          "v0_2_2_joint": "1/5",
+          "v0_3_0_joint": "0/5",
+          "v0_2_2_efdp": "4/5",
+          "v0_3_0_efdp": "N/A (0/0)"
+        },
+        "kct_negotiated": {
+          "v0_2_2_joint": "0/5",
+          "v0_3_0_joint": "0/5",
+          "v0_2_2_efdp": "N/A (0/0)",
+          "v0_3_0_efdp": "N/A (0/0)"
+        }
+      },
+      "per_board_flips": [
+        {
+          "scenario": "CF0_Baseline_Nominal",
+          "solver": "physics_oracle",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": true,
+          "v030_joint": false,
+          "v022_efdp": false,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        },
+        {
+          "scenario": "CF0_Baseline_Nominal",
+          "solver": "naive_unadapted",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": true,
+          "v030_joint": false,
+          "v022_efdp": false,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        },
+        {
+          "scenario": "CF0_Baseline_Nominal",
+          "solver": "freerouting",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": true,
+          "v030_joint": false,
+          "v022_efdp": false,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        },
+        {
+          "scenario": "CF1_Stackup_ThickCore_H080",
+          "solver": "physics_oracle",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": true,
+          "v030_joint": false,
+          "v022_efdp": false,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        },
+        {
+          "scenario": "CF1_Stackup_ThickCore_H080",
+          "solver": "naive_unadapted",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": false,
+          "v030_joint": false,
+          "v022_efdp": true,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE",
+            "E3_IMPEDANCE_MISMATCH"
+          ]
+        },
+        {
+          "scenario": "CF1_Stackup_ThickCore_H080",
+          "solver": "freerouting",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": false,
+          "v030_joint": false,
+          "v022_efdp": true,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE",
+            "E3_IMPEDANCE_MISMATCH"
+          ]
+        },
+        {
+          "scenario": "CF2_RefPlane_Split_Slot",
+          "solver": "physics_oracle",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": true,
+          "v030_joint": false,
+          "v022_efdp": false,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        },
+        {
+          "scenario": "CF2_RefPlane_Split_Slot",
+          "solver": "naive_unadapted",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": false,
+          "v030_joint": false,
+          "v022_efdp": true,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE",
+            "E2_RETURN_PATH_SPLIT"
+          ]
+        },
+        {
+          "scenario": "CF2_RefPlane_Split_Slot",
+          "solver": "freerouting",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": false,
+          "v030_joint": false,
+          "v022_efdp": true,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE",
+            "E2_RETURN_PATH_SPLIT"
+          ]
+        },
+        {
+          "scenario": "CF3_Current_Escalation_4A",
+          "solver": "physics_oracle",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": true,
+          "v030_joint": false,
+          "v022_efdp": false,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        },
+        {
+          "scenario": "CF3_Current_Escalation_4A",
+          "solver": "naive_unadapted",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": false,
+          "v030_joint": false,
+          "v022_efdp": true,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE",
+            "E1_AMPACITY_IPC2221_PROXY",
+            "E1_IR_DROP"
+          ]
+        },
+        {
+          "scenario": "CF3_Current_Escalation_4A",
+          "solver": "freerouting",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": false,
+          "v030_joint": false,
+          "v022_efdp": true,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE",
+            "E1_AMPACITY_IPC2221_PROXY",
+            "E1_IR_DROP"
+          ]
+        },
+        {
+          "scenario": "CF4_FastEdge_Crosstalk_05ns",
+          "solver": "physics_oracle",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": true,
+          "v030_joint": false,
+          "v022_efdp": false,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        },
+        {
+          "scenario": "CF4_FastEdge_Crosstalk_05ns",
+          "solver": "naive_unadapted",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": false,
+          "v030_joint": false,
+          "v022_efdp": true,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE",
+            "E5_CROSSTALK_NEXT_PROXY"
+          ]
+        },
+        {
+          "scenario": "CF4_FastEdge_Crosstalk_05ns",
+          "solver": "freerouting",
+          "v022_hard_gate": true,
+          "v030_hard_gate": false,
+          "v022_joint": true,
+          "v030_joint": false,
+          "v022_efdp": false,
+          "v030_efdp": false,
+          "v030_failed_rules": [
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        }
+      ]
+    },
+    "note": "Historical v0.2.2 scores above are preserved verbatim. Under electrical-judge-v0.3.0, all historical CF0-CF4 boards with <135 deg bends fail L2_FAB_TRACK_ANGLE (proving the legacy script-generated 90-deg oracle was too weak). See results/04_signature_counterfactual_v030.json for the 135-deg-mitered v0.3.0 counterfactual baseline and data/human_oracles/ for human-engineered real KiCad oracles."
   }
 }

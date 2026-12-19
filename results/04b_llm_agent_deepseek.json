@@ -291,5 +291,65 @@
       "container_wall_s": 8.388,
       "judge_wall_s": 2.125
     }
-  ]
+  ],
+  "historical_judge_version_preserved": "electrical-judge-v0.2.2",
+  "v0_3_0_historical_reevaluation": {
+    "judge_version": "electrical-judge-v0.3.0",
+    "fab_tier": "economy",
+    "summary_fractions": {
+      "v0_2_2_hard_gates": "3/5",
+      "v0_3_0_hard_gates": "0/5",
+      "v0_2_2_joint": "1/5",
+      "v0_3_0_joint": "0/5",
+      "v0_2_2_efdp": "2/3",
+      "v0_3_0_efdp": "N/A (0/0)"
+    },
+    "per_board_flips": [
+      {
+        "scenario": "CF1_Stackup_ThickCore_H080",
+        "solver": "pcbrouteagent_deepseek",
+        "v022_hard_gate": true,
+        "v030_hard_gate": false,
+        "v022_joint": false,
+        "v030_joint": false,
+        "v022_efdp": true,
+        "v030_efdp": false,
+        "v030_failed_rules": [
+          "L2_DRC_ISOLATED_COPPER",
+          "L2_FAB_TRACK_ANGLE",
+          "E3_IMPEDANCE_MISMATCH"
+        ]
+      },
+      {
+        "scenario": "CF2_RefPlane_Split_Slot",
+        "solver": "pcbrouteagent_deepseek",
+        "v022_hard_gate": true,
+        "v030_hard_gate": false,
+        "v022_joint": false,
+        "v030_joint": false,
+        "v022_efdp": true,
+        "v030_efdp": false,
+        "v030_failed_rules": [
+          "L2_DRC_ISOLATED_COPPER",
+          "L2_FAB_TRACK_ANGLE",
+          "E2_RETURN_PATH_SPLIT"
+        ]
+      },
+      {
+        "scenario": "CF4_FastEdge_Crosstalk_05ns",
+        "solver": "pcbrouteagent_deepseek",
+        "v022_hard_gate": true,
+        "v030_hard_gate": false,
+        "v022_joint": true,
+        "v030_joint": false,
+        "v022_efdp": false,
+        "v030_efdp": false,
+        "v030_failed_rules": [
+          "L2_DRC_ISOLATED_COPPER",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      }
+    ],
+    "note": "Historical v0.2.2 scores (Joint 1/5, EFDP 2/3) are preserved verbatim. Under electrical-judge-v0.3.0, CF1/CF2/CF4 all fail BOTH L2_DRC_ISOLATED_COPPER (floating In1.Cu GND pour with no GND vias, previously a KiCad warning) and L2_FAB_TRACK_ANGLE (90-deg bend on GND at [5.2, 4.8]); CF0/CF3 remain unrouted plan failures."
+  }
 }

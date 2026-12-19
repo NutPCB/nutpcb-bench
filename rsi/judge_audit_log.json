@@ -62,6 +62,45 @@
       "timestamp_utc": "2026-12-19T06:38:57.789292+00:00",
       "auto_closed_loop": false,
       "human_review_gate": "REQUIRED"
+    },
+    {
+      "action": "AUDIT_REMEDIATION_V0_2_VALIDATION",
+      "reviewer": "remediation_pending_independent_reaudit",
+      "summary": "Remediated P0-2 (netlist parity + fail-closed L3), P0-3 (geometry-invariant return path), P0-4 (stale DRC JSON unlink), P1-2/P1-3 (IPC-2221 naming, KCL IR drop, pad decoupling, edge-rate crosstalk). Sanity suite: 0/4 annotated KG FP (95% Clopper-Pearson UB=0.5271), 1/1 unannotated interval, 15/16 mutations + adversarial regressions caught.",
+      "false_positive_rate_tested": 0.0,
+      "clopper_pearson_95_ub_annotated_kg": 0.5271,
+      "mutation_detection_rate_tested": 0.9375,
+      "efdp_confirmed_mutations": "7/8",
+      "judge_version": "electrical-judge-v0.3.0",
+      "timestamp_utc": "2026-12-19T14:17:56.761908+00:00",
+      "auto_closed_loop": false,
+      "human_review_gate": "REQUIRED"
+    },
+    {
+      "action": "AUDIT_REMEDIATION_V0_2_VALIDATION",
+      "reviewer": "remediation_pending_independent_reaudit",
+      "summary": "Remediated P0-2 (netlist parity + fail-closed L3), P0-3 (geometry-invariant return path), P0-4 (stale DRC JSON unlink), P1-2/P1-3 (IPC-2221 naming, KCL IR drop, pad decoupling, edge-rate crosstalk). Sanity suite: 0/4 annotated KG FP (95% Clopper-Pearson UB=0.5271), 1/1 unannotated interval, 16/16 mutations + adversarial regressions caught.",
+      "false_positive_rate_tested": 0.0,
+      "clopper_pearson_95_ub_annotated_kg": 0.5271,
+      "mutation_detection_rate_tested": 1.0,
+      "efdp_confirmed_mutations": "7/8",
+      "judge_version": "electrical-judge-v0.3.0",
+      "timestamp_utc": "2026-12-19T14:19:35.886861+00:00",
+      "auto_closed_loop": false,
+      "human_review_gate": "REQUIRED"
+    },
+    {
+      "action": "AUDIT_REMEDIATION_V0_3_VALIDATION",
+      "reviewer": "v0_3_0_hardening_regression",
+      "summary": "Hardened Judge to electrical-judge-v0.3.0: added L1_DUPLICATE_REFDES, L1_PIN_INTEGRITY, L2_FAB_TRACK_ANGLE (<135 deg free bends with arc/T-junction/pad-exit/via exemptions), and 42-rule strict KiCad DRC (--all-track-errors). Sanity suite: 0/4 annotated KG FP (95% Clopper-Pearson UB=0.5271), 1/1 unannotated interval, 16/16 mutations + adversarial regressions caught, EFDP 8/8.",
+      "false_positive_rate_tested": 0.0,
+      "clopper_pearson_95_ub_annotated_kg": 0.5271,
+      "mutation_detection_rate_tested": 1.0,
+      "efdp_confirmed_mutations": "8/8",
+      "judge_version": "electrical-judge-v0.3.0",
+      "timestamp_utc": "2026-12-19T14:22:14.557686+00:00",
+      "auto_closed_loop": false,
+      "human_review_gate": "REQUIRED"
     }
   ]
 }

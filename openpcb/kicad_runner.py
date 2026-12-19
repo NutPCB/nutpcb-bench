@@ -101,8 +101,63 @@ def _is_default_rule_value(key: str, value: Any) -> bool:
     return any(abs(v - d) <= 1e-4 for d in _KICAD_DEFAULT_MECH_RULES.get(key, ()))
 
 
-def _write_tier_kicad_pro(pro_path: Path, tier_rules: dict[str, Any], base_pro: Path | None = None) -> None:
-    """Write a KiCad 9 .kicad_pro synced to the selected fab tier WITHOUT relaxing explicit project rules."""
+# Strict KiCad 9.0.9 DRC rule_severities promoted to 'error' in Judge v0.3.0.
+# Covers all copper, connectivity, topology, DFM, courtyard-overlap, and duplicate-footprint rules
+# while intentionally excluding headless-container external library table warnings (lib_footprint_*)
+# and cosmetic silkscreen/text warnings so self-contained human-engineered KiCad boards do not false-positive.
+_STRICT_KICAD_DRC_ERROR_RULES: tuple[str, ...] = (
+    "annular_width",
+    "clearance",
+    "connection_width",
+    "copper_edge_clearance",
+    "copper_sliver",
+    "courtyards_overlap",
+    "creepage",
+    "diff_pair_gap_out_of_range",
+    "diff_pair_uncoupled_length_too_long",
+    "drill_out_of_range",
+    "duplicate_footprints",
+    "footprint",
+    "footprint_type_mismatch",
+    "hole_clearance",
+    "hole_near_hole",
+    "hole_to_hole",
+    "holes_co_located",
+    "invalid_outline",
+    "isolated_copper",
+    "item_on_disabled_layer",
+    "items_not_allowed",
+    "length_out_of_range",
+    "malformed_courtyard",
+    "microvia_drill_out_of_range",
+    "net_conflict",
+    "padstack",
+    "shorting_items",
+    "skew_out_of_range",
+    "solder_mask_bridge",
+    "starved_thermal",
+    "through_hole_pad_without_hole",
+    "too_many_vias",
+    "track_angle",
+    "track_dangling",
+    "track_segment_length",
+    "track_width",
+    "tracks_crossing",
+    "unconnected_items",
+    "unresolved_variable",
+    "via_dangling",
+    "zone_has_empty_net",
+    "zones_intersect",
+)
+
+
+def _write_tier_kicad_pro(
+    pro_path: Path,
+    tier_rules: dict[str, Any] | None = None,
+    base_pro: Path | None = None,
+    strict_drc: bool = True,
+) -> None:
+    """Write a KiCad 9 .kicad_pro synced to the selected fab tier and strict DRC severities WITHOUT relaxing explicit project rules."""
     data: dict[str, Any] = {}
     has_base = base_pro is not None and base_pro.is_file()
     if has_base:
@@ -122,22 +177,32 @@ def _write_tier_kicad_pro(pro_path: Path, tier_rules: dict[str, Any], base_pro: 
     if not isinstance(rules, dict):
         raise ValueError("Invalid 'board.design_settings.rules' section in .kicad_pro")
 
-    min_drill = float(tier_rules["min_drill_mm"])
-    min_ar = float(tier_rules["min_annular_ring_mm"])
-    min_dtc = float(tier_rules["min_drill_to_copper_mm"])
-    min_via_diam = round(min_drill + 2.0 * min_ar, 4)
+    if tier_rules is not None and str(tier_rules.get("tier", "economy")).lower() != "economy":
+        min_drill = float(tier_rules["min_drill_mm"])
+        min_ar = float(tier_rules["min_annular_ring_mm"])
+        min_dtc = float(tier_rules["min_drill_to_copper_mm"])
+        min_via_diam = round(min_drill + 2.0 * min_ar, 4)
 
-    desired_defaults = {
-        "min_through_hole_diameter": min_drill,
-        "min_via_annular_width": min_ar,
-        "min_via_diameter": min_via_diam,
-        "min_hole_clearance": min_dtc,
-    }
-    for key, tier_val in desired_defaults.items():
-        if not has_base or key not in rules or _is_default_rule_value(key, rules.get(key)):
-            rules[key] = tier_val
-        # Else: project explicitly specified a custom task constraint -> preserve verbatim!
-    # Never relax explicit min_track_width, min_clearance, netclasses, severities, or custom rules.
+        desired_defaults = {
+            "min_through_hole_diameter": min_drill,
+            "min_via_annular_width": min_ar,
+            "min_via_diameter": min_via_diam,
+            "min_hole_clearance": min_dtc,
+        }
+        for key, tier_val in desired_defaults.items():
+            if not has_base or key not in rules or _is_default_rule_value(key, rules.get(key)):
+                rules[key] = tier_val
+            # Else: project explicitly specified a custom task constraint -> preserve verbatim!
+
+    if strict_drc:
+        sevs = ds.setdefault("rule_severities", {})
+        if not isinstance(sevs, dict):
+            raise ValueError("Invalid 'board.design_settings.rule_severities' section in .kicad_pro")
+        for rkey in _STRICT_KICAD_DRC_ERROR_RULES:
+            # Never downgrade an existing error; promote warning/ignore/unset to error.
+            sevs[rkey] = "error"
+
+    # Never relax explicit min_track_width, min_clearance, netclasses, or custom .kicad_dru rules.
     pro_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
@@ -146,8 +211,9 @@ def run_kicad_drc(
     output_json: Path | None = None,
     timeout_s: int = 120,
     fab_tier_rules: dict[str, Any] | None = None,
+    strict_drc: bool = True,
 ) -> dict[str, Any]:
-    """Run headless KiCad 9.0.9 DRC on a single .kicad_pcb file (stale-file safe, tier-rule aware)."""
+    """Run headless KiCad 9.0.9 DRC on a single .kicad_pcb file (stale-file safe, strict severities, tier-rule aware)."""
     pcb_path = pcb_path.resolve()
     out_path = output_json.resolve() if output_json else (pcb_path.parent / f"{pcb_path.stem}.drc.json")
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -156,12 +222,12 @@ def run_kicad_drc(
     # so a failed load (e.g. rc=3) can NEVER silently reuse a stale success report!
     out_path.unlink(missing_ok=True)
 
-    # P1-5 / P0 FIX: When evaluating under a non-default fab tier (e.g. 'fine' 0.25mm drill),
-    # stage a temporary copy preserving .kicad_dru custom rules and any explicit .kicad_pro
-    # task constraints, adjusting ONLY KiCad default manufacturing limits to match fab_tier.
+    # Stage a temporary copy preserving .kicad_dru custom rules and any explicit .kicad_pro
+    # task constraints, while applying strict DRC rule_severities (v0.3.0) and optional non-economy fab tier defaults.
+    needs_stage = (strict_drc or bool(fab_tier_rules and str(fab_tier_rules.get("tier", "economy")).lower() != "economy")) and pcb_path.is_file()
     stage_dir: tempfile.TemporaryDirectory[str] | None = None
     run_pcb = pcb_path
-    if fab_tier_rules and str(fab_tier_rules.get("tier", "economy")).lower() != "economy":
+    if needs_stage:
         stage_dir = tempfile.TemporaryDirectory(dir=out_path.parent, prefix=".tmp_drc_tier_")
         stage_path = Path(stage_dir.name)
         run_pcb = stage_path / pcb_path.name
@@ -175,12 +241,13 @@ def run_kicad_drc(
                 run_pcb.with_suffix(".kicad_pro"),
                 fab_tier_rules,
                 base_pro=sibling_pro if sibling_pro.is_file() else None,
+                strict_drc=strict_drc,
             )
         except (OSError, ValueError, TypeError) as exc:
             stage_dir.cleanup()
             return {
                 "ok": False, "returncode": -1, "elapsed_s": 0.0,
-                "stderr": f"Failed to stage tier .kicad_pro (fail-closed): {exc}", "stdout": "",
+                "stderr": f"Failed to stage strict/tier .kicad_pro (fail-closed): {exc}", "stdout": "",
             }
 
     mount_dir = Path(os.path.commonpath([run_pcb.parent, out_path.parent]))
@@ -195,6 +262,7 @@ def run_kicad_drc(
         "kicad-cli", "pcb", "drc",
         "--format", "json",
         "--severity-all",
+        "--all-track-errors",
         "--units", "mm",
         "--output", f"/work/{rel_out}",
         f"/work/{rel_pcb}",
@@ -476,6 +544,7 @@ for t in b.GetTracks():
             "net_code": nc, "net_name": t.GetNetname(),
             "layer": lname, "width_mm": w, "length_mm": length,
             "x1": sx, "y1": sy, "x2": ex, "y2": ey,
+            "is_arc": (cls == "PCB_ARC"),
         })
         if nc in nets:
             nets[nc]["track_count"] += 1

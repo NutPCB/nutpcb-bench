@@ -1,8 +1,8 @@
 """Central version registry for OpenPCB Bench v0 (tasks, judge, schema, frozen BOM, RSI policy)."""
 
-BENCH_VERSION = "openpcb-v0.2.2-preview"
-JUDGE_VERSION = "electrical-judge-v0.2.2"
-SCHEMA_VERSION = "openpcb-schema-v0.2"
+BENCH_VERSION = "openpcb-v0.3.0-preview"
+JUDGE_VERSION = "electrical-judge-v0.3.0"
+SCHEMA_VERSION = "openpcb-schema-v0.3"
 BOM_SNAPSHOT_VERSION = "frozen-bom-2026-12-19-v0.2.2"
 # Immutable SHA-256 digest pin for KiCad 9.0.9 (linux/amd64)
 KICAD_IMAGE = "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729"

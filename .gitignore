@@ -51,3 +51,6 @@ data/router_ceiling_runs/
 *.net_class_map.json
 *.route.json
 
+
+# Ephemeral DRC staging dirs
+.tmp_*/

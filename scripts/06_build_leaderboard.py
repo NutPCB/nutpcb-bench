@@ -66,8 +66,12 @@ def build_data_payload() -> dict[str, Any]:
             raise ValueError(f"Inconsistent D2 sample count for {solver}. Re-run D2 before building the site.")
     r_judge = load_json(RESULTS_DIR / "03_judge_validation.json")
     r_sig = load_json(RESULTS_DIR / "04_signature_counterfactual.json")
+    sig_v030_path = RESULTS_DIR / "04_signature_counterfactual_v030.json"
+    r_sig_v030 = load_json(sig_v030_path) if sig_v030_path.exists() else None
     llm_ds_path = RESULTS_DIR / "04b_llm_agent_deepseek.json"
     r_llm_ds = load_json(llm_ds_path) if llm_ds_path.exists() else None
+    human_oracles_path = ROOT / "data" / "human_oracles" / "sources.json"
+    r_human_oracles = load_json(human_oracles_path) if human_oracles_path.exists() else None
     r_maze = load_json(RESULTS_DIR / "05_showcase_maze.json")
 
     task_reg = load_json(RSI_DIR / "task_registry.json")
@@ -310,6 +314,13 @@ def build_data_payload() -> dict[str, Any]:
         "leaderboard_signature": leaderboard_signature,
         "canonical_boards": d2_boards_meta,
         "signature_scenarios": sig_scenarios,
+        "signature_v030_clean_baseline": r_sig_v030,
+        "v0_3_0_historical_reevaluation": {
+            "d2_router_ceiling": r_router.get("v0_3_0_reevaluation"),
+            "d4_signature_counterfactual": r_sig.get("v0_3_0_historical_reevaluation"),
+            "d4b_llm_agent_deepseek": r_llm_ds.get("v0_3_0_historical_reevaluation") if r_llm_ds else None,
+        },
+        "human_oracles": r_human_oracles,
         "llm_agent_pilot": r_llm_ds,
         "showcase_maze": {**r_maze, "fab_tier": maze_tier, "fab_tier_badge": maze_badge},
         "rsi": {
@@ -324,11 +335,13 @@ def build_data_payload() -> dict[str, Any]:
             {"deliverable": "D1: Data Funnel Audit", "script": "scripts/01_data_funnel_audit.py", "report": "reports/01_data_funnel_audit.md", "json": "results/01_data_funnel_audit.json"},
             {"deliverable": "D2: Traditional Router Baseline (60 s Budget)", "script": "scripts/02_router_ceiling.py", "report": "reports/02_router_ceiling.md", "json": "results/02_router_ceiling.json"},
             {"deliverable": "D3: Electrical Judge v0 Validation", "script": "scripts/03_judge_validation.py", "report": "reports/03_electrical_judge_v0.md", "json": "results/03_judge_validation.json"},
-            {"deliverable": "D4: Signature Track (Counterfactual Physics)", "script": "scripts/04_signature_counterfactual.py", "report": "reports/04_signature_track.md", "json": "results/04_signature_counterfactual.json"},
-            {"deliverable": "D4b: LLM Agent Pilot (PCBRouteAgent + deepseek-flash)", "script": "Isolated PCBRouteAgent Docker + OpenPCB Judge v0.2.2", "report": "README.md (LLM Agent Pilot section)", "json": "results/04b_llm_agent_deepseek.json"},
+            {"deliverable": "D4: Signature Track (Counterfactual Physics — Historical v0.2.2)", "script": "scripts/04_signature_counterfactual.py", "report": "reports/04_signature_track.md", "json": "results/04_signature_counterfactual.json"},
+            {"deliverable": "D4-v0.3: Clean 135° Counterfactual Physics Baseline (v0.3.0)", "script": "scripts/04_signature_counterfactual_v030.py", "report": "README.md (Judge v0.3.0 section)", "json": "results/04_signature_counterfactual_v030.json"},
+            {"deliverable": "D4b: LLM Agent Pilot (PCBRouteAgent + deepseek-flash)", "script": "Isolated PCBRouteAgent Docker + OpenPCB Judge", "report": "README.md (LLM Agent Pilot section)", "json": "results/04b_llm_agent_deepseek.json"},
             {"deliverable": "D5: Showcase Track (Maze Current PCB)", "script": "scripts/05_showcase_maze.py", "report": "reports/05_showcase_maze.md", "json": "results/05_showcase_maze.json"},
             {"deliverable": "D6: Static GitHub Leaderboard MVP", "script": "scripts/06_build_leaderboard.py", "report": "docs/index.html", "json": "docs/data.json"},
             {"deliverable": "D7: Executive One-Page Summary", "script": "N/A", "report": "reports/07_executive_summary.md", "json": "N/A"},
+            {"deliverable": "D8: Human-Engineered Real-Board Oracles (awesome-kicad-projects)", "script": "scripts/08_human_oracle_funnel.py", "report": "reports/08_human_oracle_candidates.md", "json": "data/human_oracles/sources.json"},
         ],
     }
 

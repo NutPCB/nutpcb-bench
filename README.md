@@ -1,22 +1,41 @@
-# OpenPCB Bench v0.2.2 — Physics-Grounded PCB Benchmark Prototype
+# OpenPCB Bench v0.3.0 — Physics-Grounded PCB Benchmark Prototype
 
-> **UNSEALED PREVIEW · 1 LLM AGENT PILOT (SMALL-SAMPLE)** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and synthetic fixture results (traditional autorouters, reference oracle, plus 1 preliminary LLM routing agent pilot: `PCBRouteAgent + deepseek-flash`, `$0.031` off-peak; no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
+> **UNSEALED PREVIEW · 1 LLM AGENT PILOT (SMALL-SAMPLE)** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and fixture results (traditional autorouters, synthetic + human-engineered real-board oracles, plus 1 preliminary LLM routing agent pilot: `PCBRouteAgent + deepseek-flash`, `$0.031` off-peak; no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
 >
 > *Renamed from OpenPCB to **OpenPCB Bench** on 2026-12-19 to avoid confusion with the unrelated OpenPCB.app desktop EDA editor; this project is a benchmark, not an editor, and is not affiliated with it.*
 
-[Submission rules / 提交规则](SUBMISSIONS.md) · [Source pilot](reports/source_pilot.md) · [Feedback study design](reports/feedback_study.md)
+[Submission rules / 提交规则](SUBMISSIONS.md) · [Human-Engineered Oracles](reports/08_human_oracle_candidates.md) · [Source pilot](reports/source_pilot.md) · [Feedback study design](reports/feedback_study.md)
 
 ---
 
 ## Core Pilot Numbers (Small-Sample & Fixture Preview)
 
-| Track / Evaluation | Sample, Budget & Fab Tier | Key Measured Result | Scope Caveat |
+> **Judge Version Governance (`v0.2.2` → `v0.3.0`)**: Hardening the judge to `electrical-judge-v0.3.0` (42-rule strict KiCad DRC `--all-track-errors`, `L2_FAB_TRACK_ANGLE < 135°`, `L1_DUPLICATE_REFDES`, `L1_PIN_INTEGRITY`) never silently overwrites historical `v0.2.2` scores. All scores are reported as **fractions with sample sizes** (`k/n`), with historical `v0.2.2` results preserved verbatim alongside explicit `v0.3.0` re-evaluation flips below.
+
+| Track / Evaluation | Sample, Budget & Fab Tier | Key Measured Result (`k/n`) | Scope Caveat |
 |---|---|---|---|
-| **Signature Track: Counterfactual Physics** (D4) | 1 base 4L board × 5 immutable `1.0 oz` variants (`CF0–CF4`: **`economy`**, `≥0.30 mm` drill) | Joint Pass: **Physics Oracle `5/5`** (`0%` EFDP) · **Freerouting v2.6.0 `2/5`** (`60%` EFDP) · **PCBRouteAgent + `deepseek-flash` `1/5`** (`2/3 = 66.7%` EFDP, `$0.031`) · **Naive `1/5`** (`80%` EFDP) · **`kct` v0.30.0 `0/5`** | Small-sample mechanism preview (`CF3`/`CF4` pure single-variable; `CF1`/`CF2` compound; LLM pilot used non-thinking mode & `executor_calls=640`, CF0/CF3 plan-failed) |
-| **Traditional Router Baseline (60 s Budget)** (D2) | `n=9` stratified boards, **60 s per-board timeout**, **`economy`** (`≥0.30 mm` drill) | **Freerouting v2.6.0**: `7/9` 0-unconnected (`4.07 s` mean), `2/9` DRC-clean, Joint `[0.0, 0.2222]` · **`kct` v0.30.0**: `1/9` 0-unconnected, `0/9` DRC-clean (`2` timeouts) | Fixed 60 s budget baseline only; not a global autorouter upper bound |
-| **Electrical Judge Sanity & Regressions** (D3) | `n=4` annotated known-good + `n=1` unannotated + `n=13` mutations (**`economy`**, `≥0.30 mm` drill) | `0/4` annotated FP (95% Clopper-Pearson UB `52.7%`) · `1/1` unannotated `INDETERMINATE` · `13/13` mutations caught (`8/8` pure EFDP) | Logic sanity check, not statistical proof of FPR `< 5%` |
-| **Data Funnel Audit** (D1) | `open-schematics` (`n=36`) · `PCBench/PCBWorld` (`n=24`: 18 `processed`, 6 `raw`) | Raw ref DRC-clean: **`5.6%`** (`open-schematics`) / **`20.8%`** (`PCBench`); DSN-ready: `50.0%` / `91.7%` | Raw datasets require curation & per-board license verification |
-| **Showcase Track (Non-Leaderboard)** (D5) | `80 × 80 mm` 2L Maze Current PCB (**`economy`**, `≥0.30 mm` drill) | `0` DRC errors, `0` unconnected (`39` warnings), `2.54 mm` `J1` pitch, short/open mutants caught, 20-file Gerber/drill zip | Outreach prototype; pending physical fabrication & bench test |
+| **Signature Track — Historical `v0.2.2`** (D4) | 1 base 4L board × 5 immutable `1.0 oz` variants (`CF0–CF4`, **`economy`**) | `v0.2.2` Joint: **Oracle `5/5`** (`0/5` EFDP) · **Freerouting v2.6.0 `2/5`** (`3/5` EFDP) · **PCBRouteAgent + `deepseek-flash` `1/5`** (`2/3` EFDP, `$0.031`) · **Naive `1/5`** (`4/5` EFDP) · **`kct` v0.30.0 `0/5`** | Historical boards contain `<135°` bends; under `v0.3.0` re-eval all drop to `0/5` Joint (see flip table below) |
+| **Signature Track — Clean 135° `v0.3.0`** (D4-v0.3) | Same 5 immutable `1.0 oz` variants with 135°-chamfered reference geometry (`economy`) | `v0.3.0` Joint: **Physics Oracle `5/5`** (`0/5` EFDP) · **Naive `1/5`** (`4/5` EFDP) · **Freerouting v2.6.0 `0/5`** (`L2_FAB_TRACK_ANGLE` on `5/5`, EFDP `N/A 0/0`) · **`kct` v0.30.0 `0/5`** | Isolates electrical physics cleanly under `v0.3.0`; `CF3`/`CF4` pure single-variable, `CF1`/`CF2` compound |
+| **Human-Engineered Real-Board Oracles** (D8) | `29` repos / `30` boards screened from `awesome-kicad-projects` (`v0.3.0`) | **`3/30` admitted** (`stack-chan` 2L `economy`, `racer-sensors` 4L `fine`, `jtag-wire-adapter` 2L `economy`; `0` strict DRC err, `0` sch parity err, `0` `<135°` bends) + `2/30` near-misses | Real engineer-verified Oracles (tracks stripped for solver inputs); pinned by commit + SHA-256, not redistributed in git |
+| **Traditional Router Baseline (60 s Budget)** (D2) | `n=9` stratified boards, **60 s timeout**, **`economy`** (`≥0.30 mm` drill) | **Freerouting v2.6.0**: `7/9` 0-unconnected (`4.07 s` mean), `2/9` DRC-clean, Joint `[0/9, 2/9]` (`0` flips under `v0.3.0`) · **`kct` v0.30.0**: `1/9` 0-unconnected, `0/9` DRC-clean (`2` timeouts) | Fixed 60 s budget baseline only; not a global autorouter upper bound |
+| **Electrical Judge Sanity & Regressions** (D3) | `n=4` annotated known-good + `n=1` unannotated + `n=16` mutations (`economy`, `v0.3.0`) | `0/4` annotated FP (95% Clopper-Pearson UB `52.7%`) · `1/1` unannotated `INDETERMINATE` · **`16/16`** mutations & adversarial regressions caught (**`8/8`** pure EFDP) | Logic sanity check, not statistical proof of FPR `< 5%` |
+| **Data Funnel Audit** (D1) | `open-schematics` (`n=36`) · `PCBench/PCBWorld` (`n=24`: 18 `processed`, 6 `raw`) | Raw ref DRC-clean: `2/36` (`open-schematics`) / `5/24` (`PCBench`); DSN-ready: `18/36` / `22/24` | Raw datasets require curation & per-board license verification |
+| **Showcase Track (Non-Leaderboard)** (D5) | `80 × 80 mm` 2L Maze Current PCB (`economy`) | `0` DRC errors, `0` unconnected (`39` warnings), `2.54 mm` `J1` pitch, short/open mutants caught, 20-file Gerber/drill zip | Outreach prototype; pending physical fabrication & bench test |
+
+### Historical `v0.2.2` → `v0.3.0` Re-Evaluation Flip Ledger (No Silent Overwrites)
+
+Re-evaluating every historical `v0.2.2` board unmodified under `electrical-judge-v0.3.0` reveals exact score flips caused by strict 42-rule KiCad DRC and the `<135°` bend gate (full per-board records preserved inside `results/02_router_ceiling.json`, `results/04_signature_counterfactual.json`, and `results/04b_llm_agent_deepseek.json`):
+
+| Suite / Solver (Historical Unmodified Boards) | `v0.2.2` Hard Gates | `v0.3.0` Hard Gates | `v0.2.2` Joint | `v0.3.0` Joint | `v0.2.2` EFDP | `v0.3.0` EFDP | Primary Flip Cause under `v0.3.0` |
+|---|---:|---:|---:|---:|---:|---:|---|
+| D4 Historical Physics Oracle (`CF0–CF4`) | `5/5` | `0/5` | `5/5` | `0/5` | `0/5` | `N/A (0/0)` | `L2_FAB_TRACK_ANGLE` (`90°` corners on historical synthetic boards; fixed in `D4-v0.3` → `5/5`) |
+| D4 Historical Freerouting v2.6.0 (`CF0–CF4`) | `5/5` | `0/5` | `2/5` | `0/5` | `3/5` | `N/A (0/0)` | `L2_FAB_TRACK_ANGLE` (`1×45°` or `1×90°` bend per board) |
+| D4 Historical Naive (`CF0–CF4`) | `5/5` | `0/5` | `1/5` | `0/5` | `4/5` | `N/A (0/0)` | `L2_FAB_TRACK_ANGLE` (historical `90°` & `124°` jogs; fixed in `D4-v0.3` → `5/5` Hard, `1/5` Joint, `4/5` EFDP) |
+| D4 Historical `kct` v0.30.0 (`CF0–CF4`) | `0/5` | `0/5` | `0/5` | `0/5` | `N/A (0/0)` | `N/A (0/0)` | `0` flips (already `0/5`) |
+| D4b Historical `PCBRouteAgent + deepseek-flash` | `3/5` | `0/5` | `1/5` | `0/5` | `2/3` | `N/A (0/0)` | `CF1/CF2/CF4` all fail **both** `L2_DRC_ISOLATED_COPPER` (floating `In1.Cu` GND pour) and `L2_FAB_TRACK_ANGLE` (`90°` bend) |
+| D2 Traditional Router Baseline (`n=9`, Freerouting) | `2/9` | `2/9` | `[0/9, 2/9]` | `[0/9, 2/9]` | `[0/2, 2/2]` | `[0/2, 2/2]` | `0` flips (passing boards remain clean under `v0.3.0`) |
+
+> **Layer A vs. Layer B Attribution Note**: Real CF0–CF4 `.kicad_pcb` files had unique refdes (`U1/U2/J1/C1`) and valid multi-pin footprints (`C1` 2-pin, `U1/U2` 4-pin), while genuinely exhibiting `<135°` trace bends (**Layer A** — addressed by Judge `v0.3.0` + `D4-v0.3` + Human Oracles). Visual artifacts such as repeated `U1`/`C1` labels per pad or schematic-style symbols in static previews belong strictly to **Layer B** (website rendering) and do not affect board netlists or judge verdicts.
 
 ### Preliminary LLM Agent Pilot (`PCBRouteAgent + deepseek-flash`, CF0–CF4)
 
@@ -84,21 +103,26 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 |---|---|---|---|
 | D1: Data Funnel Audit | [reports/01_data_funnel_audit.md](reports/01_data_funnel_audit.md) | [results/01_data_funnel_audit.json](results/01_data_funnel_audit.json) | `scripts/01_data_funnel_audit.py` |
 | D2: Traditional Router Baseline (60 s Budget) | [reports/02_router_ceiling.md](reports/02_router_ceiling.md) | [results/02_router_ceiling.json](results/02_router_ceiling.json) | `scripts/02_router_ceiling.py` |
-| D3: Electrical Judge v0.2 | [reports/03_electrical_judge_v0.md](reports/03_electrical_judge_v0.md) | [results/03_judge_validation.json](results/03_judge_validation.json) | `scripts/03_judge_validation.py` |
-| D4: Signature Track (Counterfactual Physics) | [reports/04_signature_track.md](reports/04_signature_track.md) | [results/04_signature_counterfactual.json](results/04_signature_counterfactual.json) | `scripts/04_signature_counterfactual.py` |
-| D4b: LLM Agent Pilot (`PCBRouteAgent + deepseek-flash`) | README section above | [results/04b_llm_agent_deepseek.json](results/04b_llm_agent_deepseek.json) | Isolated PCBRouteAgent Docker + OpenPCB Judge v0.2.2 |
+| D3: Electrical Judge v0.3 | [reports/03_electrical_judge_v0.md](reports/03_electrical_judge_v0.md) | [results/03_judge_validation.json](results/03_judge_validation.json) | `scripts/03_judge_validation.py` |
+| D4: Signature Track (Historical v0.2.2 + v0.3.0 Flip Ledger) | [reports/04_signature_track.md](reports/04_signature_track.md) | [results/04_signature_counterfactual.json](results/04_signature_counterfactual.json) | `scripts/04_signature_counterfactual.py` |
+| D4-v0.3: Clean 135° Counterfactual Physics Baseline (v0.3.0) | README Flip Ledger & Table above | [results/04_signature_counterfactual_v030.json](results/04_signature_counterfactual_v030.json) | `scripts/04_signature_counterfactual_v030.py` |
+| D4b: LLM Agent Pilot (`PCBRouteAgent + deepseek-flash`) | README section above | [results/04b_llm_agent_deepseek.json](results/04b_llm_agent_deepseek.json) | Isolated PCBRouteAgent Docker + OpenPCB Judge |
 | D5: Showcase Track (Maze Current PCB) | [reports/05_showcase_maze.md](reports/05_showcase_maze.md) · [Gerber ZIP](data/showcase_maze/maze_current_gerbers.zip) | [results/05_showcase_maze.json](results/05_showcase_maze.json) | `scripts/05_showcase_maze.py` |
 | D6: Static Leaderboard Preview | [docs/index.html](docs/index.html) | [docs/data.json](docs/data.json) | `scripts/06_build_leaderboard.py` |
 | D7: Executive Feasibility Summary | [reports/07_executive_summary.md](reports/07_executive_summary.md) | — | — |
+| D8: Human-Engineered Real-Board Oracles (`awesome-kicad-projects`) | [reports/08_human_oracle_candidates.md](reports/08_human_oracle_candidates.md) | [data/human_oracles/sources.json](data/human_oracles/sources.json) · [screening.json](data/human_oracles/screening.json) | `scripts/08_human_oracle_funnel.py` |
 
 ---
 
 ## Evaluation Architecture, Hard Gates & Formal EFDP Definition
 
-### Four-Layer Independently Reported Judge (`electrical-judge-v0.2.2`)
+### Four-Layer Independently Reported Judge (`electrical-judge-v0.3.0`)
 
 - **L1 Integrity & Anti-Cheat Hard Gate (`l1_integrity_passed`)**:
   - KiCad 9.0.9 load success, `≤ 8` copper-layer cap, closed `Edge.Cuts` loop, independent Shapely cross-net short detection, and NetworkX pad-connectivity graph.
+  - **Component Reference & Pin-Count Integrity (added in `v0.3.0`)**:
+    - Unique component reference designators (`L1_DUPLICATE_REFDES`: rejects duplicate `U1`, `R1`, `C1`, etc., ignoring graphical/logo/fiducial tokens `REF`, `G***`, `LOGO`, `#`, `FID`)
+    - Electrical pin-count integrity (`L1_PIN_INTEGRITY`: enforces `≥ 2` distinct electrical pins for two-terminal passives/diodes `R/C/L/FB/D/LED/F` and `≥ 3` pins for ICs/transistors `U/IC/Q`)
   - **Immutable Reference Parity** (verified against versioned `ref-manifest-v0.2.2`; legacy/incomplete manifests fail closed with `L1_REF_MANIFEST_INCOMPLETE`):
     - Netlist / footprint / pad parity (`L1_REF_NETLIST_TAMPERED`)
     - Board outline `Edge.Cuts` geometric parity via symmetric difference & Hausdorff distance (`L1_OUTLINE_TAMPERED`, blocks expanding or reshaping the board outline to evade routing congestion)
@@ -106,8 +130,8 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
     - Mounting-hole position, NPTH attribute, and full 2D round/slot drill geometry lock (`L1_MOUNTING_HOLE_TAMPERED`)
     - Footprint courtyard (`F.CrtYd` / `B.CrtYd`) lock (`L1_COURTYARD_TAMPERED`)
 - **L2 Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`) & Fab Capability Envelope (`l2_fab_rules_passed`)** (reported separately):
-  - **Raw KiCad DRC**: pinned containerized `kicad-cli pcb drc` with stale-output deletion and unique temporary report paths (`error_count == 0` and `unconnected_count == 0`). When `fab_tier="fine"` is selected, KiCad DRC automatically stages a tier-synced temporary `.kicad_pro` so KiCad's built-in `0.30 mm` default does not reject valid `fine`-tier vias.
-  - **L2 Fab Envelope (Parameterized by Fab Tier)**: independent geometric checks against rule-relaxation tampering (`L2_FAB_MIN_TRACK`, `L2_FAB_MIN_DRILL`, `L2_FAB_MIN_ANNULAR_RING`, `L2_FAB_DRILL_TO_COPPER` with rotated pad/slot geometry and self-object exclusion, `L2_FAB_SOLDER_MASK_SLIVER` with rotated pads). `evaluate_board(..., fab_tier=...)` looks up limits and surcharge from `fab_tiers` in [data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json) (default: **`economy`**) and refuses loosening overrides below the billed tier:
+  - **Strict Raw KiCad DRC (`v0.3.0`)**: pinned containerized `kicad-cli pcb drc --all-track-errors` with 42 copper/mechanical/DFM/topology `rule_severities` promoted to `error` (excluding headless external library warnings `lib_footprint_*` and cosmetic silk/text warnings), stale-output deletion, and unique temporary report paths (`error_count == 0` and `unconnected_count == 0`). When `fab_tier="fine"` is selected, KiCad DRC automatically stages a tier-synced temporary `.kicad_pro` while preserving any `.kicad_dru` and explicit project constraints.
+  - **L2 Fab Envelope (Parameterized by Fab Tier + `≥ 135°` Bend Gate)**: independent geometric checks against rule-relaxation tampering (`L2_FAB_MIN_TRACK`, `L2_FAB_MIN_DRILL`, `L2_FAB_MIN_ANNULAR_RING`, `L2_FAB_DRILL_TO_COPPER` with rotated pad/slot geometry and self-object exclusion, `L2_FAB_SOLDER_MASK_SLIVER` with rotated pads) plus **`L2_FAB_TRACK_ANGLE`** (`v0.3.0`: rejects straight-track free interior bends `< 135°` with `1.0°` tolerance → `< 134.0°`, while explicitly exempting curved arcs `PCB_ARC`, T-junctions `degree ≥ 3`, pad exits, and layer-change vias; same-layer via hubs still flag acute `< 89.0°` acid traps). `evaluate_board(..., fab_tier=...)` looks up limits and surcharge from `fab_tiers` in [data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json) (default: **`economy`**) and refuses loosening overrides below the billed tier:
 
 | Fab Tier | Min Drill | Min Track | Min Annular Ring | Min Drill-to-Copper | Min Mask Web | Illustrative Tier Surcharge | Qualitative Cost / Yield Tradeoff |
 |---|---:|---:|---:|---:|---:|---:|---|

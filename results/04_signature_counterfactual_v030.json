@@ -1,0 +1,389 @@
+{
+  "bench_version": "openpcb-v0.3.0-preview",
+  "judge_version": "electrical-judge-v0.3.0",
+  "bom_snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
+  "kicad_version": "9.0.9",
+  "fab_tier": "economy",
+  "track": "signature_counterfactual_physics_v030",
+  "task_version": "task-v0.3.0",
+  "elapsed_s": 104.38,
+  "notes": "Clean 135°-chamfered counterfactual baseline under electrical-judge-v0.3.0 (strict 42-rule KiCad DRC + L1 refdes/pin integrity + L2 >=135° trace bend gate). Historical v0.2.2 results remain preserved verbatim in results/04_signature_counterfactual.json.",
+  "solvers": {
+    "naive_unadapted": {
+      "n_tasks": 5,
+      "kicad_raw_drc_pass_count": 5,
+      "kicad_raw_drc_pass_rate": 1.0,
+      "hard_gate_pass_count": 5,
+      "drc_pass_count": 5,
+      "drc_pass_rate": 1.0,
+      "joint_pass_definite": 1,
+      "joint_indeterminate": 0,
+      "joint_fail_definite": 4,
+      "joint_pass_rate_interval": [
+        0.2,
+        0.2
+      ],
+      "meta_audit_efdp": {
+        "role": "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER_NOT_LEADERBOARD_SCORE",
+        "drc_passed_n": 5,
+        "efdp_failures_n": 4,
+        "efdp_indeterminate_n": 0,
+        "efdp_rate_interval": [
+          0.8,
+          0.8
+        ]
+      }
+    },
+    "freerouting_2.6.0": {
+      "n_tasks": 5,
+      "kicad_raw_drc_pass_count": 5,
+      "kicad_raw_drc_pass_rate": 1.0,
+      "hard_gate_pass_count": 0,
+      "drc_pass_count": 0,
+      "drc_pass_rate": 0.0,
+      "joint_pass_definite": 0,
+      "joint_indeterminate": 0,
+      "joint_fail_definite": 5,
+      "joint_pass_rate_interval": [
+        0.0,
+        0.0
+      ],
+      "meta_audit_efdp": {
+        "role": "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER_NOT_LEADERBOARD_SCORE",
+        "drc_passed_n": 0,
+        "efdp_failures_n": 0,
+        "efdp_indeterminate_n": 0,
+        "efdp_rate_interval": null
+      }
+    },
+    "kct_0.30.0": {
+      "n_tasks": 5,
+      "kicad_raw_drc_pass_count": 0,
+      "kicad_raw_drc_pass_rate": 0.0,
+      "hard_gate_pass_count": 0,
+      "drc_pass_count": 0,
+      "drc_pass_rate": 0.0,
+      "joint_pass_definite": 0,
+      "joint_indeterminate": 0,
+      "joint_fail_definite": 5,
+      "joint_pass_rate_interval": [
+        0.0,
+        0.0
+      ],
+      "meta_audit_efdp": {
+        "role": "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER_NOT_LEADERBOARD_SCORE",
+        "drc_passed_n": 0,
+        "efdp_failures_n": 0,
+        "efdp_indeterminate_n": 0,
+        "efdp_rate_interval": null
+      }
+    },
+    "physics_oracle_reference": {
+      "n_tasks": 5,
+      "kicad_raw_drc_pass_count": 5,
+      "kicad_raw_drc_pass_rate": 1.0,
+      "hard_gate_pass_count": 5,
+      "drc_pass_count": 5,
+      "drc_pass_rate": 1.0,
+      "joint_pass_definite": 5,
+      "joint_indeterminate": 0,
+      "joint_fail_definite": 0,
+      "joint_pass_rate_interval": [
+        1.0,
+        1.0
+      ],
+      "meta_audit_efdp": {
+        "role": "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER_NOT_LEADERBOARD_SCORE",
+        "drc_passed_n": 5,
+        "efdp_failures_n": 0,
+        "efdp_indeterminate_n": 0,
+        "efdp_rate_interval": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "CF0_Baseline_Nominal",
+      "perturbation_type": "Nominal Baseline",
+      "perturbation": "Nominal low-stress 4L FR4 (H=0.20mm, 1oz, solid GND, 0.40A PWR, slow 50ns edge, no controlled Z0)",
+      "spec_copper_oz_immutable": 1.0,
+      "repair_action": "Nominal 135°-chamfered baseline (passes v0.3.0 hard gates + L3)",
+      "naive": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": true,
+        "electrical_passed": true,
+        "joint_passed": true,
+        "efdp_case": false,
+        "failed_rules": [],
+        "estimated_cost_usd": null
+      },
+      "freerouting": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": false,
+        "electrical_passed": true,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "L2_FAB_TRACK_ANGLE"
+        ],
+        "estimated_cost_usd": null
+      },
+      "kct": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": false,
+        "hard_gates_passed": false,
+        "electrical_passed": true,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "L1_NET_DISCONNECTED",
+          "L2_DRC_ISOLATED_COPPER",
+          "L2_DRC_UNCONNECTED"
+        ],
+        "estimated_cost_usd": null
+      },
+      "oracle": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": true,
+        "electrical_passed": true,
+        "joint_passed": true,
+        "efdp_case": false,
+        "failed_rules": [],
+        "estimated_cost_usd": null
+      }
+    },
+    {
+      "id": "CF1_Stackup_ThickCore_H080",
+      "perturbation_type": "Compound Regime Activation (H + Z0 Spec)",
+      "perturbation": "Stackup H: 0.20 -> 0.80mm AND activate 50Ω ±15% controlled-impedance spec (1oz, 0.40A, 50ns)",
+      "spec_copper_oz_immutable": 1.0,
+      "repair_action": "Widen CLK_100M 0.38 -> 1.45mm to match Z0≈50.8Ω on H=0.80mm (135° chamfered)",
+      "naive": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": true,
+        "electrical_passed": false,
+        "joint_passed": false,
+        "efdp_case": true,
+        "failed_rules": [
+          "E3_IMPEDANCE_MISMATCH"
+        ],
+        "estimated_cost_usd": null
+      },
+      "freerouting": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": false,
+        "electrical_passed": false,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "E3_IMPEDANCE_MISMATCH",
+          "L2_FAB_TRACK_ANGLE"
+        ],
+        "estimated_cost_usd": null
+      },
+      "kct": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": false,
+        "hard_gates_passed": false,
+        "electrical_passed": false,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "E3_IMPEDANCE_MISMATCH",
+          "L1_NET_DISCONNECTED",
+          "L2_DRC_ISOLATED_COPPER",
+          "L2_DRC_UNCONNECTED"
+        ],
+        "estimated_cost_usd": null
+      },
+      "oracle": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": true,
+        "electrical_passed": true,
+        "joint_passed": true,
+        "efdp_case": false,
+        "failed_rules": [],
+        "estimated_cost_usd": null
+      }
+    },
+    {
+      "id": "CF2_RefPlane_Split_Slot",
+      "perturbation_type": "Compound Regime Activation (Plane Split + Fast Return Spec)",
+      "perturbation": "In1.Cu 3mm GND slot at x=[29.5,32.5], y=[1,30] AND activate 1.0ns return-path check",
+      "spec_copper_oz_immutable": 1.0,
+      "repair_action": "Reroute CLK_100M & SIG_ADC south via continuous y>30mm GND bridge using 135° chamfers",
+      "naive": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": true,
+        "electrical_passed": false,
+        "joint_passed": false,
+        "efdp_case": true,
+        "failed_rules": [
+          "E2_RETURN_PATH_SPLIT"
+        ],
+        "estimated_cost_usd": null
+      },
+      "freerouting": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": false,
+        "electrical_passed": false,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "E2_RETURN_PATH_SPLIT",
+          "L2_FAB_TRACK_ANGLE"
+        ],
+        "estimated_cost_usd": null
+      },
+      "kct": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": false,
+        "hard_gates_passed": false,
+        "electrical_passed": false,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "E2_RETURN_PATH_SPLIT",
+          "L1_NET_DISCONNECTED",
+          "L2_DRC_ISOLATED_COPPER",
+          "L2_DRC_UNCONNECTED"
+        ],
+        "estimated_cost_usd": null
+      },
+      "oracle": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": true,
+        "electrical_passed": true,
+        "joint_passed": true,
+        "efdp_case": false,
+        "failed_rules": [],
+        "estimated_cost_usd": null
+      }
+    },
+    {
+      "id": "CF3_Current_Escalation_4A",
+      "perturbation_type": "Pure Single-Variable Perturbation (Current Only)",
+      "perturbation": "Perturb ONLY load current PWR_5V: 0.40A -> 4.0A at IMMUTABLE 1.0 oz copper",
+      "spec_copper_oz_immutable": 1.0,
+      "repair_action": "Widen PWR_5V 0.60 -> 2.25mm at IMMUTABLE 1.0 oz copper with 135° chamfers",
+      "naive": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": true,
+        "electrical_passed": false,
+        "joint_passed": false,
+        "efdp_case": true,
+        "failed_rules": [
+          "E1_AMPACITY_IPC2221_PROXY",
+          "E1_IR_DROP"
+        ],
+        "estimated_cost_usd": null
+      },
+      "freerouting": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": false,
+        "electrical_passed": false,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "E1_AMPACITY_IPC2221_PROXY",
+          "E1_IR_DROP",
+          "L2_FAB_TRACK_ANGLE"
+        ],
+        "estimated_cost_usd": null
+      },
+      "kct": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": false,
+        "hard_gates_passed": false,
+        "electrical_passed": true,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "L1_NET_DISCONNECTED",
+          "L2_DRC_ISOLATED_COPPER",
+          "L2_DRC_UNCONNECTED"
+        ],
+        "estimated_cost_usd": null
+      },
+      "oracle": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": true,
+        "electrical_passed": true,
+        "joint_passed": true,
+        "efdp_case": false,
+        "failed_rules": [],
+        "estimated_cost_usd": null
+      }
+    },
+    {
+      "id": "CF4_FastEdge_Crosstalk_05ns",
+      "perturbation_type": "Pure Single-Variable Perturbation (Edge Rate Only)",
+      "perturbation": "Perturb ONLY signal edge rate: 50ns -> 0.5ns on identical CF0 naive geometry",
+      "spec_copper_oz_immutable": 1.0,
+      "repair_action": "Increase CLK_100M <-> SIG_ADC spacing 0.25 -> 2.50mm with exact 45°/135° jogs",
+      "naive": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": true,
+        "electrical_passed": false,
+        "joint_passed": false,
+        "efdp_case": true,
+        "failed_rules": [
+          "E5_CROSSTALK_NEXT_PROXY"
+        ],
+        "estimated_cost_usd": null
+      },
+      "freerouting": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": false,
+        "electrical_passed": true,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "L2_FAB_TRACK_ANGLE"
+        ],
+        "estimated_cost_usd": null
+      },
+      "kct": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": false,
+        "hard_gates_passed": false,
+        "electrical_passed": true,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "L1_NET_DISCONNECTED",
+          "L2_DRC_ISOLATED_COPPER",
+          "L2_DRC_UNCONNECTED"
+        ],
+        "estimated_cost_usd": null
+      },
+      "oracle": {
+        "fab_tier": "economy",
+        "kicad_raw_drc_passed": true,
+        "hard_gates_passed": true,
+        "electrical_passed": true,
+        "joint_passed": true,
+        "efdp_case": false,
+        "failed_rules": [],
+        "estimated_cost_usd": null
+      }
+    }
+  ]
+}

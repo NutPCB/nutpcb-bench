@@ -733,5 +733,43 @@
     "fab_tier": "economy",
     "main_leaderboard_score_flips": 0,
     "note": "Preserves original collection run (electrical-judge-v0.2.1) and artifacts; re-verified under electrical-judge-v0.2.2 (economy tier, 0.30 mm drill)."
+  },
+  "v0_3_0_reevaluation": {
+    "judge_version": "electrical-judge-v0.3.0",
+    "fab_tier": "economy",
+    "main_leaderboard_score_flips": 0,
+    "summary_fractions": {
+      "freerouting": {
+        "v0_2_2_drc_clean": "2/9",
+        "v0_3_0_drc_clean": "2/9",
+        "v0_2_2_joint": "[0/9, 2/9]",
+        "v0_3_0_joint": "[0/9, 2/9]"
+      },
+      "kct_negotiated": {
+        "v0_2_2_drc_clean": "0/9",
+        "v0_3_0_drc_clean": "0/9",
+        "v0_2_2_joint": "0/9",
+        "v0_3_0_joint": "0/9"
+      }
+    },
+    "verified_clean_boards": [
+      {
+        "task_id": "canon_fix_pcbw_fix_02_crossover_board",
+        "v030_hard_gate": true,
+        "v030_raw_drc": true,
+        "v030_l1": true,
+        "v030_l2_fab": true,
+        "failed_rules": []
+      },
+      {
+        "task_id": "real_pcbench_t1_simple_pcb_005_easy_kitspace_grove_",
+        "v030_hard_gate": true,
+        "v030_raw_drc": true,
+        "v030_l1": true,
+        "v030_l2_fab": true,
+        "failed_rules": []
+      }
+    ],
+    "note": "Both previously DRC-clean D2 Freerouting boards pass electrical-judge-v0.3.0 strict DRC + <135 deg track angle + refdes/pin checks with 0 flips."
   }
 }

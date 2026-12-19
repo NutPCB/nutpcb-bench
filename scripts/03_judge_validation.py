@@ -79,33 +79,42 @@ def build_base_4l_mixed_signal(
     vias: list[ViaDef] = []
 
     if serpentine_pwr:
+        # 135-deg chamfered serpentine to test pure E1_IR_DROP EFDP without triggering L2_FAB_TRACK_ANGLE
         tracks.extend([
-            TrackDef(4.75, 8.0, 4.75, 11.0, pwr_width, "F.Cu", 2),
-            TrackDef(4.75, 11.0, 9.5, 11.0, pwr_width, "F.Cu", 2),
-            TrackDef(9.5, 11.0, 9.5, 16.5, pwr_width, "F.Cu", 2),
-            TrackDef(9.5, 11.0, cap_x - 1.0, 11.0, pwr_width, "F.Cu", 2),
-            TrackDef(cap_x - 1.0, 11.0, cap_x - 1.0, cap_y, pwr_width, "F.Cu", 2),
-            TrackDef(9.5, 11.0, 10.0, 9.0, pwr_width, "F.Cu", 2),
+            TrackDef(4.75, 8.0, 4.75, 9.5, pwr_width, "F.Cu", 2),
+            TrackDef(4.75, 9.5, 5.75, 10.5, pwr_width, "F.Cu", 2),
+            TrackDef(5.75, 10.5, 9.5, 10.5, pwr_width, "F.Cu", 2),
+            TrackDef(9.5, 10.5, 9.5, 16.5, pwr_width, "F.Cu", 2),
+            TrackDef(9.5, 10.5, cap_x - 2.0, 10.5, pwr_width, "F.Cu", 2),
+            TrackDef(cap_x - 2.0, 10.5, cap_x - 1.0, 11.5, pwr_width, "F.Cu", 2),
+            TrackDef(cap_x - 1.0, 11.5, cap_x - 1.0, cap_y, pwr_width, "F.Cu", 2),
+            TrackDef(9.5, 10.5, 11.0, 9.0, pwr_width, "F.Cu", 2),
         ])
-        x_cur, y_cur = 10.0, 9.0
-        for step in range(10):
-            x_next = 10.0 + step * 3.0
-            y_hi = 3.0 if step % 2 == 0 else 9.0
-            tracks.append(TrackDef(x_cur, y_cur, x_next, y_cur, pwr_width, "F.Cu", 2))
-            tracks.append(TrackDef(x_next, y_cur, x_next, y_hi, pwr_width, "F.Cu", 2))
-            x_cur, y_cur = x_next, y_hi
-        tracks.append(TrackDef(x_cur, y_cur, 40.5, y_cur, pwr_width, "F.Cu", 2))
-        tracks.append(TrackDef(40.5, y_cur, 40.5, 16.5, pwr_width, "F.Cu", 2))
+        pts = [(11.0, 9.0)]
+        x_cur = 11.0
+        for step in range(9):
+            y_top, y_bot = 2.0, 9.0
+            if step % 2 == 0:
+                pts.extend([(x_cur + 0.5, y_bot - 0.5), (x_cur + 0.5, y_top + 0.5), (x_cur + 1.0, y_top), (x_cur + 2.5, y_top)])
+            else:
+                pts.extend([(x_cur + 0.5, y_top + 0.5), (x_cur + 0.5, y_bot - 0.5), (x_cur + 1.0, y_bot), (x_cur + 2.5, y_bot)])
+            x_cur += 2.5
+        pts.extend([(39.5, 2.0), (40.5, 3.0), (40.5, 16.5)])
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            tracks.append(TrackDef(round(ax, 3), round(ay, 3), round(bx, 3), round(by, 3), pwr_width, "F.Cu", 2))
     else:
         c_stub_w = min(pwr_width, 0.90)
+        # Pure 135-deg chamfered corners + valid T-junctions at (9.5, 10.5) and (cap_x-1, 10.5)
         tracks.extend([
-            TrackDef(4.75, 8.0, 4.75, 10.5, pwr_width, "F.Cu", 2),
-            TrackDef(4.75, 10.5, 9.5, 10.5, pwr_width, "F.Cu", 2),
+            TrackDef(4.75, 8.0, 4.75, 9.5, pwr_width, "F.Cu", 2),
+            TrackDef(4.75, 9.5, 5.75, 10.5, pwr_width, "F.Cu", 2),
+            TrackDef(5.75, 10.5, 9.5, 10.5, pwr_width, "F.Cu", 2),
             TrackDef(9.5, 10.5, 9.5, 16.5, min(pwr_width, 1.10), "F.Cu", 2),
             TrackDef(9.5, 10.5, cap_x - 1.0, 10.5, pwr_width, "F.Cu", 2),
             TrackDef(cap_x - 1.0, 10.5, cap_x - 1.0, cap_y, c_stub_w, "F.Cu", 2),
-            TrackDef(cap_x - 1.0, 10.5, 40.5, 10.5, pwr_width, "F.Cu", 2),
-            TrackDef(40.5, 10.5, 40.5, 16.5, min(pwr_width, 1.10), "F.Cu", 2),
+            TrackDef(cap_x - 1.0, 10.5, 39.5, 10.5, pwr_width, "F.Cu", 2),
+            TrackDef(39.5, 10.5, 40.5, 11.5, min(pwr_width, 1.10), "F.Cu", 2),
+            TrackDef(40.5, 11.5, 40.5, 16.5, min(pwr_width, 1.10), "F.Cu", 2),
         ])
 
     gnd_pads = [(7.25, 8.0), (cap_x + 1.0, cap_y), (9.5, 19.5), (40.5, 19.5)]
@@ -113,8 +122,15 @@ def build_base_4l_mixed_signal(
     for (px, py), (vx, vy) in zip(gnd_pads, gnd_via_pts):
         tracks.append(TrackDef(px, py, vx, vy, 0.50, "F.Cu", 1))
         vias.append(ViaDef(vx, vy, 0.80, 0.40, 1))
-    for i in range(len(gnd_via_pts) - 1):
-        tracks.append(TrackDef(gnd_via_pts[i][0], gnd_via_pts[i][1], gnd_via_pts[i + 1][0], gnd_via_pts[i + 1][1], 0.60, "B.Cu", 1))
+    # Clean 135-deg + T-junction B.Cu GND trunk (no acute via hairpins)
+    tracks.extend([
+        TrackDef(7.25, 6.0, 7.25, 21.0, 0.60, "B.Cu", 1),
+        TrackDef(7.25, 21.0, 8.25, 22.0, 0.60, "B.Cu", 1),
+        TrackDef(8.25, 22.0, 9.5, 22.0, 0.60, "B.Cu", 1),
+        TrackDef(9.5, 22.0, cap_x + 1.0, 22.0, 0.60, "B.Cu", 1),
+        TrackDef(cap_x + 1.0, cap_y - 2.0, cap_x + 1.0, 22.0, 0.60, "B.Cu", 1),
+        TrackDef(cap_x + 1.0, 22.0, 40.5, 22.0, 0.60, "B.Cu", 1),
+    ])
 
     # CLK_100M: U1.4 (14.5, 16.5) -> U2.1 (35.5, 16.5)
     if open_clk:
@@ -131,10 +147,11 @@ def build_base_4l_mixed_signal(
         if abs(sig_y - 19.5) < 0.05:
             tracks.append(TrackDef(14.5, 19.5, 35.5, 19.5, 0.25, "F.Cu", 4))
         else:
+            chamfer = round(abs(19.5 - sig_y), 3)
             tracks.extend([
-                TrackDef(14.5, 19.5, 16.5, sig_y, 0.25, "F.Cu", 4),
-                TrackDef(16.5, sig_y, 33.5, sig_y, 0.25, "F.Cu", 4),
-                TrackDef(33.5, sig_y, 35.5, 19.5, 0.25, "F.Cu", 4),
+                TrackDef(14.5, 19.5, 14.5 + chamfer, sig_y, 0.25, "F.Cu", 4),
+                TrackDef(14.5 + chamfer, sig_y, 35.5 - chamfer, sig_y, 0.25, "F.Cu", 4),
+                TrackDef(35.5 - chamfer, sig_y, 35.5, 19.5, 0.25, "F.Cu", 4),
             ])
 
     if short_clk_pwr:
@@ -173,14 +190,15 @@ def build_hv_board(out_path: Path, hv_gap_mm: float = 3.0) -> tuple[Path, dict[s
 
     hv_y = 14.0
     lv_y = round(hv_y + 0.40 / 2.0 + hv_gap_mm + 0.40 / 2.0, 3)
+    dx_45 = round(abs(22.0 - lv_y), 3)
     tracks = [
         TrackDef(6.5, 14.0, 9.5, 14.0, 0.40, "F.Cu", 2),
         TrackDef(9.5, 14.0, 34.5, 14.0, 0.40, "F.Cu", 2),
         TrackDef(34.5, 14.0, 37.5, 14.0, 0.40, "F.Cu", 2),
         TrackDef(6.5, 22.0, 9.5, 22.0, 0.40, "F.Cu", 1),
-        TrackDef(9.5, 22.0, 12.0, lv_y, 0.40, "F.Cu", 1),
-        TrackDef(12.0, lv_y, 32.0, lv_y, 0.40, "F.Cu", 1),
-        TrackDef(32.0, lv_y, 34.5, 22.0, 0.40, "F.Cu", 1),
+        TrackDef(9.5, 22.0, round(9.5 + dx_45, 3), lv_y, 0.40, "F.Cu", 1),
+        TrackDef(round(9.5 + dx_45, 3), lv_y, round(34.5 - dx_45, 3), lv_y, 0.40, "F.Cu", 1),
+        TrackDef(round(34.5 - dx_45, 3), lv_y, 34.5, 22.0, 0.40, "F.Cu", 1),
         TrackDef(34.5, 22.0, 37.5, 22.0, 0.40, "F.Cu", 1),
     ]
     build_kicad9_pcb(out_path, W, H, 2, nets, [j_hv, r_hv, j_lv1, j_lv2], tracks)
@@ -253,7 +271,7 @@ def main() -> None:
     mut_cases.append(("MUT05_L3_Ampacity_EFDP", mp, ms, base_manifest, "E1_AMPACITY_IPC2221_PROXY", True))
 
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut06_ir_drop_fail.kicad_pcb", pwr_width=0.35, serpentine_pwr=True)
-    ms["power_nets"] = [{"net": "PWR_5V", "current_a": 0.70, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.10, "source_ref": "J1", "load_ref": "U2"}]
+    ms["power_nets"] = [{"net": "PWR_5V", "current_a": 0.90, "max_delta_t_c": 10.0, "max_ir_drop_v": 0.10, "source_ref": "J1", "load_ref": "U2"}]
     mut_cases.append(("MUT06_L3_IR_Drop_EFDP", mp, ms, base_manifest, "E1_IR_DROP", True))
 
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut07_return_plane_split.kicad_pcb", plane_split=True)
@@ -281,6 +299,32 @@ def main() -> None:
     # P0-3 Adversarial Regression: Subdivide CLK_100M into 115 segments over plane split -> must STILL trigger E2_RETURN_PATH_SPLIT!
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut13_adv_subdivided_split.kicad_pcb", plane_split=True, subdivide_clk=115)
     mut_cases.append(("MUT13_ADV_SubdividedSplit_P0_3", mp, ms, base_manifest, "E2_RETURN_PATH_SPLIT", True))
+
+    # v0.3.0 Adversarial Regressions: Duplicate refdes, single-pin capacitor, and 90-degree right-angle trace bend
+    p14 = VAL_DIR / "mut14_adv_duplicate_refdes.kicad_pcb"
+    p14.write_text(p1.read_text(encoding="utf-8").replace('(property "Reference" "U2"', '(property "Reference" "U1"'), encoding="utf-8")
+    mut_cases.append(("MUT14_ADV_DuplicateRefdes_v0_3", p14, s1, None, "L1_DUPLICATE_REFDES", False))
+
+    p15 = VAL_DIR / "mut15_adv_single_pin_cap.kicad_pcb"
+    c1_single_txt = p1.read_text(encoding="utf-8")
+    # Remove pad "2" of C1 to create a physically impossible 1-pin capacitor
+    c1_pos = c1_single_txt.find('(property "Reference" "C1"')
+    pad2_pos = c1_single_txt.find('(pad "2"', c1_pos)
+    pad2_end = c1_single_txt.find("\n", pad2_pos)
+    p15.write_text(c1_single_txt[:pad2_pos] + c1_single_txt[pad2_end + 1:], encoding="utf-8")
+    mut_cases.append(("MUT15_ADV_SinglePinCap_v0_3", p15, s1, None, "L1_PIN_INTEGRITY", False))
+
+    p16 = VAL_DIR / "mut16_adv_right_angle_trace.kicad_pcb"
+    # Replace clean 135-deg chamfer on PWR_5V (4.75,9.5)->(5.75,10.5) with a 90-deg right angle at (4.75, 10.5)
+    p16_txt = p1.read_text(encoding="utf-8").replace(
+        "(start 4.7500 8.0000) (end 4.7500 9.5000)",
+        "(start 4.7500 8.0000) (end 4.7500 10.5000)",
+    ).replace(
+        "(start 4.7500 9.5000) (end 5.7500 10.5000)",
+        "(start 4.7500 10.5000) (end 5.7500 10.5000)",
+    )
+    p16.write_text(p16_txt, encoding="utf-8")
+    mut_cases.append(("MUT16_ADV_RightAngleTrace_v0_3", p16, s1, base_manifest, "L2_FAB_TRACK_ANGLE", False))
 
     print(f"Evaluating {len(kg_cases)} Known-Good fixtures (4 annotated + 1 unannotated interval)...")
     kg_results = []
@@ -348,13 +392,15 @@ def main() -> None:
     mdr = round(detected / max(1, len(mut_cases)), 4)
 
     append_judge_audit({
-        "action": "AUDIT_REMEDIATION_V0_2_VALIDATION",
-        "reviewer": "remediation_pending_independent_reaudit",
+        "action": "AUDIT_REMEDIATION_V0_3_VALIDATION",
+        "reviewer": "v0_3_0_hardening_regression",
         "summary": (
-            f"Remediated P0-2 (netlist parity + fail-closed L3), P0-3 (geometry-invariant return path), "
-            f"P0-4 (stale DRC JSON unlink), P1-2/P1-3 (IPC-2221 naming, KCL IR drop, pad decoupling, edge-rate crosstalk). "
+            f"Hardened Judge to {JUDGE_VERSION}: added L1_DUPLICATE_REFDES, L1_PIN_INTEGRITY, "
+            f"L2_FAB_TRACK_ANGLE (<135 deg free bends with arc/T-junction/pad-exit/via exemptions), "
+            f"and 42-rule strict KiCad DRC (--all-track-errors). "
             f"Sanity suite: {annotated_fp}/{annotated_kg_n} annotated KG FP (95% Clopper-Pearson UB={clopper_95_ub}), "
-            f"1/1 unannotated interval, {detected}/{len(mut_cases)} mutations + adversarial regressions caught."
+            f"1/1 unannotated interval, {detected}/{len(mut_cases)} mutations + adversarial regressions caught, "
+            f"EFDP {efdp_confirmed_n}/{efdp_expected_n}."
         ),
         "false_positive_rate_tested": fpr,
         "clopper_pearson_95_ub_annotated_kg": clopper_95_ub,
@@ -396,15 +442,15 @@ def main() -> None:
         for r in mut_results
     )
 
-    md = f"""# Deliverable 3: Electrical Judge v0.2 Four-Layer Gate & Validation Report
+    md = f"""# Deliverable 3: Electrical Judge v0.3 Four-Layer Gate & Validation Report
 
 - **Judge Version**: `{JUDGE_VERSION}` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`{KICAD_VERSION_PIN}`) | **Runtime**: {out['elapsed_s']} s
 
 ## 1. Independently Reported Four-Layer Gate Architecture
 
-1. **Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**: Pure containerized `kicad-cli pcb drc` (unlinks any pre-existing output JSON before execution and enforces `returncode == 0` to prevent stale-report reuse).
-2. **L1 Integrity & Topology Hard Check (`l1_integrity_passed`)**: Immutable reference netlist/footprint/pad parity (`L1_REF_NETLIST_TAMPERED`), `≤ 8` copper-layer cap, true closed `Edge.Cuts` loop check, independent Shapely cross-net short detection, NetworkX connectivity graph, and frozen BOM snapshot cost model (including 2 oz surcharge).
-3. **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: Parameterized by `fab_tier` (`economy`: `≥ 0.30 mm` drill, `≥ 0.127 mm` track, `≥ 0.125 mm` annular ring, `≥ 0.20 mm` drill-to-copper, `≥ 0.075 mm` mask sliver; `fine`: `≥ 0.25 mm` drill), reported independently from raw KiCad DRC.
+1. **Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**: Pure containerized `kicad-cli pcb drc --all-track-errors` with 42 strict copper/DFM/topology rules promoted to `error` (unlinks any pre-existing output JSON before execution and enforces `returncode == 0` to prevent stale-report reuse).
+2. **L1 Integrity & Topology Hard Check (`l1_integrity_passed`)**: Immutable reference netlist/footprint/pad/outline/keepout/courtyard parity (`L1_REF_NETLIST_TAMPERED`, `L1_OUTLINE_TAMPERED`, `L1_COURTYARD_TAMPERED`), unique reference designators (`L1_DUPLICATE_REFDES`), electrical pin-count integrity (`L1_PIN_INTEGRITY`), `≤ 8` copper-layer cap, true closed `Edge.Cuts` loop check, independent Shapely cross-net short detection, NetworkX connectivity graph, and frozen BOM snapshot cost model (including 2 oz surcharge).
+3. **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: Parameterized by `fab_tier` (`economy`: `≥ 0.30 mm` drill, `≥ 0.127 mm` track, `≥ 0.125 mm` annular ring, `≥ 0.20 mm` drill-to-copper, `≥ 0.075 mm` mask sliver; `fine`: `≥ 0.25 mm` drill) plus trace bend angle check (`L2_FAB_TRACK_ANGLE`: rejects `< 135°` free bends with `1.0°` tolerance while exempting arcs, T-junctions, pad exits, and layer-change vias), reported independently from raw KiCad DRC.
 4. **L3 Electrical Physics Proxy Checks (`l3_electrical_proxy`)**: Strictly fail-closed when any spec-declared net is missing or unrouted (`E*_NET_MISSING`):
    - `E1_AMPACITY_IPC2221_PROXY` (IPC-2221 proxy formula) & `E1_IR_DROP` (KCL nodal-conductance matrix solver handling parallel branches)
    - `E2_RETURN_PATH_SPLIT` (`unary_union` merged trace geometry subtracted against actual filled copper plane polygons — invariant to arbitrary segment subdivision)
@@ -431,7 +477,7 @@ def main() -> None:
 {mut_rows_md}
 """
     (REPORTS_DIR / "03_electrical_judge_v0.md").write_text(md, encoding="utf-8")
-    print(f"\n=== Judge v0.2 Validation Complete: Annotated KG FP={annotated_fp}/{annotated_kg_n} (95% UB={clopper_95_ub}), Caught={detected}/{len(mut_cases)}, EFDP={efdp_confirmed_n}/{efdp_expected_n} ===")
+    print(f"\n=== Judge {JUDGE_VERSION} Validation Complete: Annotated KG FP={annotated_fp}/{annotated_kg_n} (95% UB={clopper_95_ub}), Caught={detected}/{len(mut_cases)}, EFDP={efdp_confirmed_n}/{efdp_expected_n} ===")
 
 
 if __name__ == "__main__":

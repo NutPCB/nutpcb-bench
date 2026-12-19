@@ -14,6 +14,8 @@ Remediations in electrical-judge-v0.2.0 (addressing independent audit P0/P1 find
 from __future__ import annotations
 
 import math
+import re
+from collections import Counter
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -918,6 +920,154 @@ def _check_l2_fab_solder_mask_sliver(geom: dict[str, Any], min_mask_sliver_mm: f
     return []
 
 
+_IGNORED_REFDES_PREFIXES = ("REF", "G***", "LOGO", "#", "FID")
+_TWO_TERMINAL_REF_RE = re.compile(r"^(?:R|C|L|FB|D|LED|F)\d+$", re.IGNORECASE)
+_IC_REF_RE = re.compile(r"^(?:U|IC|Q)\d+$", re.IGNORECASE)
+
+
+def _check_l1_refdes_and_pin_integrity(geom: dict[str, Any]) -> list[AttributionFinding]:
+    """L1 Integrity (v0.3.0): enforce unique reference designators and minimum electrical pin counts."""
+    findings: list[AttributionFinding] = []
+    footprints = geom.get("footprints", [])
+    pads = geom.get("pads", [])
+
+    ref_counts: Counter[str] = Counter()
+    for fp in footprints:
+        ref = str(fp.get("ref") or "").strip()
+        if not ref or ref.startswith(_IGNORED_REFDES_PREFIXES):
+            continue
+        ref_counts[ref] += 1
+
+    for ref, cnt in sorted(ref_counts.items()):
+        if cnt > 1:
+            findings.append(AttributionFinding(
+                "L1", "L1_DUPLICATE_REFDES", "FAIL", ref, cnt, 1, "footprints",
+                f"Duplicate component reference designator '{ref}' appears {cnt} times on the board (must be unique).",
+            ))
+
+    pads_by_ref: dict[str, list[dict[str, Any]]] = {}
+    for p in pads:
+        if p.get("is_npth"):
+            continue
+        pref = str(p.get("ref") or "").strip()
+        if pref:
+            pads_by_ref.setdefault(pref, []).append(p)
+
+    for fp in footprints:
+        ref = str(fp.get("ref") or "").strip()
+        if not ref or ref.startswith(_IGNORED_REFDES_PREFIXES) or ref_counts[ref] > 1:
+            continue
+        fp_pads = pads_by_ref.get(ref, [])
+        distinct_pins = {str(p.get("pad") or "").strip() for p in fp_pads if str(p.get("pad") or "").strip()}
+        eff_pin_count = len(distinct_pins) if distinct_pins else len(fp_pads)
+        if _TWO_TERMINAL_REF_RE.match(ref) and eff_pin_count < 2:
+            findings.append(AttributionFinding(
+                "L1", "L1_PIN_INTEGRITY", "FAIL", ref, eff_pin_count, 2, "pins",
+                f"Two-terminal passive/diode '{ref}' has only {eff_pin_count} electrical pin(s) (minimum 2 required).",
+                location_mm=[fp["x_mm"], fp["y_mm"]] if "x_mm" in fp and "y_mm" in fp else None,
+            ))
+        elif _IC_REF_RE.match(ref) and eff_pin_count < 3:
+            findings.append(AttributionFinding(
+                "L1", "L1_PIN_INTEGRITY", "FAIL", ref, eff_pin_count, 3, "pins",
+                f"Active IC/transistor '{ref}' has only {eff_pin_count} electrical pin(s) (minimum 3 required).",
+                location_mm=[fp["x_mm"], fp["y_mm"]] if "x_mm" in fp and "y_mm" in fp else None,
+            ))
+
+    return findings
+
+
+def _check_l2_fab_track_angle(
+    geom: dict[str, Any],
+    min_interior_angle_deg: float = 135.0,
+    angle_tol_deg: float = 1.0,
+) -> list[AttributionFinding]:
+    """L2 Fab (v0.3.0): reject straight-track interior bend angles < 135 deg (right/acute angles).
+
+    Topology exemptions (no false positives on valid PCB routing):
+      - Curved copper arcs (`is_arc=True` / PCB_ARC) and vertices incident to an arc endpoint are allowed.
+      - T-junctions / multi-way branches (`degree >= 3` on the same net/layer) are allowed.
+      - Pad-exit vertices (vertex within pad copper polygon + 0.05 mm on same net & layer) are allowed.
+      - Via-centered layer transitions have degree 1 per layer (naturally exempt); same-layer degree-2
+        vertices centered on a via only flag acute acid traps (< 89 deg).
+    """
+    tracks = geom.get("tracks", [])
+    if not tracks:
+        return []
+
+    def _snap(x: float, y: float) -> tuple[int, int]:
+        return (round(float(x) * 50), round(float(y) * 50))  # 0.02 mm snap grid
+
+    arc_endpoints: set[tuple[int, str, tuple[int, int]]] = set()
+    adj: dict[tuple[int, str, tuple[int, int]], list[tuple[float, float, str, float, float]]] = {}
+    for tr in tracks:
+        nc = int(tr.get("net_code", 0))
+        ly = str(tr.get("layer", ""))
+        x1, y1 = float(tr["x1"]), float(tr["y1"])
+        x2, y2 = float(tr["x2"]), float(tr["y2"])
+        if tr.get("is_arc"):
+            arc_endpoints.add((nc, ly, _snap(x1, y1)))
+            arc_endpoints.add((nc, ly, _snap(x2, y2)))
+            continue
+        dx, dy = x2 - x1, y2 - y1
+        if math.hypot(dx, dy) <= 1e-4:
+            continue
+        nn = str(tr.get("net_name") or f"net_{nc}")
+        adj.setdefault((nc, ly, _snap(x1, y1)), []).append((dx, dy, nn, x1, y1))
+        adj.setdefault((nc, ly, _snap(x2, y2)), []).append((-dx, -dy, nn, x2, y2))
+
+    pads_by_net_layer: dict[tuple[int, str], list[Any]] = {}
+    for p in geom.get("pads", []):
+        if p.get("is_npth"):
+            continue
+        pg = _pad_polygon(p, margin=0.05)
+        nc = int(p.get("net_code", 0))
+        for ly in p.get("layer_set", []):
+            pads_by_net_layer.setdefault((nc, ly), []).append(pg)
+
+    vias_by_net: dict[int, list[tuple[float, float, float]]] = {}
+    for v in geom.get("vias", []):
+        r = max(float(v.get("diameter_mm", 0.5)) / 2.0, 0.25) + 0.05
+        vias_by_net.setdefault(int(v.get("net_code", 0)), []).append((float(v["x_mm"]), float(v["y_mm"]), r))
+
+    threshold = min_interior_angle_deg - angle_tol_deg
+    violations: list[tuple[float, str, str, list[float], str]] = []
+    for (nc, ly, sxy), vecs in adj.items():
+        if len(vecs) != 2:
+            continue
+        if (nc, ly, sxy) in arc_endpoints:
+            continue
+        (u1, v1, nn, x, y), (u2, v2, _, _, _) = vecs[0], vecs[1]
+        l1 = math.hypot(u1, v1)
+        l2 = math.hypot(u2, v2)
+        if l1 <= 1e-6 or l2 <= 1e-6:
+            continue
+        pt = Point(x, y)
+        if any(pg.contains(pt) for pg in pads_by_net_layer.get((nc, ly), ())):
+            continue
+        on_via = any(math.hypot(x - vx, y - vy) <= vr for vx, vy, vr in vias_by_net.get(nc, ()))
+        cos_t = max(-1.0, min(1.0, (u1 * u2 + v1 * v2) / (l1 * l2)))
+        ang = round(math.degrees(math.acos(cos_t)), 2)
+        if on_via:
+            if ang < 89.0:
+                violations.append((ang, nn, ly, [round(x, 3), round(y, 3)], "via_acute"))
+            continue
+        if ang < threshold:
+            kind = "acute" if ang < 89.0 else ("right_angle" if ang <= 91.0 else "sharp_lt135")
+            violations.append((ang, nn, ly, [round(x, 3), round(y, 3)], kind))
+
+    if not violations:
+        return []
+    violations.sort(key=lambda item: item[0])
+    worst_ang, worst_net, worst_layer, worst_loc, worst_kind = violations[0]
+    return [AttributionFinding(
+        "L2_FAB", "L2_FAB_TRACK_ANGLE", "FAIL", worst_net, worst_ang, min_interior_angle_deg, "deg",
+        f"Found {len(violations)} sharp track bend(s) with interior angle < {min_interior_angle_deg:.0f} deg "
+        f"(worst: {worst_ang:.2f} deg [{worst_kind}] on net '{worst_net}' layer {worst_layer} at {worst_loc}; "
+        f"arcs, T-junctions, and pad exits excluded).",
+        location_mm=worst_loc,
+    )]
+
+
 def _check_python_geometry_shorts(tracks: list[dict[str, Any]]) -> list[AttributionFinding]:
     """Independent Python/Shapely geometric cross-net short detector on same copper layer."""
     findings: list[AttributionFinding] = []
@@ -1560,10 +1710,12 @@ def evaluate_board(
                 l1_fail = True
                 findings.extend(parity_findings)
 
+    refdes_pin_findings = _check_l1_refdes_and_pin_integrity(geom)
     short_findings = _check_python_geometry_shorts(geom["tracks"])
     conn_findings = _check_python_connectivity(geom)
-    if short_findings or conn_findings:
+    if refdes_pin_findings or short_findings or conn_findings:
         l1_fail = True
+    findings.extend(refdes_pin_findings)
     findings.extend(short_findings)
     findings.extend(conn_findings)
 
@@ -1581,8 +1733,8 @@ def evaluate_board(
     )
     l1_status = "FAIL" if l1_fail else "PASS"
 
-    # --- L2a: Raw KiCad 9.0.9 DRC (reported independently; tier-synced for non-economy tiers) ---
-    drc = run_kicad_drc(pcb_path, fab_tier_rules=fab_tier_meta if tier_cfg["tier"] != "economy" else None)
+    # --- L2a: Strict KiCad 9.0.9 DRC (all copper/DFM/duplicate-footprint rules promoted to error + --all-track-errors) ---
+    drc = run_kicad_drc(pcb_path, fab_tier_rules=fab_tier_meta, strict_drc=True)
     kicad_raw_ok = bool(drc.get("ok") and drc.get("error_count") == 0 and drc.get("unconnected_count") == 0)
     if not drc.get("ok"):
         findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_EXEC_FAIL", "FAIL", "*", "exec_error", "ok", "bool", str(drc.get("stderr", ""))))
@@ -1606,6 +1758,7 @@ def evaluate_board(
         _check_l2_fab_annular_ring(geom, eff_min_ar_mm)
         + _check_l2_fab_drill_to_copper(geom, eff_min_dtc_mm)
         + _check_l2_fab_solder_mask_sliver(geom, eff_min_mask_mm)
+        + _check_l2_fab_track_angle(geom, min_interior_angle_deg=135.0)
     )
     if l2_extra_findings:
         l2_fab_ok = False

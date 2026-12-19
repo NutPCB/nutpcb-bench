@@ -1,12 +1,12 @@
-# Deliverable 3: Electrical Judge v0.2 Four-Layer Gate & Validation Report
+# Deliverable 3: Electrical Judge v0.3 Four-Layer Gate & Validation Report
 
-- **Judge Version**: `electrical-judge-v0.2.2` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`9.0.9`) | **Runtime**: 37.6 s
+- **Judge Version**: `electrical-judge-v0.3.0` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`9.0.9`) | **Runtime**: 44.99 s
 
 ## 1. Independently Reported Four-Layer Gate Architecture
 
-1. **Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**: Pure containerized `kicad-cli pcb drc` (unlinks any pre-existing output JSON before execution and enforces `returncode == 0` to prevent stale-report reuse).
-2. **L1 Integrity & Topology Hard Check (`l1_integrity_passed`)**: Immutable reference netlist/footprint/pad parity (`L1_REF_NETLIST_TAMPERED`), `≤ 8` copper-layer cap, true closed `Edge.Cuts` loop check, independent Shapely cross-net short detection, NetworkX connectivity graph, and frozen BOM snapshot cost model (including 2 oz surcharge).
-3. **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: Parameterized by `fab_tier` (`economy`: `≥ 0.30 mm` drill, `≥ 0.127 mm` track, `≥ 0.125 mm` annular ring, `≥ 0.20 mm` drill-to-copper, `≥ 0.075 mm` mask sliver; `fine`: `≥ 0.25 mm` drill), reported independently from raw KiCad DRC.
+1. **Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**: Pure containerized `kicad-cli pcb drc --all-track-errors` with 42 strict copper/DFM/topology rules promoted to `error` (unlinks any pre-existing output JSON before execution and enforces `returncode == 0` to prevent stale-report reuse).
+2. **L1 Integrity & Topology Hard Check (`l1_integrity_passed`)**: Immutable reference netlist/footprint/pad/outline/keepout/courtyard parity (`L1_REF_NETLIST_TAMPERED`, `L1_OUTLINE_TAMPERED`, `L1_COURTYARD_TAMPERED`), unique reference designators (`L1_DUPLICATE_REFDES`), electrical pin-count integrity (`L1_PIN_INTEGRITY`), `≤ 8` copper-layer cap, true closed `Edge.Cuts` loop check, independent Shapely cross-net short detection, NetworkX connectivity graph, and frozen BOM snapshot cost model (including 2 oz surcharge).
+3. **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: Parameterized by `fab_tier` (`economy`: `≥ 0.30 mm` drill, `≥ 0.127 mm` track, `≥ 0.125 mm` annular ring, `≥ 0.20 mm` drill-to-copper, `≥ 0.075 mm` mask sliver; `fine`: `≥ 0.25 mm` drill) plus trace bend angle check (`L2_FAB_TRACK_ANGLE`: rejects `< 135°` free bends with `1.0°` tolerance while exempting arcs, T-junctions, pad exits, and layer-change vias), reported independently from raw KiCad DRC.
 4. **L3 Electrical Physics Proxy Checks (`l3_electrical_proxy`)**: Strictly fail-closed when any spec-declared net is missing or unrouted (`E*_NET_MISSING`):
    - `E1_AMPACITY_IPC2221_PROXY` (IPC-2221 proxy formula) & `E1_IR_DROP` (KCL nodal-conductance matrix solver handling parallel branches)
    - `E2_RETURN_PATH_SPLIT` (`unary_union` merged trace geometry subtracted against actual filled copper plane polygons — invariant to arbitrary segment subdivision)
@@ -30,11 +30,11 @@
 
 ## 3. Controlled Mutations & Adversarial Regressions (Incl. Net Deletion & 115-Segment Subdivision)
 
-- **Preset Mutations & Regressions Caught**: `13/13`; pure EFDP cases (hard gates pass, L3 catches physics violation): `8/8`.
+- **Preset Mutations & Regressions Caught**: `16/16`; pure EFDP cases (hard gates pass, L3 catches physics violation): `8/8`.
 
 | Case | Target Rule | Raw KiCad DRC | L1 Integrity | L2 Fab | L3 Electrical | EFDP | Triggered Rules |
 |---|---|---|---|---|---|---|---|
-| `MUT01_L1_Open_Net` | `L1_NET_DISCONNECTED` | FAIL | FAIL | PASS | `True` | No | `L1_NET_DISCONNECTED, L2_DRC_UNCONNECTED` |
+| `MUT01_L1_Open_Net` | `L1_NET_DISCONNECTED` | FAIL | FAIL | PASS | `True` | No | `L1_NET_DISCONNECTED, L2_DRC_TRACK_DANGLING, L2_DRC_TRACK_DANGLING, L2_DRC_UNCONNECTED` |
 | `MUT02_L1_CrossNet_Short` | `L1_GEOM_CROSS_NET_SHORT` | FAIL | FAIL | PASS | `True` | No | `L1_GEOM_CROSS_NET_SHORT, L2_DRC_TRACKS_CROSSING` |
 | `MUT03_L1_Exceeds_8Layers` | `L1_EXCEEDS_MAX_LAYERS` | PASS | FAIL | PASS | `True` | No | `L1_EXCEEDS_MAX_LAYERS` |
 | `MUT04_L2_Fab_MinTrack` | `L2_FAB_MIN_TRACK` | PASS | PASS | FAIL | `False` | No | `L2_FAB_MIN_TRACK, E3_IMPEDANCE_MISMATCH` |
@@ -47,3 +47,6 @@
 | `MUT11_L3_Crosstalk_NEXT_EFDP` | `E5_CROSSTALK_NEXT_PROXY` | PASS | PASS | PASS | `False` | **YES** | `E5_CROSSTALK_NEXT_PROXY` |
 | `MUT12_ADV_NetDeletion_P0_2` | `L1_REF_NETLIST_TAMPERED` | PASS | FAIL | PASS | `False` | No | `L1_REF_NETLIST_TAMPERED, L1_REF_NETLIST_TAMPERED, L1_REF_NETLIST_TAMPERED, E5_CROSSTALK_NET_MISSING` |
 | `MUT13_ADV_SubdividedSplit_P0_3` | `E2_RETURN_PATH_SPLIT` | PASS | PASS | PASS | `False` | **YES** | `E2_RETURN_PATH_SPLIT` |
+| `MUT14_ADV_DuplicateRefdes_v0_3` | `L1_DUPLICATE_REFDES` | PASS | FAIL | PASS | `True` | No | `L1_DUPLICATE_REFDES` |
+| `MUT15_ADV_SinglePinCap_v0_3` | `L1_PIN_INTEGRITY` | FAIL | FAIL | PASS | `True` | No | `L1_PIN_INTEGRITY, L2_DRC_TRACK_DANGLING` |
+| `MUT16_ADV_RightAngleTrace_v0_3` | `L2_FAB_TRACK_ANGLE` | PASS | PASS | FAIL | `True` | No | `L2_FAB_TRACK_ANGLE` |

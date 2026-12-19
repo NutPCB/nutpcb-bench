@@ -1,0 +1,47 @@
+{
+  "spec_immutable": true,
+  "stackup": {
+    "copper_oz": 1.0,
+    "er": 4.4,
+    "dielectric_h_mm": 0.8,
+    "ref_plane_layer": "In1.Cu",
+    "ref_plane_net": "GND",
+    "plane_split_slots_mm": []
+  },
+  "power_nets": [
+    {
+      "net": "PWR_5V",
+      "current_a": 0.4,
+      "max_delta_t_c": 10.0,
+      "max_ir_drop_v": 0.15,
+      "source_ref": "J1",
+      "load_ref": "U2"
+    }
+  ],
+  "high_speed_nets": [
+    {
+      "net": "CLK_100M",
+      "edge_rate_ns": 50.0,
+      "target_z0_ohm": 50.0,
+      "z0_tolerance_pct": 15.0,
+      "require_solid_ref_plane": false
+    }
+  ],
+  "decoupling_checks": [
+    {
+      "ic_ref": "U1",
+      "cap_ref": "C1",
+      "power_net": "PWR_5V",
+      "max_distance_mm": 8.0
+    }
+  ],
+  "crosstalk_pairs": [
+    {
+      "aggressor": "CLK_100M",
+      "victim": "SIG_ADC",
+      "edge_rate_ns": 50.0,
+      "min_spacing_mm": 2.4000000000000004,
+      "max_next_pct": 5.0
+    }
+  ]
+}

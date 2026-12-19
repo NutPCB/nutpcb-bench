@@ -1,8 +1,8 @@
 {
-  "bench_version": "openpcb-v0.2.2-preview",
-  "judge_version": "electrical-judge-v0.2.2",
+  "bench_version": "openpcb-v0.3.0-preview",
+  "judge_version": "electrical-judge-v0.3.0",
   "kicad_version": "9.0.9",
-  "elapsed_s": 37.6,
+  "elapsed_s": 44.99,
   "summary": {
     "known_good_annotated_total": 4,
     "known_good_unannotated_interval_total": 1,
@@ -11,21 +11,21 @@
     "false_positive_rate": 0.0,
     "clopper_pearson_95_upper_bound_annotated": 0.5271,
     "statistical_note": "Small-sample fixture sanity check (n=4 annotated); 0/4 does NOT prove FPR < 5% (one-sided 95% UB ≈ 52.7%).",
-    "mutations_total": 13,
-    "mutations_detected": 13,
+    "mutations_total": 16,
+    "mutations_detected": 16,
     "mutation_detection_rate": 1.0,
     "efdp_mutations_expected": 8,
     "efdp_mutations_confirmed": 8,
     "meta_metrics_mutations": {
-      "n_tasks": 13,
-      "kicad_raw_drc_pass_count": 11,
-      "kicad_raw_drc_pass_rate": 0.8462,
+      "n_tasks": 16,
+      "kicad_raw_drc_pass_count": 13,
+      "kicad_raw_drc_pass_rate": 0.8125,
       "hard_gate_pass_count": 8,
       "drc_pass_count": 8,
-      "drc_pass_rate": 0.6154,
+      "drc_pass_rate": 0.5,
       "joint_pass_definite": 0,
       "joint_indeterminate": 0,
-      "joint_fail_definite": 13,
+      "joint_fail_definite": 16,
       "joint_pass_rate_interval": [
         0.0,
         0.0
@@ -55,9 +55,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG1_4L_MixedSignal_Clean",
@@ -71,7 +71,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 18,
+          "track_count": 23,
           "via_count": 4,
           "zone_count": 1
         },
@@ -81,7 +81,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.106
+          "elapsed_s": 1.133
         },
         "fab_tier": {
           "tier": "economy",
@@ -137,8 +137,8 @@
                 "min_width_mm": 0.85,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.117,
-                "kcl_r_eff_ohm": 0.0258,
-                "ir_drop_v": 0.0258
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
               }
             ],
             "impedance": [
@@ -231,10 +231,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0258,
+            "measured": 0.0251,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0258 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -296,9 +296,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG2_2L_Power_Clean",
@@ -312,7 +312,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 18,
+          "track_count": 23,
           "via_count": 4,
           "zone_count": 1
         },
@@ -322,7 +322,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.135
+          "elapsed_s": 1.165
         },
         "fab_tier": {
           "tier": "economy",
@@ -378,8 +378,8 @@
                 "min_width_mm": 0.9,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.206,
-                "kcl_r_eff_ohm": 0.0162,
-                "ir_drop_v": 0.0292
+                "kcl_r_eff_ohm": 0.0159,
+                "ir_drop_v": 0.0286
               }
             ],
             "impedance": [],
@@ -442,10 +442,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0292,
+            "measured": 0.0286,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0292 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0286 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -474,9 +474,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG3_4L_HighCurrent_2oz",
@@ -490,7 +490,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 18,
+          "track_count": 23,
           "via_count": 4,
           "zone_count": 1
         },
@@ -500,7 +500,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.124
+          "elapsed_s": 1.138
         },
         "fab_tier": {
           "tier": "economy",
@@ -556,8 +556,8 @@
                 "min_width_mm": 0.9,
                 "copper_oz": 2.0,
                 "capacity_a_ipc2221_proxy": 3.647,
-                "kcl_r_eff_ohm": 0.0081,
-                "ir_drop_v": 0.0244
+                "kcl_r_eff_ohm": 0.0079,
+                "ir_drop_v": 0.0238
               }
             ],
             "impedance": [
@@ -650,10 +650,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0244,
+            "measured": 0.0238,
             "limit": 0.1,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0244 V <= 0.1 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0238 V <= 0.1 V.",
             "location_mm": null
           },
           {
@@ -715,9 +715,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG4_2L_HV_Isolated_Clean",
@@ -741,7 +741,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "fdf0b97e59310c00",
-          "elapsed_s": 1.145
+          "elapsed_s": 1.158
         },
         "fab_tier": {
           "tier": "economy",
@@ -859,9 +859,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG5_Unannotated_2L_Interval",
@@ -875,7 +875,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 18,
+          "track_count": 23,
           "via_count": 4,
           "zone_count": 1
         },
@@ -885,7 +885,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.133
+          "elapsed_s": 1.164
         },
         "fab_tier": {
           "tier": "economy",
@@ -992,12 +992,14 @@
       "electrical_passed": true,
       "failed_rules": [
         "L1_NET_DISCONNECTED",
+        "L2_DRC_TRACK_DANGLING",
+        "L2_DRC_TRACK_DANGLING",
         "L2_DRC_UNCONNECTED"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT01_L1_Open_Net",
@@ -1011,17 +1013,17 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 19,
+          "track_count": 24,
           "via_count": 4,
           "zone_count": 1
         },
         "drc_summary": {
           "ok": true,
-          "error_count": 0,
-          "warning_count": 6,
+          "error_count": 2,
+          "warning_count": 4,
           "unconnected_count": 1,
-          "canonical_hash": "470505069d059770",
-          "elapsed_s": 1.13
+          "canonical_hash": "eec9265d615fa054",
+          "elapsed_s": 1.156
         },
         "fab_tier": {
           "tier": "economy",
@@ -1077,8 +1079,8 @@
                 "min_width_mm": 0.85,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.117,
-                "kcl_r_eff_ohm": 0.0258,
-                "ir_drop_v": 0.0258
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
               }
             ],
             "impedance": [
@@ -1168,6 +1170,28 @@
           },
           {
             "layer": "L2_RAW_DRC",
+            "rule_id": "L2_DRC_TRACK_DANGLING",
+            "status": "FAIL",
+            "net_name": "*",
+            "measured": "track_dangling",
+            "limit": 0,
+            "unit": "errors",
+            "message": "Track has unconnected end",
+            "location_mm": null
+          },
+          {
+            "layer": "L2_RAW_DRC",
+            "rule_id": "L2_DRC_TRACK_DANGLING",
+            "status": "FAIL",
+            "net_name": "*",
+            "measured": "track_dangling",
+            "limit": 0,
+            "unit": "errors",
+            "message": "Track has unconnected end",
+            "location_mm": null
+          },
+          {
+            "layer": "L2_RAW_DRC",
             "rule_id": "L2_DRC_UNCONNECTED",
             "status": "FAIL",
             "net_name": "*",
@@ -1193,10 +1217,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0258,
+            "measured": 0.0251,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0258 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -1262,9 +1286,9 @@
         "L2_DRC_TRACKS_CROSSING"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT02_L1_CrossNet_Short",
@@ -1278,7 +1302,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 19,
+          "track_count": 24,
           "via_count": 4,
           "zone_count": 1
         },
@@ -1287,8 +1311,8 @@
           "error_count": 1,
           "warning_count": 4,
           "unconnected_count": 0,
-          "canonical_hash": "8754cf976d390449",
-          "elapsed_s": 1.12
+          "canonical_hash": "3b99228f1d4778a6",
+          "elapsed_s": 1.191
         },
         "fab_tier": {
           "tier": "economy",
@@ -1344,8 +1368,8 @@
                 "min_width_mm": 0.85,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.117,
-                "kcl_r_eff_ohm": 0.0258,
-                "ir_drop_v": 0.0258
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
               }
             ],
             "impedance": [
@@ -1432,7 +1456,7 @@
             "unit": "mm",
             "message": "Direct copper overlap between net 'PWR_5V' and 'CLK_100M' on layer F.Cu.",
             "location_mm": [
-              27.25,
+              26.75,
               10.5
             ]
           },
@@ -1463,10 +1487,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0258,
+            "measured": 0.0251,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0258 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -1531,9 +1555,9 @@
         "L1_EXCEEDS_MAX_LAYERS"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT03_L1_Exceeds_8Layers",
@@ -1547,7 +1571,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 18,
+          "track_count": 23,
           "via_count": 4,
           "zone_count": 1
         },
@@ -1557,7 +1581,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.123
+          "elapsed_s": 1.181
         },
         "fab_tier": {
           "tier": "economy",
@@ -1613,8 +1637,8 @@
                 "min_width_mm": 0.85,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.117,
-                "kcl_r_eff_ohm": 0.0258,
-                "ir_drop_v": 0.0258
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
               }
             ],
             "impedance": [
@@ -1718,10 +1742,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0258,
+            "measured": 0.0251,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0258 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -1787,9 +1811,9 @@
         "E3_IMPEDANCE_MISMATCH"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT04_L2_Fab_MinTrack",
@@ -1803,7 +1827,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 18,
+          "track_count": 23,
           "via_count": 4,
           "zone_count": 1
         },
@@ -1813,7 +1837,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.112
+          "elapsed_s": 1.126
         },
         "fab_tier": {
           "tier": "economy",
@@ -1869,8 +1893,8 @@
                 "min_width_mm": 0.85,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.117,
-                "kcl_r_eff_ohm": 0.0258,
-                "ir_drop_v": 0.0258
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
               }
             ],
             "impedance": [
@@ -1974,10 +1998,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0258,
+            "measured": 0.0251,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0258 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -2042,9 +2066,9 @@
         "E1_AMPACITY_IPC2221_PROXY"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT05_L3_Ampacity_EFDP",
@@ -2058,7 +2082,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 18,
+          "track_count": 23,
           "via_count": 4,
           "zone_count": 1
         },
@@ -2068,7 +2092,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.133
+          "elapsed_s": 1.158
         },
         "fab_tier": {
           "tier": "economy",
@@ -2124,8 +2148,8 @@
                 "min_width_mm": 0.25,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 0.872,
-                "kcl_r_eff_ohm": 0.0877,
-                "ir_drop_v": 0.2631
+                "kcl_r_eff_ohm": 0.0854,
+                "ir_drop_v": 0.2561
               }
             ],
             "impedance": [
@@ -2221,10 +2245,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.2631,
+            "measured": 0.2561,
             "limit": 0.5,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.2631 V <= 0.5 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.2561 V <= 0.5 V.",
             "location_mm": null
           },
           {
@@ -2289,9 +2313,9 @@
         "E1_IR_DROP"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT06_L3_IR_Drop_EFDP",
@@ -2305,17 +2329,17 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 39,
+          "track_count": 61,
           "via_count": 4,
           "zone_count": 1
         },
         "drc_summary": {
           "ok": true,
           "error_count": 0,
-          "warning_count": 5,
+          "warning_count": 4,
           "unconnected_count": 0,
-          "canonical_hash": "4f771e2f795cd8a3",
-          "elapsed_s": 1.099
+          "canonical_hash": "0d213c8bfed81fc7",
+          "elapsed_s": 1.393
         },
         "fab_tier": {
           "tier": "economy",
@@ -2367,12 +2391,12 @@
             "ampacity": [
               {
                 "net": "PWR_5V",
-                "required_a": 0.7,
+                "required_a": 0.9,
                 "min_width_mm": 0.35,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 1.113,
-                "kcl_r_eff_ohm": 0.1526,
-                "ir_drop_v": 0.1068
+                "kcl_r_eff_ohm": 0.1556,
+                "ir_drop_v": 0.14
               }
             ],
             "impedance": [
@@ -2455,9 +2479,9 @@
             "status": "PASS",
             "net_name": "PWR_5V",
             "measured": 1.113,
-            "limit": 0.7,
+            "limit": 0.9,
             "unit": "A",
-            "message": "Net 'PWR_5V' IPC-2221 proxy ampacity 1.113 A >= 0.7 A.",
+            "message": "Net 'PWR_5V' IPC-2221 proxy ampacity 1.113 A >= 0.9 A.",
             "location_mm": null
           },
           {
@@ -2465,10 +2489,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "FAIL",
             "net_name": "PWR_5V",
-            "measured": 0.1068,
+            "measured": 0.14,
             "limit": 0.1,
             "unit": "V",
-            "message": "KCL nodal DC IR drop violation on 'PWR_5V': 0.1068 V > budget 0.1 V (R_eff=0.1526 Ω at 0.7 A).",
+            "message": "KCL nodal DC IR drop violation on 'PWR_5V': 0.14 V > budget 0.1 V (R_eff=0.1556 Ω at 0.9 A).",
             "location_mm": null
           },
           {
@@ -2533,9 +2557,9 @@
         "E2_RETURN_PATH_SPLIT"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT07_L3_ReturnPath_Split_EFDP",
@@ -2549,7 +2573,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 18,
+          "track_count": 23,
           "via_count": 4,
           "zone_count": 2
         },
@@ -2559,7 +2583,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.108
+          "elapsed_s": 1.177
         },
         "fab_tier": {
           "tier": "economy",
@@ -2615,8 +2639,8 @@
                 "min_width_mm": 0.85,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.117,
-                "kcl_r_eff_ohm": 0.0258,
-                "ir_drop_v": 0.0258
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
               }
             ],
             "impedance": [
@@ -2709,10 +2733,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0258,
+            "measured": 0.0251,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0258 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -2777,9 +2801,9 @@
         "E3_IMPEDANCE_MISMATCH"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT08_L3_Impedance_Mismatch_EFDP",
@@ -2793,7 +2817,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 18,
+          "track_count": 23,
           "via_count": 4,
           "zone_count": 1
         },
@@ -2803,7 +2827,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.1
+          "elapsed_s": 1.145
         },
         "fab_tier": {
           "tier": "economy",
@@ -2859,8 +2883,8 @@
                 "min_width_mm": 0.85,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.117,
-                "kcl_r_eff_ohm": 0.0258,
-                "ir_drop_v": 0.0258
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
               }
             ],
             "impedance": [
@@ -2953,10 +2977,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0258,
+            "measured": 0.0251,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0258 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -3021,9 +3045,9 @@
         "E4_DECOUPLING_DISTANCE"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT09_L3_Decoupling_Far_EFDP",
@@ -3037,7 +3061,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 18,
+          "track_count": 23,
           "via_count": 4,
           "zone_count": 1
         },
@@ -3047,7 +3071,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "bd86f3cf326273a2",
-          "elapsed_s": 1.105
+          "elapsed_s": 1.173
         },
         "fab_tier": {
           "tier": "economy",
@@ -3103,8 +3127,8 @@
                 "min_width_mm": 0.85,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.117,
-                "kcl_r_eff_ohm": 0.0258,
-                "ir_drop_v": 0.0258
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
               }
             ],
             "impedance": [
@@ -3197,10 +3221,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0258,
+            "measured": 0.0251,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0258 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -3265,9 +3289,9 @@
         "E5_HV_CLEARANCE_IPC2221"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT10_L3_HV_Clearance_EFDP",
@@ -3291,7 +3315,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "fdf0b97e59310c00",
-          "elapsed_s": 1.083
+          "elapsed_s": 1.163
         },
         "fab_tier": {
           "tier": "economy",
@@ -3412,9 +3436,9 @@
         "E5_CROSSTALK_NEXT_PROXY"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT11_L3_Crosstalk_NEXT_EFDP",
@@ -3428,7 +3452,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 18,
+          "track_count": 23,
           "via_count": 4,
           "zone_count": 1
         },
@@ -3438,7 +3462,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.102
+          "elapsed_s": 1.137
         },
         "fab_tier": {
           "tier": "economy",
@@ -3494,8 +3518,8 @@
                 "min_width_mm": 0.85,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.117,
-                "kcl_r_eff_ohm": 0.0258,
-                "ir_drop_v": 0.0258
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
               }
             ],
             "impedance": [
@@ -3534,10 +3558,10 @@
                 "pair": "CLK_100M<->SIG_ADC",
                 "edge_rate_ns": 0.5,
                 "l_sat_mm": 37.5,
-                "coupled_mm": 18.488,
+                "coupled_mm": 17.588,
                 "min_edge_sep_mm": 0.22,
                 "d_over_h": 2.675,
-                "next_proxy_pct": 6.045,
+                "next_proxy_pct": 5.751,
                 "max_next_pct": 5.0
               }
             ]
@@ -3588,10 +3612,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0258,
+            "measured": 0.0251,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0258 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -3632,10 +3656,10 @@
             "rule_id": "E5_CROSSTALK_NEXT_PROXY",
             "status": "FAIL",
             "net_name": "CLK_100M<->SIG_ADC",
-            "measured": 6.045,
+            "measured": 5.751,
             "limit": 5.0,
             "unit": "%",
-            "message": "Edge-rate crosstalk violation (t_r=0.5ns, L_sat=37.5mm): 'CLK_100M'<->'SIG_ADC' coupled 18.488 mm at 0.22 mm gap -> NEXT proxy 6.045% > 5.0%.",
+            "message": "Edge-rate crosstalk violation (t_r=0.5ns, L_sat=37.5mm): 'CLK_100M'<->'SIG_ADC' coupled 17.588 mm at 0.22 mm gap -> NEXT proxy 5.751% > 5.0%.",
             "location_mm": null
           }
         ]
@@ -3659,9 +3683,9 @@
         "E5_CROSSTALK_NET_MISSING"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT12_ADV_NetDeletion_P0_2",
@@ -3675,7 +3699,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 3,
-          "track_count": 15,
+          "track_count": 20,
           "via_count": 4,
           "zone_count": 1
         },
@@ -3685,7 +3709,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.11
+          "elapsed_s": 1.173
         },
         "fab_tier": {
           "tier": "economy",
@@ -3741,8 +3765,8 @@
                 "min_width_mm": 0.85,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.117,
-                "kcl_r_eff_ohm": 0.0258,
-                "ir_drop_v": 0.0258
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
               }
             ],
             "impedance": [
@@ -3857,10 +3881,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0258,
+            "measured": 0.0251,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0258 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -3925,9 +3949,9 @@
         "E2_RETURN_PATH_SPLIT"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.2-preview",
-        "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.2",
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT13_ADV_SubdividedSplit_P0_3",
@@ -3941,7 +3965,7 @@
           "footprint_count": 4,
           "pad_count": 12,
           "routable_net_count": 4,
-          "track_count": 132,
+          "track_count": 137,
           "via_count": 4,
           "zone_count": 2
         },
@@ -3951,7 +3975,7 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.127
+          "elapsed_s": 1.196
         },
         "fab_tier": {
           "tier": "economy",
@@ -4007,8 +4031,8 @@
                 "min_width_mm": 0.85,
                 "copper_oz": 1.0,
                 "capacity_a_ipc2221_proxy": 2.117,
-                "kcl_r_eff_ohm": 0.0258,
-                "ir_drop_v": 0.0258
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
               }
             ],
             "impedance": [
@@ -4101,10 +4125,10 @@
             "rule_id": "E1_IR_DROP",
             "status": "PASS",
             "net_name": "PWR_5V",
-            "measured": 0.0258,
+            "measured": 0.0251,
             "limit": 0.15,
             "unit": "V",
-            "message": "Net 'PWR_5V' KCL IR drop 0.0258 V <= 0.15 V.",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
             "location_mm": null
           },
           {
@@ -4116,6 +4140,789 @@
             "limit": 0.5,
             "unit": "mm_unreferenced",
             "message": "High-speed net 'CLK_100M' (edge 1.0 ns) has 2.750 mm (geometry-merged) without solid GND reference plane on In1.Cu (coverage 86.9%).",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E3_IMPEDANCE_MISMATCH",
+            "status": "PASS",
+            "net_name": "CLK_100M",
+            "measured": 47.06,
+            "limit": "50.0±15.0%",
+            "unit": "Ohm",
+            "message": "Net 'CLK_100M' Z0=47.06 Ω within 15.0% of 50.0 Ω.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E4_DECOUPLING_DISTANCE",
+            "status": "PASS",
+            "net_name": "U1/C1",
+            "measured": 4.924,
+            "limit": 8.0,
+            "unit": "mm",
+            "message": "Decoupling pad-to-pad distance 4.924 mm <= 8.0 mm.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E5_CROSSTALK_NEXT_PROXY",
+            "status": "PASS",
+            "net_name": "CLK_100M<->SIG_ADC",
+            "measured": 0.0,
+            "limit": 5.0,
+            "unit": "%",
+            "message": "Crosstalk NEXT proxy 0.0% <= 5.0% (t_r=1.0ns, coupled 0.0 mm).",
+            "location_mm": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "MUT14_ADV_DuplicateRefdes_v0_3",
+      "expected_rule": "L1_DUPLICATE_REFDES",
+      "expected_efdp": false,
+      "fab_tier": "economy",
+      "caught_expected_rule": true,
+      "actual_efdp": false,
+      "kicad_raw_drc": true,
+      "l1_integrity": false,
+      "l2_fab": true,
+      "electrical_passed": true,
+      "failed_rules": [
+        "L1_DUPLICATE_REFDES"
+      ],
+      "verdict": {
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
+        "kicad_version": "9.0.9",
+        "verification_status": "UNSEALED_PUBLIC_PREVIEW",
+        "task_id": "MUT14_ADV_DuplicateRefdes_v0_3",
+        "task_version": "task-v0.2.0",
+        "board_path": "data/judge_validation/mut14_adv_duplicate_refdes.kicad_pcb",
+        "board_stats": {
+          "copper_layers": 4,
+          "width_mm": 50.15,
+          "height_mm": 35.15,
+          "area_cm2": 17.6277,
+          "footprint_count": 4,
+          "pad_count": 12,
+          "routable_net_count": 4,
+          "track_count": 23,
+          "via_count": 4,
+          "zone_count": 1
+        },
+        "drc_summary": {
+          "ok": true,
+          "error_count": 0,
+          "warning_count": 4,
+          "unconnected_count": 0,
+          "canonical_hash": "7e7e850d9a044d20",
+          "elapsed_s": 1.178
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
+        },
+        "cost_frozen_bom": {
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
+          "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
+          "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
+          "copper_layers": 4,
+          "area_cm2": 17.628,
+          "pcb_fab_usd": 23.5865,
+          "bom_components_usd": 1.238,
+          "total_estimated_usd": 24.8245,
+          "footprint_count": 4,
+          "component_breakdown": {
+            "generic_ic_soic_tssop": 2,
+            "pin_header_per_pin": 1,
+            "capacitor_mlcc_0402_0603": 1
+          }
+        },
+        "gates": {
+          "kicad_raw_drc_passed": true,
+          "l1_integrity_passed": false,
+          "l2_fab_rules_passed": true,
+          "l3_electrical_proxy": "PASS",
+          "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "layers": {
+          "L1_integrity": "FAIL",
+          "L2_factory_drc": "PASS",
+          "L3_electrical_proxy": "PASS",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "l3_metrics": {
+          "decidable_checks": 6,
+          "failed_checks": 0,
+          "indeterminate_checks": 0,
+          "details": {
+            "ampacity": [
+              {
+                "net": "PWR_5V",
+                "required_a": 1.0,
+                "min_width_mm": 0.85,
+                "copper_oz": 1.0,
+                "capacity_a_ipc2221_proxy": 2.117,
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
+              }
+            ],
+            "impedance": [
+              {
+                "net": "CLK_100M",
+                "target_z0_ohm": 50.0,
+                "computed_z0_ohm": 47.06,
+                "width_mm": 0.38,
+                "h_mm": 0.2,
+                "er": 4.4,
+                "deviation_pct": 5.88
+              }
+            ],
+            "return_path": [
+              {
+                "net": "CLK_100M",
+                "edge_rate_ns": 1.0,
+                "ref_layer": "In1.Cu",
+                "total_merged_length_mm": 21.0,
+                "uncovered_mm": 0.0,
+                "coverage_pct": 100.0
+              }
+            ],
+            "decoupling": [
+              {
+                "ic_ref": "U1",
+                "cap_ref": "C1",
+                "power_pad_distance_mm": 4.924,
+                "gnd_pad_distance_mm": 8.201,
+                "max_distance_mm": 8.0
+              }
+            ],
+            "hv_clearance": [],
+            "crosstalk": [
+              {
+                "pair": "CLK_100M<->SIG_ADC",
+                "edge_rate_ns": 1.0,
+                "l_sat_mm": 75.0,
+                "coupled_mm": 0.0,
+                "min_edge_sep_mm": 1.6,
+                "d_over_h": 9.575,
+                "next_proxy_pct": 0.0,
+                "max_next_pct": 5.0
+              }
+            ]
+          }
+        },
+        "l4_spot_check_interface": {
+          "status": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+          "fab_gerber_eligible": false,
+          "protocol_version": "hw-spotcheck-v0.2",
+          "required_bench_tests": [
+            {
+              "test_id": "HW1_CONTINUITY_SHORT",
+              "method": "Flying-probe or DMM continuity & net-to-net isolation > 1 MOhm",
+              "result": null
+            },
+            {
+              "test_id": "HW2_THERMAL_LOAD",
+              "method": "Apply rated DC current for 10 min; IR camera max ΔT <= spec",
+              "result": null
+            },
+            {
+              "test_id": "HW3_SIGNAL_INTEGRITY",
+              "method": "TDR Z0 sweep & oscilloscope edge overshoot/ringing check",
+              "result": null
+            }
+          ],
+          "operator_signoff": null
+        },
+        "kicad_raw_drc_passed": true,
+        "drc_passed": false,
+        "electrical_passed": true,
+        "joint_passed": false,
+        "efdp_case": false,
+        "findings": [
+          {
+            "layer": "L1",
+            "rule_id": "L1_DUPLICATE_REFDES",
+            "status": "FAIL",
+            "net_name": "U1",
+            "measured": 2,
+            "limit": 1,
+            "unit": "footprints",
+            "message": "Duplicate component reference designator 'U1' appears 2 times on the board (must be unique).",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E1_AMPACITY_IPC2221_PROXY",
+            "status": "PASS",
+            "net_name": "PWR_5V",
+            "measured": 2.117,
+            "limit": 1.0,
+            "unit": "A",
+            "message": "Net 'PWR_5V' IPC-2221 proxy ampacity 2.117 A >= 1.0 A.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E1_IR_DROP",
+            "status": "PASS",
+            "net_name": "PWR_5V",
+            "measured": 0.0251,
+            "limit": 0.15,
+            "unit": "V",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E2_RETURN_PATH_SPLIT",
+            "status": "PASS",
+            "net_name": "CLK_100M",
+            "measured": 100.0,
+            "limit": ">=95%",
+            "unit": "%",
+            "message": "Net 'CLK_100M' return path coverage 100.0% over GND (In1.Cu).",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E3_IMPEDANCE_MISMATCH",
+            "status": "PASS",
+            "net_name": "CLK_100M",
+            "measured": 47.06,
+            "limit": "50.0±15.0%",
+            "unit": "Ohm",
+            "message": "Net 'CLK_100M' Z0=47.06 Ω within 15.0% of 50.0 Ω.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E4_DECOUPLING_DISTANCE",
+            "status": "PASS",
+            "net_name": "U1/C1",
+            "measured": 4.924,
+            "limit": 8.0,
+            "unit": "mm",
+            "message": "Decoupling pad-to-pad distance 4.924 mm <= 8.0 mm.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E5_CROSSTALK_NEXT_PROXY",
+            "status": "PASS",
+            "net_name": "CLK_100M<->SIG_ADC",
+            "measured": 0.0,
+            "limit": 5.0,
+            "unit": "%",
+            "message": "Crosstalk NEXT proxy 0.0% <= 5.0% (t_r=1.0ns, coupled 0.0 mm).",
+            "location_mm": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "MUT15_ADV_SinglePinCap_v0_3",
+      "expected_rule": "L1_PIN_INTEGRITY",
+      "expected_efdp": false,
+      "fab_tier": "economy",
+      "caught_expected_rule": true,
+      "actual_efdp": false,
+      "kicad_raw_drc": false,
+      "l1_integrity": false,
+      "l2_fab": true,
+      "electrical_passed": true,
+      "failed_rules": [
+        "L1_PIN_INTEGRITY",
+        "L2_DRC_TRACK_DANGLING"
+      ],
+      "verdict": {
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
+        "kicad_version": "9.0.9",
+        "verification_status": "UNSEALED_PUBLIC_PREVIEW",
+        "task_id": "MUT15_ADV_SinglePinCap_v0_3",
+        "task_version": "task-v0.2.0",
+        "board_path": "data/judge_validation/mut15_adv_single_pin_cap.kicad_pcb",
+        "board_stats": {
+          "copper_layers": 4,
+          "width_mm": 50.15,
+          "height_mm": 35.15,
+          "area_cm2": 17.6277,
+          "footprint_count": 4,
+          "pad_count": 11,
+          "routable_net_count": 4,
+          "track_count": 23,
+          "via_count": 4,
+          "zone_count": 1
+        },
+        "drc_summary": {
+          "ok": true,
+          "error_count": 1,
+          "warning_count": 4,
+          "unconnected_count": 0,
+          "canonical_hash": "69e15aaceb5a5b21",
+          "elapsed_s": 1.2
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
+        },
+        "cost_frozen_bom": {
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
+          "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
+          "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
+          "copper_layers": 4,
+          "area_cm2": 17.628,
+          "pcb_fab_usd": 23.5865,
+          "bom_components_usd": 1.238,
+          "total_estimated_usd": 24.8245,
+          "footprint_count": 4,
+          "component_breakdown": {
+            "generic_ic_soic_tssop": 2,
+            "pin_header_per_pin": 1,
+            "capacitor_mlcc_0402_0603": 1
+          }
+        },
+        "gates": {
+          "kicad_raw_drc_passed": false,
+          "l1_integrity_passed": false,
+          "l2_fab_rules_passed": true,
+          "l3_electrical_proxy": "PASS",
+          "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "layers": {
+          "L1_integrity": "FAIL",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "PASS",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "l3_metrics": {
+          "decidable_checks": 6,
+          "failed_checks": 0,
+          "indeterminate_checks": 0,
+          "details": {
+            "ampacity": [
+              {
+                "net": "PWR_5V",
+                "required_a": 1.0,
+                "min_width_mm": 0.85,
+                "copper_oz": 1.0,
+                "capacity_a_ipc2221_proxy": 2.117,
+                "kcl_r_eff_ohm": 0.0251,
+                "ir_drop_v": 0.0251
+              }
+            ],
+            "impedance": [
+              {
+                "net": "CLK_100M",
+                "target_z0_ohm": 50.0,
+                "computed_z0_ohm": 47.06,
+                "width_mm": 0.38,
+                "h_mm": 0.2,
+                "er": 4.4,
+                "deviation_pct": 5.88
+              }
+            ],
+            "return_path": [
+              {
+                "net": "CLK_100M",
+                "edge_rate_ns": 1.0,
+                "ref_layer": "In1.Cu",
+                "total_merged_length_mm": 21.0,
+                "uncovered_mm": 0.0,
+                "coverage_pct": 100.0
+              }
+            ],
+            "decoupling": [
+              {
+                "ic_ref": "U1",
+                "cap_ref": "C1",
+                "power_pad_distance_mm": 4.924,
+                "gnd_pad_distance_mm": null,
+                "max_distance_mm": 8.0
+              }
+            ],
+            "hv_clearance": [],
+            "crosstalk": [
+              {
+                "pair": "CLK_100M<->SIG_ADC",
+                "edge_rate_ns": 1.0,
+                "l_sat_mm": 75.0,
+                "coupled_mm": 0.0,
+                "min_edge_sep_mm": 1.6,
+                "d_over_h": 9.575,
+                "next_proxy_pct": 0.0,
+                "max_next_pct": 5.0
+              }
+            ]
+          }
+        },
+        "l4_spot_check_interface": {
+          "status": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+          "fab_gerber_eligible": false,
+          "protocol_version": "hw-spotcheck-v0.2",
+          "required_bench_tests": [
+            {
+              "test_id": "HW1_CONTINUITY_SHORT",
+              "method": "Flying-probe or DMM continuity & net-to-net isolation > 1 MOhm",
+              "result": null
+            },
+            {
+              "test_id": "HW2_THERMAL_LOAD",
+              "method": "Apply rated DC current for 10 min; IR camera max ΔT <= spec",
+              "result": null
+            },
+            {
+              "test_id": "HW3_SIGNAL_INTEGRITY",
+              "method": "TDR Z0 sweep & oscilloscope edge overshoot/ringing check",
+              "result": null
+            }
+          ],
+          "operator_signoff": null
+        },
+        "kicad_raw_drc_passed": false,
+        "drc_passed": false,
+        "electrical_passed": true,
+        "joint_passed": false,
+        "efdp_case": false,
+        "findings": [
+          {
+            "layer": "L1",
+            "rule_id": "L1_PIN_INTEGRITY",
+            "status": "FAIL",
+            "net_name": "C1",
+            "measured": 1,
+            "limit": 2,
+            "unit": "pins",
+            "message": "Two-terminal passive/diode 'C1' has only 1 electrical pin(s) (minimum 2 required).",
+            "location_mm": [
+              15.0,
+              14.5
+            ]
+          },
+          {
+            "layer": "L2_RAW_DRC",
+            "rule_id": "L2_DRC_TRACK_DANGLING",
+            "status": "FAIL",
+            "net_name": "*",
+            "measured": "track_dangling",
+            "limit": 0,
+            "unit": "errors",
+            "message": "Track has unconnected end",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E1_AMPACITY_IPC2221_PROXY",
+            "status": "PASS",
+            "net_name": "PWR_5V",
+            "measured": 2.117,
+            "limit": 1.0,
+            "unit": "A",
+            "message": "Net 'PWR_5V' IPC-2221 proxy ampacity 2.117 A >= 1.0 A.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E1_IR_DROP",
+            "status": "PASS",
+            "net_name": "PWR_5V",
+            "measured": 0.0251,
+            "limit": 0.15,
+            "unit": "V",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0251 V <= 0.15 V.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E2_RETURN_PATH_SPLIT",
+            "status": "PASS",
+            "net_name": "CLK_100M",
+            "measured": 100.0,
+            "limit": ">=95%",
+            "unit": "%",
+            "message": "Net 'CLK_100M' return path coverage 100.0% over GND (In1.Cu).",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E3_IMPEDANCE_MISMATCH",
+            "status": "PASS",
+            "net_name": "CLK_100M",
+            "measured": 47.06,
+            "limit": "50.0±15.0%",
+            "unit": "Ohm",
+            "message": "Net 'CLK_100M' Z0=47.06 Ω within 15.0% of 50.0 Ω.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E4_DECOUPLING_DISTANCE",
+            "status": "PASS",
+            "net_name": "U1/C1",
+            "measured": 4.924,
+            "limit": 8.0,
+            "unit": "mm",
+            "message": "Decoupling pad-to-pad distance 4.924 mm <= 8.0 mm.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E5_CROSSTALK_NEXT_PROXY",
+            "status": "PASS",
+            "net_name": "CLK_100M<->SIG_ADC",
+            "measured": 0.0,
+            "limit": 5.0,
+            "unit": "%",
+            "message": "Crosstalk NEXT proxy 0.0% <= 5.0% (t_r=1.0ns, coupled 0.0 mm).",
+            "location_mm": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "MUT16_ADV_RightAngleTrace_v0_3",
+      "expected_rule": "L2_FAB_TRACK_ANGLE",
+      "expected_efdp": false,
+      "fab_tier": "economy",
+      "caught_expected_rule": true,
+      "actual_efdp": false,
+      "kicad_raw_drc": true,
+      "l1_integrity": true,
+      "l2_fab": false,
+      "electrical_passed": true,
+      "failed_rules": [
+        "L2_FAB_TRACK_ANGLE"
+      ],
+      "verdict": {
+        "bench_version": "openpcb-v0.3.0-preview",
+        "schema_version": "openpcb-schema-v0.3",
+        "judge_version": "electrical-judge-v0.3.0",
+        "kicad_version": "9.0.9",
+        "verification_status": "UNSEALED_PUBLIC_PREVIEW",
+        "task_id": "MUT16_ADV_RightAngleTrace_v0_3",
+        "task_version": "task-v0.2.0",
+        "board_path": "data/judge_validation/mut16_adv_right_angle_trace.kicad_pcb",
+        "board_stats": {
+          "copper_layers": 4,
+          "width_mm": 50.15,
+          "height_mm": 35.15,
+          "area_cm2": 17.6277,
+          "footprint_count": 4,
+          "pad_count": 12,
+          "routable_net_count": 4,
+          "track_count": 23,
+          "via_count": 4,
+          "zone_count": 1
+        },
+        "drc_summary": {
+          "ok": true,
+          "error_count": 0,
+          "warning_count": 4,
+          "unconnected_count": 0,
+          "canonical_hash": "0d213c8bfed81fc7",
+          "elapsed_s": 1.211
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
+        },
+        "cost_frozen_bom": {
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
+          "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
+          "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
+          "copper_layers": 4,
+          "area_cm2": 17.628,
+          "pcb_fab_usd": 23.5865,
+          "bom_components_usd": 1.238,
+          "total_estimated_usd": 24.8245,
+          "footprint_count": 4,
+          "component_breakdown": {
+            "generic_ic_soic_tssop": 2,
+            "pin_header_per_pin": 1,
+            "capacitor_mlcc_0402_0603": 1
+          }
+        },
+        "gates": {
+          "kicad_raw_drc_passed": true,
+          "l1_integrity_passed": true,
+          "l2_fab_rules_passed": false,
+          "l3_electrical_proxy": "PASS",
+          "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "layers": {
+          "L1_integrity": "PASS",
+          "L2_factory_drc": "FAIL",
+          "L3_electrical_proxy": "PASS",
+          "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+        },
+        "l3_metrics": {
+          "decidable_checks": 6,
+          "failed_checks": 0,
+          "indeterminate_checks": 0,
+          "details": {
+            "ampacity": [
+              {
+                "net": "PWR_5V",
+                "required_a": 1.0,
+                "min_width_mm": 0.85,
+                "copper_oz": 1.0,
+                "capacity_a_ipc2221_proxy": 2.117,
+                "kcl_r_eff_ohm": 0.0254,
+                "ir_drop_v": 0.0254
+              }
+            ],
+            "impedance": [
+              {
+                "net": "CLK_100M",
+                "target_z0_ohm": 50.0,
+                "computed_z0_ohm": 47.06,
+                "width_mm": 0.38,
+                "h_mm": 0.2,
+                "er": 4.4,
+                "deviation_pct": 5.88
+              }
+            ],
+            "return_path": [
+              {
+                "net": "CLK_100M",
+                "edge_rate_ns": 1.0,
+                "ref_layer": "In1.Cu",
+                "total_merged_length_mm": 21.0,
+                "uncovered_mm": 0.0,
+                "coverage_pct": 100.0
+              }
+            ],
+            "decoupling": [
+              {
+                "ic_ref": "U1",
+                "cap_ref": "C1",
+                "power_pad_distance_mm": 4.924,
+                "gnd_pad_distance_mm": 8.201,
+                "max_distance_mm": 8.0
+              }
+            ],
+            "hv_clearance": [],
+            "crosstalk": [
+              {
+                "pair": "CLK_100M<->SIG_ADC",
+                "edge_rate_ns": 1.0,
+                "l_sat_mm": 75.0,
+                "coupled_mm": 0.0,
+                "min_edge_sep_mm": 1.6,
+                "d_over_h": 9.575,
+                "next_proxy_pct": 0.0,
+                "max_next_pct": 5.0
+              }
+            ]
+          }
+        },
+        "l4_spot_check_interface": {
+          "status": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+          "fab_gerber_eligible": false,
+          "protocol_version": "hw-spotcheck-v0.2",
+          "required_bench_tests": [
+            {
+              "test_id": "HW1_CONTINUITY_SHORT",
+              "method": "Flying-probe or DMM continuity & net-to-net isolation > 1 MOhm",
+              "result": null
+            },
+            {
+              "test_id": "HW2_THERMAL_LOAD",
+              "method": "Apply rated DC current for 10 min; IR camera max ΔT <= spec",
+              "result": null
+            },
+            {
+              "test_id": "HW3_SIGNAL_INTEGRITY",
+              "method": "TDR Z0 sweep & oscilloscope edge overshoot/ringing check",
+              "result": null
+            }
+          ],
+          "operator_signoff": null
+        },
+        "kicad_raw_drc_passed": true,
+        "drc_passed": false,
+        "electrical_passed": true,
+        "joint_passed": false,
+        "efdp_case": false,
+        "findings": [
+          {
+            "layer": "L2_FAB",
+            "rule_id": "L2_FAB_TRACK_ANGLE",
+            "status": "FAIL",
+            "net_name": "PWR_5V",
+            "measured": 90.0,
+            "limit": 135.0,
+            "unit": "deg",
+            "message": "Found 1 sharp track bend(s) with interior angle < 135 deg (worst: 90.00 deg [right_angle] on net 'PWR_5V' layer F.Cu at [4.75, 10.5]; arcs, T-junctions, and pad exits excluded).",
+            "location_mm": [
+              4.75,
+              10.5
+            ]
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E1_AMPACITY_IPC2221_PROXY",
+            "status": "PASS",
+            "net_name": "PWR_5V",
+            "measured": 2.117,
+            "limit": 1.0,
+            "unit": "A",
+            "message": "Net 'PWR_5V' IPC-2221 proxy ampacity 2.117 A >= 1.0 A.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E1_IR_DROP",
+            "status": "PASS",
+            "net_name": "PWR_5V",
+            "measured": 0.0254,
+            "limit": 0.15,
+            "unit": "V",
+            "message": "Net 'PWR_5V' KCL IR drop 0.0254 V <= 0.15 V.",
+            "location_mm": null
+          },
+          {
+            "layer": "L3",
+            "rule_id": "E2_RETURN_PATH_SPLIT",
+            "status": "PASS",
+            "net_name": "CLK_100M",
+            "measured": 100.0,
+            "limit": ">=95%",
+            "unit": "%",
+            "message": "Net 'CLK_100M' return path coverage 100.0% over GND (In1.Cu).",
             "location_mm": null
           },
           {

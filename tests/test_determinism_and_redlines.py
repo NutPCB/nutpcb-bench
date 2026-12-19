@@ -47,15 +47,15 @@ def main() -> None:
         assert f.get("failure_origin") in ("real_board_funnel", "real_board_router", "synthetic_mutation", "counterfactual_fixture")
         assert home_prefix not in f.get("board_path", "")
 
-    # 2. P0-1 LIVE TEST: CF3 Oracle evaluated against exact immutable 1.0 oz spec.json
-    cf3_dir = ROOT / "data" / "signature_counterfactual" / "CF3_Current_Escalation_4A"
+    # 2. P0-1 LIVE TEST: CF3 Oracle evaluated against exact immutable 1.0 oz spec.json (clean 135° v0.3.0 geometry)
+    cf3_dir = ROOT / "data" / "signature_counterfactual_v030" / "CF3_Current_Escalation_4A"
     cf3_spec = json.loads((cf3_dir / "CF3_Current_Escalation_4A_spec.json").read_text(encoding="utf-8"))
     assert cf3_spec["stackup"]["copper_oz"] == 1.0, "CF3 spec must be 1.0 oz copper!"
     assert cf3_spec["power_nets"][0]["current_a"] == 4.0
     cf3_ref = json.loads((cf3_dir / "CF3_Current_Escalation_4A_ref_manifest.json").read_text(encoding="utf-8"))
     v_cf3_oracle = evaluate_board(cf3_dir / "CF3_Current_Escalation_4A_repaired.kicad_pcb", "test::cf3_oracle", electrical_spec=cf3_spec, reference_manifest=cf3_ref)
     assert v_cf3_oracle["joint_passed"] is True, f"CF3 Oracle failed under immutable 1oz spec: {v_cf3_oracle['findings']}"
-    print("[PASS] P0-1 Live: CF3 Oracle passes under exact immutable 1.0 oz / 4.0 A spec.json")
+    print("[PASS] P0-1 Live: CF3 Oracle passes under exact immutable 1.0 oz / 4.0 A spec.json (v0.3.0)")
 
     # 3. P0-2 LIVE TEST: Adversarial net deletion caught by BOTH L1 parity & L3 fail-closed
     val_dir = ROOT / "data" / "judge_validation"
@@ -130,8 +130,8 @@ def main() -> None:
     print("[PASS] P0-4 & P0-R1 Live: Stale outputs NEVER reused in run_kicad_drc, strip_tracks, run_kct_router, or run_freerouting")
 
     # 6. P1-2 & P1-R1 LIVE TEST: Pure CF4 edge-rate perturbation (no Z0/ref-plane confounding!)
-    cf0_dir = ROOT / "data" / "signature_counterfactual" / "CF0_Baseline_Nominal"
-    cf4_dir = ROOT / "data" / "signature_counterfactual" / "CF4_FastEdge_Crosstalk_05ns"
+    cf0_dir = ROOT / "data" / "signature_counterfactual_v030" / "CF0_Baseline_Nominal"
+    cf4_dir = ROOT / "data" / "signature_counterfactual_v030" / "CF4_FastEdge_Crosstalk_05ns"
     same_board = cf0_dir / "CF0_Baseline_Nominal_naive.kicad_pcb"
     spec_50ns = json.loads((cf0_dir / "CF0_Baseline_Nominal_spec.json").read_text(encoding="utf-8"))
     spec_05ns = json.loads((cf4_dir / "CF4_FastEdge_Crosstalk_05ns_spec.json").read_text(encoding="utf-8"))
@@ -164,8 +164,8 @@ def main() -> None:
     assert 'if not st["ok"]:' in d4_script, "04_signature_counterfactual.py must check strip_tracks_for_routing return status!"
     assert "5 controlled single-variable" not in d4_script, "Legacy single-variable blanket note still in 04_signature_counterfactual.py!"
     assert "PARTIAL_NONZERO_EXIT" in routers_src and '"router_succeeded": router_ok' in routers_src, "kct status must distinguish non-zero exit!"
-    assert 'version = "0.2.2"' in pyproject_src, "pyproject.toml version must be 0.2.2!"
-    assert "electrical-judge-v0.2.2" in readme_src and "electrical-judge-v0.2.0" not in readme_src, "README judge version mismatch!"
+    assert 'version = "0.3.0"' in pyproject_src, "pyproject.toml version must be 0.3.0!"
+    assert "electrical-judge-v0.3.0" in readme_src and "electrical-judge-v0.2.0" not in readme_src, "README judge version mismatch!"
     assert "illustrative benchmark cost assumption" in readme_src, "Missing P1-4 fine-tier pricing disclaimer in README!"
     assert "illustrative benchmark cost assumption" in snap.get("pricing_disclaimer", ""), "Missing P1-4 disclaimer in frozen BOM!"
     print("[PASS] P1-R3 & Final Audit Guards: scripts, strip_tracks check, kct status semantics, and versions all aligned")
@@ -239,22 +239,26 @@ def main() -> None:
         def _make_mech_board(out_p: Path, *, keepout_ok: bool = True, mh_x: float = 4.0, cy_w: float = 4.0) -> Path:
             nets = {0: "", 1: "SIG", 2: "GND"}
             fps = [
-                FootprintDef("U1", "IC", "OpenPCB:IC2", 16.0, 16.0, [
+                FootprintDef("J1", "CONN_2", "OpenPCB:CONN2", 16.0, 16.0, [
                     PadDef("1", -1.5, 0.0, 1.0, 1.2, 1, "SIG"),
                     PadDef("2", +1.5, 0.0, 1.0, 1.2, 2, "GND"),
                 ], courtyard_w=cy_w, courtyard_h=3.0),
-                FootprintDef("U2", "IC", "OpenPCB:IC2", 34.0, 16.0, [
+                FootprintDef("J2", "CONN_2", "OpenPCB:CONN2", 34.0, 16.0, [
                     PadDef("1", -1.5, 0.0, 1.0, 1.2, 1, "SIG"),
                     PadDef("2", +1.5, 0.0, 1.0, 1.2, 2, "GND"),
                 ], courtyard_w=4.0, courtyard_h=3.0),
             ]
             trs = [
-                TrackDef(14.5, 16.0, 14.5, 12.0, 0.25, "F.Cu", 1),
-                TrackDef(14.5, 12.0, 32.5, 12.0, 0.25, "F.Cu", 1),
-                TrackDef(32.5, 12.0, 32.5, 16.0, 0.25, "F.Cu", 1),
-                TrackDef(17.5, 16.0, 17.5, 20.0, 0.25, "F.Cu", 2),
-                TrackDef(17.5, 20.0, 35.5, 20.0, 0.25, "F.Cu", 2),
-                TrackDef(35.5, 20.0, 35.5, 16.0, 0.25, "F.Cu", 2),
+                TrackDef(14.5, 16.0, 14.5, 13.0, 0.25, "F.Cu", 1),
+                TrackDef(14.5, 13.0, 15.5, 12.0, 0.25, "F.Cu", 1),
+                TrackDef(15.5, 12.0, 31.5, 12.0, 0.25, "F.Cu", 1),
+                TrackDef(31.5, 12.0, 32.5, 13.0, 0.25, "F.Cu", 1),
+                TrackDef(32.5, 13.0, 32.5, 16.0, 0.25, "F.Cu", 1),
+                TrackDef(17.5, 16.0, 17.5, 19.0, 0.25, "F.Cu", 2),
+                TrackDef(17.5, 19.0, 18.5, 20.0, 0.25, "F.Cu", 2),
+                TrackDef(18.5, 20.0, 34.5, 20.0, 0.25, "F.Cu", 2),
+                TrackDef(34.5, 20.0, 35.5, 19.0, 0.25, "F.Cu", 2),
+                TrackDef(35.5, 19.0, 35.5, 16.0, 0.25, "F.Cu", 2),
             ]
             zones = [ZoneDef(0, "", "F.Cu", [(22.0, 24.0), (28.0, 24.0), (28.0, 29.0), (22.0, 29.0)], is_keepout=True)] if keepout_ok else []
             build_kicad9_pcb(out_p, 50.0, 35.0, 2, nets, fps, trs, vias=[], zones=zones)
@@ -295,24 +299,32 @@ def main() -> None:
         def _make_l2_board(out_p: Path, *, via_diam: float = 0.65, via_drill: float = 0.30, tr_y_near_via: float = 12.0, pad2_dx: float = 1.5) -> Path:
             nets = {0: "", 1: "SIG", 2: "GND"}
             fps = [
-                FootprintDef("U1", "IC", "OpenPCB:IC2", 16.0, 16.0, [
+                FootprintDef("J1", "CONN_2", "OpenPCB:CONN2", 16.0, 16.0, [
                     PadDef("1", -1.5, 0.0, 1.0, 1.2, 1, "SIG"),
                     PadDef("2", pad2_dx, 0.0, 1.0, 1.2, 2, "GND"),
                 ], courtyard_w=6.0, courtyard_h=3.0),
-                FootprintDef("U2", "IC", "OpenPCB:IC2", 34.0, 16.0, [
+                FootprintDef("J2", "CONN_2", "OpenPCB:CONN2", 34.0, 16.0, [
                     PadDef("1", -1.5, 0.0, 1.0, 1.2, 1, "SIG"),
                     PadDef("2", +1.5, 0.0, 1.0, 1.2, 2, "GND"),
                 ], courtyard_w=6.0, courtyard_h=3.0),
             ]
+            # Use clean 135-deg chamfers for all non-via bends
+            c_sig = 1.0 if tr_y_near_via < 16.0 else -1.0
             trs = [
-                TrackDef(14.5, 16.0, 14.5, tr_y_near_via, 0.25, "F.Cu", 1),
-                TrackDef(14.5, tr_y_near_via, 32.5, tr_y_near_via, 0.25, "F.Cu", 1),
-                TrackDef(32.5, tr_y_near_via, 32.5, 16.0, 0.25, "F.Cu", 1),
-                TrackDef(16.0 + pad2_dx, 16.0, 16.0 + pad2_dx, 22.0, 0.25, "F.Cu", 2),
-                TrackDef(16.0 + pad2_dx, 22.0, 35.5, 22.0, 0.25, "F.Cu", 2),
-                TrackDef(35.5, 22.0, 35.5, 16.0, 0.25, "F.Cu", 2),
+                TrackDef(14.5, 16.0, 14.5, tr_y_near_via + c_sig, 0.25, "F.Cu", 1),
+                TrackDef(14.5, tr_y_near_via + c_sig, 15.5, tr_y_near_via, 0.25, "F.Cu", 1),
+                TrackDef(15.5, tr_y_near_via, 31.5, tr_y_near_via, 0.25, "F.Cu", 1),
+                TrackDef(31.5, tr_y_near_via, 32.5, tr_y_near_via + c_sig, 0.25, "F.Cu", 1),
+                TrackDef(32.5, tr_y_near_via + c_sig, 32.5, 16.0, 0.25, "F.Cu", 1),
+                TrackDef(16.0 + pad2_dx, 16.0, 16.0 + pad2_dx, 21.0, 0.25, "F.Cu", 2),
+                TrackDef(16.0 + pad2_dx, 21.0, 17.0 + pad2_dx, 22.0, 0.25, "F.Cu", 2),
+                TrackDef(17.0 + pad2_dx, 22.0, 25.0, 22.0, 0.25, "F.Cu", 2),
+                TrackDef(25.0, 22.0, 28.0, 22.0, 0.25, "B.Cu", 2),
+                TrackDef(28.0, 22.0, 34.5, 22.0, 0.25, "F.Cu", 2),
+                TrackDef(34.5, 22.0, 35.5, 21.0, 0.25, "F.Cu", 2),
+                TrackDef(35.5, 21.0, 35.5, 16.0, 0.25, "F.Cu", 2),
             ]
-            vias = [ViaDef(25.0, 22.0, via_diam, via_drill, 2)]
+            vias = [ViaDef(25.0, 22.0, via_diam, via_drill, 2), ViaDef(28.0, 22.0, via_diam, via_drill, 2)]
             return build_kicad9_pcb(out_p, 50.0, 35.0, 2, nets, fps, trs, vias=vias)
 
         v_l2_clean = evaluate_board(_make_l2_board(td_path / "l2_clean.kicad_pcb"), "test::l2_clean")
@@ -458,12 +470,18 @@ def main() -> None:
         v_sk_short = evaluate_board(_slot_ko_pcb(td_path / "sk_short.kicad_pcb", slot_h=1.5), "test::p1_3_short_slot", reference_manifest=m_sk)
         assert "L1_MOUNTING_HOLE_TAMPERED" in {f["rule_id"] for f in v_sk_short["findings"] if f["status"] == "FAIL"}
 
-        # P0-1 Check: D3 results JSON must confirm 8/8 pure EFDP (including MUT09) under v0.2.2
+        # P0-1 & v0.3.0 Check: D3 results JSON must confirm 16/16 mutations & 8/8 pure EFDP, plus human oracles & v0.3.0 CF baseline
         d3_res = json.loads((ROOT / "results" / "03_judge_validation.json").read_text(encoding="utf-8"))
         assert d3_res["summary"]["false_positives"] == 0
-        assert d3_res["summary"]["mutations_detected"] == 13
+        assert d3_res["summary"]["mutations_detected"] == 16
         assert d3_res["summary"]["efdp_mutations_confirmed"] == 8 and d3_res["summary"]["efdp_mutations_expected"] == 8
-        print("[PASS] Audit P0-1..P2-2 Live: MUT09 8/8 EFDP, committed CF0 manifest & legacy fail-closed, rotated pads, un-netted PTH, split keepout union, NPTH slot, fine-tier DRC sync & override block all verified")
+        cf_v030 = json.loads((ROOT / "results" / "04_signature_counterfactual_v030.json").read_text(encoding="utf-8"))
+        assert cf_v030["solvers"]["physics_oracle_reference"]["joint_pass_definite"] == 5
+        ho = json.loads((ROOT / "data" / "human_oracles" / "sources.json").read_text(encoding="utf-8"))
+        assert len(ho["admitted_human_oracles"]) == 3
+        for e in ho["admitted_human_oracles"]:
+            assert len(e["commit"]) == 40 and all(len(h) == 64 for h in e["files_sha256"].values())
+        print("[PASS] Audit P0-1..P2-2 & v0.3.0 Live: D3 16/16 (8/8 EFDP), v0.3.0 CF Oracle 5/5, 3 Human Oracles pinned, committed CF0 manifest & legacy fail-closed, rotated pads, un-netted PTH, split keepout union, NPTH slot, fine-tier DRC sync & override block all verified")
 
     print("\nALL LIVE ADVERSARIAL, DETERMINISM, AND RED-LINE CHECKS PASSED!")
 
