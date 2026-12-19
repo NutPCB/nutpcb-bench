@@ -1,0 +1,32 @@
+[
+  {
+    "id": "ai-camera-rev3.2",
+    "source": "awesome-kicad-projects",
+    "repository": "maxlab-io/tokay-lite-pcb",
+    "commit": "fd04d94a332d745ad4c09e4e2da0fbb61fde3218",
+    "license": "CERN-OHL-P-2.0",
+    "category": "vision",
+    "difficulty": "T3_Hard",
+    "fab_tier": "economy",
+    "track": "routing_only",
+    "electrical_spec": null,
+    "ranked": false,
+    "pcb": "tasks/ai-camera-rev3.2/ai-camera-rev3.2.kicad_pcb",
+    "reference_manifest": "tasks/ai-camera-rev3.2/reference.json"
+  },
+  {
+    "id": "jtag-wire-adapter",
+    "source": "awesome-kicad-projects",
+    "repository": "islandcontroller/jtag-wire-adapter",
+    "commit": "4b26477537907ae5d50559cb28061297db2d99b9",
+    "license": "CERN-OHL-P-2.0",
+    "category": "debug adapter",
+    "difficulty": "T1_Simple",
+    "fab_tier": "economy",
+    "track": "routing_only",
+    "electrical_spec": null,
+    "ranked": false,
+    "pcb": "tasks/jtag-wire-adapter/jtag-wire-adapter.kicad_pcb",
+    "reference_manifest": "tasks/jtag-wire-adapter/reference.json"
+  }
+]

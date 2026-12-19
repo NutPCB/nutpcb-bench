@@ -1,0 +1,169 @@
+{
+  "awesome_index": "https://github.com/way2pramil/awesome-kicad-projects/tree/01f1447bf4356dd7d3844a3bd212e8d542f052d9",
+  "awesome": [
+    {
+      "id": "jtag-wire-adapter",
+      "category": "debug adapter",
+      "repository": "islandcontroller/jtag-wire-adapter",
+      "commit": "4b26477537907ae5d50559cb28061297db2d99b9",
+      "files": {
+        "pcb/jtag-wire-adapter.kicad_pcb": "e8ef44174a6c21d6b8fd1f662b6963019019266f127868230a55c4bf3761d2f3",
+        "pcb/jtag-wire-adapter.kicad_sch": "c62e50baa5c917eed61eb6ef84f7c8076d718bfa88d7745d914d9dbeb085efff",
+        "pcb/jtag-wire-adapter.kicad_pro": "4afdf7a1210544e1f3d5bfd970bf55f9b44d908818ad9f206c4c28b966306af0",
+        "LICENSE": "e9cd8df6eb077380ccb5b4d62e42f8d603c9be1cc513a8332926d0b59e427fad"
+      },
+      "license": "CERN-OHL-P-2.0"
+    },
+    {
+      "id": "pico_12vrgb_controller",
+      "category": "LED controller",
+      "repository": "bluekeyes/pico-12vrgb-hid-controller",
+      "commit": "925ff1833e14ab349132de19b9d01b77bfd11551",
+      "files": {
+        "hw/pcb/pico_12vrgb_controller.kicad_pcb": "2e22ea43911ed43021dc3c1940338baa7ed2a8d748457d990d61e2a2f679584a",
+        "hw/pcb/pico_12vrgb_controller.kicad_sch": "4d6d9b42f2760fb780d8318f12f430c25ffd1b832edbe5a4a44889f9da0aa950",
+        "hw/pcb/pico_12vrgb_controller.kicad_pro": "769114f2054c51c8e58aaa4140fb53c0f4999b39598d331157f197e1c695728f"
+      }
+    },
+    {
+      "id": "esp-rust-board",
+      "category": "MCU board",
+      "repository": "esp-rs/esp-rust-board",
+      "commit": "efe1e8ad5c6dbc23b4365fef35af27545bc1381d",
+      "files": {
+        "hardware/esp-rust-board/esp-rust-board.kicad_pcb": "4907cec7fec31beada1d9c60d53e4ab0068f80ca7261857166e60b330553594c",
+        "hardware/esp-rust-board/esp-rust-board.kicad_sch": "56937aae482676117b9c9b2c8cc7bdffb85ce2dd939b25e1190968952abdfd4d",
+        "hardware/esp-rust-board/esp-rust-board.kicad_pro": "3e4ff2b6f86d6d22c282729334b796a24d52d120d03472a25bbf6255f073d65b"
+      }
+    },
+    {
+      "id": "parasite",
+      "category": "sensor",
+      "repository": "rbaron/b-parasite",
+      "commit": "bf15ebdea04510444007a2cd30b709951ef62fd7",
+      "files": {
+        "kicad/parasite.kicad_pcb": "4806ae2db7f20f076c80f55aee183ea58c7572311a3a2b2b98722d129cd886be",
+        "kicad/parasite.kicad_sch": "0d6426440a57eb33cb004e432bff4e5ac4ba2ef64cc18f6ece2f98807b16f3bd",
+        "kicad/parasite.kicad_pro": "c91114ab5c0626f0fdfe95122d7ca080934a36a546ac9f6d821fbe079432fb1a"
+      }
+    },
+    {
+      "id": "ai-camera-rev3.2",
+      "category": "vision",
+      "repository": "maxlab-io/tokay-lite-pcb",
+      "commit": "fd04d94a332d745ad4c09e4e2da0fbb61fde3218",
+      "files": {
+        "ai-camera-rev3.2/ai-camera-rev3.2.kicad_pcb": "1e9ad77c61e4521b4b120a4bf058182fb20daf0e9b43c7161dbe95213f867c15",
+        "ai-camera-rev3.2/ai-camera-rev3.2.kicad_sch": "b12bc985b3034cab0b6f99e86c3ff3fbb9cad8aa134f9bb1d956f5393553b8ea",
+        "ai-camera-rev3.2/ai-camera-rev3.2.kicad_pro": "96c4d237c26eba2615d696e774f91cea9d9549e2d9f8ca42047914463acb52b0",
+        "LICENSE.txt": "6e471d647db50527d0c75ee5f1a55a74012ab177c73282bef0bdc7f6562b7ded"
+      },
+      "license": "CERN-OHL-P-2.0"
+    },
+    {
+      "id": "Femto_v1",
+      "category": "embedded module / test",
+      "repository": "mfolejewski/FEMTO",
+      "commit": "bec7fcf52cb235dc46dae63d70a8747eb9f9450c",
+      "files": {
+        "source_files/Kicad/Module/Femto_v1.kicad_pcb": "d540f7745d0b90e9f715d742f6f065a901d2e4cf752cae7fcdce36f2e5aaeacc",
+        "source_files/Kicad/Module/Femto_v1.kicad_sch": "56614653e73107a8351de2b9316716bd0e8857484d8316be93360bd0deda5138",
+        "source_files/Kicad/Module/Femto_v1.kicad_pro": "d0c73fb41acb0f9ab6703c208d2c5b785c3f8aae59c8603078db0b6882873d8e"
+      }
+    },
+    {
+      "id": "Femto_tester_v1",
+      "category": "embedded module / test",
+      "repository": "mfolejewski/FEMTO",
+      "commit": "bec7fcf52cb235dc46dae63d70a8747eb9f9450c",
+      "files": {
+        "source_files/Kicad/Tester/Femto_tester_v1.kicad_pcb": "f0a5e63f95d05982927269b5832192d7e8a8c650055b880f8b22c9e55788ac13",
+        "source_files/Kicad/Tester/Femto_tester_v1.kicad_sch": "723c6b9c905cf9fb99637ed29125b2dc88d9fa172554ee7a421e68736396a82a",
+        "source_files/Kicad/Tester/Femto_tester_v1.kicad_pro": "9c977a7f22685a2f7884cc54399998dfd9d155a999273fbf02de480942a13267"
+      }
+    },
+    {
+      "id": "k1-aioc",
+      "category": "audio interface",
+      "repository": "skuep/AIOC",
+      "commit": "159895aac4c44efba64ffb7afb825c0e3b0b8588",
+      "files": {
+        "kicad/k1-aioc/k1-aioc.kicad_pcb": "1fca9cf0b62d256a2809b5ed71af22c771a323218821ddbaf2da858bc68f7c69",
+        "kicad/k1-aioc/k1-aioc.kicad_sch": "cff256e384e0fe830dd25b267960fa5ee57b3f59707111a8663fd3b4b2fcf019",
+        "kicad/k1-aioc/k1-aioc.kicad_pro": "e21df3920f79836c79363461c79a215998c6d9f2a8c6d873d7969090b457ca4c"
+      }
+    }
+  ],
+  "nuedc_index": "https://oshwhub.com/recommend/nuedc-2025",
+  "nuedc": [
+    {
+      "project": "C",
+      "source": "https://oshwhub.com/lxu0423/2025-nuedc-works",
+      "editor_project": "7f24a254709f4fb192910beb7cef1ad2",
+      "displayed_license": "GPL 3.0",
+      "archive_sha256": "e0ccf18ca71472b2a340a4d73c6d5563deac487fa4a84b11be8bd419af8533c4",
+      "boards": [
+        {
+          "id": "C1",
+          "name": "31PIN屏幕转鲁班猫",
+          "pcb_uuid": "fcc1e792145b4b809883e682c70ea2ba",
+          "schematic_uuid": "f7c1e3d00003414d9d2ad67863a5c2d3",
+          "epcb_sha256": "9f5141d34b590d1651e756c1a8201f0914b49717056838a7e524f3219406911d"
+        },
+        {
+          "id": "C2",
+          "name": "Board1",
+          "pcb_uuid": "867f3fe2b2294cc6803e203952c9dce5",
+          "schematic_uuid": "add0a75cbb944aca813e0aea11f54bdc",
+          "epcb_sha256": "29f4637444427bc062b2f0ac4762a16d8fd2dc898e9f35d308376fb31cd3ee77"
+        }
+      ],
+      "contents_sha256": "17d73b525a243c34fbfd743f9016d0487177ccf0cafb547f548d1b40c41cff36"
+    },
+    {
+      "project": "G",
+      "source": "https://oshwhub.com/the-harem-of-the-daedalus-storm/2025-dian-sai-g-ti-dian-lu-mo-xing-tan-jiu-zhuang-zhi",
+      "editor_project": "c0b93e02819d486e835d8a536cafb339",
+      "displayed_license": "GPL 3.0",
+      "archive_sha256": "2f3b58cebcba56b3a81b46e82189ff1e2c0772e0ebd11034fec0ca4535fd6bc4",
+      "boards": [
+        {
+          "id": "G1",
+          "name": "峰值检波",
+          "pcb_uuid": "71dcd7957a9342bb96b26ca9721640aa",
+          "schematic_uuid": "ce0bed9e129d4d6a9c77c3fe988ad7ae",
+          "epcb_sha256": "83c80050cb8fea8df419978c8652fada81886891d109b71788621af1f431854b"
+        },
+        {
+          "id": "G2",
+          "name": "基准电压",
+          "pcb_uuid": "01295c20474747718c2012f58f0c5fac",
+          "schematic_uuid": "1fed9231c4724e92ac5298469011956d",
+          "epcb_sha256": "24980fcbf52b718d3785c7052af3e552e5ea745a4073aab0b2cf3cc7599734e9"
+        },
+        {
+          "id": "G3",
+          "name": "已知模型",
+          "pcb_uuid": "6dbf2ef24db64a639070c99b2c830524",
+          "schematic_uuid": "0a2afc967e384126b8f7b7dabafc5c24",
+          "epcb_sha256": "8a992487382df3fd26ee9e5ff8cfdefd0eb537e1f2ab763024204b5610b09cea"
+        },
+        {
+          "id": "G4",
+          "name": "ADC前端调理1",
+          "pcb_uuid": "311b302e27da43af881743efddb45872",
+          "schematic_uuid": "812c03a6b90a4df8ad832f7d27e41bae",
+          "epcb_sha256": "b22b1da1c8fe3df148116a7d71b5052aba0e3de2a7ba6227243ae24c626e290b"
+        },
+        {
+          "id": "G5",
+          "name": "ADC前端调理2",
+          "pcb_uuid": "ae18e5455132466eaf9e7afef8f9524e",
+          "schematic_uuid": "c9c77b1df0d7429d99d5964e4bd7e9b7",
+          "epcb_sha256": "f069b3a7822d6af98fa2700ef7bc584bff7108967abf77a4382a5ea1566e33e8"
+        }
+      ],
+      "contents_sha256": "f165cf79f57e154b5a39017af498807f5ae0ef53855593ffde1d7020572d0a95"
+    }
+  ]
+}
