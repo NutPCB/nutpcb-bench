@@ -142,6 +142,11 @@ def build_data_payload() -> dict[str, Any]:
     kct_r = r_router["routers"]["kct_negotiated"]
     sig_agg = r_sig["aggregate"]
 
+    fr_mm = fr_r["meta_metrics"]
+    fr_efdp = fr_mm["meta_audit_efdp"]
+    kct_mm = kct_r["meta_metrics"]
+    kct_efdp = kct_mm["meta_audit_efdp"]
+
     leaderboard_canonical = [
         {
             "solver": f"Freerouting CLI v{FREEROUTING_VERSION}",
@@ -150,9 +155,15 @@ def build_data_payload() -> dict[str, Any]:
             "fab_tier": d2_cohort_tier,
             "fab_tier_badge": d2_cohort_badge,
             "tasks_n": fr_r["n_boards"],
+            "zero_unconn_count": fr_r.get("zero_unconnected_count", round(fr_r["zero_unconnected_rate"] * fr_r["n_boards"])),
             "zero_unconn_rate": fr_r["zero_unconnected_rate"],
+            "drc_clean_count": fr_r.get("drc_clean_count", round(fr_r["drc_clean_rate"] * fr_r["n_boards"])),
             "drc_pass_rate": fr_r["drc_clean_rate"],
-            "joint_pass_interval": fr_r["meta_metrics"]["joint_pass_rate_interval"],
+            "hard_gate_pass_count": fr_mm["hard_gate_pass_count"],
+            "efdp_failures_n": fr_efdp["efdp_failures_n"],
+            "efdp_indeterminate_n": fr_efdp["efdp_indeterminate_n"],
+            "efdp_rate_interval": fr_efdp["efdp_rate_interval"],
+            "joint_pass_interval": fr_mm["joint_pass_rate_interval"],
             "mean_latency_s": fr_r["mean_route_time_s"],
             "api_tokens_used": 0,
             "verification": "UNSEALED (Local Container Repro)",
@@ -165,9 +176,15 @@ def build_data_payload() -> dict[str, Any]:
             "fab_tier": d2_cohort_tier,
             "fab_tier_badge": d2_cohort_badge,
             "tasks_n": kct_r["n_boards"],
+            "zero_unconn_count": kct_r.get("zero_unconnected_count", round(kct_r["zero_unconnected_rate"] * kct_r["n_boards"])),
             "zero_unconn_rate": kct_r["zero_unconnected_rate"],
+            "drc_clean_count": kct_r.get("drc_clean_count", round(kct_r["drc_clean_rate"] * kct_r["n_boards"])),
             "drc_pass_rate": kct_r["drc_clean_rate"],
-            "joint_pass_interval": kct_r["meta_metrics"]["joint_pass_rate_interval"],
+            "hard_gate_pass_count": kct_mm["hard_gate_pass_count"],
+            "efdp_failures_n": kct_efdp["efdp_failures_n"],
+            "efdp_indeterminate_n": kct_efdp["efdp_indeterminate_n"],
+            "efdp_rate_interval": kct_efdp["efdp_rate_interval"],
+            "joint_pass_interval": kct_mm["joint_pass_rate_interval"],
             "mean_latency_s": kct_r["mean_route_time_s"],
             "api_tokens_used": 0,
             "verification": "UNSEALED (Local Container Repro)",
@@ -274,6 +291,11 @@ def build_data_payload() -> dict[str, Any]:
             },
             "kicad_image": KICAD_IMAGE,
             "kicad_version_pin": KICAD_VERSION_PIN,
+            "freerouting_version": FREEROUTING_VERSION,
+            "kct_version": KCT_VERSION,
+            "d2_budget_s": 60,
+            "d4_budget_s": 45,
+            "git_ref": "main",
             "max_main_leaderboard_layers": MAX_MAIN_LEADERBOARD_LAYERS,
             "verification_status": VERIFICATION_STATUS,
             "rsi_policy": RSI_POLICY,
@@ -295,6 +317,7 @@ def build_data_payload() -> dict[str, Any]:
             "tasks": task_reg.get("tasks", []),
             "failure_pool_count": len(failure_pool),
             "failure_pool_sample": failure_pool[:15],
+            "historical_router_sample": [c for c in failure_pool if c.get("track") == "router_ceiling"][:3],
             "judge_audit_history": judge_audit.get("audit_history", []),
         },
         "reproducibility_index": [
@@ -828,19 +851,29 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 def main() -> None:
     payload = build_data_payload()
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
-    assets_dir = DOCS_DIR / "assets"
-    assets_dir.mkdir(parents=True, exist_ok=True)
+    img_dir = DOCS_DIR / "assets" / "img"
+    img_dir.mkdir(parents=True, exist_ok=True)
 
-    # Copy Maze Current preview PNG into docs/assets/
+    # Copy Maze Current preview PNG into multi-page site's docs/assets/img/
     src_png = ROOT / "data" / "showcase_maze" / "maze_current_preview.png"
     if src_png.exists():
-        shutil.copy2(src_png, assets_dir / "maze_current_preview.png")
+        shutil.copy2(src_png, img_dir / "maze_current_preview.png")
 
-    (DOCS_DIR / "data.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    # Write single source of truth docs/data.json (NEVER overwrite the 6-page static HTML site!)
+    data_out = DOCS_DIR / "data.json"
+    data_out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    html = HTML_TEMPLATE.replace("__OPENPCB_DATA_JSON__", json.dumps(payload, ensure_ascii=False))
-    (DOCS_DIR / "index.html").write_text(html, encoding="utf-8")
-    print(f"Built static GitHub Pages leaderboard MVP -> {DOCS_DIR / 'index.html'} ({(DOCS_DIR / 'index.html').stat().st_size} bytes)")
+    expected_pages = ("index.html", "leaderboard.html", "solvers.html", "efdp.html", "data.html", "reproduce.html")
+    missing_pages = [p for p in expected_pages if not (DOCS_DIR / p).is_file()]
+    if missing_pages:
+        raise FileNotFoundError(f"Missing multi-page site HTML files in docs/: {missing_pages}")
+    if not (DOCS_DIR / "assets" / "js" / "data.js").is_file():
+        raise FileNotFoundError("Missing docs/assets/js/data.js!")
+
+    print(
+        f"Refreshed single-source leaderboard data -> {data_out} ({data_out.stat().st_size} bytes) "
+        f"for 6-page static site in {DOCS_DIR}"
+    )
 
 
 if __name__ == "__main__":

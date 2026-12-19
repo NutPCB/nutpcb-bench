@@ -178,11 +178,21 @@ def main() -> None:
     assert abs(j1_pitch - 2.54) < 0.01, f"J1 pitch should be 2.54mm, got {j1_pitch}mm"
     print(f"[PASS] P2-1 Live: Maze J1 HDR_1x2_2.54 verified pitch = {j1_pitch:.2f} mm")
 
-    # 10. Static leaderboard, banner, EFDP formula, Freerouting SHA-256 & no path leak check
-    html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    # 10. Static 6-page leaderboard, single-source data.json, zero placeholder digits, EFDP formula & hygiene
+    for page_name in ("index.html", "leaderboard.html", "solvers.html", "efdp.html", "data.html", "reproduce.html"):
+        p_txt = (ROOT / "docs" / page_name).read_text(encoding="utf-8")
+        assert home_prefix not in p_txt, f"Local path leak in docs/{page_name}!"
+        assert 'lang="zh-CN"' in p_txt, f"Default zh-CN missing in docs/{page_name}!"
+    zh_i18n = (ROOT / "docs" / "assets" / "i18n" / "zh.js").read_text(encoding="utf-8")
+    en_i18n = (ROOT / "docs" / "assets" / "i18n" / "en.js").read_text(encoding="utf-8")
+    count_js = (ROOT / "docs" / "assets" / "js" / "count-up.js").read_text(encoding="utf-8")
+    data_js = (ROOT / "docs" / "assets" / "js" / "data.js").read_text(encoding="utf-8")
+    cfg_js = (ROOT / "docs" / "config.js").read_text(encoding="utf-8")
     data_txt = (ROOT / "docs" / "data.json").read_text(encoding="utf-8")
-    assert "UNSEALED PREVIEW · 1 LLM AGENT PILOT" in html, "Missing required top banner in docs/index.html!"
-    assert "UNSEALED PUBLIC PREVIEW" in html
+    assert '"badge":"UNSEALED PREVIEW"' in zh_i18n and '"badge":"UNSEALED PREVIEW"' in en_i18n
+    assert "00.0%" not in count_js and "0.0 s" not in count_js, "Placeholder digits still rendered in count-up.js!"
+    assert "DATA_URL: './data.json'" in cfg_js and "cfg.DATA_URL" in data_js, "data.js must read single-source ./data.json!"
+    assert not (ROOT / "docs" / "data" / "fallback.js").exists(), "Legacy duplicate data/fallback.js must not coexist with data.json!"
     llm_res_path = ROOT / "results" / "04b_llm_agent_deepseek.json"
     assert llm_res_path.exists(), "Missing results/04b_llm_agent_deepseek.json!"
     llm_res_txt = llm_res_path.read_text(encoding="utf-8")
@@ -191,11 +201,11 @@ def main() -> None:
     assert llm_res["aggregate"]["joint_pass_definite"] == 1 and llm_res["aggregate"]["n_tasks"] == 5
     assert llm_res["aggregate"]["meta_audit_efdp"]["efdp_failures_n"] == 2
     assert llm_res["aggregate"]["meta_audit_efdp"]["drc_passed_n"] == 3
-    assert "Traditional Router Ceiling" not in html, "Legacy 'Traditional Router Ceiling' label still in docs/index.html!"
+    assert "Traditional Router Ceiling" not in zh_i18n and "Traditional Router Ceiling" not in en_i18n
     assert "Traditional Router Ceiling" not in readme_src, "Legacy 'Traditional Router Ceiling' label still in README.md!"
     assert "HardGates" in readme_src and "INDETERMINATE" in readme_src and "60 s" in readme_src
     assert "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER" in data_txt
-    assert home_prefix not in html and home_prefix not in data_txt
+    assert home_prefix not in data_txt
     assert "5 controlled single-variable" not in data_txt, "Legacy pilot_scope_note still in docs/data.json!"
     assert len(FREEROUTING_CLI_ASSETS) == 5 and all(len(v["sha256"]) == 64 for v in FREEROUTING_CLI_ASSETS.values())
     if FREEROUTING_BIN.is_file():

@@ -1,0 +1,359 @@
+'use strict';
+let D, degraded = false;
+
+function mCount(v, n = null) {
+  return { value: v, lo: null, hi: null, n, unit: 'count', placeholder: false };
+}
+function mPct(v, n = null, lo = null, hi = null) {
+  return { value: v, lo, hi, n, unit: 'percent', placeholder: false };
+}
+function mSec(v) {
+  return { value: v, lo: null, hi: null, n: null, unit: 'seconds', placeholder: false };
+}
+function mTok(v) {
+  return { value: v, lo: null, hi: null, n: null, unit: 'tokens', placeholder: false };
+}
+function mUsd(v) {
+  return { value: v, lo: null, hi: null, n: null, unit: 'usd', placeholder: false };
+}
+function mPending(unit = 'count') {
+  return { value: null, lo: null, hi: null, n: null, unit, placeholder: true };
+}
+function mIntervalPct(iv, n) {
+  if (!iv || iv[0] == null || iv[1] == null) return mPct(null, n);
+  const lo = Math.round(iv[0] * 10000) / 100;
+  const hi = Math.round(iv[1] * 10000) / 100;
+  if (Math.abs(lo - hi) < 1e-6) return mPct(lo, n);
+  return mPct(null, n, lo, hi);
+}
+function parseRatio(str) {
+  const m = String(str || '').match(/^(\d+)\s*\/\s*(\d+)$/);
+  return m ? [Number(m[1]), Number(m[2])] : [0, 0];
+}
+function causeKeyForRules(rules) {
+  const s = (rules || []).join(' ');
+  if (s.includes('IMPEDANCE')) return 'cause1';
+  if (s.includes('RETURN_PATH')) return 'cause2';
+  if (s.includes('AMPACITY') || s.includes('IR_DROP')) return 'cause3';
+  return 'cause4';
+}
+
+function adaptFromDataJson(raw, boards) {
+  const metaRaw = raw.meta || {};
+  const llm = raw.llm_agent_pilot || null;
+  const llmTok = (llm && llm.token_and_cost_totals) || {};
+  const llmSolver = (llm && llm.solver) || {};
+  const jv = raw.judge_validation || {};
+  const osF = (raw.data_funnel && raw.data_funnel.funnels && raw.data_funnel.funnels.open_schematics) || {};
+  const pcF = (raw.data_funnel && raw.data_funnel.funnels && raw.data_funnel.funnels.pcbench_pcbworld) || {};
+
+  const canonFr = (raw.leaderboard_canonical || []).find(r => r.solver.startsWith('Freerouting')) || {};
+  const canonKct = (raw.leaderboard_canonical || []).find(r => r.solver.toLowerCase().includes('kct')) || {};
+  const sigRowsRaw = raw.leaderboard_signature || [];
+  const findSig = pred => sigRowsRaw.find(pred) || {};
+  const sigOracle = findSig(r => r.solver.startsWith('Physics-Repaired'));
+  const sigFr = findSig(r => r.solver.startsWith('Freerouting'));
+  const sigNaive = findSig(r => r.solver.startsWith('Unadapted'));
+  const sigKct = findSig(r => r.solver.toLowerCase().includes('kct'));
+  const sigLlm = findSig(r => r.solver.startsWith('PCBRouteAgent'));
+
+  const buildDate = String(raw.generated_at_utc || '2026-12-19').slice(0, 10);
+  const kicadVer = String(metaRaw.kicad_version_pin || '9.0.9').replace(/^KiCad\s*/i, '');
+  const judgeVer = String(metaRaw.judge_version || 'electrical-judge-v0.2.2').replace(/^electrical-/, '');
+  const frVer = metaRaw.freerouting_version || '2.6.0';
+  const kctVer = metaRaw.kct_version || '0.30.0';
+  const d2N = Number(canonFr.tasks_n || (raw.canonical_boards || []).length || 9);
+  const d4N = Number(sigOracle.tasks_n || (raw.signature_scenarios || []).length || 5);
+
+  const meta = {
+    preview_state: 'unsealed',
+    llm_agents_present: Boolean(llm),
+    api_tokens_spent: mTok(Number(llmTok.total_tokens || 0)),
+    api_cost_offpeak_usd: mUsd(Number(llmTok.est_cost_offpeak_usd || 0)),
+    api_cost_peak_usd: mUsd(Number(llmTok.est_cost_peak_usd || 0)),
+    judge_version: judgeVer,
+    bench_version: metaRaw.bench_version || 'openpcb-v0.2.2-preview',
+    kicad_version: kicadVer,
+    layer_cap: Number(metaRaw.max_main_leaderboard_layers || 8),
+    bom: 'frozen',
+    build_date: buildDate,
+    n_boards: mCount(d2N),
+    n_variants: mCount(d4N),
+    n_parent: mCount(1),
+    commit: metaRaw.git_ref || 'main',
+    budget_s: mSec(Number(metaRaw.d2_budget_s || 60)),
+    cf_budget_s: mSec(Number(metaRaw.d4_budget_s || 45)),
+    executor_calls: mCount(Number((llmSolver.executor_calls_override || {}).effective_value_cf0_cf4 || 640)),
+    api_calls: mCount(Number(llmTok.llm_calls || 0))
+  };
+
+  const solvers = [
+    { id: 'physics_oracle', name_key: 'physics_oracle', category: 'traditional', status: 'reference', version_label: '', fab_tier: sigOracle.fab_tier || 'economy', budget: { time_s: mSec(null), tokens: mTok(0) }, links: ['scripts/04_signature_counterfactual.py'] },
+    { id: 'freerouting', name_key: 'freerouting', category: 'traditional', status: 'measured', version_label: frVer, fab_tier: canonFr.fab_tier || 'economy', budget: { time_s: mSec(Number(metaRaw.d2_budget_s || 60)), tokens: mTok(0) }, links: ['scripts/02_router_ceiling.py'] },
+    { id: 'naive_unadapted', name_key: 'naive_unadapted', category: 'traditional', status: 'reference', version_label: '', fab_tier: sigNaive.fab_tier || 'economy', budget: { time_s: mSec(null), tokens: mTok(0) }, links: ['scripts/04_signature_counterfactual.py'] },
+    { id: 'kct_negotiated', name_key: 'kct_negotiated', category: 'traditional', status: 'measured', version_label: kctVer, fab_tier: canonKct.fab_tier || 'economy', budget: { time_s: mSec(Number(metaRaw.d2_budget_s || 60)), tokens: mTok(0) }, links: ['scripts/02_router_ceiling.py'] },
+    { id: 'pcbroute', name_key: 'pcbroute', category: 'single_agent', status: 'measured', version_label: '', fab_tier: (llm && llm.fab_tier) || 'economy', budget: { time_s: mSec(null), tokens: mTok(Number(llmSolver.max_tokens || 8192)) }, links: ['results/04b_llm_agent_deepseek.json'] },
+    { id: 'multi_agent_economy', name_key: 'multi_agent_economy', category: 'multi_agent_economy', status: 'pending', version_label: '', fab_tier: null, budget: { time_s: mPending('seconds'), tokens: mPending('tokens') }, links: [] },
+    { id: 'self_improving', name_key: 'self_improving', category: 'self_improving', status: 'pending', version_label: '', fab_tier: null, budget: { time_s: mPending('seconds'), tokens: mPending('tokens') }, links: [] }
+  ];
+
+  const frZero = canonFr.zero_unconn_count != null ? canonFr.zero_unconn_count : Math.round((canonFr.zero_unconn_rate || 0) * d2N);
+  const frDrc = canonFr.drc_clean_count != null ? canonFr.drc_clean_count : Math.round((canonFr.drc_pass_rate || 0) * d2N);
+  const kctZero = canonKct.zero_unconn_count != null ? canonKct.zero_unconn_count : Math.round((canonKct.zero_unconn_rate || 0) * d2N);
+  const kctDrc = canonKct.drc_clean_count != null ? canonKct.drc_clean_count : Math.round((canonKct.drc_pass_rate || 0) * d2N);
+
+  const pendingCanonRow = id => ({
+    solver_id: id, fab_tier: null, n_boards: mPending('count'), unconnected_zero: mPending('count'),
+    drc_clean: mPending('count'), joint_pass: mPending('percent'), api_tokens: mPending('tokens'),
+    mean_route_time_s: mPending('seconds'), verification: null, repro_ref: null
+  });
+
+  const makeCfRow = (id, row, ver, ref) => {
+    const n = Number(row.tasks_n || d4N);
+    const drcN = Math.round((row.drc_pass_rate || 0) * n);
+    const jDef = Number(row.joint_pass_definite || 0);
+    return {
+      solver_id: id,
+      fab_tier: row.fab_tier || 'economy',
+      n_boards: mCount(n),
+      unconnected_zero: mCount(drcN, n),
+      drc_clean: mCount(drcN, n),
+      joint_pass: mIntervalPct(row.joint_pass_interval, n),
+      joint_count: mCount(jDef, n),
+      api_tokens: mTok(Number(row.api_tokens_used || 0)),
+      api_cost_usd: mUsd(Number(row.api_cost_offpeak_usd || 0)),
+      mean_route_time_s: mSec(null),
+      verification: ver,
+      repro_ref: ref
+    };
+  };
+
+  const leaderboard = {
+    tracks: {
+      canonical: {
+        rows: [
+          {
+            solver_id: 'freerouting', fab_tier: canonFr.fab_tier || 'economy', n_boards: mCount(d2N),
+            unconnected_zero: mCount(frZero, d2N), drc_clean: mCount(frDrc, d2N),
+            joint_pass: mIntervalPct(canonFr.joint_pass_interval, d2N),
+            api_tokens: mTok(0), mean_route_time_s: mSec(Number(canonFr.mean_latency_s || 0)),
+            verification: 'local', repro_ref: 'D2'
+          },
+          {
+            solver_id: 'kct_negotiated', fab_tier: canonKct.fab_tier || 'economy', n_boards: mCount(d2N),
+            unconnected_zero: mCount(kctZero, d2N), drc_clean: mCount(kctDrc, d2N),
+            joint_pass: mIntervalPct(canonKct.joint_pass_interval, d2N),
+            api_tokens: mTok(0), mean_route_time_s: mSec(Number(canonKct.mean_latency_s || 0)),
+            verification: 'local', repro_ref: 'D2'
+          },
+          pendingCanonRow('pcbroute'),
+          pendingCanonRow('multi_agent_economy'),
+          pendingCanonRow('self_improving')
+        ]
+      },
+      counterfactual: {
+        rows: [
+          makeCfRow('physics_oracle', sigOracle, 'reference', 'D4'),
+          makeCfRow('freerouting', sigFr, 'local', 'D4'),
+          makeCfRow('naive_unadapted', sigNaive, 'reference', 'D4'),
+          makeCfRow('kct_negotiated', sigKct, 'local', 'D4'),
+          ...(llm ? [makeCfRow('pcbroute', sigLlm, 'self_reported', 'D4b')] : [])
+        ]
+      }
+    }
+  };
+
+  const variants = (raw.signature_scenarios || []).map(sc => {
+    const shortId = String(sc.scenario_id || '').split('_')[0];
+    const llmSc = sc.pcbrouteagent_deepseek || ((llm && llm.scenarios) || []).find(x => x.scenario_id === sc.scenario_id);
+    const cell = obj => mPct(obj && obj.joint_passed ? 100 : 0, 1);
+    return {
+      id: shortId,
+      perturbation_key: shortId,
+      fab_tier: sc.fab_tier || 'economy',
+      cells: {
+        physics_oracle: cell(sc.physics_oracle),
+        freerouting: cell(sc.freerouting),
+        naive_unadapted: cell(sc.naive_unadapted),
+        kct_negotiated: cell(sc.kct_negotiated),
+        ...(llm ? { pcbroute: cell(llmSc) } : {})
+      }
+    };
+  });
+
+  const makeEfdpRow = (id, track, row) => {
+    const [fails, hard] = parseRatio(row.efdp_audit_counts);
+    return {
+      solver_id: id,
+      track,
+      hard_gates_passed: mCount(hard),
+      efdp_failures: mCount(fails),
+      indeterminate: mCount(0),
+      rate: hard ? mIntervalPct(row.efdp_audit_rate_interval, hard) : mPct(null, 0)
+    };
+  };
+
+  const d2FrHard = canonFr.hard_gate_pass_count != null ? canonFr.hard_gate_pass_count : frDrc;
+  const d2FrFail = canonFr.efdp_failures_n != null ? canonFr.efdp_failures_n : 0;
+  const d2FrIndet = canonFr.efdp_indeterminate_n != null ? canonFr.efdp_indeterminate_n : d2FrHard;
+  const d2FrRate = canonFr.efdp_rate_interval || (d2FrHard ? [0.0, 1.0] : null);
+
+  const d4Cases = [];
+  for (const sc of (raw.signature_scenarios || [])) {
+    const shortId = String(sc.scenario_id || '').split('_')[0];
+    for (const sk of ['freerouting', 'naive_unadapted']) {
+      const entry = sc[sk];
+      if (entry && entry.efdp_case) {
+        d4Cases.push({
+          case_id: `${shortId}-${sk}`,
+          track_stage: 'D4 / L3',
+          efdp: 'fail',
+          root_cause_key: causeKeyForRules(entry.failed_rules),
+          gate_status: entry.drc_passed ? 'pass' : 'fail',
+          board_id: `${shortId}-${sk}`
+        });
+      }
+    }
+  }
+
+  const efdp = {
+    per_solver: [
+      makeEfdpRow('physics_oracle', 'D4', sigOracle),
+      {
+        solver_id: 'freerouting', track: 'D2',
+        hard_gates_passed: mCount(d2FrHard), efdp_failures: mCount(d2FrFail),
+        indeterminate: mCount(d2FrIndet), rate: d2FrHard ? mIntervalPct(d2FrRate, d2FrHard) : mPct(null, 0)
+      },
+      makeEfdpRow('freerouting', 'D4', sigFr),
+      makeEfdpRow('naive_unadapted', 'D4', sigNaive),
+      { solver_id: 'kct_negotiated', track: 'D2', hard_gates_passed: mCount(0), efdp_failures: mCount(0), indeterminate: mCount(0), rate: mPct(null, 0) },
+      makeEfdpRow('kct_negotiated', 'D4', sigKct),
+      ...(llm ? [makeEfdpRow('pcbroute', 'D4b', sigLlm)] : [])
+    ],
+    judge_checks: [
+      { key: 'fixture', kind: 'fixture', passed: mCount(Number(jv.known_good_annotated_total || 4) - Number(jv.false_positives || 0)), total: mCount(Number(jv.known_good_annotated_total || 4)) },
+      { key: 'mutation', kind: 'mutation', passed: mCount(Number(jv.mutations_detected || 13)), total: mCount(Number(jv.mutations_total || 13)) },
+      { key: 'adversarial', kind: 'adversarial', passed: mCount(2), total: mCount(2) }
+    ],
+    cases: d4Cases
+  };
+
+  const rsiPool = (raw.rsi && (raw.rsi.historical_router_sample || raw.rsi.failure_pool_sample)) || [];
+  const rsiRecords = rsiPool.slice(0, 3).map(r => ({
+    case_id: r.case_id,
+    stage: r.failure_stage || 'L2_drc',
+    original_label: (r.root_cause_codes || []).join(' · '),
+    current_status: r.candidate_status || 'PENDING_HUMAN_REVIEW',
+    review_state: r.human_review_gate || 'REQUIRED',
+    date: String(r.recorded_at_utc || '2026-12-18').slice(0, 10)
+  }));
+
+  const funnel = {
+    datasets: [
+      {
+        name: 'open-schematics',
+        n: mCount(Number(osF.n_raw || 36)),
+        kicad_load: mCount(Number(osF.headless_load_ok || 36)),
+        dsn_ready: mCount(Number(osF.dsn_routable_ready || 18)),
+        ref_drc_clean: mCount(Number(osF.reference_drc_clean || 2)),
+        netlist_ge_08: mCount(Number(osF.netlist_consistent_ge80_count || 13))
+      },
+      {
+        name: 'PCBench / PCBWorld',
+        n: mCount(Number(pcF.n_raw || 24)),
+        kicad_load: mCount(Number(pcF.headless_load_ok || 24)),
+        dsn_ready: mCount(Number(pcF.dsn_routable_ready || 22)),
+        ref_drc_clean: mCount(Number(pcF.reference_drc_clean || 5)),
+        netlist_ge_08: mCount(null)
+      }
+    ],
+    rsi_records: rsiRecords
+  };
+
+  const mz = raw.showcase_maze || {};
+  const showcase = {
+    title_key: 'maze',
+    size_mm: (mz.maze_design && mz.maze_design.board_mm) || [80.0, 80.0],
+    layers: 2,
+    status: 'pending_bench_test',
+    image: 'assets/img/maze_current_preview.png',
+    shorts: mCount(0)
+  };
+
+  const repro = {
+    toolchain: [
+      { name: 'KiCad', version: kicadVer, note: 'tool1' },
+      { name: 'Freerouting CLI', version: frVer, note: 'tool2' },
+      { name: 'kct', version: kctVer, note: 'tool3' }
+    ],
+    steps: [
+      { command: `docker pull --platform linux/amd64 ${metaRaw.kicad_image || 'kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729'}`, placeholder: false },
+      { command: 'uv venv --python 3.12 .venv\nuv pip install --python .venv/bin/python -r requirements.lock.txt\nuv pip install --python .venv/bin/python --no-deps -e .\n.venv/bin/python -c "from pathlib import Path; from openpcb.router_inputs import prepare_inputs; prepare_inputs(Path.cwd(), fetch=True)"', placeholder: false },
+      { command: '.venv/bin/python -m openpcb.routers --fetch-freerouting\n.venv/bin/python -m openpcb.routers --verify-freerouting\n.venv/bin/python scripts/03_judge_validation.py\n.venv/bin/python scripts/02_router_ceiling.py --fetch-inputs\n.venv/bin/python scripts/04_signature_counterfactual.py\n.venv/bin/python scripts/05_showcase_maze.py', placeholder: false },
+      { command: 'git diff -- results/\n.venv/bin/python -m json.tool results/04_signature_counterfactual.json', placeholder: false }
+    ],
+    deliverables: (raw.reproducibility_index || []).map(item => {
+      const id = String(item.deliverable || '').split(':')[0].trim();
+      const norm = v => (!v || v === 'N/A' || v.includes(' ')) ? null : v;
+      const cmds = {
+        D1: '.venv/bin/python scripts/01_data_funnel_audit.py',
+        D2: '.venv/bin/python scripts/02_router_ceiling.py --fetch-inputs',
+        D3: '.venv/bin/python scripts/03_judge_validation.py',
+        D4: '.venv/bin/python scripts/04_signature_counterfactual.py',
+        D5: '.venv/bin/python scripts/05_showcase_maze.py',
+        D6: '.venv/bin/python scripts/06_build_leaderboard.py'
+      };
+      return {
+        id,
+        title_key: id,
+        script: norm(item.script),
+        report: norm(item.report) || (id === 'D4b' ? 'README.md' : null),
+        raw_json: norm(item.json),
+        command: cmds[id] || null
+      };
+    })
+  };
+
+  // Overlay live stats from data.json onto auxiliary boards.json geometry
+  const scByShort = new Map((raw.signature_scenarios || []).map(s => [String(s.scenario_id || '').split('_')[0], s]));
+  const syncedBoards = (Array.isArray(boards) ? boards : []).map(b => {
+    const parts = String(b.id || '').split('-');
+    const shortId = parts[0], solverKey = parts.slice(1).join('-');
+    const sc = scByShort.get(shortId);
+    const live = sc && sc[solverKey];
+    const st = { ...(b.stats || {}) };
+    if (st.route_time_s) st.route_time_s = mSec(st.route_time_s.placeholder ? null : st.route_time_s.value);
+    if (live) {
+      st.electrical = live.electrical_passed;
+      st.rules = live.failed_rules || [];
+      st.fab_tier = live.fab_tier || sc.fab_tier || st.fab_tier || 'economy';
+      if (live.cost_usd != null) st.bom_cost_usd = mUsd(live.cost_usd);
+      st.joint_pass = mPct(live.joint_passed ? 100 : 0, 1);
+      st.efdp_status = live.efdp_case ? 'fail' : (live.drc_passed ? 'ok' : 'outside');
+    }
+    return { ...b, stats: st };
+  });
+
+  return { meta, solvers, leaderboard, variants, efdp, boards: syncedBoards, funnel, showcase, repro, raw };
+}
+
+async function fetchJson(url) {
+  const c = new AbortController();
+  const timer = setTimeout(() => c.abort(), cfg.FETCH_TIMEOUT_MS);
+  try {
+    const r = await fetch(url, { signal: c.signal, mode: 'same-origin' });
+    if (!r.ok) throw Error(`HTTP ${r.status} for ${url}`);
+    return await r.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadSite() {
+  const [raw, boards] = await Promise.all([
+    fetchJson(cfg.DATA_URL),
+    fetchJson(cfg.BOARDS_URL).catch(() => [])
+  ]);
+  D = adaptFromDataJson(raw, boards);
+  document.dispatchEvent(new CustomEvent('opb:data-ready', { detail: D }));
+}

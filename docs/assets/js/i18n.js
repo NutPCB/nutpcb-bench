@@ -1,0 +1,32 @@
+'use strict';
+const $=(q,el=document)=>el.querySelector(q), $$=(q,el=document)=>Array.from(el.querySelectorAll(q));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const page=document.body.dataset.page, cfg=window.OPB_CONFIG;
+const navKeys=['index','leaderboard','solvers','efdp','data','reproduce'];
+let lang='zh';
+function language(){
+ let saved;try{saved=localStorage.getItem('opb.lang')}catch(e){}
+ lang=[new URLSearchParams(location.search).get('lang'),saved,'zh'].find(l=>['zh','en'].includes(l));
+}
+language();
+function t(k){
+ const d=window['OPB_'+lang];
+ if(Object.hasOwnProperty.call(d,k))return d[k];
+ console.warn('Missing translation',k);return (lang==='zh'?OPB_en:OPB_zh)[k]||k;
+}
+const T=(k,tag='span',c='')=>`<${tag} class="${c}" data-i18n="${k}">${esc(t(k))}</${tag}>`;
+const label=k=>`data-i18n-attr="aria-label:${k}" aria-label="${esc(t(k))}"`;
+function translate(){
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.title=t(page==='index'?'motto':page)+' · OpenPCB Bench';
+ $('meta[property="og:title"]').content=document.title;
+ for(const m of $$('meta[name="description"],meta[property="og:description"]'))m.content=t(page+'Desc');
+ $$('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+ $$('[data-i18n-attr]').forEach(e=>{let [a,k]=e.dataset.i18nAttr.split(':');e.setAttribute(a,t(k))});
+}
+function setLang(l){
+ lang=l;try{localStorage.setItem('opb.lang',l)}catch(e){}
+ const u=new URL(location.href);u.searchParams.set('lang',l);
+ try{history.replaceState(null,'',u)}catch(e){}
+ render(); $('[data-lang="'+l+'"]').focus({preventScroll:true});
+}
