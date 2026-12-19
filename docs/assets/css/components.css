@@ -7,7 +7,7 @@ header{position:fixed;z-index:30;inset:0 0 auto;background:rgba(5,8,10,.72);back
 .badge i{height:6px;width:6px;border-radius:50%;background:var(--warn);animation:breathe 2s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.65;box-shadow:0 0 9px var(--warn)}}
 #preview{position:absolute;top:calc(100% + 8px);left:var(--pad);max-width:min(420px,100% - 2 * var(--pad));background:var(--bg-2);font-size:14px;z-index:5}
-.top nav{gap:clamp(14px,2.1vw,32px);flex:1;height:100%}
+.top nav{gap:clamp(12px,1.45vw,24px);flex:1;height:100%}
 nav a{font-size:14px;color:var(--text-2);position:relative;display:flex;align-items:center;min-height:44px;height:100%;white-space:nowrap;font-weight:500}
 nav a[aria-current],nav a:hover,.repo:hover{color:var(--text-1)}
 .top nav a[aria-current]:after,.tabs [aria-current=page]:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--copper)}
@@ -59,12 +59,12 @@ td .link,th .link{margin:-10px 0}
 .copy{height:44px;min-width:44px;color:var(--text-2);font-size:12px}
 .copy:hover,th button:hover{color:var(--green)}
 footer{border-top:1px solid var(--line-2);background:var(--bg-1);padding:48px 0 max(20px,env(safe-area-inset-bottom))}
-.footgrid{display:grid;grid-template-columns:1fr .8fr 1.45fr;gap:32px}
+.footgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px}
 .footgrid p{margin:5px 0}
 .footgrid nav{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
 .versions{display:block;padding-top:16px;margin-top:28px;border-top:1px solid var(--line-2);color:var(--text-3);font-size:11px}
-@media(min-width:961px) and (max-width:1130px){.top{gap:8px}.top nav{gap:14px}.top nav a{font-size:13px}.tools{gap:4px}.brand{font-size:16px}.badge{letter-spacing:.05em}}
-@media(max-width:960px){
+@media(min-width:1101px) and (max-width:1240px){.top{gap:8px}.top nav{gap:14px}.top nav a{font-size:13px}.tools{gap:4px}.brand{font-size:16px}.badge{letter-spacing:.05em}}
+@media(max-width:1100px){
  #burger{display:grid;place-items:center}.tools{gap:4px}.top nav{display:none}
  body.open .top nav{display:flex;position:fixed;top:100%;left:0;right:0;height:calc(100dvh - var(--nav) - env(safe-area-inset-top));flex-direction:column;background:var(--bg-0);align-items:stretch;justify-content:flex-start;padding:20px;gap:0;overflow-y:auto}
  .top nav a{height:56px;min-height:56px;font-size:18px;border-bottom:1px solid var(--line-2)}
@@ -78,5 +78,5 @@ footer{border-top:1px solid var(--line-2);background:var(--bg-1);padding:48px 0 
 @media(max-width:580px){
  :root{--nav:82px}.top{align-items:flex-start;padding-top:3px}.top .badge{position:absolute;left:var(--pad);bottom:9px;height:22px}.top .brand{font-size:15px}.brand svg{width:24px}.tools{gap:0}.lang button{width:38px}
 }
-@media(max-width:480px){.actions .btn{width:100%}.wrap.top{padding-right:8px}.repo{margin-right:0}}
-@media(max-width:370px){.top .brand{font-size:13px}.top .brand svg{width:20px}.top .lang button{width:31px}.top .brand{gap:4px}.top{padding-left:10px}.top .badge{left:12px}}
+@media(max-width:480px){.actions .btn{width:100%}.repo{margin-right:0}}
+@media(max-width:370px){.top .brand{font-size:13px}.top .brand svg{width:20px}.top .lang button{width:31px}.top .brand{gap:4px}}

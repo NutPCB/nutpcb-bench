@@ -38,7 +38,7 @@ function causeKeyForRules(rules) {
   return 'cause4';
 }
 
-function adaptFromDataJson(raw, boards) {
+function adaptFromDataJson(raw) {
   const metaRaw = raw.meta || {};
   const llm = raw.llm_agent_pilot || null;
   const llmTok = (llm && llm.token_and_cost_totals) || {};
@@ -119,7 +119,7 @@ function adaptFromDataJson(raw, boards) {
       unconnected_zero: mCount(drcN, n),
       drc_clean: mCount(drcN, n),
       joint_pass: mIntervalPct(row.joint_pass_interval, n),
-      joint_count: mCount(jDef, n),
+      joint_count: row.joint_pass_definite == null ? mPending() : mCount(jDef, n),
       api_tokens: mTok(Number(row.api_tokens_used || 0)),
       api_cost_usd: mUsd(Number(row.api_cost_offpeak_usd || 0)),
       mean_route_time_s: mSec(null),
@@ -166,7 +166,7 @@ function adaptFromDataJson(raw, boards) {
   const variants = (raw.signature_scenarios || []).map(sc => {
     const shortId = String(sc.scenario_id || '').split('_')[0];
     const llmSc = sc.pcbrouteagent_deepseek || ((llm && llm.scenarios) || []).find(x => x.scenario_id === sc.scenario_id);
-    const cell = obj => mPct(obj && obj.joint_passed ? 100 : 0, 1);
+    const cell = obj => obj?.joint_passed == null ? mPending() : mPct(obj.joint_passed ? 100 : 0, 1);
     return {
       id: shortId,
       perturbation_key: shortId,
@@ -189,7 +189,7 @@ function adaptFromDataJson(raw, boards) {
       hard_gates_passed: mCount(hard),
       efdp_failures: mCount(fails),
       indeterminate: mCount(0),
-      rate: hard ? mIntervalPct(row.efdp_audit_rate_interval, hard) : mPct(null, 0)
+      rate: hard ? { ...mIntervalPct(row.efdp_audit_rate_interval, hard), count: fails } : mPct(null, 0)
     };
   };
 
@@ -233,6 +233,7 @@ function adaptFromDataJson(raw, boards) {
     judge_checks: [
       { key: 'fixture', kind: 'fixture', passed: mCount(Number(jv.known_good_annotated_total || 4) - Number(jv.false_positives || 0)), total: mCount(Number(jv.known_good_annotated_total || 4)) },
       { key: 'mutation', kind: 'mutation', passed: mCount(Number(jv.mutations_detected || 13)), total: mCount(Number(jv.mutations_total || 13)) },
+      // Existing D3 MUT12 and MUT13, both caught in results/03_judge_validation.json.
       { key: 'adversarial', kind: 'adversarial', passed: mCount(2), total: mCount(2) }
     ],
     cases: d4Cases
@@ -314,6 +315,10 @@ function adaptFromDataJson(raw, boards) {
     })
   };
 
+  return { meta, solvers, leaderboard, variants, efdp, boards: [], funnel, showcase, repro, raw };
+}
+
+function syncBoards(raw, boards) {
   // Overlay live stats from data.json onto auxiliary boards.json geometry
   const scByShort = new Map((raw.signature_scenarios || []).map(s => [String(s.scenario_id || '').split('_')[0], s]));
   const syncedBoards = (Array.isArray(boards) ? boards : []).map(b => {
@@ -334,14 +339,14 @@ function adaptFromDataJson(raw, boards) {
     return { ...b, stats: st };
   });
 
-  return { meta, solvers, leaderboard, variants, efdp, boards: syncedBoards, funnel, showcase, repro, raw };
+  return syncedBoards;
 }
 
 async function fetchJson(url) {
   const c = new AbortController();
   const timer = setTimeout(() => c.abort(), cfg.FETCH_TIMEOUT_MS);
   try {
-    const r = await fetch(url, { signal: c.signal, mode: 'same-origin' });
+    const r = await fetch(url, { signal: c.signal, mode: 'cors' });
     if (!r.ok) throw Error(`HTTP ${r.status} for ${url}`);
     return await r.json();
   } finally {
@@ -349,11 +354,18 @@ async function fetchJson(url) {
   }
 }
 
+let pendingBoards;
+function loadBoards(){
+  if(!pendingBoards)pendingBoards=fetchJson(cfg.BOARDS_URL).then(boards=>{
+    if(!Array.isArray(boards)||!boards.length)throw Error('Missing board geometry');
+    return boards;
+  });
+  return pendingBoards;
+}
 async function loadSite() {
-  const [raw, boards] = await Promise.all([
-    fetchJson(cfg.DATA_URL),
-    fetchJson(cfg.BOARDS_URL).catch(() => [])
-  ]);
-  D = adaptFromDataJson(raw, boards);
-  document.dispatchEvent(new CustomEvent('opb:data-ready', { detail: D }));
+  const primary=fetchJson(cfg.DATA_URL);
+  const boards=page==='data'?loadBoards().catch(()=>[]):[];
+  D=adaptFromDataJson(await primary);
+  if(page==='data')D.boards=syncBoards(D.raw,await boards);
+  document.dispatchEvent(new CustomEvent('opb:data-ready',{detail:D}));
 }

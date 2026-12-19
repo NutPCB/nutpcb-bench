@@ -33,7 +33,7 @@ function head(){
  ${cfg.REPO_URL?`<a class="repo" href="${cfg.REPO_URL}" target="_blank" rel="noopener noreferrer" ${label('repo')} data-tip="GitHub"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.08c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.58 1.2 3.2.92.1-.71.38-1.2.69-1.48-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.6 10.6 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.22 2.63.11 2.91a4.3 4.3 0 0 1 1.13 2.95c0 4.23-2.57 5.16-5.02 5.43.4.34.74 1.01.74 2.04v3.05c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>`:''}
  <button id="burger" aria-controls="nav" aria-expanded="false" ${label('menu')}>${icon('menu')}</button></div></div>`;
  const m=D.meta;
- $('footer').innerHTML=`<div class="wrap"><div class="footgrid"><div>${brand()}${T('motto','p')}<a class="link" href="${cfg.REPO_URL}/blob/main/SUBMISSIONS.md" target="_blank" rel="noopener noreferrer">${T('submissions')}${icon('ext')}</a></div><nav>${nav()}</nav><div>${['foot','foot2','foot3'].map(k=>T(k,'p')).join('')}</div></div>
+ $('footer').innerHTML=`<div class="wrap"><div class="footgrid"><div>${brand()}${T('motto','p')}<a class="link" href="${cfg.REPO_URL}/blob/main/SUBMISSIONS.md" target="_blank" rel="noopener noreferrer">${T('submissions')}${icon('ext')}</a></div><nav>${nav()}</nav><div>${T('footerGuide','p')}${btn('challenges','challenges.html')}</div></div>
  <small class="versions">${m.bench_version} · ${m.judge_version} · KiCad ${m.kicad_version} · Freerouting ${D.repro.toolchain[1].version} · kct ${D.repro.toolchain[2].version} · build ${m.build_date}</small></div>`
 }
 function pageHead(extra=''){
@@ -57,25 +57,36 @@ function flow(keys,loop=false){
 function localStrip(compact=false){
  return section('localFirst',`<div class="panel local ${compact?'compact':''}"><div class="grid">${['lock','folder','cloud','safe'].map((k,i)=>`<div>${icon(k)}${T('local'+i,'h3')}${T('local'+i+'D','p')}</div>`).join('')}</div>${compact?'':flow(['files','container','result'])}</div>`)
 }
+function pilotCaption(){
+ const r=D.efdp.per_solver.find(r=>r.track==='D4b');
+ return r?`<p class="pilot-note">${T('pilotScope')} · EFDP n=${metric(r.hard_gates_passed)} · ${T('pilotNote')}</p>`:''
+}
 function home(){
- const a=D.efdp.per_solver.find(x=>x.solver_id==='freerouting'&&x.track==='D2'),b=D.boards[0]||demoBoard();
+ const pilot=D.leaderboard.tracks.counterfactual.rows.find(r=>r.solver_id==='pcbroute');
+ const auditRow=D.efdp.per_solver.find(r=>r.track==='D4b');
  return `<section class="hero"><div class="heroGrid"><div class="intro" data-fx="calm"><div class="cap eyebrow">${T('caption')}</div>
  <h1>${T('headline')}<br>${T('headline2')}${lang==='en'?'<br>':''}${T('accent','em')}</h1>
  ${T('indexDesc','p','lead')}<div class="actions">${btn('view','leaderboard.html','primary')+btn('audit','efdp.html','secondary','audit')}</div>
- <div class="readouts">${[[a.rate,'auditLabel','pulse','efdp.html#rates'],[D.meta.n_boards,'sample','layers','leaderboard.html'],[D.meta.api_tokens_spent,'tokens','chip','solvers.html#single']].map(([m,k,i,h],j)=>`<a class="panel" href="${h}" ${j?'':'data-tip="'+t('tipD2')+'"'}><span>${icon(i)}${T(k)}</span><strong>${metric(m)}</strong>${j===0?T('tipD2','small'):j===2?`<small>${metric(D.meta.api_cost_offpeak_usd)} · ${metric(D.meta.api_calls)} calls</small>`:''}</a>`).join('')}</div>
- </div>${heroArt()}</div><div class="banner">${icon('info')}${T('unsealed','b')}${T('notice')}${btn('quick','leaderboard.html#counterfactual')}</div></section>
+ ${pilot&&auditRow?`<div class="pilot-readout">
+ <div class="pilot-title">${T('pilotScope')} <span class="mono">PCBRouteAgent × deepseek-flash</span></div>
+ <div class="pilot-values">
+ <a href="leaderboard.html#counterfactual">${T('joint')}<strong>${metric(pilot.joint_count,'ratio')}</strong></a>
+ <a href="efdp.html#rates">EFDP <small>n=${metric(auditRow.hard_gates_passed)}</small><strong>${metric(auditRow.rate)}</strong></a></div>
+ ${T('notice','small')}</div>`:''}
+ </div>${heroArt()}</div>
+ <a class="challenge-link" href="challenges.html">${traceIcon(0)}${T('challengeIntro','b')}${T('challengeList')}${icon('arrow')}</a></section>
  ${section('principle',`<div class="grid cards three steps">${[1,2,3].map((i)=>`<div class="panel"><div class="cap">0${i} / ${['','DRC','ELECTRICAL','AUDIT'][i]}</div>${T('g'+i,'h3')+T('g'+i+'d','p')}</div>`).join('')}</div>`+formula(),btn('audit','efdp.html'))}
  ${section('four',`<div class="grid four cards">${cats.map((k,i)=>`<a class="panel ${k}" href="solvers.html#${anchors[i]}">${traceIcon(i)}${T(k,'h3')+T(k+'D','p')+chip(i===1?'pilot':i?'pending':'measured')}${icon('arrow')}</a>`).join('')}</div>`)}
  ${localStrip()}
  ${section('rankPreview',rankingPreview(),btn('allRanks','leaderboard.html'))}
- ${section('boardPreview',`<div class="previewGrid"><a href="data.html" class="panel mini">${boardSVG(b)}</a><div class="grid">${[[D.meta.n_parent,'parent'],[D.meta.n_variants,'variant'],[real(b.layers),'cap']].map(([m,k],i)=>`<a class="panel" href="data.html">${cal(m,i===2?'dimensions':k)}${i===2?'L · '+b.size_mm.join(' × ')+' mm':''}</a>`).join('')}</div></div>`,btn('openData','data.html'))}
+ ${section('boardPreview',`<div class="previewGrid"><a href="data.html" class="panel mini" data-geometry="first" ${label('openData')}></a><div class="grid">${[[D.meta.n_parent,'parent'],[D.meta.n_variants,'variant']].map(([m,k])=>`<a class="panel" href="data.html">${cal(m,k)}</a>`).join('')}<a class="panel" href="data.html">${T('dimensions','div','cap')}<strong id="boardSize">—</strong></a></div></div>`,btn('openData','data.html'))}
  ${section('cta',`<div class="actions">${btn('reproduce','reproduce.html','primary')+btn('data','data.html','secondary')}</div>`,'','','cta')}`
 }
 function solvers(){
  return pageHead()+cats.map((k,i)=>section(k,`<div class="grid three solverBlock"><div>${traceIcon(i)+T(k+'D','p')+chip(i===1?'pilot':i?'pending':'measured')}</div><div class="diagramCard">${T('loop','h3')}${flow(['input','decision','route','judge','feedback'],true)}</div>
  <dl class="panel">${[['limits',i===1?`${T('limitAgent')} ${metric(D.solvers.find(s=>s.id==='pcbroute').budget.tokens)} · ${T('override')} ${metric(D.meta.executor_calls)}`:i?chip('pending'):`D2 ${metric(D.meta.budget_s)} · D4 ${metric(D.meta.cf_budget_s)} · ${metric(D.leaderboard.tracks.canonical.rows[0].api_tokens)} tokens`],['tools',T(i?'toolAgent':'toolBase')],['ban',T('banD')],['state',chip(i===1?'pilot':i?'pending':'measured')]].map(([h,v])=>T(h,'dt')+'<dd>'+v+'</dd>').join('')}</dl></div>
  <div class="roster">${D.solvers.filter(r=>r.category===k).map(r=>`<div class="row">${T(r.name_key,'b')+chip(r.status)}${r.links.map(p=>link(p,T(r.id==='pcbroute'?'agentSource':'script'))).join('')}</div>`).join('')}</div>
- ${i===1?`<div class="panel">${T('pilotNote','p')}${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls · ${raw('D4b')}</div>`:''}${i!==3?'':`<div class="panel trail"><div class="cap">AUDIT LOG</div>${T('auditLog','h3')+T('trace','p')+T('history','p')}<ol>${D.funnel.rsi_records.map(r=>`<li><span class="mono">${r.date} · ${r.stage}</span> ${link('rsi/failure_pool.jsonl',esc(r.case_id))}<p class="mono">${esc(r.original_label)}</p>${r.current_status==='PENDING_HUMAN_REVIEW'?T('candidate'):esc(r.current_status)}</li>`).join('')}</ol></div>`}`,'',anchors[i],k)).join('')+section('join',`<div class="grid three steps">${[1,2,3].map(i=>`<div class="panel">${i===3?btn('join3','reproduce.html#check'):T('join'+i)}</div>`).join('')}</div>`)
+ ${i===1?`<div class="panel">${pilotCaption()}${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls · ${raw('D4b')}</div>`:''}${i!==3?'':`<div class="panel trail"><div class="cap">AUDIT LOG</div>${T('auditLog','h3')+T('trace','p')+T('history','p')}<ol>${D.funnel.rsi_records.map(r=>`<li><span class="mono">${r.date} · ${r.stage}</span> ${link('rsi/failure_pool.jsonl',esc(r.case_id))}<p class="mono">${esc(r.original_label)}</p>${r.current_status==='PENDING_HUMAN_REVIEW'?T('candidate'):esc(r.current_status)}</li>`).join('')}</ol></div>`}`,'',anchors[i],k)).join('')+section('join',`<div class="grid three steps">${[1,2,3].map(i=>`<div class="panel">${i===3?btn('join3','reproduce.html#check'):T('join'+i)}</div>`).join('')}</div>`)
 }
 function table(headers,rows,cl=''){
  return `<div class="tableWrap ${cl}" data-fx="calm" tabindex="0"><table><thead><tr>${headers.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map((v,i)=>i?'<td>'+v+'</td>':'<th scope="row">'+v+'</th>').join('')+'</tr>').join('')}</tbody></table></div>`
@@ -86,17 +97,17 @@ function countCard(k,n,d){
 function audit(){
  const a=D.efdp,b=a.per_solver.find(r=>r.track==='D2'&&r.solver_id==='freerouting');
  return pageHead(chip('unranked','reference'))+
- section('definition',T('g1d','p')+T('g3d','p')+formula()+`<div class="panel axis" data-fx="calm">${T('tipD2')} · ${metric(b.rate)}<p>${T('hardCount')} ${metric(b.hard_gates_passed)} · ${T('unknown')} ${metric(b.indeterminate)}</p>${bar(b.rate,'copper')}<div class="row mono"><span>0%</span><span>100%</span></div>${T('method3D','p')}</div>`)+
- section('perSolver',['D4','D4b','D2'].map(stage=>`<div class="row subhead"><h3>${stage} · ${T(stage==='D4'?'counterfactual':stage==='D4b'?'pilot':'canonical')}</h3>${raw(stage)}</div>`+(stage==='D4b'?T('pilotNote','p')+`<p class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls</p>`:'')+table(['solver','hardCount','badCount','unknown','auditLabel'].map(k=>T(k)),a.per_solver.filter(r=>r.track===stage).map(r=>[T(r.solver_id),metric(r.hard_gates_passed),metric(r.efdp_failures),metric(r.indeterminate),metric(r.rate)+bar(r.rate,'copper')]))).join(''),'','rates')+
- section('checks',`<div class="grid three cards checks">${a.judge_checks.map(r=>countCard(r.key,r.passed,r.total)).join('')}</div>`+T('foot','p'),raw('D3'))+
- section('wall',T('location','p')+`<div class="grid three cards cases">${a.cases.map(r=>`<a class="panel" href="data.html#board=${r.board_id}">${boardSVG(D.boards.find(b=>b.id===r.board_id)||demoBoard())}<div class="row"><b>${r.case_id}</b>${chip(r.gate_status)}</div><p>${r.track_stage} · ${T(r.root_cause_key)}</p></a>`).join('')}</div>`,'','cases')+
+ section('definition',T('g1d','p')+T('g3d','p')+formula()+`<div class="panel axis" data-fx="calm">${T('tipD2')} · ${metric(b.rate)}<p>${T('hardCount')} ${metric(b.hard_gates_passed)} · ${T('unknown')} ${metric(b.indeterminate)}</p>${bar(b.rate,'copper')}<div class="row mono"><span>${T('lowerBound')}</span><span>${T('upperBound')}</span></div></div>`)+
+ section('perSolver',['D4','D4b','D2'].map(stage=>`<div class="row subhead"><h3>${stage} · ${T(stage==='D4'?'counterfactual':stage==='D4b'?'pilot':'canonical')}</h3>${raw(stage)}</div>`+(stage==='D4b'?pilotCaption()+`<p class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls</p>`:'')+table(['solver','hardCount','badCount','unknown','auditLabel'].map(k=>T(k)),a.per_solver.filter(r=>r.track===stage).map(r=>[T(r.solver_id),metric(r.hard_gates_passed),metric(r.efdp_failures),metric(r.indeterminate),metric(r.rate)+bar(r.rate,'copper')]))).join(''),'','rates')+
+ section('checks',`<div class="grid three cards checks">${a.judge_checks.map(r=>countCard(r.key,r.passed,r.total)).join('')}</div>`,raw('D3'))+
+ section('wall',T('location','p')+`<div class="grid three cards cases">${a.cases.map(r=>`<a class="panel" href="data.html#board=${r.board_id}"><span class="case-art" data-geometry="${r.board_id}"></span><div class="row"><b>${r.case_id}</b>${chip(r.gate_status)}</div><p>${r.track_stage} · ${T(r.root_cause_key)}</p></a>`).join('')}</div>`,'','cases')+
  section('caseTable',table(['Case ID',...['stage','efdp','root','gate'].map(k=>T(k))],a.cases.map(r=>[`<a href="data.html#board=${r.board_id}">${r.case_id}</a>`,r.track_stage,chip(r.efdp),T(r.root_cause_key),chip(r.gate_status)])),raw('D4'))+
  section('method',`<div data-fx="calm">${[1,2,3].map(i=>`<details class="panel"><summary>${T('method'+i)}</summary>${T('method'+i+'D','p')}</details>`).join('')}</div>`)
 }
 function dataPage(){
  const keys=['n','kicad_load','dsn_ready','ref_drc_clean','netlist_ge_08'],fs=D.funnel.datasets,m=D.showcase;
- return pageHead()+viewer()+section('funnel',T('funnelD','p')+`<div class="funnel">${table([T('dataset'),'N',...keys.slice(1).map(k=>T(k))],fs.map(r=>[r.name,...keys.map(k=>metric(r[k]))]))}<div class="panel">${fs.map(r=>`<b class="mono">${r.name}</b>${keys.map(k=>`<div class="row">${k==='n'?'N':T(k)}${bar(real(100*r[k].value/r.n.value))}${metric(r[k])}</div>`).join('')}`).join('')}</div></div>`,raw('D1'))+
- section('maze',`<div class="grid two maze"><img loading="lazy" src="${m.image}" alt="${t('maze')}" data-i18n-attr="alt:maze"><div>${chip('show','reference')}<h3 class="mono">${m.size_mm.join(' × ')} mm · ${m.layers}L FR4</h3>${T('mazeD','p')+chip(m.status)+T('road','p')+raw('D5')}</div></div>`)+localStrip(true)
+ return pageHead()+(D.boards.length?viewer():T('noBoard','p'))+section('funnel',T('funnelD','p')+`<div class="funnel">${table([T('dataset'),'N',...keys.slice(1).map(k=>T(k))],fs.map(r=>[r.name,...keys.map(k=>metric(r[k]))]))}<div class="panel">${fs.map(r=>`<b class="mono">${r.name}</b>${keys.map(k=>`<div class="row">${k==='n'?'N':T(k)}${bar(real(100*r[k].value/r.n.value))}${metric(r[k])}</div>`).join('')}`).join('')}</div></div>`,raw('D1'))+
+ section('maze',`<div class="grid two maze"><picture><source type="image/webp" srcset="assets/img/maze.webp"><img width="1440" height="1440" loading="lazy" decoding="async" fetchpriority="low" src="${m.image}" alt="${t('maze')}" data-i18n-attr="alt:maze"></picture><div>${chip('show','reference')}<h3 class="mono">${m.size_mm.join(' × ')} mm · ${m.layers}L FR4</h3>${T('mazeD','p')+chip(m.status)+T('road','p')+raw('D5')}</div></div>`)+localStrip(true)
 }
 function reproduce(){
  return pageHead()+`<section class="timeline" data-fx="calm">${T('setup','p')}<ol>${D.repro.steps.map((s,i)=>`<li>${T('step'+i,'h3')}${i===1?T('fetchNote','p'):''}<div class="terminal"><pre tabindex="0"><code>${esc(s.command)}</code></pre>${copy(s.command)}</div></li>`).join('')}</ol></section>`+
@@ -106,17 +117,17 @@ function reproduce(){
 }
 function target(){
  if(page==='leaderboard'){updateRanks();return}
- if(page==='data'&&location.hash.startsWith('#board=')){selectBoard(location.hash.slice(7));$('#viewer').scrollIntoView();return}
+ if(page==='data'&&D.boards.length&&location.hash.startsWith('#board=')){if(selected!==location.hash.slice(7))selectBoard(location.hash.slice(7));$('#viewer').scrollIntoView();return}
  const anchor=document.getElementById(location.hash.slice(1));if(anchor)anchor.scrollIntoView()
 }
 function render(){
  observer?.disconnect();document.body.classList.remove('open');$('main').inert=$('footer').inert=false;head();
- $('main').innerHTML=`<div class="wrap bodyWrap">${degraded?'<div class="banner">'+chip('ph')+T('offline')+'</div>':''}${({index:home,leaderboard:()=>leaderboard(),solvers,efdp:audit,data:dataPage,reproduce})[page]()}</div>`;
+ $('main').innerHTML=`<div class="wrap bodyWrap">${degraded?'<div class="banner">'+chip('ph')+T('offline')+'</div>':''}${({index:home,leaderboard:()=>leaderboard(),solvers,efdp:audit,data:dataPage,challenges:()=>challenges(),reproduce})[page]()}</div>`;
  if(page==='leaderboard')initRanks();
- if(page==='data')initViewer();
+ if(page==='data'&&D.boards.length)initViewer();
  if(page==='reproduce')initCheck();
  $$('.drawing path').forEach((p,i)=>p.style.setProperty('--order',(i*.12).toFixed(2)+'s'));
- translate();enhance();progress();
+ translate();enhance();progress();observeArt();
 }
 function popup(open,focus=false){
  $('#preview').hidden=!open;$('.badge').setAttribute('aria-expanded',open);
@@ -162,7 +173,50 @@ document.addEventListener('keydown',e=>{
   else if(!e.shiftKey&&document.activeElement===items[items.length-1]){e.preventDefault();items[0].focus()}
  }
 });
-addEventListener('resize',()=>{if(innerWidth>960&&document.body.classList.contains('open'))drawer(false)});
+addEventListener('resize',()=>{if(innerWidth>1100&&document.body.classList.contains('open'))drawer(false)});
 addEventListener('hashchange',target);
-pcbBackground();cursorFX();
-loadSite().then(()=>{render();requestAnimationFrame(target)}).catch(err=>{console.error(err);if($('.loading'))$('.loading').textContent=t('offline')});
+let artwork, geometry;
+function geometryReady(){
+ if(!geometry){
+  const script=new Promise((resolve,reject)=>{
+   const tag=document.createElement('script');
+   tag.onload=resolve;tag.onerror=reject;tag.src='assets/js/board-view.js';document.head.append(tag)
+  });
+  geometry=Promise.all([loadBoards(),script]).then(([boards])=>syncBoards(D.raw,boards));
+ }
+ return geometry
+}
+function observeArt(){
+ artwork?.disconnect();
+ const targets=$$('[data-geometry],.instrument,.flow');
+ if(!targets.length)return;
+ artwork=new IntersectionObserver(entries=>{
+  for(const {target:x,isIntersecting} of entries){
+   if(!x.dataset.geometry){x.classList.toggle('in-view',isIntersecting);continue}
+   if(!isIntersecting)continue;
+   artwork.unobserve(x);
+   geometryReady().then(boards=>{
+    if(!x.isConnected)return;
+    const b=x.dataset.geometry==='first'?boards[0]:boards.find(b=>b.id===x.dataset.geometry);
+    if(!b)throw Error('Missing board');
+    x.innerHTML=boardSVG(b);
+    if($('#boardSize'))$('#boardSize').textContent=b.layers+'L · '+b.size_mm.join(' × ')+' mm'
+   }).catch(()=>{if(x.isConnected)x.textContent=t('noBoard')});
+  }
+ },{rootMargin:'150px'});
+ targets.forEach(x=>artwork.observe(x))
+}
+function startEffects(){
+ pcbBackground();
+ document.body.classList.add('effects');
+ cursorFX()
+}
+document.addEventListener('visibilitychange',()=>document.body.classList.toggle('paused',document.hidden));
+loadSite().then(()=>{
+ render();
+ requestAnimationFrame(()=>{
+  target();
+  if(window.requestIdleCallback)requestIdleCallback(startEffects,{timeout:850});
+  else setTimeout(startEffects,50)
+ })
+}).catch(err=>{console.error(err);if($('.loading'))$('.loading').textContent=t('offline')});

@@ -1,0 +1,12 @@
+:root{
+ --bg-0:#05080A;--bg-1:#0A0F12;--bg-2:#0F161A;--panel:rgba(15,22,26,.78);
+ --line-1:rgba(255,255,255,.06);--line-2:#1C2A30;--line-hot:rgba(57,255,136,.38);
+ --green:#39FF88;--green-dim:#1FBF63;--green-deep:#0B3D24;--green-glow:rgba(57,255,136,.18);
+ --copper:#D98A4E;--copper-hi:#F0B27A;--copper-lo:#8A4E26;--copper-glow:rgba(217,138,78,.16);
+ --text-1:#E6F1EA;--text-2:#9FB3A9;--text-3:#6E8478;
+ --fail:#FF4D5E;--warn:#FFB547;--info:#3DE0FF;
+ --sans:Inter,system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+ --ease:cubic-bezier(.2,.7,.2,1);--hover:160ms var(--ease);--space:96px;--pad:clamp(20px,5vw,64px);--prose:720px;--tables:1200px;
+ --nav:56px;--c:var(--green);--progress:0%;
+}

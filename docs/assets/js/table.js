@@ -10,7 +10,7 @@ function priority(r){return r.verification==='reference'?0:r.joint_pass.placehol
 function score(r){
  const m=r.joint_pass;
  if(m.placeholder)return chip('pending');
- return `<div class="score">${metric(m)}${bar(m)}</div>`
+ return `<div class="score">${r.joint_count?"":metric(m)}${bar(m)}</div>`
 }
 function rankingPreview(){
  const top=ranked().slice(0,5);
@@ -23,7 +23,7 @@ function leaderboard(){
  <select id="tiers" ${label('tier')}>${['','economy','fine'].map(k=>`<option value="${k}" ${filters.tier===k?'selected':''}>${t(k||'all')}</option>`).join('')}</select>
  <input id="query" type="search" placeholder="${t('search')}" data-i18n-attr="placeholder:search" aria-label="${t('search')}" value="${esc(filters.query)}"><button id="reset">${T('reset')}</button></div>
  <div id="ranked" data-fx="calm" aria-live="polite"></div>
- <div class="notes">${T('tierHelp','p')}${T('costNote','p')+T('pns','p')+T('foot','p')}</div>`
+ <div class="notes">${T('tierHelp','p')}${T('costNote','p')+T('pns','p')}</div>`
 }
 function matches(r){
  const s=solver(r.solver_id),q=filters.query.toLowerCase().trim();
@@ -48,14 +48,14 @@ function counter(){
  if(!rs.length)return header+T('none','p','empty');
  const cell=(r,v)=>{
   const m=v.cells[r.solver_id];
-  return `<a href="${r.repro_ref==='D4b'?cfg.REPO_URL+'/blob/'+D.meta.commit+'/'+delivery('D4b').raw_json:`data.html#board=${v.id}-${r.solver_id}`}" class="heat" data-heat="${m.placeholder?'transparent':m.value===0?'#ff4d5e2e':m.value===100?'#39ff882e':'hsla('+(m.value<=50?m.value*.8:40+(m.value-50)*2)+',90%,55%,.18)'}">${m.placeholder?'':m.value===100?'✓ ':m.value===0?'✕ ':''}${metric(m)}</a>`
+  return `<a href="${r.repro_ref==='D4b'?cfg.REPO_URL+'/blob/'+D.meta.commit+'/'+delivery('D4b').raw_json:`data.html#board=${v.id}-${r.solver_id}`}" class="heat" data-heat="${m.placeholder?'transparent':m.value===0?'#ff4d5e2e':m.value===100?'#39ff882e':'hsla('+(m.value<=50?m.value*.8:40+(m.value-50)*2)+',90%,55%,.18)'}">${m.placeholder?'':m.value===100?'✓ ':m.value===0?'✕ ':''}${m.placeholder?'—':T(m.value?'pass':'fail')}</a>`
  };
  const th=r=>r.repro_ref==='D4b'?T('pilot')+' · DeepSeek':T(r.solver_id)+(r.verification==='reference'?' '+chip('reference'):'');
  const vtitle=v=>`<b class="mono">${v.id}</b> · ${T(v.perturbation_key)} · ${T(v.fab_tier)}`;
- const legend=`<div class="legend">${chip('fail')} → ◐ → ${chip('pass')} · ${T('joint')}</div>`;
+ const legend=`<div class="legend">${chip('fail')} / ${chip('pass')} · ${T('joint')}</div>`;
  return header+`<div class="grid four cards summaries">${rs.map(r=>`<a class="panel" href="${cfg.REPO_URL}/blob/${D.meta.commit}/${delivery(r.repro_ref).raw_json}" target="_blank" rel="noopener"><div>${th(r)}</div><strong>${metric(r.joint_count,'ratio')}</strong>${score(r)}${r.repro_ref==='D4b'?`<small class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)}</small>`:''}</a>`).join('')}</div>`+
  table([T('variant'),...rs.map(th)],D.variants.map(v=>[vtitle(v),...rs.map(r=>cell(r,v))]),'desktopRanks cf').replace('</thead>',`<tr><td colspan="${rs.length+1}">${legend}</td></tr></thead>`)+
- `<div class="mobileRanks">${legend}${D.variants.map(v=>`<article class="panel rankcard"><h3>${vtitle(v)}</h3>${rs.map(r=>`<div class="row">${th(r)+cell(r,v)}</div>`).join('')}</article>`).join('')}</div>`+T('cfMethod','p')+(rs.some(r=>r.repro_ref==='D4b')?T('pilotNote','p')+raw('D4b'):'')
+ `<div class="mobileRanks">${legend}${D.variants.map(v=>`<article class="panel rankcard"><h3>${vtitle(v)}</h3>${rs.map(r=>`<div class="row">${th(r)+cell(r,v)}</div>`).join('')}</article>`).join('')}</div>`+T('cfMethod','p')+(rs.some(r=>r.repro_ref==='D4b')?pilotCaption()+raw('D4b'):'')
 }
 function updateRanks(){
  const cf=location.hash==='#counterfactual';$$('.tabs a').forEach(a=>a.setAttribute('aria-current',a.hash===(cf?'#counterfactual':'#canonical')?'page':'false'));

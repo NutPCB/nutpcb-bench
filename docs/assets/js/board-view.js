@@ -1,15 +1,5 @@
 'use strict';
 let uid=0,selected='',boardList=[],boardTerm='',zoom=1,cx,cy,active,selNet='',pointerMap=new Map(),dragged=false;
-function demoBoard(){
- let seed=17;const random=()=>((seed=seed*16807%2147483647)/2147483647);
- const tracks=[],pads=[],vias=[];
- for(let i=0;i<6;i++){
-  const y=9+5*i,x=12+random()*26,net='DEMO_'+i;
-  tracks.push({layer:i%2?'B.Cu':'F.Cu',width:.45,net,pts:[[5,y],[x,y],[x+4,y+4],[55,y+4]]});
-  pads.push({x:5,y,w:2,h:2,shape:'rect',layer:'F.Cu',net});vias.push({x:55,y:y+4,drill:.5,dia:1.3,net})
- }
- return {id:'placeholder',name:'PLACEHOLDER BOARD',demo:true,tracks,pads,vias,outline:[[0,0],[60,0],[60,44],[0,44]],size_mm:[60,44],nets:tracks.map(x=>x.net),failure_markers:[],zones:[]}
-}
 const copperLayer=s=>s==='F.Cu'?'front':s==='B.Cu'?'back':'inner';
 const pathD=pts=>'M'+pts.map(p=>p.join(' ')).join('L');
 function boardSVG(b,large=false){
@@ -34,17 +24,19 @@ function boardSVG(b,large=false){
  <g data-layer="markers">${b.failure_markers.map((p,i)=>`<g transform="translate(${p.x} ${p.y})" class="marker" data-mark="${i}" ${large?'tabindex="0" role="button" '+label(p.msg_key):''}><circle r="3.2" fill="transparent" stroke="transparent" stroke-width="23" vector-effect="non-scaling-stroke"/><circle r="2.4" class="pulse" fill="#ff4d5e33" stroke="#ff4d5e" stroke-width=".23"/><circle r="1.1" fill="#571d22" stroke="#ff4d5e" stroke-width=".25"/><path d="M-.4 -.4L.4 .4M-.4 .4L.4 -.4" stroke="#fff" stroke-width=".18"/></g>`).join('')}</g></svg>`
 }
 function viewer(){
- boardList=D.boards.length?D.boards:[demoBoard()];
+ boardList=D.boards;
  return `<section class="viewer" id="viewer"><aside class="panel library"><input type="search" id="boardSearch" data-i18n-attr="placeholder:searchB" aria-label="${t('searchB')}" placeholder="${t('searchB')}" value="${esc(boardTerm)}"><div id="boards"></div></aside>
  <div class="panel stage"><div class="layers">${['front','inner','back','vias','pads','outline','markers'].map((v,i)=>`<button aria-pressed="true" data-show="${v}">${i===0?'F.Cu':i===2?'B.Cu':T(v)}</button>`).join('')}</div>
  <div id="canvas"></div><div id="netTip" role="status" hidden></div>
  <div class="toolbar"><select id="net" ${label('network')}></select>${['fit','plus','minus','full'].map(k=>`<button data-action="${k}" ${label(k)} data-tip="${t(k)}">${icon(k)}</button>`).join('')}</div>
  ${T('viewerTip','p')}</div><div id="boardStats"></div></section>`
 }
+let thumbObserver;
 function boardRows(){
+ thumbObserver?.disconnect();
  const list=boardList.filter(b=>(b.name+' '+b.id+' '+b.source).toLowerCase().includes(boardTerm.toLowerCase()));
  $('#boards').innerHTML=list.map(b=>`<a class="boardItem" href="#board=${b.id}" data-board="${b.id}" aria-current="${b.id===selected}"><span class="thumb"></span><span>${esc(b.name)}<small>${b.demo?t('demo'):'D4 · OpenPCB'}</small></span>${chip(b.demo?'ph':b.stats.joint_pass.value?'pass':'fail')}</a>`).join('')||T('none','p','empty');
- const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const x=e.target;$('.thumb',x).innerHTML=boardSVG(list.find(b=>b.id===x.dataset.board));io.unobserve(x)}}),{root:$('#boards'),rootMargin:'100px'});
+ const io=thumbObserver=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const x=e.target;$('.thumb',x).innerHTML=boardSVG(list.find(b=>b.id===x.dataset.board));io.unobserve(x)}}),{root:$('#boards'),rootMargin:'100px'});
  $$('.boardItem').forEach(x=>io.observe(x))
 }
 function boardStats(b){
@@ -70,12 +62,17 @@ function position(){
 }
 function fitBoard(){zoom=1;[cx,cy]=active.size_mm.map(n=>n/2);position()}
 function visible(layer){return $('[data-show="'+layer+'"]').getAttribute('aria-pressed')==='true'}
+let lastHighlight;
 function refreshLayers(){
+ lastHighlight=null;
  $$('#canvas [data-layer]').forEach(x=>x.classList.toggle('off',!visible(x.dataset.layer)));
  highlight(selNet)
 }
 function highlight(net,mark){
- const g=$('#canvas svg');g.classList.toggle('selectedNet',!!net);
+ const g=$('#canvas svg');
+ if(lastHighlight?.g===g&&lastHighlight.net===net&&lastHighlight.mark===mark)return;
+ lastHighlight={g,net,mark};
+ g.classList.toggle('selectedNet',!!net);
  $$('#canvas [data-net]').forEach(x=>x.classList.toggle('hot',x.dataset.net===net));
  $('.hl',g).innerHTML=net?active.tracks.filter(r=>r.net===net&&visible(copperLayer(r.layer))).map(r=>`<path class="wire" d="${pathD(r.pts)}" stroke="#aeffd0" stroke-width="${r.width+.15}"/>`).join(''):'';
  const tip=$('#netTip');tip.hidden=!net&&!mark;tip.textContent=mark?mark.type+' · '+t(mark.msg_key)+' · '+t('location'):net

@@ -48,7 +48,7 @@ function heroArt(){
  <path d="${shell}" fill="#07120D" stroke="#62bd8c" stroke-width="2"/>
  <path d="${shell}" fill="url(#base)" opacity=".85"/><path d="${shell}" fill="url(#micro)"/>
  <rect x="7" y="7" width="436" height="286" rx="10" fill="none" stroke="#7bc594" opacity=".45" stroke-width=".8"/>
- <g fill="none" stroke-linejoin="round"><use href="#wires" opacity=".31"/><use href="#wires" class="haze" filter="url(#glow)" opacity=".56"/><g class="drawing">${paths.join('')}</g>
+ <g fill="none" stroke-linejoin="round"><use href="#wires" opacity=".31"/><use href="#wires" class="haze" filter="url(#glow)" opacity=".42"/><use href="#wires" opacity=".86"/><g class="drawing">${paths.filter((_,i)=>i%5===0).join('')}</g>
  <path d="M24 123H58L98 163H119L147 191V246L122 271H78 M24 134H54L90 170H116L139 193V242L118 263H78 M336 40V60L355 79M327 40V62L351 86 M389 241V269H335L312 246V226" stroke="#eea667" stroke-width="2.1"/>
  <path d="M50 26H85L124 65V81L143 100M50 34H81L116 69V85L138 107 M35 262L74 223H113M324 195L365 154H427M331 199L370 160H427 M66 285H104L122 267" stroke="#51ed98" stroke-width="1.6"/></g>
  <g class="lit">${pads.join('')}</g>
