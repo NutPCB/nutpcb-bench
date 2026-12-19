@@ -1,6 +1,6 @@
 # Deliverable 8: Human-Engineered Real-Board Oracles (`awesome-kicad-projects` Funnel)
 
-- **Judge Version**: `electrical-judge-v0.3.0` (42-rule strict KiCad 9.0.9 DRC + `L1_DUPLICATE_REFDES` + `L1_PIN_INTEGRITY` + `L2_FAB_TRACK_ANGLE >= 135°`)
+- **Judge Version**: `electrical-judge-v0.3.1` (42-rule strict KiCad 9.0.9 DRC + `--schematic-parity` + `L1_DUPLICATE_REFDES` + `L1_PIN_INTEGRITY` + collinear-merged `L2_FAB_TRACK_ANGLE >= 135°`)
 - **Upstream Catalog**: [`way2pramil/awesome-kicad-projects`](https://github.com/way2pramil/awesome-kicad-projects)
 - **Redistribution Policy**: Third-party KiCad boards are **not** committed to git. Only pinned upstream URLs, commits, SHA-256 digests, licenses, and reproducible fetch+verify+strip tooling (`scripts/08_human_oracle_funnel.py`) are tracked.
 
@@ -22,7 +22,7 @@ To address the limitation of relying solely on synthetic/self-routed oracle refe
 
 | ID | Upstream Repo & Pinned Commit | License | Layers | Footprints (ICs/Q) | Segs / Vias | Min Drill | Fab Tier | Strict DRC / Sch Parity / `<135°` |
 |---|---|---|---:|---:|---:|---:|---|---:|
-| `stack-chan` | `stack-chan/stack-chan` @ `3906ecf` (`schematics/m5-pantilt/m5-pantilt.kicad_pcb`) | Apache-2.0 | 2L | 39 (3) | 285 / 114 | 0.30 mm | `economy` | 0 / 0 / 0 (**PASS**) |
+| `stack-chan` | `stack-chan/stack-chan` @ `3906ecf` (`schematics/m5-pantilt/m5-pantilt.kicad_pcb`) | Apache-2.0 | 2L | 39 (3) | 285 / 114 | 0.30 mm | `economy` | 0 / 0 (6 mech/logo warn) / 0 (**PASS**) |
 | `racer-sensors` | `StuckAtPrototype/Racer` @ `846dd3e` (`hardware/racer-sensors/sensors.kicad_pcb`) | Apache-2.0 | 4L | 14 (2) | 75 / 12 | 0.254 mm | `fine` | 0 / 0 / 0 (**PASS**) |
 | `jtag-wire-adapter` | `islandcontroller/jtag-wire-adapter` @ `4b26477` (`pcb/jtag-wire-adapter.kicad_pcb`) | CERN-OHL-P-2.0 | 2L | 2 (0) | 27 / 17 | 0.40 mm | `economy` | 0 / 0 / 0 (**PASS**) |
 

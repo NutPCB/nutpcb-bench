@@ -164,8 +164,8 @@ def main() -> None:
     assert 'if not st["ok"]:' in d4_script, "04_signature_counterfactual.py must check strip_tracks_for_routing return status!"
     assert "5 controlled single-variable" not in d4_script, "Legacy single-variable blanket note still in 04_signature_counterfactual.py!"
     assert "PARTIAL_NONZERO_EXIT" in routers_src and '"router_succeeded": router_ok' in routers_src, "kct status must distinguish non-zero exit!"
-    assert 'version = "0.3.0"' in pyproject_src, "pyproject.toml version must be 0.3.0!"
-    assert "electrical-judge-v0.3.0" in readme_src and "electrical-judge-v0.2.0" not in readme_src, "README judge version mismatch!"
+    assert 'version = "0.3.1"' in pyproject_src, "pyproject.toml version must be 0.3.1!"
+    assert "electrical-judge-v0.3.1" in readme_src and "electrical-judge-v0.2.0" not in readme_src, "README judge version mismatch!"
     assert "illustrative benchmark cost assumption" in readme_src, "Missing P1-4 fine-tier pricing disclaimer in README!"
     assert "illustrative benchmark cost assumption" in snap.get("pricing_disclaimer", ""), "Missing P1-4 disclaimer in frozen BOM!"
     print("[PASS] P1-R3 & Final Audit Guards: scripts, strip_tracks check, kct status semantics, and versions all aligned")

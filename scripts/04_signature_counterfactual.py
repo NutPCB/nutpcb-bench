@@ -16,6 +16,7 @@ Remediations after independent audit of dbc2471:
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -30,7 +31,15 @@ from openpcb.judge import aggregate_meta_metrics, evaluate_board, extract_refere
 from openpcb.kicad_runner import strip_tracks_for_routing
 from openpcb.routers import require_routers, run_freerouting, run_kct_router
 from openpcb.rsi import ingest_failure_case, init_rsi_store, register_task
-from openpcb.versions import BENCH_VERSION, BOM_SNAPSHOT_VERSION, FREEROUTING_VERSION, JUDGE_VERSION, KCT_VERSION, KICAD_VERSION_PIN
+from openpcb.versions import (
+    BENCH_VERSION,
+    BOM_SNAPSHOT_VERSION,
+    FREEROUTING_VERSION,
+    JUDGE_VERSION,
+    KCT_VERSION,
+    KICAD_VERSION_PIN,
+    assert_historical_ledger_immutable,
+)
 
 SIG_DIR = ROOT / "data" / "signature_counterfactual"
 RESULTS_DIR = ROOT / "results"
@@ -188,12 +197,22 @@ def make_immutable_spec(
     }
 
 
-def main() -> None:
+def main(*, output_json: Path | None = None, work_dir: Path | None = None) -> None:
     require_routers()
+    target_json = Path(output_json).resolve() if output_json is not None else (RESULTS_DIR / "04_signature_counterfactual.json")
+    assert_historical_ledger_immutable(
+        target_json,
+        JUDGE_VERSION,
+        alternative_hint=(
+            "Run scripts/04_signature_counterfactual_v030.py for the clean 135° v0.3.x baseline, "
+            "or pass --output-json <path> --work-dir <dir> to preserve historical v0.2.2 artifacts."
+        ),
+    )
+    active_sig_dir = Path(work_dir).resolve() if work_dir is not None else SIG_DIR
     t0 = time.perf_counter()
     init_rsi_store()
-    SIG_DIR.mkdir(parents=True, exist_ok=True)
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    active_sig_dir.mkdir(parents=True, exist_ok=True)
+    target_json.parent.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
     # Identical base naive routing parameters across ALL 5 scenarios
@@ -252,7 +271,7 @@ def main() -> None:
 
     for sc in scenarios:
         sid = sc["id"]
-        sdir = SIG_DIR / sid
+        sdir = active_sig_dir / sid
         sdir.mkdir(parents=True, exist_ok=True)
         # ONE IMMUTABLE SPEC shared by ALL solvers!
         spec = sc["spec"]
@@ -370,7 +389,7 @@ def main() -> None:
         "aggregate": agg,
         "scenarios": scenario_records,
     }
-    (RESULTS_DIR / "04_signature_counterfactual.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+    target_json.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
 
     def _cell(d: dict[str, Any]) -> str:
         drc = "DRC✓" if d["drc_passed"] else "DRC✗"
@@ -414,10 +433,18 @@ def main() -> None:
 |---|---|---|---|---|---|
 {sc_rows}
 """
-    (REPORTS_DIR / "04_signature_track.md").write_text(md, encoding="utf-8")
+    if target_json == (RESULTS_DIR / "04_signature_counterfactual.json"):
+        (REPORTS_DIR / "04_signature_track.md").write_text(md, encoding="utf-8")
     print("\n=== Deliverable 4 (v0.2 Fair & Causal) Complete ===")
     print(json.dumps(agg, indent=2))
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-json", default=None, help="Output JSON path (must differ from frozen historical v0.2.2 ledger under newer judge versions).")
+    parser.add_argument("--work-dir", default=None, help="Working directory for generated counterfactual boards.")
+    ns = parser.parse_args()
+    main(
+        output_json=Path(ns.output_json) if ns.output_json else None,
+        work_dir=Path(ns.work_dir) if ns.work_dir else None,
+    )

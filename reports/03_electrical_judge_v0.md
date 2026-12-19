@@ -1,6 +1,6 @@
 # Deliverable 3: Electrical Judge v0.3 Four-Layer Gate & Validation Report
 
-- **Judge Version**: `electrical-judge-v0.3.0` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`9.0.9`) | **Runtime**: 44.99 s
+- **Judge Version**: `electrical-judge-v0.3.1` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`9.0.9`) | **Runtime**: 43.48 s
 
 ## 1. Independently Reported Four-Layer Gate Architecture
 

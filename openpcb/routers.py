@@ -302,9 +302,13 @@ def run_kct_router(
     routed_pcb = work_dir / f"{unrouted_pcb.stem}_kct.kicad_pcb"
     drc_json = work_dir / f"{unrouted_pcb.stem}_kct.drc.json"
 
-    # P0-R1 FIX: Always unlink any pre-existing routed board & DRC report BEFORE invoking kct!
+    # P0-R1 & P1-2 FIX: Always unlink any pre-existing routed board, DRC report, and solver-generated .kicad_dru/.kicad_pro!
+    routed_dru = routed_pcb.with_suffix(".kicad_dru")
+    routed_pro = routed_pcb.with_suffix(".kicad_pro")
     routed_pcb.unlink(missing_ok=True)
     drc_json.unlink(missing_ok=True)
+    routed_dru.unlink(missing_ok=True)
+    routed_pro.unlink(missing_ok=True)
 
     t0 = time.perf_counter()
     cmd = [
@@ -325,6 +329,8 @@ def run_kct_router(
 
     if timed_out or proc is None or not routed_pcb.exists() or routed_pcb.stat().st_size == 0:
         routed_pcb.unlink(missing_ok=True)
+        routed_dru.unlink(missing_ok=True)
+        routed_pro.unlink(missing_ok=True)
         return {
             "router": f"kct_{strategy}",
             "router_version": KCT_VERSION,
@@ -337,6 +343,13 @@ def run_kct_router(
             "error": "Timeout exceeded" if timed_out else ((proc.stderr if proc else "")[-500:] or (proc.stdout if proc else "")[-500:]),
             "routed_pcb": None,
         }
+
+    # P1-2 FIX: Remove kct's self-generated .kicad_dru so a solver can never inject custom fab rules
+    # into independent KiCad DRC. Preserve the task's own immutable .kicad_dru only if the input had one.
+    routed_dru.unlink(missing_ok=True)
+    task_dru = unrouted_pcb.with_suffix(".kicad_dru")
+    if task_dru.is_file():
+        shutil.copy2(task_dru, routed_dru)
 
     # Run independent KiCad 9.0.9 DRC on the freshly generated artifact, while keeping
     # router exit status (`status`) strictly distinct from independent DRC outcome (`drc_clean`).

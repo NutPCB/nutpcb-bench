@@ -23,7 +23,15 @@ from openpcb.kicad_runner import strip_tracks_for_routing
 from openpcb.router_inputs import check_cohort, prepare_inputs
 from openpcb.routers import require_routers, run_freerouting, run_kct_router
 from openpcb.rsi import ingest_failure_case, init_rsi_store, register_task
-from openpcb.versions import BENCH_VERSION, BOM_SNAPSHOT_VERSION, FREEROUTING_VERSION, JUDGE_VERSION, KCT_VERSION, KICAD_VERSION_PIN
+from openpcb.versions import (
+    BENCH_VERSION,
+    BOM_SNAPSHOT_VERSION,
+    FREEROUTING_VERSION,
+    JUDGE_VERSION,
+    KCT_VERSION,
+    KICAD_VERSION_PIN,
+    assert_historical_ledger_immutable,
+)
 
 RESULTS_DIR = ROOT / "results"
 REPORTS_DIR = ROOT / "reports"
@@ -122,8 +130,14 @@ def compute_main_leaderboard_score_flips(
     return flips
 
 
-def main(*, fetch_inputs: bool = False) -> None:
+def main(*, fetch_inputs: bool = False, output_json: Path | None = None) -> None:
     t0 = time.perf_counter()
+    target_json = Path(output_json).resolve() if output_json is not None else (RESULTS_DIR / "02_router_ceiling.json")
+    assert_historical_ledger_immutable(
+        target_json,
+        JUDGE_VERSION,
+        alternative_hint="Pass --output-json results/02_router_ceiling_v031.json to preserve the historical v0.2.x ledger.",
+    )
     audit_path = RESULTS_DIR / "01_data_funnel_audit.json"
     if not audit_path.is_file():
         raise SystemExit("Restore results/01_data_funnel_audit.json from the pilot snapshot.")
@@ -367,13 +381,15 @@ D2 requires every board in [the pinned pilot](../data/router_inputs_v0.json). Mi
 """
     # Complete all evaluation and rendering before replacing the previous reports.
     payload = json.dumps(summary, indent=2, ensure_ascii=False)
-    with tempfile.TemporaryDirectory(dir=RESULTS_DIR) as staging:
-        results = Path(staging) / "02_router_ceiling.json"
+    target_json.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target_json.parent) as staging:
+        results = Path(staging) / target_json.name
         report = Path(staging) / "02_router_ceiling.md"
         results.write_text(payload, encoding="utf-8")
         report.write_text(md, encoding="utf-8")
-        report.replace(REPORTS_DIR / report.name)
-        results.replace(RESULTS_DIR / results.name)
+        if target_json == (RESULTS_DIR / "02_router_ceiling.json"):
+            report.replace(REPORTS_DIR / report.name)
+        results.replace(target_json)
     print("\n=== Deliverable 2 Complete ===")
     print("Freerouting:", fr_agg["drc_clean_count"], "/", fr_agg["n_boards"], "clean | kct:", kct_agg["drc_clean_count"], "/", kct_agg["n_boards"], "clean")
 
@@ -382,4 +398,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fetch-inputs", action="store_true",
                         help="Download missing third-party boards and verify their SHA-256 before routing.")
-    main(fetch_inputs=parser.parse_args().fetch_inputs)
+    parser.add_argument("--output-json", default=None,
+                        help="Output JSON path (required when current JUDGE_VERSION differs from frozen results/02_router_ceiling.json).")
+    ns = parser.parse_args()
+    main(fetch_inputs=ns.fetch_inputs, output_json=Path(ns.output_json) if ns.output_json else None)

@@ -13,6 +13,7 @@ Generates a real, manufacturable 80x80mm 2-layer PCB copper maze:
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import random
@@ -35,7 +36,7 @@ from openpcb.board_builder import FootprintDef, PadDef, TrackDef, ViaDef, build_
 from openpcb.judge import evaluate_board
 from openpcb.kicad_runner import export_gerbers_and_drill
 from openpcb.rsi import register_task
-from openpcb.versions import BENCH_VERSION, BOM_SNAPSHOT_VERSION, JUDGE_VERSION, KICAD_VERSION_PIN
+from openpcb.versions import BENCH_VERSION, BOM_SNAPSHOT_VERSION, JUDGE_VERSION, KICAD_VERSION_PIN, assert_historical_ledger_immutable
 
 MAZE_DIR = ROOT / "data" / "showcase_maze"
 RESULTS_DIR = ROOT / "results"
@@ -358,10 +359,16 @@ def render_maze_png(meta: dict[str, Any], out_png: Path) -> None:
     plt.close(fig)
 
 
-def main() -> None:
+def main(*, output_json: Path | None = None) -> None:
+    target_json = Path(output_json).resolve() if output_json is not None else (RESULTS_DIR / "05_showcase_maze.json")
+    assert_historical_ledger_immutable(
+        target_json,
+        JUDGE_VERSION,
+        alternative_hint="Pass --output-json results/05_showcase_maze_v031.json to preserve the historical v0.2.x ledger.",
+    )
     t0 = time.perf_counter()
     MAZE_DIR.mkdir(parents=True, exist_ok=True)
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    target_json.parent.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
     register_task({
@@ -444,7 +451,7 @@ def main() -> None:
             "png_preview": str(png_path),
         },
     }
-    (RESULTS_DIR / "05_showcase_maze.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+    target_json.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
 
     md = f"""# Deliverable 5: Showcase Track Prototype Report — Maze Current PCB
 
@@ -468,9 +475,13 @@ def main() -> None:
 - Vector & PNG previews: `data/showcase_maze/fab_output/maze_current_valid.svg`, `data/showcase_maze/maze_current_preview.png`
 - Frozen BOM snapshot estimate: `US${v_valid['cost_frozen_bom']['total_estimated_usd']:.2f}` (2L 80×80 mm standard fab, 3 priced components and 2 unpriced test points)
 """
-    (REPORTS_DIR / "05_showcase_maze.md").write_text(md, encoding="utf-8")
+    if target_json == (RESULTS_DIR / "05_showcase_maze.json"):
+        (REPORTS_DIR / "05_showcase_maze.md").write_text(md, encoding="utf-8")
     print("\n=== Deliverable 5 Complete ===")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-json", default=None, help="Output JSON path (required when JUDGE_VERSION differs from frozen results/05_showcase_maze.json).")
+    ns = parser.parse_args()
+    main(output_json=Path(ns.output_json) if ns.output_json else None)

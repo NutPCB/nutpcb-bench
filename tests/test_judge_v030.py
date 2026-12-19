@@ -25,6 +25,8 @@ from openpcb.judge import (
     _check_l2_fab_track_angle,
     evaluate_board,
 )
+from openpcb.kicad_runner import canonicalize_drc, inspect_board_pcbnew
+from openpcb.versions import JUDGE_VERSION, assert_historical_ledger_immutable
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -116,6 +118,105 @@ class JudgeV030OfflineTests(unittest.TestCase):
             "vias": [],
         }
         self.assertEqual(_check_l2_fab_track_angle(geom_ok), [])
+
+    def test_v031_duplicate_ref1_caught_and_2pin_u3_allowed(self) -> None:
+        geom = {
+            "footprints": [
+                {"ref": "REF1", "x_mm": 5.0, "y_mm": 5.0},
+                {"ref": "REF1", "x_mm": 12.0, "y_mm": 5.0},
+                {"ref": "REF**", "x_mm": 1.0, "y_mm": 1.0},
+                {"ref": "REF**", "x_mm": 2.0, "y_mm": 1.0},
+                {"ref": "U3", "x_mm": 20.0, "y_mm": 5.0},
+                {"ref": "U4", "x_mm": 30.0, "y_mm": 5.0},
+            ],
+            "pads": [
+                {"ref": "U3", "pad": "1", "is_npth": False},
+                {"ref": "U3", "pad": "2", "is_npth": False},  # legitimate 2-pin U module
+                {"ref": "U4", "pad": "1", "is_npth": False},  # invalid 1-pin U4
+            ],
+        }
+        findings = _check_l1_refdes_and_pin_integrity(geom)
+        got = {(f.rule_id, f.net_name) for f in findings}
+        self.assertEqual(got, {("L1_DUPLICATE_REFDES", "REF1"), ("L1_PIN_INTEGRITY", "U4")})
+
+    def test_v031_collinear_split_and_duplicate_segment_cannot_bypass_90deg(self) -> None:
+        # Adversarial P0-1: split a 90-deg bend 0.005 mm before the corner AND duplicate segments
+        geom_attack = {
+            "tracks": [
+                {"net_code": 1, "net_name": "SIG", "layer": "F.Cu", "x1": 10.0, "y1": 10.0, "x2": 19.995, "y2": 10.0, "is_arc": False},
+                {"net_code": 1, "net_name": "SIG", "layer": "F.Cu", "x1": 19.995, "y1": 10.0, "x2": 20.0, "y2": 10.0, "is_arc": False},
+                {"net_code": 1, "net_name": "SIG", "layer": "F.Cu", "x1": 15.0, "y1": 10.0, "x2": 20.0, "y2": 10.0, "is_arc": False},  # overlapping duplicate
+                {"net_code": 1, "net_name": "SIG", "layer": "F.Cu", "x1": 20.0, "y1": 10.0, "x2": 20.0, "y2": 10.005, "is_arc": False},
+                {"net_code": 1, "net_name": "SIG", "layer": "F.Cu", "x1": 20.0, "y1": 10.005, "x2": 20.0, "y2": 20.0, "is_arc": False},
+            ],
+            "pads": [],
+            "vias": [],
+        }
+        f = _check_l2_fab_track_angle(geom_attack)
+        self.assertEqual(len(f), 1)
+        self.assertEqual(f[0].rule_id, "L2_FAB_TRACK_ANGLE")
+        self.assertAlmostEqual(float(f[0].measured), 90.0, delta=0.5)
+
+    def test_v031_historical_ledger_guard_blocks_overwrite(self) -> None:
+        import json
+        with tempfile.TemporaryDirectory() as td:
+            hist = Path(td) / "04_signature_counterfactual.json"
+            hist.write_text(json.dumps({"judge_version": "electrical-judge-v0.2.2", "aggregate": {}}), encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                assert_historical_ledger_immutable(hist, JUDGE_VERSION)
+            # File content remains intact
+            self.assertEqual(json.loads(hist.read_text(encoding="utf-8"))["judge_version"], "electrical-judge-v0.2.2")
+
+    def test_v031_unexecuted_schematic_parity_reports_null_not_zero(self) -> None:
+        canon_unchecked = canonicalize_drc({"violations": [], "unconnected_items": [], "schematic_parity": []}, schematic_parity_checked=False)
+        self.assertFalse(canon_unchecked["schematic_parity_checked"])
+        self.assertIsNone(canon_unchecked["schematic_parity_error_count"])
+        self.assertIsNone(canon_unchecked["schematic_parity_warning_count"])
+        self.assertIsNone(canon_unchecked["schematic_parity_count"])
+        canon_checked = canonicalize_drc({"violations": [], "unconnected_items": [], "schematic_parity": []}, schematic_parity_checked=True)
+        self.assertTrue(canon_checked["schematic_parity_checked"])
+        self.assertEqual(canon_checked["schematic_parity_error_count"], 0)
+        self.assertEqual(canon_checked["schematic_parity_warning_count"], 0)
+
+    def test_v031_audit_remediation_invariants(self) -> None:
+        import hashlib
+        import json
+
+        # P0-2: Frozen historical ledgers must be rejected if targeted by current JUDGE_VERSION
+        for hist_name in ("02_router_ceiling.json", "04_signature_counterfactual.json", "05_showcase_maze.json"):
+            with self.assertRaises(SystemExit, msg=f"{hist_name} should refuse silent overwrite under {JUDGE_VERSION}"):
+                assert_historical_ledger_immutable(ROOT / "results" / hist_name, JUDGE_VERSION)
+
+        # P1-2: Zero leftover solver-generated *_kct.kicad_dru files in tracked counterfactual dirs
+        leftover_dru = list((ROOT / "data").glob("signature_counterfactual*/*/kct/*_kct.kicad_dru"))
+        self.assertEqual(leftover_dru, [], f"Leftover kct .kicad_dru files found: {leftover_dru}")
+
+        # P1-4: D4b 3 routed boards committed & SHA-256 verified
+        d4b = json.loads((ROOT / "results" / "04b_llm_agent_deepseek.json").read_text(encoding="utf-8"))
+        routed_found = 0
+        for sc in d4b["scenarios"]:
+            rel = sc.get("routed_pcb_relpath")
+            if rel:
+                p = ROOT / rel
+                self.assertTrue(p.is_file(), f"Missing committed D4b board: {rel}")
+                self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(), sc["routed_pcb_sha256"])
+                routed_found += 1
+        self.assertEqual(routed_found, 3)
+
+        # P2-1: Zero null estimated_cost_usd in results/04_signature_counterfactual_v030.json
+        cf30 = json.loads((ROOT / "results" / "04_signature_counterfactual_v030.json").read_text(encoding="utf-8"))
+        for sc in cf30["scenarios"]:
+            for solver_key in ("naive", "freerouting", "kct", "oracle"):
+                cost = sc[solver_key]["estimated_cost_usd"]
+                self.assertIsNotNone(cost, f"Null estimated_cost_usd for {sc['id']}/{solver_key}")
+                self.assertGreater(float(cost), 0.0)
+
+        # P2-2: Unexecuted schematic parity checks in screening.json must NEVER record 0
+        scr = json.loads((ROOT / "data" / "human_oracles" / "screening.json").read_text(encoding="utf-8"))
+        for r in scr["records"]:
+            if not r.get("has_kicad_sch"):
+                self.assertIsNone(r.get("schematic_parity_errors"), f"Unexecuted schematic parity recorded as non-null for {r['repo']}")
+                self.assertFalse(r.get("schematic_parity_checked"))
 
 
 class JudgeV030LiveKiCadTests(unittest.TestCase):
@@ -224,6 +325,55 @@ class JudgeV030LiveKiCadTests(unittest.TestCase):
             v_1pin = evaluate_board(p_1pin, "test::v030_single_pin_cap")
             self.assertFalse(v_1pin["gates"]["l1_integrity_passed"])
             self.assertIn("L1_PIN_INTEGRITY", {f["rule_id"] for f in v_1pin["findings"] if f["status"] == "FAIL"})
+
+    def test_live_collinear_split_attack_all_5_historical_cf_stay_0_of_5(self) -> None:
+        """P0-1 live regression: splitting segments near every bend on all 5 historical CF Oracle boards still yields 0/5."""
+        import re
+
+        seg_re = re.compile(
+            r'\(segment\s+\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\)(.*?)\n',
+            re.DOTALL,
+        )
+
+        def _split_segments(raw_txt: str) -> str:
+            def _repl(m: re.Match[str]) -> str:
+                x1, y1, x2, y2, rest = float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4)), m.group(5)
+                dx, dy = x2 - x1, y2 - y1
+                length = (dx * dx + dy * dy) ** 0.5
+                if length <= 0.05:
+                    return m.group(0)
+                # Split 0.005 mm before both endpoints -> previously defeated 0.02 mm snap grid by faking deg>=3
+                eps = 0.005 / length
+                ax, ay = x1 + dx * eps, y1 + dy * eps
+                bx, by = x2 - dx * eps, y2 - dy * eps
+                # Give each split piece a fresh UUID if present
+                rest_no_uuid = re.sub(r'\(uuid\s+"[^"]+"\)', '', rest)
+                return (
+                    f'(segment (start {x1:.4f} {y1:.4f}) (end {ax:.4f} {ay:.4f}){rest_no_uuid}\n'
+                    f'\t(segment (start {ax:.4f} {ay:.4f}) (end {bx:.4f} {by:.4f}){rest_no_uuid}\n'
+                    f'\t(segment (start {bx:.4f} {by:.4f}) (end {x2:.4f} {y2:.4f}){rest_no_uuid}\n'
+                )
+
+            return seg_re.sub(_repl, raw_txt)
+
+        base = ROOT / "data" / "signature_counterfactual"
+        passed = 0
+        checked = 0
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".tmp_collinear_cf_") as td:
+            tdp = Path(td)
+            for cf_dir in sorted(base.iterdir()):
+                if not cf_dir.is_dir():
+                    continue
+                orig_pcb = next(cf_dir.glob("*_repaired.kicad_pcb"))
+                attacked_pcb = tdp / f"{cf_dir.name}_split.kicad_pcb"
+                attacked_pcb.write_text(_split_segments(orig_pcb.read_text(encoding="utf-8")), encoding="utf-8")
+                geom = inspect_board_pcbnew(attacked_pcb)
+                angle_fails = _check_l2_fab_track_angle(geom)
+                checked += 1
+                if not angle_fails:
+                    passed += 1
+        self.assertEqual(checked, 5)
+        self.assertEqual(passed, 0, f"Collinear-split attack bypassed angle gate on {passed}/5 boards!")
 
 
 if __name__ == "__main__":

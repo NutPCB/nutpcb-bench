@@ -314,7 +314,7 @@ def main() -> None:
                 "joint_passed": v.get("joint_passed", False),
                 "efdp_case": v.get("efdp_case", False),
                 "failed_rules": sorted({f["rule_id"] for f in v.get("findings", []) if f["status"] == "FAIL"}),
-                "estimated_cost_usd": v.get("cost_model", {}).get("estimated_cost_usd"),
+                "estimated_cost_usd": (v.get("cost_frozen_bom") or {}).get("total_estimated_usd"),
             }
 
         scenario_records.append({

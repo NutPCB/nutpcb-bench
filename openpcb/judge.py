@@ -920,13 +920,18 @@ def _check_l2_fab_solder_mask_sliver(geom: dict[str, Any], min_mask_sliver_mm: f
     return []
 
 
-_IGNORED_REFDES_PREFIXES = ("REF", "G***", "LOGO", "#", "FID")
-_TWO_TERMINAL_REF_RE = re.compile(r"^(?:R|C|L|FB|D|LED|F)\d+$", re.IGNORECASE)
-_IC_REF_RE = re.compile(r"^(?:U|IC|Q)\d+$", re.IGNORECASE)
+_IGNORED_REFDES_RE = re.compile(r"^(?:REF\*+|REF|G\*\*\*|LOGO.*|#.*|FID.*)$", re.IGNORECASE)
+_MIN_TWO_PIN_REF_RE = re.compile(r"^(?:R|C|L|FB|D|LED|F|U|IC)\d+$", re.IGNORECASE)
+_TRANSISTOR_REF_RE = re.compile(r"^Q\d+$", re.IGNORECASE)
+
+
+def _is_ignored_refdes(ref: str) -> bool:
+    """Return True only for KiCad graphical/unannotated placeholders (never numbered components like REF1)."""
+    return (not ref) or bool(_IGNORED_REFDES_RE.match(ref))
 
 
 def _check_l1_refdes_and_pin_integrity(geom: dict[str, Any]) -> list[AttributionFinding]:
-    """L1 Integrity (v0.3.0): enforce unique reference designators and minimum electrical pin counts."""
+    """L1 Integrity (v0.3.1): enforce unique reference designators and minimum electrical pin counts."""
     findings: list[AttributionFinding] = []
     footprints = geom.get("footprints", [])
     pads = geom.get("pads", [])
@@ -934,7 +939,7 @@ def _check_l1_refdes_and_pin_integrity(geom: dict[str, Any]) -> list[Attribution
     ref_counts: Counter[str] = Counter()
     for fp in footprints:
         ref = str(fp.get("ref") or "").strip()
-        if not ref or ref.startswith(_IGNORED_REFDES_PREFIXES):
+        if _is_ignored_refdes(ref):
             continue
         ref_counts[ref] += 1
 
@@ -955,25 +960,96 @@ def _check_l1_refdes_and_pin_integrity(geom: dict[str, Any]) -> list[Attribution
 
     for fp in footprints:
         ref = str(fp.get("ref") or "").strip()
-        if not ref or ref.startswith(_IGNORED_REFDES_PREFIXES) or ref_counts[ref] > 1:
+        if _is_ignored_refdes(ref) or ref_counts[ref] > 1:
             continue
         fp_pads = pads_by_ref.get(ref, [])
         distinct_pins = {str(p.get("pad") or "").strip() for p in fp_pads if str(p.get("pad") or "").strip()}
         eff_pin_count = len(distinct_pins) if distinct_pins else len(fp_pads)
-        if _TWO_TERMINAL_REF_RE.match(ref) and eff_pin_count < 2:
+        if _MIN_TWO_PIN_REF_RE.match(ref) and eff_pin_count < 2:
             findings.append(AttributionFinding(
                 "L1", "L1_PIN_INTEGRITY", "FAIL", ref, eff_pin_count, 2, "pins",
-                f"Two-terminal passive/diode '{ref}' has only {eff_pin_count} electrical pin(s) (minimum 2 required).",
+                f"Component '{ref}' has only {eff_pin_count} electrical pin(s) (minimum 2 required).",
                 location_mm=[fp["x_mm"], fp["y_mm"]] if "x_mm" in fp and "y_mm" in fp else None,
             ))
-        elif _IC_REF_RE.match(ref) and eff_pin_count < 3:
+        elif _TRANSISTOR_REF_RE.match(ref) and eff_pin_count < 3:
             findings.append(AttributionFinding(
                 "L1", "L1_PIN_INTEGRITY", "FAIL", ref, eff_pin_count, 3, "pins",
-                f"Active IC/transistor '{ref}' has only {eff_pin_count} electrical pin(s) (minimum 3 required).",
+                f"Transistor '{ref}' has only {eff_pin_count} electrical pin(s) (minimum 3 required).",
                 location_mm=[fp["x_mm"], fp["y_mm"]] if "x_mm" in fp and "y_mm" in fp else None,
             ))
 
     return findings
+
+
+def _merge_collinear_segments(
+    segs: list[tuple[float, float, float, float, str]],
+    *,
+    angle_tol_deg: float = 0.5,
+    dist_tol_mm: float = 0.025,
+    gap_tol_mm: float = 0.025,
+) -> list[tuple[float, float, float, float, float, float, float, str]]:
+    """Merge collinear, overlapping, duplicate, and contiguous straight segments into maximal disjoint runs.
+
+    Prevents adversarial collinear splitting (e.g. splitting 0.005 mm before a 90° corner or duplicating a
+    segment to fake a degree>=3 T-junction) from bypassing L2_FAB_TRACK_ANGLE while preserving true geometry.
+    Returns tuples: (x1, y1, x2, y2, ux, uy, length_mm, net_name).
+    """
+    cos_tol = math.cos(math.radians(angle_tol_deg))
+    # Each cluster: [x0, y0, ux, uy, [(t_lo, t_hi, nn), ...]]
+    clusters: list[list[Any]] = []
+    for x1, y1, x2, y2, nn in segs:
+        dx, dy = x2 - x1, y2 - y1
+        length = math.hypot(dx, dy)
+        if length <= 1e-6:
+            continue
+        ux, uy = dx / length, dy / length
+        # Canonicalize direction to upper/right half-plane
+        if ux < -1e-9 or (abs(ux) <= 1e-9 and uy < 0.0):
+            ux, uy = -ux, -uy
+
+        placed = False
+        for cl in clusters:
+            x0, y0, cux, cuy, items = cl
+            if abs(ux * cux + uy * cuy) < cos_tol:
+                continue
+            # Perpendicular signed distances of both endpoints from anchor line (x0, y0) + t*(cux, cuy)
+            d1 = abs(-(x1 - x0) * cuy + (y1 - y0) * cux)
+            d2 = abs(-(x2 - x0) * cuy + (y2 - y0) * cux)
+            if d1 <= dist_tol_mm and d2 <= dist_tol_mm:
+                t1 = (x1 - x0) * cux + (y1 - y0) * cuy
+                t2 = (x2 - x0) * cux + (y2 - y0) * cuy
+                items.append((min(t1, t2), max(t1, t2), nn))
+                placed = True
+                break
+        if not placed:
+            t2 = (x2 - x1) * ux + (y2 - y1) * uy
+            clusters.append([x1, y1, ux, uy, [(min(0.0, t2), max(0.0, t2), nn)]])
+
+    merged: list[tuple[float, float, float, float, float, float, float, str]] = []
+    for x0, y0, cux, cuy, items in clusters:
+        items.sort(key=lambda iv: (iv[0], iv[1]))
+        cur_lo, cur_hi, cur_nn = items[0]
+        for lo, hi, nn in items[1:]:
+            if lo <= cur_hi + gap_tol_mm:
+                if hi > cur_hi:
+                    cur_hi = hi
+            else:
+                seg_len = cur_hi - cur_lo
+                if seg_len > 1e-4:
+                    merged.append((
+                        x0 + cur_lo * cux, y0 + cur_lo * cuy,
+                        x0 + cur_hi * cux, y0 + cur_hi * cuy,
+                        cux, cuy, seg_len, cur_nn,
+                    ))
+                cur_lo, cur_hi, cur_nn = lo, hi, nn
+        seg_len = cur_hi - cur_lo
+        if seg_len > 1e-4:
+            merged.append((
+                x0 + cur_lo * cux, y0 + cur_lo * cuy,
+                x0 + cur_hi * cux, y0 + cur_hi * cuy,
+                cux, cuy, seg_len, cur_nn,
+            ))
+    return merged
 
 
 def _check_l2_fab_track_angle(
@@ -981,11 +1057,16 @@ def _check_l2_fab_track_angle(
     min_interior_angle_deg: float = 135.0,
     angle_tol_deg: float = 1.0,
 ) -> list[AttributionFinding]:
-    """L2 Fab (v0.3.0): reject straight-track interior bend angles < 135 deg (right/acute angles).
+    """L2 Fab (v0.3.1): reject straight-track interior bend angles < 135 deg after collinear segment merging.
+
+    Collinear/overlapping/contiguous straight segments on the same (net, layer) are merged into maximal
+    runs BEFORE vertex and angle evaluation so collinear subdivision or segment duplication cannot bypass
+    angle detection.
 
     Topology exemptions (no false positives on valid PCB routing):
       - Curved copper arcs (`is_arc=True` / PCB_ARC) and vertices incident to an arc endpoint are allowed.
-      - T-junctions / multi-way branches (`degree >= 3` on the same net/layer) are allowed.
+      - Genuine T-junctions / multi-way branches (`>= 3` distinct outgoing directions, including a branch
+        meeting the interior of a merged straight trunk) are allowed.
       - Pad-exit vertices (vertex within pad copper polygon + 0.05 mm on same net & layer) are allowed.
       - Via-centered layer transitions have degree 1 per layer (naturally exempt); same-layer degree-2
         vertices centered on a via only flag acute acid traps (< 89 deg).
@@ -994,26 +1075,23 @@ def _check_l2_fab_track_angle(
     if not tracks:
         return []
 
-    def _snap(x: float, y: float) -> tuple[int, int]:
-        return (round(float(x) * 50), round(float(y) * 50))  # 0.02 mm snap grid
+    vertex_tol = 0.025  # mm
+    dir_dedup_cos = math.cos(math.radians(2.0))
 
-    arc_endpoints: set[tuple[int, str, tuple[int, int]]] = set()
-    adj: dict[tuple[int, str, tuple[int, int]], list[tuple[float, float, str, float, float]]] = {}
+    arc_endpoints_by_nl: dict[tuple[int, str], list[tuple[float, float]]] = {}
+    raw_segs_by_nl: dict[tuple[int, str], list[tuple[float, float, float, float, str]]] = {}
     for tr in tracks:
         nc = int(tr.get("net_code", 0))
         ly = str(tr.get("layer", ""))
         x1, y1 = float(tr["x1"]), float(tr["y1"])
         x2, y2 = float(tr["x2"]), float(tr["y2"])
         if tr.get("is_arc"):
-            arc_endpoints.add((nc, ly, _snap(x1, y1)))
-            arc_endpoints.add((nc, ly, _snap(x2, y2)))
+            arc_endpoints_by_nl.setdefault((nc, ly), []).extend([(x1, y1), (x2, y2)])
             continue
-        dx, dy = x2 - x1, y2 - y1
-        if math.hypot(dx, dy) <= 1e-4:
+        if math.hypot(x2 - x1, y2 - y1) <= 1e-6:
             continue
         nn = str(tr.get("net_name") or f"net_{nc}")
-        adj.setdefault((nc, ly, _snap(x1, y1)), []).append((dx, dy, nn, x1, y1))
-        adj.setdefault((nc, ly, _snap(x2, y2)), []).append((-dx, -dy, nn, x2, y2))
+        raw_segs_by_nl.setdefault((nc, ly), []).append((x1, y1, x2, y2, nn))
 
     pads_by_net_layer: dict[tuple[int, str], list[Any]] = {}
     for p in geom.get("pads", []):
@@ -1031,29 +1109,70 @@ def _check_l2_fab_track_angle(
 
     threshold = min_interior_angle_deg - angle_tol_deg
     violations: list[tuple[float, str, str, list[float], str]] = []
-    for (nc, ly, sxy), vecs in adj.items():
-        if len(vecs) != 2:
+
+    for (nc, ly), raw_segs in raw_segs_by_nl.items():
+        merged = _merge_collinear_segments(raw_segs, angle_tol_deg=0.5, dist_tol_mm=vertex_tol, gap_tol_mm=vertex_tol)
+        if len(merged) < 2:
             continue
-        if (nc, ly, sxy) in arc_endpoints:
-            continue
-        (u1, v1, nn, x, y), (u2, v2, _, _, _) = vecs[0], vecs[1]
-        l1 = math.hypot(u1, v1)
-        l2 = math.hypot(u2, v2)
-        if l1 <= 1e-6 or l2 <= 1e-6:
-            continue
-        pt = Point(x, y)
-        if any(pg.contains(pt) for pg in pads_by_net_layer.get((nc, ly), ())):
-            continue
-        on_via = any(math.hypot(x - vx, y - vy) <= vr for vx, vy, vr in vias_by_net.get(nc, ()))
-        cos_t = max(-1.0, min(1.0, (u1 * u2 + v1 * v2) / (l1 * l2)))
-        ang = round(math.degrees(math.acos(cos_t)), 2)
-        if on_via:
-            if ang < 89.0:
-                violations.append((ang, nn, ly, [round(x, 3), round(y, 3)], "via_acute"))
-            continue
-        if ang < threshold:
-            kind = "acute" if ang < 89.0 else ("right_angle" if ang <= 91.0 else "sharp_lt135")
-            violations.append((ang, nn, ly, [round(x, 3), round(y, 3)], kind))
+
+        # Collect deduplicated candidate vertices from merged segment endpoints
+        cand_pts: list[tuple[float, float, str]] = []
+        for x1, y1, x2, y2, _ux, _uy, _mlen, nn in merged:
+            for px, py in ((x1, y1), (x2, y2)):
+                if not any(math.hypot(px - cx, py - cy) <= vertex_tol for cx, cy, _ in cand_pts):
+                    cand_pts.append((px, py, nn))
+
+        arc_pts = arc_endpoints_by_nl.get((nc, ly), ())
+        layer_pads = pads_by_net_layer.get((nc, ly), ())
+        net_vias = vias_by_net.get(nc, ())
+
+        for vx, vy, nn in cand_pts:
+            # Skip vertices incident to a curved copper arc
+            if any(math.hypot(vx - ax, vy - ay) <= vertex_tol for ax, ay in arc_pts):
+                continue
+
+            # Gather distinct outgoing unit directions from all maximal segments touching (vx, vy)
+            distinct_dirs: list[tuple[float, float]] = []
+
+            def _add_dir(dux: float, duy: float) -> None:
+                if not any(dux * ex + duy * ey >= dir_dedup_cos for ex, ey in distinct_dirs):
+                    distinct_dirs.append((dux, duy))
+
+            for x1, y1, x2, y2, ux, uy, mlen, _mnn in merged:
+                d_start = math.hypot(vx - x1, vy - y1)
+                d_end = math.hypot(vx - x2, vy - y2)
+                if d_start <= vertex_tol and d_end > vertex_tol:
+                    _add_dir(ux, uy)
+                elif d_end <= vertex_tol and d_start > vertex_tol:
+                    _add_dir(-ux, -uy)
+                elif mlen > 2.0 * vertex_tol:
+                    # Check whether (vx, vy) lands strictly on the interior of this merged trunk (true T-junction)
+                    t_proj = (vx - x1) * ux + (vy - y1) * uy
+                    if vertex_tol < t_proj < mlen - vertex_tol:
+                        perp = abs(-(vx - x1) * uy + (vy - y1) * ux)
+                        if perp <= vertex_tol:
+                            _add_dir(ux, uy)
+                            _add_dir(-ux, -uy)
+
+            if len(distinct_dirs) != 2:
+                continue
+
+            pt = Point(vx, vy)
+            if any(pg.contains(pt) for pg in layer_pads):
+                continue
+
+            (u1, v1), (u2, v2) = distinct_dirs[0], distinct_dirs[1]
+            cos_t = max(-1.0, min(1.0, u1 * u2 + v1 * v2))
+            ang = round(math.degrees(math.acos(cos_t)), 2)
+
+            on_via = any(math.hypot(vx - via_x, vy - via_y) <= vr for via_x, via_y, vr in net_vias)
+            if on_via:
+                if ang < 89.0:
+                    violations.append((ang, nn, ly, [round(vx, 3), round(vy, 3)], "via_acute"))
+                continue
+            if ang < threshold:
+                kind = "acute" if ang < 89.0 else ("right_angle" if ang <= 91.0 else "sharp_lt135")
+                violations.append((ang, nn, ly, [round(vx, 3), round(vy, 3)], kind))
 
     if not violations:
         return []
@@ -1063,7 +1182,7 @@ def _check_l2_fab_track_angle(
         "L2_FAB", "L2_FAB_TRACK_ANGLE", "FAIL", worst_net, worst_ang, min_interior_angle_deg, "deg",
         f"Found {len(violations)} sharp track bend(s) with interior angle < {min_interior_angle_deg:.0f} deg "
         f"(worst: {worst_ang:.2f} deg [{worst_kind}] on net '{worst_net}' layer {worst_layer} at {worst_loc}; "
-        f"arcs, T-junctions, and pad exits excluded).",
+        f"collinear segments merged; arcs, T-junctions, and pad exits excluded).",
         location_mm=worst_loc,
     )]
 
@@ -1635,8 +1754,9 @@ def evaluate_board(
     fab_min_annular_ring_mm: float | None = None,
     fab_min_drill_to_copper_mm: float | None = None,
     fab_min_mask_sliver_mm: float | None = None,
+    schematic_parity: bool = False,
 ) -> dict[str, Any]:
-    """Run full 4-layer Electrical Judge v0.2 with parameterized fab tier ('economy' 0.30mm / 'fine' 0.25mm)."""
+    """Run full 4-layer Electrical Judge v0.3.1 with parameterized fab tier ('economy' 0.30mm / 'fine' 0.25mm)."""
     pcb_path = pcb_path.resolve()
     findings: list[AttributionFinding] = []
     selected_tier = fab_tier or (electrical_spec or {}).get("fab_tier") or "economy"
@@ -1734,8 +1854,11 @@ def evaluate_board(
     l1_status = "FAIL" if l1_fail else "PASS"
 
     # --- L2a: Strict KiCad 9.0.9 DRC (all copper/DFM/duplicate-footprint rules promoted to error + --all-track-errors) ---
-    drc = run_kicad_drc(pcb_path, fab_tier_rules=fab_tier_meta, strict_drc=True)
-    kicad_raw_ok = bool(drc.get("ok") and drc.get("error_count") == 0 and drc.get("unconnected_count") == 0)
+    drc = run_kicad_drc(pcb_path, fab_tier_rules=fab_tier_meta, strict_drc=True, schematic_parity=schematic_parity)
+    sp_ok = (not schematic_parity) or (
+        drc.get("schematic_parity_checked") is True and drc.get("schematic_parity_error_count") == 0
+    )
+    kicad_raw_ok = bool(drc.get("ok") and drc.get("error_count") == 0 and drc.get("unconnected_count") == 0 and sp_ok)
     if not drc.get("ok"):
         findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_EXEC_FAIL", "FAIL", "*", "exec_error", "ok", "bool", str(drc.get("stderr", ""))))
     else:
@@ -1743,6 +1866,8 @@ def evaluate_board(
             findings.append(AttributionFinding("L2_RAW_DRC", f"L2_DRC_{err['type'].upper()}", "FAIL", "*", err["type"], 0, "errors", err["description"]))
         if drc["unconnected_count"] > 0:
             findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_UNCONNECTED", "FAIL", "*", drc["unconnected_count"], 0, "unconnected", f"KiCad DRC reported {drc['unconnected_count']} unconnected items."))
+        if schematic_parity and (drc.get("schematic_parity_error_count") or 0) > 0:
+            findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_SCHEMATIC_PARITY", "FAIL", "*", drc["schematic_parity_error_count"], 0, "errors", f"KiCad DRC --schematic-parity reported {drc['schematic_parity_error_count']} parity error(s)."))
 
     # --- L2b: Parameterized Fab Capability Envelope (reported independently from Raw KiCad DRC!) ---
     l2_fab_ok = True
@@ -1822,6 +1947,9 @@ def evaluate_board(
             "error_count": drc.get("error_count"),
             "warning_count": drc.get("warning_count"),
             "unconnected_count": drc.get("unconnected_count"),
+            "schematic_parity_checked": bool(drc.get("schematic_parity_checked", False)),
+            "schematic_parity_error_count": drc.get("schematic_parity_error_count") if drc.get("schematic_parity_checked") else None,
+            "schematic_parity_warning_count": drc.get("schematic_parity_warning_count") if drc.get("schematic_parity_checked") else None,
             "canonical_hash": drc.get("canonical_hash"),
             "elapsed_s": drc.get("elapsed_s"),
         },

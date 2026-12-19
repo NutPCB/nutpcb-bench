@@ -123,7 +123,9 @@
       "est_cost_offpeak_usd": 0.010795,
       "est_cost_peak_usd": 0.021589,
       "container_wall_s": 103.996,
-      "judge_wall_s": null
+      "judge_wall_s": null,
+      "routed_pcb_relpath": null,
+      "routed_pcb_sha256": null
     },
     {
       "scenario_id": "CF1_Stackup_ThickCore_H080",
@@ -165,7 +167,9 @@
       "est_cost_offpeak_usd": 0.004476,
       "est_cost_peak_usd": 0.008952,
       "container_wall_s": 10.54,
-      "judge_wall_s": 2.272
+      "judge_wall_s": 2.272,
+      "routed_pcb_relpath": "data/signature_counterfactual/CF1_Stackup_ThickCore_H080/pcbrouteagent_deepseek/CF1_Stackup_ThickCore_H080_pcbrouteagent_deepseek.kicad_pcb",
+      "routed_pcb_sha256": "a0aebb8053775c6ee2913bc609ee7968b8a19af4cb7d3a7ed75651ec51e4f542"
     },
     {
       "scenario_id": "CF2_RefPlane_Split_Slot",
@@ -207,7 +211,9 @@
       "est_cost_offpeak_usd": 0.002473,
       "est_cost_peak_usd": 0.004947,
       "container_wall_s": 5.996,
-      "judge_wall_s": 2.013
+      "judge_wall_s": 2.013,
+      "routed_pcb_relpath": "data/signature_counterfactual/CF2_RefPlane_Split_Slot/pcbrouteagent_deepseek/CF2_RefPlane_Split_Slot_pcbrouteagent_deepseek.kicad_pcb",
+      "routed_pcb_sha256": "84300c8badedcda8f3e85021be9d641f6a5ce89a9a94c357ab5f8d369c9a47e2"
     },
     {
       "scenario_id": "CF3_Current_Escalation_4A",
@@ -249,7 +255,9 @@
       "est_cost_offpeak_usd": 0.009098,
       "est_cost_peak_usd": 0.018196,
       "container_wall_s": 19.697,
-      "judge_wall_s": null
+      "judge_wall_s": null,
+      "routed_pcb_relpath": null,
+      "routed_pcb_sha256": null
     },
     {
       "scenario_id": "CF4_FastEdge_Crosstalk_05ns",
@@ -289,7 +297,9 @@
       "est_cost_offpeak_usd": 0.004245,
       "est_cost_peak_usd": 0.00849,
       "container_wall_s": 8.388,
-      "judge_wall_s": 2.125
+      "judge_wall_s": 2.125,
+      "routed_pcb_relpath": "data/signature_counterfactual/CF4_FastEdge_Crosstalk_05ns/pcbrouteagent_deepseek/CF4_FastEdge_Crosstalk_05ns_pcbrouteagent_deepseek.kicad_pcb",
+      "routed_pcb_sha256": "c21907d97b495e4ac21cae601812aaf709b7a2f3e403185937fba918ad913f2d"
     }
   ],
   "historical_judge_version_preserved": "electrical-judge-v0.2.2",
@@ -350,6 +360,59 @@
         ]
       }
     ],
-    "note": "Historical v0.2.2 scores (Joint 1/5, EFDP 2/3) are preserved verbatim. Under electrical-judge-v0.3.0, CF1/CF2/CF4 all fail BOTH L2_DRC_ISOLATED_COPPER (floating In1.Cu GND pour with no GND vias, previously a KiCad warning) and L2_FAB_TRACK_ANGLE (90-deg bend on GND at [5.2, 4.8]); CF0/CF3 remain unrouted plan failures."
+    "note": "Historical v0.2.2 scores (Joint 1/5, EFDP 2/3) are preserved verbatim. Under electrical-judge-v0.3.0, CF1/CF2/CF4 all fail BOTH L2_DRC_ISOLATED_COPPER (floating In1.Cu GND pour with no GND vias, previously a KiCad warning) and L2_FAB_TRACK_ANGLE (90-deg bend on GND at [5.2, 4.8]); CF0/CF3 remain unrouted plan failures.",
+    "judge_version_latest_checked": "electrical-judge-v0.3.1",
+    "per_routed_board_recheck": [
+      {
+        "scenario_id": "CF1_Stackup_ThickCore_H080",
+        "routed_pcb_relpath": "data/signature_counterfactual/CF1_Stackup_ThickCore_H080/pcbrouteagent_deepseek/CF1_Stackup_ThickCore_H080_pcbrouteagent_deepseek.kicad_pcb",
+        "routed_pcb_sha256": "a0aebb8053775c6ee2913bc609ee7968b8a19af4cb7d3a7ed75651ec51e4f542",
+        "kicad_raw_drc_passed": false,
+        "hard_gates_passed": false,
+        "electrical_passed": false,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "E3_IMPEDANCE_MISMATCH",
+          "L2_DRC_ISOLATED_COPPER",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      {
+        "scenario_id": "CF2_RefPlane_Split_Slot",
+        "routed_pcb_relpath": "data/signature_counterfactual/CF2_RefPlane_Split_Slot/pcbrouteagent_deepseek/CF2_RefPlane_Split_Slot_pcbrouteagent_deepseek.kicad_pcb",
+        "routed_pcb_sha256": "84300c8badedcda8f3e85021be9d641f6a5ce89a9a94c357ab5f8d369c9a47e2",
+        "kicad_raw_drc_passed": false,
+        "hard_gates_passed": false,
+        "electrical_passed": false,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "E2_RETURN_PATH_SPLIT",
+          "L2_DRC_ISOLATED_COPPER",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      {
+        "scenario_id": "CF4_FastEdge_Crosstalk_05ns",
+        "routed_pcb_relpath": "data/signature_counterfactual/CF4_FastEdge_Crosstalk_05ns/pcbrouteagent_deepseek/CF4_FastEdge_Crosstalk_05ns_pcbrouteagent_deepseek.kicad_pcb",
+        "routed_pcb_sha256": "c21907d97b495e4ac21cae601812aaf709b7a2f3e403185937fba918ad913f2d",
+        "kicad_raw_drc_passed": false,
+        "hard_gates_passed": false,
+        "electrical_passed": true,
+        "joint_passed": false,
+        "efdp_case": false,
+        "failed_rules": [
+          "L2_DRC_ISOLATED_COPPER",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      }
+    ]
+  },
+  "re_evaluability": {
+    "status": "FULLY_RE_EVALUABLE_FROM_REPO",
+    "routed_boards_committed": 3,
+    "unrouted_plan_failed": 2,
+    "note": "All 3 routed output boards (CF1, CF2, CF4) are committed under data/signature_counterfactual/<CF>/pcbrouteagent_deepseek/ with SHA-256 checksums so any auditor can re-evaluate offline without paid API calls."
   }
 }

@@ -1,12 +1,12 @@
 {
-  "bench_version": "openpcb-v0.3.0-preview",
-  "judge_version": "electrical-judge-v0.3.0",
+  "bench_version": "openpcb-v0.3.1-preview",
+  "judge_version": "electrical-judge-v0.3.1",
   "bom_snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
   "kicad_version": "9.0.9",
   "fab_tier": "economy",
   "track": "signature_counterfactual_physics_v030",
   "task_version": "task-v0.3.0",
-  "elapsed_s": 104.38,
+  "elapsed_s": 103.77,
   "notes": "Clean 135°-chamfered counterfactual baseline under electrical-judge-v0.3.0 (strict 42-rule KiCad DRC + L1 refdes/pin integrity + L2 >=135° trace bend gate). Historical v0.2.2 results remain preserved verbatim in results/04_signature_counterfactual.json.",
   "solvers": {
     "naive_unadapted": {
@@ -119,7 +119,7 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "freerouting": {
         "fab_tier": "economy",
@@ -131,7 +131,7 @@
         "failed_rules": [
           "L2_FAB_TRACK_ANGLE"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "kct": {
         "fab_tier": "economy",
@@ -145,7 +145,7 @@
           "L2_DRC_ISOLATED_COPPER",
           "L2_DRC_UNCONNECTED"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "oracle": {
         "fab_tier": "economy",
@@ -155,7 +155,7 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       }
     },
     {
@@ -174,7 +174,7 @@
         "failed_rules": [
           "E3_IMPEDANCE_MISMATCH"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 25.7075
       },
       "freerouting": {
         "fab_tier": "economy",
@@ -187,7 +187,7 @@
           "E3_IMPEDANCE_MISMATCH",
           "L2_FAB_TRACK_ANGLE"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 25.7075
       },
       "kct": {
         "fab_tier": "economy",
@@ -202,7 +202,7 @@
           "L2_DRC_ISOLATED_COPPER",
           "L2_DRC_UNCONNECTED"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 25.7075
       },
       "oracle": {
         "fab_tier": "economy",
@@ -212,7 +212,7 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 25.7075
       }
     },
     {
@@ -231,7 +231,7 @@
         "failed_rules": [
           "E2_RETURN_PATH_SPLIT"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "freerouting": {
         "fab_tier": "economy",
@@ -244,7 +244,7 @@
           "E2_RETURN_PATH_SPLIT",
           "L2_FAB_TRACK_ANGLE"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "kct": {
         "fab_tier": "economy",
@@ -259,7 +259,7 @@
           "L2_DRC_ISOLATED_COPPER",
           "L2_DRC_UNCONNECTED"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "oracle": {
         "fab_tier": "economy",
@@ -269,7 +269,7 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       }
     },
     {
@@ -289,7 +289,7 @@
           "E1_AMPACITY_IPC2221_PROXY",
           "E1_IR_DROP"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "freerouting": {
         "fab_tier": "economy",
@@ -303,7 +303,7 @@
           "E1_IR_DROP",
           "L2_FAB_TRACK_ANGLE"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "kct": {
         "fab_tier": "economy",
@@ -317,7 +317,7 @@
           "L2_DRC_ISOLATED_COPPER",
           "L2_DRC_UNCONNECTED"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "oracle": {
         "fab_tier": "economy",
@@ -327,7 +327,7 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       }
     },
     {
@@ -346,7 +346,7 @@
         "failed_rules": [
           "E5_CROSSTALK_NEXT_PROXY"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "freerouting": {
         "fab_tier": "economy",
@@ -358,7 +358,7 @@
         "failed_rules": [
           "L2_FAB_TRACK_ANGLE"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "kct": {
         "fab_tier": "economy",
@@ -372,7 +372,7 @@
           "L2_DRC_ISOLATED_COPPER",
           "L2_DRC_UNCONNECTED"
         ],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       },
       "oracle": {
         "fab_tier": "economy",
@@ -382,7 +382,7 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "estimated_cost_usd": null
+        "estimated_cost_usd": 10.7075
       }
     }
   ]

@@ -1,4 +1,4 @@
-# OpenPCB Bench v0.3.0 — Physics-Grounded PCB Benchmark Prototype
+# OpenPCB Bench v0.3.1 — Physics-Grounded PCB Benchmark Prototype
 
 > **UNSEALED PREVIEW · 1 LLM AGENT PILOT (SMALL-SAMPLE)** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and fixture results (traditional autorouters, synthetic + human-engineered real-board oracles, plus 1 preliminary LLM routing agent pilot: `PCBRouteAgent + deepseek-flash`, `$0.031` off-peak; no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
 >
@@ -10,7 +10,7 @@
 
 ## Core Pilot Numbers (Small-Sample & Fixture Preview)
 
-> **Judge Version Governance (`v0.2.2` → `v0.3.0`)**: Hardening the judge to `electrical-judge-v0.3.0` (42-rule strict KiCad DRC `--all-track-errors`, `L2_FAB_TRACK_ANGLE < 135°`, `L1_DUPLICATE_REFDES`, `L1_PIN_INTEGRITY`) never silently overwrites historical `v0.2.2` scores. All scores are reported as **fractions with sample sizes** (`k/n`), with historical `v0.2.2` results preserved verbatim alongside explicit `v0.3.0` re-evaluation flips below.
+> **Judge Version Governance (`v0.2.2` → `v0.3.1`)**: Hardening the judge to `electrical-judge-v0.3.1` (42-rule strict KiCad DRC `--all-track-errors`, collinear-merged `L2_FAB_TRACK_ANGLE < 135°`, `L1_DUPLICATE_REFDES` incl. numbered `REF1`, `L1_PIN_INTEGRITY` allowing 2-pin `U`/`IC` components) never silently overwrites historical `v0.2.2` scores (guarded fail-closed by `assert_historical_ledger_immutable`). All scores are reported as **fractions with sample sizes** (`k/n`), with historical `v0.2.2` results preserved verbatim alongside explicit `v0.3.x` re-evaluation flips below.
 
 | Track / Evaluation | Sample, Budget & Fab Tier | Key Measured Result (`k/n`) | Scope Caveat |
 |---|---|---|---|
@@ -116,13 +116,13 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 
 ## Evaluation Architecture, Hard Gates & Formal EFDP Definition
 
-### Four-Layer Independently Reported Judge (`electrical-judge-v0.3.0`)
+### Four-Layer Independently Reported Judge (`electrical-judge-v0.3.1`)
 
 - **L1 Integrity & Anti-Cheat Hard Gate (`l1_integrity_passed`)**:
   - KiCad 9.0.9 load success, `≤ 8` copper-layer cap, closed `Edge.Cuts` loop, independent Shapely cross-net short detection, and NetworkX pad-connectivity graph.
-  - **Component Reference & Pin-Count Integrity (added in `v0.3.0`)**:
-    - Unique component reference designators (`L1_DUPLICATE_REFDES`: rejects duplicate `U1`, `R1`, `C1`, etc., ignoring graphical/logo/fiducial tokens `REF`, `G***`, `LOGO`, `#`, `FID`)
-    - Electrical pin-count integrity (`L1_PIN_INTEGRITY`: enforces `≥ 2` distinct electrical pins for two-terminal passives/diodes `R/C/L/FB/D/LED/F` and `≥ 3` pins for ICs/transistors `U/IC/Q`)
+  - **Component Reference & Pin-Count Integrity (`v0.3.1`)**:
+    - Unique component reference designators (`L1_DUPLICATE_REFDES`: rejects duplicate `U1`, `R1`, `C1`, `REF1`, etc., ignoring only KiCad placeholder/graphical tokens `REF`/`REF**`/`G***`/`LOGO*`/`#*`/`FID*`)
+    - Electrical pin-count integrity (`L1_PIN_INTEGRITY`: enforces `≥ 2` distinct electrical pins for `R/C/L/FB/D/LED/F/U/IC` — permitting legitimate 2-pin `U` modules — and `≥ 3` pins for transistors `Q`)
   - **Immutable Reference Parity** (verified against versioned `ref-manifest-v0.2.2`; legacy/incomplete manifests fail closed with `L1_REF_MANIFEST_INCOMPLETE`):
     - Netlist / footprint / pad parity (`L1_REF_NETLIST_TAMPERED`)
     - Board outline `Edge.Cuts` geometric parity via symmetric difference & Hausdorff distance (`L1_OUTLINE_TAMPERED`, blocks expanding or reshaping the board outline to evade routing congestion)
@@ -130,8 +130,8 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
     - Mounting-hole position, NPTH attribute, and full 2D round/slot drill geometry lock (`L1_MOUNTING_HOLE_TAMPERED`)
     - Footprint courtyard (`F.CrtYd` / `B.CrtYd`) lock (`L1_COURTYARD_TAMPERED`)
 - **L2 Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`) & Fab Capability Envelope (`l2_fab_rules_passed`)** (reported separately):
-  - **Strict Raw KiCad DRC (`v0.3.0`)**: pinned containerized `kicad-cli pcb drc --all-track-errors` with 42 copper/mechanical/DFM/topology `rule_severities` promoted to `error` (excluding headless external library warnings `lib_footprint_*` and cosmetic silk/text warnings), stale-output deletion, and unique temporary report paths (`error_count == 0` and `unconnected_count == 0`). When `fab_tier="fine"` is selected, KiCad DRC automatically stages a tier-synced temporary `.kicad_pro` while preserving any `.kicad_dru` and explicit project constraints.
-  - **L2 Fab Envelope (Parameterized by Fab Tier + `≥ 135°` Bend Gate)**: independent geometric checks against rule-relaxation tampering (`L2_FAB_MIN_TRACK`, `L2_FAB_MIN_DRILL`, `L2_FAB_MIN_ANNULAR_RING`, `L2_FAB_DRILL_TO_COPPER` with rotated pad/slot geometry and self-object exclusion, `L2_FAB_SOLDER_MASK_SLIVER` with rotated pads) plus **`L2_FAB_TRACK_ANGLE`** (`v0.3.0`: rejects straight-track free interior bends `< 135°` with `1.0°` tolerance → `< 134.0°`, while explicitly exempting curved arcs `PCB_ARC`, T-junctions `degree ≥ 3`, pad exits, and layer-change vias; same-layer via hubs still flag acute `< 89.0°` acid traps). `evaluate_board(..., fab_tier=...)` looks up limits and surcharge from `fab_tiers` in [data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json) (default: **`economy`**) and refuses loosening overrides below the billed tier:
+  - **Strict Raw KiCad DRC (`v0.3.1`)**: pinned containerized `kicad-cli pcb drc --all-track-errors` (plus `--schematic-parity` in D8 human-oracle verification; unchecked parity always reports `null`, never `0`) with 42 copper/mechanical/DFM/topology `rule_severities` promoted to `error` (excluding headless external library warnings `lib_footprint_*` and cosmetic silk/text warnings), stale-output deletion, and unique temporary report paths (`error_count == 0` and `unconnected_count == 0`). When `fab_tier="fine"` is selected, KiCad DRC automatically stages a tier-synced temporary `.kicad_pro` while preserving any task `.kicad_dru` and explicit project constraints; solver-generated `*_kct.kicad_dru` files are stripped prior to independent DRC.
+  - **L2 Fab Envelope (Parameterized by Fab Tier + Collinear-Merged `≥ 135°` Bend Gate)**: independent geometric checks against rule-relaxation tampering (`L2_FAB_MIN_TRACK`, `L2_FAB_MIN_DRILL`, `L2_FAB_MIN_ANNULAR_RING`, `L2_FAB_DRILL_TO_COPPER` with rotated pad/slot geometry and self-object exclusion, `L2_FAB_SOLDER_MASK_SLIVER` with rotated pads) plus **`L2_FAB_TRACK_ANGLE`** (`v0.3.1`: merges collinear/overlapping/contiguous straight segments per `(net, layer)` BEFORE vertex & angle analysis so collinear subdivision/duplication cannot bypass the check; rejects straight-track free interior bends `< 135°` with `1.0°` tolerance → `< 134.0°`, while explicitly exempting curved arcs `PCB_ARC`, genuine T-junctions `≥ 3` distinct directions, pad exits, and layer-change vias; same-layer via hubs still flag acute `< 89.0°` acid traps). `evaluate_board(..., fab_tier=...)` looks up limits and surcharge from `fab_tiers` in [data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json) (default: **`economy`**) and refuses loosening overrides below the billed tier:
 
 | Fab Tier | Min Drill | Min Track | Min Annular Ring | Min Drill-to-Copper | Min Mask Web | Illustrative Tier Surcharge | Qualitative Cost / Yield Tradeoff |
 |---|---:|---:|---:|---:|---:|---:|---|

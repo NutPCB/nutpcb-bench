@@ -1,8 +1,8 @@
 {
-  "generated_at_utc": "2026-12-19T14:28:02.308870+00:00",
+  "generated_at_utc": "2026-12-19T16:59:26.311836+00:00",
   "meta": {
-    "bench_version": "openpcb-v0.3.0-preview",
-    "judge_version": "electrical-judge-v0.3.0",
+    "bench_version": "openpcb-v0.3.1-preview",
+    "judge_version": "electrical-judge-v0.3.1",
     "schema_version": "openpcb-schema-v0.3",
     "bom_snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
     "default_fab_tier": "economy",
@@ -37,9 +37,9 @@
         "fab_tier": "economy"
       },
       "d3_judge_validation": {
-        "collected_bench_version": "openpcb-v0.3.0-preview",
-        "collected_judge_version": "electrical-judge-v0.3.0",
-        "reevaluated_judge_version": "electrical-judge-v0.3.0",
+        "collected_bench_version": "openpcb-v0.3.1-preview",
+        "collected_judge_version": "electrical-judge-v0.3.1",
+        "reevaluated_judge_version": "electrical-judge-v0.3.1",
         "fab_tier": "economy"
       },
       "d4_signature_counterfactual": {
@@ -583,7 +583,9 @@
         "est_cost_offpeak_usd": 0.010795,
         "est_cost_peak_usd": 0.021589,
         "container_wall_s": 103.996,
-        "judge_wall_s": null
+        "judge_wall_s": null,
+        "routed_pcb_relpath": null,
+        "routed_pcb_sha256": null
       }
     },
     {
@@ -683,7 +685,9 @@
         "est_cost_offpeak_usd": 0.004476,
         "est_cost_peak_usd": 0.008952,
         "container_wall_s": 10.54,
-        "judge_wall_s": 2.272
+        "judge_wall_s": 2.272,
+        "routed_pcb_relpath": "data/signature_counterfactual/CF1_Stackup_ThickCore_H080/pcbrouteagent_deepseek/CF1_Stackup_ThickCore_H080_pcbrouteagent_deepseek.kicad_pcb",
+        "routed_pcb_sha256": "a0aebb8053775c6ee2913bc609ee7968b8a19af4cb7d3a7ed75651ec51e4f542"
       }
     },
     {
@@ -783,7 +787,9 @@
         "est_cost_offpeak_usd": 0.002473,
         "est_cost_peak_usd": 0.004947,
         "container_wall_s": 5.996,
-        "judge_wall_s": 2.013
+        "judge_wall_s": 2.013,
+        "routed_pcb_relpath": "data/signature_counterfactual/CF2_RefPlane_Split_Slot/pcbrouteagent_deepseek/CF2_RefPlane_Split_Slot_pcbrouteagent_deepseek.kicad_pcb",
+        "routed_pcb_sha256": "84300c8badedcda8f3e85021be9d641f6a5ce89a9a94c357ab5f8d369c9a47e2"
       }
     },
     {
@@ -884,7 +890,9 @@
         "est_cost_offpeak_usd": 0.009098,
         "est_cost_peak_usd": 0.018196,
         "container_wall_s": 19.697,
-        "judge_wall_s": null
+        "judge_wall_s": null,
+        "routed_pcb_relpath": null,
+        "routed_pcb_sha256": null
       }
     },
     {
@@ -979,19 +987,21 @@
         "est_cost_offpeak_usd": 0.004245,
         "est_cost_peak_usd": 0.00849,
         "container_wall_s": 8.388,
-        "judge_wall_s": 2.125
+        "judge_wall_s": 2.125,
+        "routed_pcb_relpath": "data/signature_counterfactual/CF4_FastEdge_Crosstalk_05ns/pcbrouteagent_deepseek/CF4_FastEdge_Crosstalk_05ns_pcbrouteagent_deepseek.kicad_pcb",
+        "routed_pcb_sha256": "c21907d97b495e4ac21cae601812aaf709b7a2f3e403185937fba918ad913f2d"
       }
     }
   ],
   "signature_v030_clean_baseline": {
-    "bench_version": "openpcb-v0.3.0-preview",
-    "judge_version": "electrical-judge-v0.3.0",
+    "bench_version": "openpcb-v0.3.1-preview",
+    "judge_version": "electrical-judge-v0.3.1",
     "bom_snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
     "kicad_version": "9.0.9",
     "fab_tier": "economy",
     "track": "signature_counterfactual_physics_v030",
     "task_version": "task-v0.3.0",
-    "elapsed_s": 104.38,
+    "elapsed_s": 103.77,
     "notes": "Clean 135°-chamfered counterfactual baseline under electrical-judge-v0.3.0 (strict 42-rule KiCad DRC + L1 refdes/pin integrity + L2 >=135° trace bend gate). Historical v0.2.2 results remain preserved verbatim in results/04_signature_counterfactual.json.",
     "solvers": {
       "naive_unadapted": {
@@ -1104,7 +1114,7 @@
           "joint_passed": true,
           "efdp_case": false,
           "failed_rules": [],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "freerouting": {
           "fab_tier": "economy",
@@ -1116,7 +1126,7 @@
           "failed_rules": [
             "L2_FAB_TRACK_ANGLE"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "kct": {
           "fab_tier": "economy",
@@ -1130,7 +1140,7 @@
             "L2_DRC_ISOLATED_COPPER",
             "L2_DRC_UNCONNECTED"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "oracle": {
           "fab_tier": "economy",
@@ -1140,7 +1150,7 @@
           "joint_passed": true,
           "efdp_case": false,
           "failed_rules": [],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         }
       },
       {
@@ -1159,7 +1169,7 @@
           "failed_rules": [
             "E3_IMPEDANCE_MISMATCH"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 25.7075
         },
         "freerouting": {
           "fab_tier": "economy",
@@ -1172,7 +1182,7 @@
             "E3_IMPEDANCE_MISMATCH",
             "L2_FAB_TRACK_ANGLE"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 25.7075
         },
         "kct": {
           "fab_tier": "economy",
@@ -1187,7 +1197,7 @@
             "L2_DRC_ISOLATED_COPPER",
             "L2_DRC_UNCONNECTED"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 25.7075
         },
         "oracle": {
           "fab_tier": "economy",
@@ -1197,7 +1207,7 @@
           "joint_passed": true,
           "efdp_case": false,
           "failed_rules": [],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 25.7075
         }
       },
       {
@@ -1216,7 +1226,7 @@
           "failed_rules": [
             "E2_RETURN_PATH_SPLIT"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "freerouting": {
           "fab_tier": "economy",
@@ -1229,7 +1239,7 @@
             "E2_RETURN_PATH_SPLIT",
             "L2_FAB_TRACK_ANGLE"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "kct": {
           "fab_tier": "economy",
@@ -1244,7 +1254,7 @@
             "L2_DRC_ISOLATED_COPPER",
             "L2_DRC_UNCONNECTED"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "oracle": {
           "fab_tier": "economy",
@@ -1254,7 +1264,7 @@
           "joint_passed": true,
           "efdp_case": false,
           "failed_rules": [],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         }
       },
       {
@@ -1274,7 +1284,7 @@
             "E1_AMPACITY_IPC2221_PROXY",
             "E1_IR_DROP"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "freerouting": {
           "fab_tier": "economy",
@@ -1288,7 +1298,7 @@
             "E1_IR_DROP",
             "L2_FAB_TRACK_ANGLE"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "kct": {
           "fab_tier": "economy",
@@ -1302,7 +1312,7 @@
             "L2_DRC_ISOLATED_COPPER",
             "L2_DRC_UNCONNECTED"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "oracle": {
           "fab_tier": "economy",
@@ -1312,7 +1322,7 @@
           "joint_passed": true,
           "efdp_case": false,
           "failed_rules": [],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         }
       },
       {
@@ -1331,7 +1341,7 @@
           "failed_rules": [
             "E5_CROSSTALK_NEXT_PROXY"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "freerouting": {
           "fab_tier": "economy",
@@ -1343,7 +1353,7 @@
           "failed_rules": [
             "L2_FAB_TRACK_ANGLE"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "kct": {
           "fab_tier": "economy",
@@ -1357,7 +1367,7 @@
             "L2_DRC_ISOLATED_COPPER",
             "L2_DRC_UNCONNECTED"
           ],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         },
         "oracle": {
           "fab_tier": "economy",
@@ -1367,7 +1377,7 @@
           "joint_passed": true,
           "efdp_case": false,
           "failed_rules": [],
-          "estimated_cost_usd": null
+          "estimated_cost_usd": 10.7075
         }
       }
     ]
@@ -1804,13 +1814,60 @@
           ]
         }
       ],
-      "note": "Historical v0.2.2 scores (Joint 1/5, EFDP 2/3) are preserved verbatim. Under electrical-judge-v0.3.0, CF1/CF2/CF4 all fail BOTH L2_DRC_ISOLATED_COPPER (floating In1.Cu GND pour with no GND vias, previously a KiCad warning) and L2_FAB_TRACK_ANGLE (90-deg bend on GND at [5.2, 4.8]); CF0/CF3 remain unrouted plan failures."
+      "note": "Historical v0.2.2 scores (Joint 1/5, EFDP 2/3) are preserved verbatim. Under electrical-judge-v0.3.0, CF1/CF2/CF4 all fail BOTH L2_DRC_ISOLATED_COPPER (floating In1.Cu GND pour with no GND vias, previously a KiCad warning) and L2_FAB_TRACK_ANGLE (90-deg bend on GND at [5.2, 4.8]); CF0/CF3 remain unrouted plan failures.",
+      "judge_version_latest_checked": "electrical-judge-v0.3.1",
+      "per_routed_board_recheck": [
+        {
+          "scenario_id": "CF1_Stackup_ThickCore_H080",
+          "routed_pcb_relpath": "data/signature_counterfactual/CF1_Stackup_ThickCore_H080/pcbrouteagent_deepseek/CF1_Stackup_ThickCore_H080_pcbrouteagent_deepseek.kicad_pcb",
+          "routed_pcb_sha256": "a0aebb8053775c6ee2913bc609ee7968b8a19af4cb7d3a7ed75651ec51e4f542",
+          "kicad_raw_drc_passed": false,
+          "hard_gates_passed": false,
+          "electrical_passed": false,
+          "joint_passed": false,
+          "efdp_case": false,
+          "failed_rules": [
+            "E3_IMPEDANCE_MISMATCH",
+            "L2_DRC_ISOLATED_COPPER",
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        },
+        {
+          "scenario_id": "CF2_RefPlane_Split_Slot",
+          "routed_pcb_relpath": "data/signature_counterfactual/CF2_RefPlane_Split_Slot/pcbrouteagent_deepseek/CF2_RefPlane_Split_Slot_pcbrouteagent_deepseek.kicad_pcb",
+          "routed_pcb_sha256": "84300c8badedcda8f3e85021be9d641f6a5ce89a9a94c357ab5f8d369c9a47e2",
+          "kicad_raw_drc_passed": false,
+          "hard_gates_passed": false,
+          "electrical_passed": false,
+          "joint_passed": false,
+          "efdp_case": false,
+          "failed_rules": [
+            "E2_RETURN_PATH_SPLIT",
+            "L2_DRC_ISOLATED_COPPER",
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        },
+        {
+          "scenario_id": "CF4_FastEdge_Crosstalk_05ns",
+          "routed_pcb_relpath": "data/signature_counterfactual/CF4_FastEdge_Crosstalk_05ns/pcbrouteagent_deepseek/CF4_FastEdge_Crosstalk_05ns_pcbrouteagent_deepseek.kicad_pcb",
+          "routed_pcb_sha256": "c21907d97b495e4ac21cae601812aaf709b7a2f3e403185937fba918ad913f2d",
+          "kicad_raw_drc_passed": false,
+          "hard_gates_passed": false,
+          "electrical_passed": true,
+          "joint_passed": false,
+          "efdp_case": false,
+          "failed_rules": [
+            "L2_DRC_ISOLATED_COPPER",
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        }
+      ]
     }
   },
   "human_oracles": {
     "schema_version": "openpcb-human-oracles-v0.3.0",
     "source_catalog": "https://github.com/way2pramil/awesome-kicad-projects",
-    "judge_version": "electrical-judge-v0.3.0",
+    "judge_version": "electrical-judge-v0.3.1",
     "kicad_version": "9.0.9",
     "redistribution_policy": "Third-party KiCad boards are NOT redistributed in this repository. Use scripts/08_human_oracle_funnel.py to fetch pinned commits, verify SHA-256 checksums, validate the original human PCB as Oracle under electrical-judge-v0.3.0, and strip tracks/vias into solver inputs.",
     "screening_summary": {
@@ -1837,12 +1894,13 @@
         "min_drill_mm": 0.3,
         "lt135_angle_violations": 0,
         "schematic_parity_errors": 0,
+        "schematic_parity_warnings": 6,
         "files_sha256": {
           "schematics/m5-pantilt/m5-pantilt.kicad_pcb": "946037a645752feb8d29ad74d7c21cc249026218567abd53bfb1030a22018966",
           "schematics/m5-pantilt/m5-pantilt.kicad_sch": "72cccd079b5cb469848af41b3e0c77b667eeccf1b679ec667e37563d78ee7424",
           "schematics/m5-pantilt/m5-pantilt.kicad_pro": "406f9b8e68636973fb3dc9616d99227a1ef6101f4b254e4b38a5af7815f33f4b"
         },
-        "notes": "2-layer real robotics controller baseboard (M5Stack + servo/power/audio/MOSFETs); passes electrical-judge-v0.3.0 at economy tier with 0 strict DRC errors, 0 schematic parity errors, and 0 <135° bends."
+        "notes": "2-layer real robotics controller baseboard (M5Stack + servo/power/audio/MOSFETs); passes electrical-judge-v0.3.1 at economy tier with 0 strict DRC errors, 0 schematic parity errors (6 non-blocking mechanical/graphical extra_footprint warnings: Hole1-Hole4, LOGO, REF**), and 0 <135° bends."
       },
       {
         "id": "racer-sensors",
@@ -1861,6 +1919,7 @@
         "min_drill_mm": 0.254,
         "lt135_angle_violations": 0,
         "schematic_parity_errors": 0,
+        "schematic_parity_warnings": 6,
         "files_sha256": {
           "hardware/racer-sensors/sensors.kicad_pcb": "10970bd77b927efe3dc38c1303f2b4f4261a9da0599e12804529929bf06d2ad1",
           "hardware/racer-sensors/sensors.kicad_sch": "8f801780efb0805a52e283f546139685a8fd044a6ad0f07c90550d2f968fec35",
@@ -1885,6 +1944,7 @@
         "min_drill_mm": 0.4,
         "lt135_angle_violations": 0,
         "schematic_parity_errors": 0,
+        "schematic_parity_warnings": 6,
         "files_sha256": {
           "pcb/jtag-wire-adapter.kicad_pcb": "e8ef44174a6c21d6b8fd1f662b6963019019266f127868230a55c4bf3761d2f3",
           "pcb/jtag-wire-adapter.kicad_sch": "c62e50baa5c917eed61eb6ef84f7c8076d718bfa88d7745d914d9dbeb085efff",
@@ -2047,7 +2107,9 @@
         "est_cost_offpeak_usd": 0.010795,
         "est_cost_peak_usd": 0.021589,
         "container_wall_s": 103.996,
-        "judge_wall_s": null
+        "judge_wall_s": null,
+        "routed_pcb_relpath": null,
+        "routed_pcb_sha256": null
       },
       {
         "scenario_id": "CF1_Stackup_ThickCore_H080",
@@ -2089,7 +2151,9 @@
         "est_cost_offpeak_usd": 0.004476,
         "est_cost_peak_usd": 0.008952,
         "container_wall_s": 10.54,
-        "judge_wall_s": 2.272
+        "judge_wall_s": 2.272,
+        "routed_pcb_relpath": "data/signature_counterfactual/CF1_Stackup_ThickCore_H080/pcbrouteagent_deepseek/CF1_Stackup_ThickCore_H080_pcbrouteagent_deepseek.kicad_pcb",
+        "routed_pcb_sha256": "a0aebb8053775c6ee2913bc609ee7968b8a19af4cb7d3a7ed75651ec51e4f542"
       },
       {
         "scenario_id": "CF2_RefPlane_Split_Slot",
@@ -2131,7 +2195,9 @@
         "est_cost_offpeak_usd": 0.002473,
         "est_cost_peak_usd": 0.004947,
         "container_wall_s": 5.996,
-        "judge_wall_s": 2.013
+        "judge_wall_s": 2.013,
+        "routed_pcb_relpath": "data/signature_counterfactual/CF2_RefPlane_Split_Slot/pcbrouteagent_deepseek/CF2_RefPlane_Split_Slot_pcbrouteagent_deepseek.kicad_pcb",
+        "routed_pcb_sha256": "84300c8badedcda8f3e85021be9d641f6a5ce89a9a94c357ab5f8d369c9a47e2"
       },
       {
         "scenario_id": "CF3_Current_Escalation_4A",
@@ -2173,7 +2239,9 @@
         "est_cost_offpeak_usd": 0.009098,
         "est_cost_peak_usd": 0.018196,
         "container_wall_s": 19.697,
-        "judge_wall_s": null
+        "judge_wall_s": null,
+        "routed_pcb_relpath": null,
+        "routed_pcb_sha256": null
       },
       {
         "scenario_id": "CF4_FastEdge_Crosstalk_05ns",
@@ -2213,7 +2281,9 @@
         "est_cost_offpeak_usd": 0.004245,
         "est_cost_peak_usd": 0.00849,
         "container_wall_s": 8.388,
-        "judge_wall_s": 2.125
+        "judge_wall_s": 2.125,
+        "routed_pcb_relpath": "data/signature_counterfactual/CF4_FastEdge_Crosstalk_05ns/pcbrouteagent_deepseek/CF4_FastEdge_Crosstalk_05ns_pcbrouteagent_deepseek.kicad_pcb",
+        "routed_pcb_sha256": "c21907d97b495e4ac21cae601812aaf709b7a2f3e403185937fba918ad913f2d"
       }
     ],
     "historical_judge_version_preserved": "electrical-judge-v0.2.2",
@@ -2274,7 +2344,60 @@
           ]
         }
       ],
-      "note": "Historical v0.2.2 scores (Joint 1/5, EFDP 2/3) are preserved verbatim. Under electrical-judge-v0.3.0, CF1/CF2/CF4 all fail BOTH L2_DRC_ISOLATED_COPPER (floating In1.Cu GND pour with no GND vias, previously a KiCad warning) and L2_FAB_TRACK_ANGLE (90-deg bend on GND at [5.2, 4.8]); CF0/CF3 remain unrouted plan failures."
+      "note": "Historical v0.2.2 scores (Joint 1/5, EFDP 2/3) are preserved verbatim. Under electrical-judge-v0.3.0, CF1/CF2/CF4 all fail BOTH L2_DRC_ISOLATED_COPPER (floating In1.Cu GND pour with no GND vias, previously a KiCad warning) and L2_FAB_TRACK_ANGLE (90-deg bend on GND at [5.2, 4.8]); CF0/CF3 remain unrouted plan failures.",
+      "judge_version_latest_checked": "electrical-judge-v0.3.1",
+      "per_routed_board_recheck": [
+        {
+          "scenario_id": "CF1_Stackup_ThickCore_H080",
+          "routed_pcb_relpath": "data/signature_counterfactual/CF1_Stackup_ThickCore_H080/pcbrouteagent_deepseek/CF1_Stackup_ThickCore_H080_pcbrouteagent_deepseek.kicad_pcb",
+          "routed_pcb_sha256": "a0aebb8053775c6ee2913bc609ee7968b8a19af4cb7d3a7ed75651ec51e4f542",
+          "kicad_raw_drc_passed": false,
+          "hard_gates_passed": false,
+          "electrical_passed": false,
+          "joint_passed": false,
+          "efdp_case": false,
+          "failed_rules": [
+            "E3_IMPEDANCE_MISMATCH",
+            "L2_DRC_ISOLATED_COPPER",
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        },
+        {
+          "scenario_id": "CF2_RefPlane_Split_Slot",
+          "routed_pcb_relpath": "data/signature_counterfactual/CF2_RefPlane_Split_Slot/pcbrouteagent_deepseek/CF2_RefPlane_Split_Slot_pcbrouteagent_deepseek.kicad_pcb",
+          "routed_pcb_sha256": "84300c8badedcda8f3e85021be9d641f6a5ce89a9a94c357ab5f8d369c9a47e2",
+          "kicad_raw_drc_passed": false,
+          "hard_gates_passed": false,
+          "electrical_passed": false,
+          "joint_passed": false,
+          "efdp_case": false,
+          "failed_rules": [
+            "E2_RETURN_PATH_SPLIT",
+            "L2_DRC_ISOLATED_COPPER",
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        },
+        {
+          "scenario_id": "CF4_FastEdge_Crosstalk_05ns",
+          "routed_pcb_relpath": "data/signature_counterfactual/CF4_FastEdge_Crosstalk_05ns/pcbrouteagent_deepseek/CF4_FastEdge_Crosstalk_05ns_pcbrouteagent_deepseek.kicad_pcb",
+          "routed_pcb_sha256": "c21907d97b495e4ac21cae601812aaf709b7a2f3e403185937fba918ad913f2d",
+          "kicad_raw_drc_passed": false,
+          "hard_gates_passed": false,
+          "electrical_passed": true,
+          "joint_passed": false,
+          "efdp_case": false,
+          "failed_rules": [
+            "L2_DRC_ISOLATED_COPPER",
+            "L2_FAB_TRACK_ANGLE"
+          ]
+        }
+      ]
+    },
+    "re_evaluability": {
+      "status": "FULLY_RE_EVALUABLE_FROM_REPO",
+      "routed_boards_committed": 3,
+      "unrouted_plan_failed": 2,
+      "note": "All 3 routed output boards (CF1, CF2, CF4) are committed under data/signature_counterfactual/<CF>/pcbrouteagent_deepseek/ with SHA-256 checksums so any auditor can re-evaluate offline without paid API calls."
     }
   },
   "showcase_maze": {
@@ -3175,6 +3298,19 @@
         "efdp_confirmed_mutations": "8/8",
         "judge_version": "electrical-judge-v0.3.0",
         "timestamp_utc": "2026-12-19T14:22:14.557686+00:00",
+        "auto_closed_loop": false,
+        "human_review_gate": "REQUIRED"
+      },
+      {
+        "action": "AUDIT_REMEDIATION_V0_3_VALIDATION",
+        "reviewer": "v0_3_0_hardening_regression",
+        "summary": "Hardened Judge to electrical-judge-v0.3.1: added L1_DUPLICATE_REFDES, L1_PIN_INTEGRITY, L2_FAB_TRACK_ANGLE (<135 deg free bends with arc/T-junction/pad-exit/via exemptions), and 42-rule strict KiCad DRC (--all-track-errors). Sanity suite: 0/4 annotated KG FP (95% Clopper-Pearson UB=0.5271), 1/1 unannotated interval, 16/16 mutations + adversarial regressions caught, EFDP 8/8.",
+        "false_positive_rate_tested": 0.0,
+        "clopper_pearson_95_ub_annotated_kg": 0.5271,
+        "mutation_detection_rate_tested": 1.0,
+        "efdp_confirmed_mutations": "8/8",
+        "judge_version": "electrical-judge-v0.3.1",
+        "timestamp_utc": "2026-12-19T16:59:26.207996+00:00",
         "auto_closed_loop": false,
         "human_review_gate": "REQUIRED"
       }

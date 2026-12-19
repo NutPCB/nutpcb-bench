@@ -54,3 +54,4 @@ data/router_ceiling_runs/
 
 # Ephemeral DRC staging dirs
 .tmp_*/
+*_kct.kicad_dru

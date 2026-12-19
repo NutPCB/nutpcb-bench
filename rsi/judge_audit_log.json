@@ -101,6 +101,19 @@
       "timestamp_utc": "2026-12-19T14:22:14.557686+00:00",
       "auto_closed_loop": false,
       "human_review_gate": "REQUIRED"
+    },
+    {
+      "action": "AUDIT_REMEDIATION_V0_3_VALIDATION",
+      "reviewer": "v0_3_0_hardening_regression",
+      "summary": "Hardened Judge to electrical-judge-v0.3.1: added L1_DUPLICATE_REFDES, L1_PIN_INTEGRITY, L2_FAB_TRACK_ANGLE (<135 deg free bends with arc/T-junction/pad-exit/via exemptions), and 42-rule strict KiCad DRC (--all-track-errors). Sanity suite: 0/4 annotated KG FP (95% Clopper-Pearson UB=0.5271), 1/1 unannotated interval, 16/16 mutations + adversarial regressions caught, EFDP 8/8.",
+      "false_positive_rate_tested": 0.0,
+      "clopper_pearson_95_ub_annotated_kg": 0.5271,
+      "mutation_detection_rate_tested": 1.0,
+      "efdp_confirmed_mutations": "8/8",
+      "judge_version": "electrical-judge-v0.3.1",
+      "timestamp_utc": "2026-12-19T16:59:26.207996+00:00",
+      "auto_closed_loop": false,
+      "human_review_gate": "REQUIRED"
     }
   ]
 }
