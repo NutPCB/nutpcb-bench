@@ -9,18 +9,20 @@ function challengeArt(i){
  return `<svg viewBox="0 0 148 84" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2" aria-hidden="true">${diagrams[i]}</svg>`
 }
 function challenges(){
- const baseline=D.leaderboard.tracks.counterfactual.rows.find(r=>r.solver_id==='freerouting');
+ const clean=D.leaderboard.tracks.clean;
+ const baseline=clean?.rows.find(r=>r.solver_id==='naive_unadapted');
+ const target='leaderboard.html#clean';
  const tracks=[
-  ['routeTrack','leaderboard.html#counterfactual','quick','publicTrack'],
+  ['routeTrack',target,'quick','publicTrack'],
   ['auditTrack','efdp.html#cases','auditCases','prepTrack'],
   ['labelTrack','data.html','openData','prepTrack']
  ];
  return `<div class="challenge-head">
   <div><p class="cap eyebrow">OpenPCB Bench / ${T('challenges')}</p>${T('challengeTitle','h1')}${T('challengesDesc','p','lead')}</div>
-  <a class="target panel" href="leaderboard.html#counterfactual">
-   <span class="cap">D4 · Freerouting</span>
+  <a class="target panel" href="${target}">
+   <span class="cap">135° · Naive</span>
    <strong>${metric(baseline?.joint_count,'ratio')}</strong>
-   <span>${T('joint')} · ${T('economy')} · ${metric(D.meta.cf_budget_s)}</span>
+   <span>${T('joint')} · ${T('economy')} · ${metric(D.meta.cf_budget_s)} ${T("perBoard")}</span>
    <b>${T('beatIt')} ${icon('arrow')}</b>
   </a>
  </div>

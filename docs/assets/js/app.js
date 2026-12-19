@@ -34,7 +34,7 @@ function head(){
  <button id="burger" aria-controls="nav" aria-expanded="false" ${label('menu')}>${icon('menu')}</button></div></div>`;
  const m=D.meta;
  $('footer').innerHTML=`<div class="wrap"><div class="footgrid"><div>${brand()}${T('motto','p')}<a class="link" href="${cfg.REPO_URL}/blob/main/SUBMISSIONS.md" target="_blank" rel="noopener noreferrer">${T('submissions')}${icon('ext')}</a></div><nav>${nav()}</nav><div>${T('footerGuide','p')}${btn('challenges','challenges.html')}</div></div>
- <small class="versions">${m.bench_version} · ${m.judge_version} · KiCad ${m.kicad_version} · Freerouting ${D.repro.toolchain[1].version} · kct ${D.repro.toolchain[2].version} · build ${m.build_date}</small></div>`
+ <small class="versions">${m.bench_version} · ${m.judge_version} · KiCad ${m.kicad_version} · Freerouting ${D.repro.toolchain[1].version} · kct ${D.repro.toolchain[2].version} · ${T('pastJudge')} ${esc(D.raw.llm_agent_pilot?.judge_version||'—')} · build ${m.build_date}</small></div>`
 }
 function pageHead(extra=''){
  return `<div class="pagehead" data-fx="calm"><p class="cap eyebrow">${page==='efdp'?T('auditCap'):'OpenPCB Bench &nbsp; / &nbsp; '+T(page)}</p><div class="row">${T(page==='solvers'?'solversH':page,'h1')}${extra}</div>${T(page+'Desc','p','lead')}</div>`
@@ -112,7 +112,7 @@ function dataPage(){
 function reproduce(){
  return pageHead()+`<section class="timeline" data-fx="calm">${T('setup','p')}<ol>${D.repro.steps.map((s,i)=>`<li>${T('step'+i,'h3')}${i===1?T('fetchNote','p'):''}<div class="terminal"><pre tabindex="0"><code>${esc(s.command)}</code></pre>${copy(s.command)}</div></li>`).join('')}</ol></section>`+
  section('toolchain',`<div class="grid three cards">${D.repro.toolchain.map(r=>`<div class="panel"><h3>${r.name}</h3>${T(r.note,'p')}</div>`).join('')}</div>`+T('pns','p')+T('pilotRepro','p'))+
- section('delivery',table(['delivery','script','report','source'].map(k=>T(k)),D.repro.deliverables.map(d=>[d.id+' · '+T(d.title_key),link(d.script,T('script')),link(d.report,T('report')),link(d.raw_json,'JSON')])) )+
+ section('delivery',table(['delivery','script','report','source'].map(k=>T(k)),D.repro.deliverables.map(d=>[(d.id==='D4c'?'D4':d.id)+' · '+T(d.title_key),link(d.script,T('script')),link(d.report,T('report')),link(d.raw_json,'JSON')])) )+
  section('validator',`<div class="drop panel" id="drop">${icon('folder')+T('drop','h3')}<input type="file" hidden accept=".json,application/json" id="pick"><button class="btn primary" id="choose">${T('choose')}</button>${T('schema','p')}</div>${T('private','p')}<div id="checked" aria-live="polite"></div>`,'','check')+localStrip()
 }
 function target(){

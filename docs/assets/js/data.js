@@ -163,6 +163,36 @@ function adaptFromDataJson(raw) {
     }
   };
 
+  // The 135° set has its own layouts and solver keys. Never join it to historical SVGs.
+  const clean = raw.signature_v030_clean_baseline;
+  if (clean?.scenarios?.length && clean.solvers) {
+    const ids = [
+      ['physics_oracle', 'oracle', 'physics_oracle_reference'],
+      ['freerouting', 'freerouting', 'freerouting_' + frVer],
+      ['naive_unadapted', 'naive', 'naive_unadapted'],
+      ['kct_negotiated', 'kct', 'kct_' + kctVer]
+    ];
+    const rows = ids.map(([solver_id, key, name]) => {
+      const stats = clean.solvers[name];
+      const n = stats?.n_tasks, pass = stats?.joint_pass_definite;
+      const valid = n === clean.scenarios.length && Number.isInteger(pass);
+      return {
+        solver_id, fab_tier:clean.fab_tier, repro_ref:'D4c',
+        verification:['oracle','naive'].includes(key)?'reference':'local',
+        joint_count:valid?mCount(pass,n):mPending(),
+        joint_pass:valid?mPct(100*pass/n,n):mPending('percent')
+      };
+    });
+    leaderboard.tracks.clean = {rows, variants:clean.scenarios.map(sc=>{
+      const id=sc.id.split('_')[0];
+      const cells=Object.fromEntries(ids.map(([solver,key])=>{
+        const value=sc[key]?.joint_passed;
+        return [solver,typeof value==='boolean'?mPct(value?100:0,1):mPending()];
+      }));
+      return {id,perturbation_key:id,fab_tier:clean.fab_tier,cells};
+    })};
+  }
+
   const variants = (raw.signature_scenarios || []).map(sc => {
     const shortId = String(sc.scenario_id || '').split('_')[0];
     const llmSc = sc.pcbrouteagent_deepseek || ((llm && llm.scenarios) || []).find(x => x.scenario_id === sc.scenario_id);
@@ -294,7 +324,8 @@ function adaptFromDataJson(raw) {
       { command: 'git diff -- results/\n.venv/bin/python -m json.tool results/04_signature_counterfactual.json', placeholder: false }
     ],
     deliverables: (raw.reproducibility_index || []).map(item => {
-      const id = String(item.deliverable || '').split(':')[0].trim();
+      const key = String(item.deliverable || '').split(':')[0].trim();
+      const id = key === 'D4-v0.3' ? 'D4c' : key;
       const norm = v => (!v || v === 'N/A' || v.includes(' ')) ? null : v;
       const cmds = {
         D1: '.venv/bin/python scripts/01_data_funnel_audit.py',
@@ -308,7 +339,7 @@ function adaptFromDataJson(raw) {
         id,
         title_key: id,
         script: norm(item.script),
-        report: norm(item.report) || (id === 'D4b' ? 'README.md' : null),
+        report: norm(item.report) || (['D4b','D4c'].includes(id) ? 'README.md' : null),
         raw_json: norm(item.json),
         command: cmds[id] || null
       };

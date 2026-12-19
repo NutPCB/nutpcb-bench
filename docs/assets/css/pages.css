@@ -362,3 +362,5 @@ body[data-page=index] main{z-index:auto}
 body[data-page=index] #fx{z-index:1}
 body[data-page=index] :is(.challenge-link,section:not(.hero),footer){z-index:2}
 body[data-page=index] .challenge-link{position:relative}
+@media(min-width:1101px){.summaries.clean{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:720px){.tabs{gap:16px;flex-wrap:wrap;font-size:14px}.tabs a{min-height:44px}}
