@@ -1,11 +1,11 @@
-# Deliverable 2: Traditional Router Ceiling Baseline Report
+# Deliverable 2: Traditional Router Baseline Report (60 s Budget)
 
 - **Bench Version**: `openpcb-v0.2.1-preview` | **KiCad DRC Pin**: `9.0.9` | **Per-Board Timeout Budget**: `60 s` | **Total Runtime**: 314.04 s
 - **Evaluation Protocol**: 9 stratified real open-source and fixture boards. All existing tracks and vias are stripped via `pcbnew`, an immutable `reference_manifest` is extracted prior to routing, each traditional router routes from scratch under a 60 s timeout, and outputs are evaluated by containerized KiCad 9.0.9 DRC + Electrical Judge v0.2.1.
 
 D2 requires every board in [the pinned pilot](../data/router_inputs_v0.json). Missing or changed inputs stop the run. Router failures and timeouts stay in the denominator. Connectivity and DRC columns describe the output board. A fresh board from a nonzero `kct` exit is labeled `PARTIAL_NONZERO_EXIT` and inspected separately.
 
-## 1. Aggregate Ceiling Summary (Small Sample, n=9)
+## 1. Aggregate 60 s Budget Baseline Summary (Small Sample, n=9)
 
 | Traditional Router | Version | 100% Connectivity (0 Unconn) | KiCad 9 DRC Clean | Mean Route Time | Joint Pass Rate Interval (Unannotated Specs) |
 |---|---|---:|---:|---:|---|
@@ -38,6 +38,6 @@ The archived run had seven nonzero `kct` exits with output and two timeouts. The
 
 ## 4. Key Engineering Findings (Scoped to n=9 Pilot)
 
-1. **Pilot sizing caveat**: This 9-board sample serves as a feasibility baseline only and is **insufficient to establish a global ceiling** for traditional autorouters across arbitrary boards. Within this sample, Freerouting achieved 7/9 full connectivity (4.071 s mean) vs `kct` 1/9 (with 2 timeouts), indicating `kct` is currently better suited as a KiCad analysis/tooling utility than as a high-complexity routing ceiling.
+1. **Pilot sizing & 60 s budget caveat**: This 9-board run under a fixed **60 s per-board timeout budget** is a feasibility baseline only—not a global upper bound for traditional autorouters across arbitrary boards or longer compute budgets. Within this sample, Freerouting achieved 7/9 full connectivity (4.071 s mean) vs `kct` 1/9 (with 2 timeouts), indicating `kct` is currently better suited as a KiCad analysis/tooling utility than as a high-complexity autorouter baseline.
 2. **Pre-existing footprint DRC noise on raw open-source boards**: Several sampled PCBench (`processed`/`raw`) and `open-schematics` boards carry pre-existing footprint/clearance DRC errors unrelated to routing; formal Canonical Suite tasks must verify DRC=0 reference baselines prior to inclusion.
 3. **Immutable netlist parity & interval reporting enforced**: Every D2 board is verified against its pre-routing `reference_manifest` (preventing net-deletion gaming). Because these raw open-source boards lack electrical specs, Electrical Judge reports `L3=INDETERMINATE` and bounds joint pass rate as `[0.0, hard_gate_pass_rate]`.

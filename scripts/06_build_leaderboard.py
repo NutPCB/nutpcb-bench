@@ -19,6 +19,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from openpcb.bom_snapshot import load_frozen_bom_snapshot
 from openpcb.router_inputs import check_cohort
 from openpcb.versions import (
     BENCH_VERSION,
@@ -71,6 +72,11 @@ def build_data_payload() -> dict[str, Any]:
     judge_audit = load_json(RSI_DIR / "judge_audit_log.json")
     failure_pool = load_jsonl(RSI_DIR / "failure_pool.jsonl")
 
+    bom_snap = load_frozen_bom_snapshot()
+    default_fab_tier = bom_snap.get("default_fab_tier", "economy")
+    fab_tiers = bom_snap.get("fab_tiers", {})
+    default_tier_badge = f"{default_fab_tier} (≥{fab_tiers.get(default_fab_tier, {}).get('min_drill_mm', 0.30):.2f} mm)"
+
     # Assemble Main Leaderboard Entries (strictly from real measured runs — NEVER fabricated)
     fr_r = r_router["routers"]["freerouting"]
     kct_r = r_router["routers"]["kct_negotiated"]
@@ -80,7 +86,9 @@ def build_data_payload() -> dict[str, Any]:
         {
             "solver": f"Freerouting CLI v{FREEROUTING_VERSION}",
             "category": "Traditional Autorouter",
-            "track": "Canonical Baseline (Real+Fixture Ceiling)",
+            "track": "Canonical Baseline (Real+Fixture, 60 s Budget)",
+            "fab_tier": default_fab_tier,
+            "fab_tier_badge": default_tier_badge,
             "tasks_n": fr_r["n_boards"],
             "zero_unconn_rate": fr_r["zero_unconnected_rate"],
             "drc_pass_rate": fr_r["drc_clean_rate"],
@@ -93,7 +101,9 @@ def build_data_payload() -> dict[str, Any]:
         {
             "solver": f"kicad-tools kct v{KCT_VERSION} (negotiated)",
             "category": "Traditional Autorouter",
-            "track": "Canonical Baseline (Real+Fixture Ceiling)",
+            "track": "Canonical Baseline (Real+Fixture, 60 s Budget)",
+            "fab_tier": default_fab_tier,
+            "fab_tier_badge": default_tier_badge,
             "tasks_n": kct_r["n_boards"],
             "zero_unconn_rate": kct_r["zero_unconnected_rate"],
             "drc_pass_rate": kct_r["drc_clean_rate"],
@@ -117,6 +127,8 @@ def build_data_payload() -> dict[str, Any]:
         leaderboard_signature.append({
             "solver": label,
             "category": cat,
+            "fab_tier": default_fab_tier,
+            "fab_tier_badge": default_tier_badge,
             "tasks_n": a["n_tasks"],
             "drc_pass_rate": a["drc_pass_rate"],
             "joint_pass_definite": a["joint_pass_definite"],
@@ -128,6 +140,22 @@ def build_data_payload() -> dict[str, Any]:
             "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py",
         })
 
+    sig_scenarios = [
+        {**sc, "fab_tier": sc.get("fab_tier", default_fab_tier), "fab_tier_badge": default_tier_badge}
+        for sc in r_sig["scenarios"]
+    ]
+    d2_boards_meta = [
+        {
+            "task_id": row["board"]["task_id"],
+            "tier": row["board"]["tier"],
+            "copper_layers": row["board"]["copper_layers"],
+            "routable_net_count": row["board"]["routable_net_count"],
+            "fab_tier": default_fab_tier,
+            "fab_tier_badge": default_tier_badge,
+        }
+        for row in r_router["per_board"]
+    ]
+
     return {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "meta": {
@@ -135,6 +163,8 @@ def build_data_payload() -> dict[str, Any]:
             "judge_version": JUDGE_VERSION,
             "schema_version": SCHEMA_VERSION,
             "bom_snapshot_version": BOM_SNAPSHOT_VERSION,
+            "default_fab_tier": default_fab_tier,
+            "fab_tiers": fab_tiers,
             "kicad_image": KICAD_IMAGE,
             "kicad_version_pin": KICAD_VERSION_PIN,
             "max_main_leaderboard_layers": MAX_MAIN_LEADERBOARD_LAYERS,
@@ -149,8 +179,9 @@ def build_data_payload() -> dict[str, Any]:
         "judge_validation": r_judge["summary"],
         "leaderboard_canonical": leaderboard_canonical,
         "leaderboard_signature": leaderboard_signature,
-        "signature_scenarios": r_sig["scenarios"],
-        "showcase_maze": r_maze,
+        "canonical_boards": d2_boards_meta,
+        "signature_scenarios": sig_scenarios,
+        "showcase_maze": {**r_maze, "fab_tier": default_fab_tier, "fab_tier_badge": default_tier_badge},
         "rsi": {
             "task_count": len(task_reg.get("tasks", [])),
             "tasks": task_reg.get("tasks", []),
@@ -160,7 +191,7 @@ def build_data_payload() -> dict[str, Any]:
         },
         "reproducibility_index": [
             {"deliverable": "D1: Data Funnel Audit", "script": "scripts/01_data_funnel_audit.py", "report": "reports/01_data_funnel_audit.md", "json": "results/01_data_funnel_audit.json"},
-            {"deliverable": "D2: Traditional Router Ceiling", "script": "scripts/02_router_ceiling.py", "report": "reports/02_router_ceiling.md", "json": "results/02_router_ceiling.json"},
+            {"deliverable": "D2: Traditional Router Baseline (60 s Budget)", "script": "scripts/02_router_ceiling.py", "report": "reports/02_router_ceiling.md", "json": "results/02_router_ceiling.json"},
             {"deliverable": "D3: Electrical Judge v0 Validation", "script": "scripts/03_judge_validation.py", "report": "reports/03_electrical_judge_v0.md", "json": "results/03_judge_validation.json"},
             {"deliverable": "D4: Signature Track (Counterfactual Physics)", "script": "scripts/04_signature_counterfactual.py", "report": "reports/04_signature_track.md", "json": "results/04_signature_counterfactual.json"},
             {"deliverable": "D5: Showcase Track (Maze Current PCB)", "script": "scripts/05_showcase_maze.py", "report": "reports/05_showcase_maze.md", "json": "results/05_showcase_maze.json"},
@@ -255,7 +286,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 </head>
 <body>
   <div class="unsealed-banner">
-    UNSEALED PUBLIC PREVIEW — Static research prototype displaying locally reproducible small-sample &amp; fixture pilot results. Holds NO secrets and NO hidden test sets. Main leaderboard capped at ≤ 8 copper layers; cost uses frozen BOM snapshot only.
+    <strong>UNSEALED PREVIEW · NO LLM AGENTS YET</strong> — UNSEALED PUBLIC PREVIEW displaying locally reproducible small-sample &amp; fixture pilot results (traditional autorouters &amp; reference oracle only; 0 API tokens). Holds NO secrets and NO hidden test sets. Main leaderboard capped at ≤ 8 copper layers; cost uses frozen BOM snapshot only.
   </div>
 
   <header>
@@ -281,7 +312,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <!-- KPI Overview -->
     <section>
       <h2>v0.2 Empirical Pilot Overview (Zero API Spend · Small-Sample &amp; Fixture Results)</h2>
-      <p class="desc">All metrics are generated locally via containerized scripts and logged as JSON. Small-sample and fixture results validate benchmark mechanics only and do not establish large-scale statistical ceilings. Unannotated open-source boards report Joint Pass Rate intervals.</p>
+      <p class="desc">All metrics are generated locally via containerized scripts and logged as JSON. Small-sample and fixture results validate benchmark mechanics only and do not establish large-scale statistical bounds. Unannotated open-source boards report Joint Pass Rate intervals.</p>
       <div class="kpi-grid" id="kpi-grid"></div>
     </section>
 
@@ -294,7 +325,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       </p>
       <div class="tabs">
         <button class="tab-btn active" onclick="showTrack('sig', this)">Signature Track: Counterfactual Physics (5 Variants)</button>
-        <button class="tab-btn" onclick="showTrack('canon', this)">Canonical Baseline: Traditional Router Ceiling (Real+Fixture)</button>
+        <button class="tab-btn" onclick="showTrack('canon', this)">Canonical Baseline: Traditional Router Baseline (60 s Budget, n=9)</button>
       </div>
       <div class="table-wrap" id="lb-sig">
         <table>
@@ -302,6 +333,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             <tr>
               <th>Solver / Reference</th>
               <th>Category</th>
+              <th>Fab Tier</th>
               <th>KiCad 9 DRC Pass</th>
               <th>Main: Joint Pass Rate</th>
               <th>API Tokens</th>
@@ -318,17 +350,19 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             <tr>
               <th>Traditional Router</th>
               <th>Tasks (T1–T3)</th>
+              <th>Fab Tier</th>
               <th>0-Unconnected</th>
               <th>KiCad 9 DRC Clean</th>
               <th>Main: Joint Pass Interval (Unannotated)</th>
-              <th>Mean Route Time</th>
+              <th>Mean Route Time (60 s Cap)</th>
               <th>Repro Command</th>
             </tr>
           </thead>
           <tbody id="tbody-canon"></tbody>
         </table>
         <p class="desc" style="margin-top:10px;">
-          Note: Stock KiCad 9.0.9 CLI does not expose headless Push-and-Shove (PnS) autorouting; headless PnS requires building <code>LGAI-Research/PCBWorld-Engine</code> (GPLv3 C++ fork).
+          Note: All 9 D2 pilot boards (<code>canon_fix_pcbw_fix_02</code>, 6 PCBench boards, 2 open-schematics boards) are evaluated under the <code>economy</code> fab tier (<code>≥0.30 mm</code> drill, <code>+$0</code> surcharge; vs <code>fine</code> tier <code>≥0.25 mm</code> drill, <code>+$12</code> surcharge with tighter drill-registration yield margin).
+          Stock KiCad 9.0.9 CLI does not expose headless Push-and-Shove (PnS) autorouting; headless PnS requires building <code>LGAI-Research/PCBWorld-Engine</code> (GPLv3 C++ fork).
         </p>
       </div>
     </section>
@@ -337,8 +371,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <section>
       <h2>2. Independent Meta-Benchmark Audit Layer (EFDP) <span class="badge audit">NON-LEADERBOARD AUDIT LAYER</span></h2>
       <div class="audit-box">
-        <strong>EFDP (Electrical Failure rate after DRC Pass) = P(L3 Electrical Fail | L1∧L2 Hard Gates Pass)</strong>:
-        audits how often geometry/DRC-clean layouts fail electrical physics proxy checks. <strong>Excluded from main leaderboard ranking.</strong>
+        <strong>EFDP (Electrical Failure rate after DRC Pass)</strong> over <code>HardGates = L1_Integrity ∧ L2_RawKiCadDRC ∧ L2_FabEnvelope</code>:
+        <code>EFDP ∈ [N_efdp / N_hard, (N_efdp + N_indet) / N_hard]</code> (<code>INDETERMINATE</code> boards stay in the denominator as an interval; collapses to exact <code>N_efdp / N_hard</code> when all boards are annotated).
+        <strong>Excluded from main leaderboard ranking.</strong>
         Right panel summarizes Electrical Judge v0.2 sanity checks (annotated known-good fixtures + controlled mutations &amp; adversarial regressions).
       </div>
       <div class="two-col">
@@ -377,6 +412,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <thead>
             <tr>
               <th>Variant ID</th>
+              <th>Fab Tier</th>
               <th>Physical Perturbation</th>
               <th>Unadapted Naive</th>
               <th>Freerouting v2.6</th>
@@ -487,6 +523,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const metaItems = [
       `KiCad Pin: ${DATA.meta.kicad_image} (${DATA.meta.kicad_version_pin})`,
       `Frozen BOM: ${DATA.meta.bom_snapshot_version}`,
+      `Default Fab Tier: ${DATA.meta.default_fab_tier} (economy ≥0.30mm +$0 / fine ≥0.25mm +$12)`,
       `Max Main Layers: ≤${DATA.meta.max_main_leaderboard_layers}L`,
       `RSI Policy: auto_closed_loop=${DATA.meta.rsi_policy.auto_closed_loop}, gate=${DATA.meta.rsi_policy.human_review_gate}`,
       `Registered Tasks: ${DATA.rsi.task_count}`,
@@ -518,6 +555,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <tr>
         <td><strong>${r.solver}</strong></td>
         <td>${r.category}</td>
+        <td><span class="badge">${r.fab_tier_badge}</span></td>
         <td>${pct(r.drc_pass_rate)}</td>
         <td><strong>${fmtInterval(r.joint_pass_interval)}</strong> (${r.joint_pass_definite}/${r.tasks_n})</td>
         <td>${r.api_tokens_used}</td>
@@ -531,6 +569,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <tr>
         <td><strong>${r.solver}</strong></td>
         <td>${r.tasks_n}</td>
+        <td><span class="badge">${r.fab_tier_badge}</span></td>
         <td>${pct(r.zero_unconn_rate)}</td>
         <td>${pct(r.drc_pass_rate)}</td>
         <td><strong>${fmtInterval(r.joint_pass_interval)}</strong></td>
@@ -564,6 +603,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     document.getElementById('tbody-cf').innerHTML = DATA.signature_scenarios.map(s => `
       <tr>
         <td><code>${s.scenario_id}</code></td>
+        <td><span class="badge">${s.fab_tier_badge}</span></td>
         <td style="font-size:12px;">${s.perturbation}</td>
         <td>${cellBadge(s.naive_unadapted)}</td>
         <td>${cellBadge(s.freerouting)}</td>
@@ -602,7 +642,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     document.getElementById('maze-details').innerHTML = `
       <table>
         <tbody>
-          <tr><th>Board Size & Stackup</th><td>${mz.maze_design.board_mm[0]} × ${mz.maze_design.board_mm[1]} mm, 2-Layer FR4 (1 oz), J1 Pitch = ${mv.valid_board.j1_header_pitch_mm || 2.54} mm</td></tr>
+          <tr><th>Board Size & Stackup</th><td>${mz.maze_design.board_mm[0]} × ${mz.maze_design.board_mm[1]} mm, 2-Layer FR4 (1 oz), J1 Pitch = ${mv.valid_board.j1_header_pitch_mm || 2.54} mm · Fab Tier: <code>${mz.fab_tier_badge}</code></td></tr>
           <tr><th>Unique Maze Solution Path</th><td><strong>${mz.maze_design.solution_path_length_mm} mm</strong> (${mz.maze_design.solution_cell_count} cells, seed=${mz.maze_design.seed})</td></tr>
           <tr><th>Isolated Wall Segments</th><td>${mz.maze_design.wall_segment_count} segments (2 pad-anchored test trees: TP1/TP2)</td></tr>
           <tr><th>Estimated Physics (Unverified)</th><td>R<sub>cu</sub> ≈ ${mz.maze_design.expected_dc_resistance_ohm} Ω · I<sub>LED</sub> ≈ ${mz.maze_design.expected_led_current_ma} mA @ 5V (assumed Vf=2.0V, pending fab test)</td></tr>

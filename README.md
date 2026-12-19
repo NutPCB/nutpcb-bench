@@ -1,57 +1,28 @@
-# OpenPCB Bench v0.2.1 — Physics-Grounded PCB Benchmark Feasibility Prototype
+# OpenPCB Bench v0.2.1 — Physics-Grounded PCB Benchmark Prototype
 
-> Renamed from OpenPCB to **OpenPCB Bench** on 2026-12-19 to avoid confusion with the unrelated OpenPCB.app desktop EDA editor; this project is a benchmark, not an editor, and is not affiliated with it.
-
-
-> **UNSEALED RESEARCH PREVIEW · SMALL-SAMPLE & FIXTURE PILOT RESULTS**
+> **UNSEALED PREVIEW · NO LLM AGENTS YET** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and synthetic fixture results (traditional autorouters + reference oracle only; `$0 / 0 tokens`, no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
 >
-> 1. **Unsealed Preview Scope (`UNSEALED_PUBLIC_PREVIEW`)**: This repository is an early feasibility prototype for physics-grounded PCB evaluation. It contains **no secrets, no API tokens, and no hidden test sets**, and is **not** a formal competitive leaderboard.
-> 2. **Small-Sample & Fixture Pilot Numbers**: All metrics reported in this repository come from small-sample audits and controlled synthetic fixtures:
->    - **Data Funnel Audit**: `bshada/open-schematics` sample (`n=36`), `PCBench/PCBWorld` sample (`n=24`: 18 `processed` + 6 `raw`), and `PCBWorld` fixtures (`n=4`);
->    - **Traditional Router Ceiling**: stratified sample (`n=9` boards, 60 s timeout budget — insufficient to establish global autorouter ceilings across arbitrary industrial boards);
->    - **Electrical Judge Sanity & Regression Suite**: annotated known-good fixtures (`n=4`; 0/4 false positives corresponds to a one-sided 95% Clopper-Pearson upper bound of ~52.7%, **not** statistical proof of FPR < 5%) + unannotated interval fixture (`n=1`) + controlled mutations and adversarial regressions (`n=13`);
->    - **Signature Track (Counterfactual Physics Variants)**: 1 base 4-layer board × 5 controlled counterfactual variants under immutable `1.0 oz` specs (pure single-variable perturbations `CF3`/`CF4` and compound regime activations `CF1`/`CF2`; mechanism demonstration only).
-> 3. **Scoring & Policy Constraints**: Cost uses a **frozen BOM snapshot** ([data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json)) with live distributor pricing disabled; main leaderboard scope is capped at `≤ 8` copper layers; total LLM API spend in v0 is `$0 / 0 tokens`.
-> 4. **Licensing**: Original code, scripts, reports, static preview UI, and self-authored fixtures are licensed under the root [LICENSE](LICENSE) (MIT). External tools and third-party datasets referenced during local audits are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (no raw third-party boards, router binaries, or model weights are redistributed in this repo).
+> *Renamed from OpenPCB to **OpenPCB Bench** on 2026-12-19 to avoid confusion with the unrelated OpenPCB.app desktop EDA editor; this project is a benchmark, not an editor, and is not affiliated with it.*
 
 ---
 
-## Architecture & Highlights
+## Core Pilot Numbers (Small-Sample & Fixture Preview)
 
-- **Four-Layer Independently Reported Gate (`electrical-judge-v0.2.1`)**:
-  - **Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**: containerized `kicad-cli pcb drc` with pinned SHA-256 digest and stale-output deletion.
-  - **L1 Integrity & Topology (`l1_integrity_passed`)**: immutable reference netlist/footprint/pad parity (`L1_REF_NETLIST_TAMPERED`), true closed `Edge.Cuts` loop check, `≤ 8` copper-layer cap, independent Shapely short detection, NetworkX connectivity graph, and frozen BOM cost estimation.
-  - **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: minimum track width (`≥ 0.127 mm`) and minimum via drill (`≥ 0.25 mm`), reported separately from raw KiCad DRC.
-  - **L3 Electrical Physics Proxies (`l3_electrical_proxy`)**: fail-closed on missing declared nets; includes IPC-2221 ampacity proxy (`E1_AMPACITY_IPC2221_PROXY`), KCL nodal-conductance IR drop (`E1_IR_DROP`), geometry-merged (`unary_union`) subdivision-invariant reference-plane return path (`E2_RETURN_PATH_SPLIT`), Hammerstad-Jensen / IPC-2141 impedance (`E3_IMPEDANCE_MISMATCH`), pad-to-pad decoupling distance (`E4_DECOUPLING_DISTANCE`), IPC-2221B HV clearance (`E5_HV_CLEARANCE_IPC2221`), and edge-rate-dependent microstrip crosstalk proxy (`E5_CROSSTALK_NEXT_PROXY`). Boards lacking an electrical spec explicitly report `INDETERMINATE` (interval scoring).
-  - **L4 Hardware Spot-Check Interface (`l4_hardware_spot_check`)**: standardized benchtop verification contract (`NOT_EXECUTED_IN_V0_SIM_ONLY`; no physical fabrication test performed yet).
-- **Signature Track — Counterfactual Physics Variants**: All solvers share the exact same immutable `spec.json` and `ref_manifest.json`. `CF0` is a low-stress nominal baseline passed by both Naive and Freerouting; `CF3` (load current `0.4 A -> 4.0 A` at `1.0 oz`) and `CF4` (signal edge rate `50 ns -> 0.5 ns` with no added `Z0`) are pure single-variable perturbations; `CF1` (dielectric height `H` + `50 Ω` impedance spec) and `CF2` (reference-plane split + `1 ns` return-path check, no `Z0`) are compound regime activations.
-- **Independent Meta-Benchmark Audit Layer (EFDP)**: `EFDP = P(Electrical Fail | Hard Gates Pass)` is tracked separately as a meta-benchmark audit metric and is excluded from main leaderboard ranking.
-- **Showcase Track (Non-Leaderboard)**: **Maze Current PCB** — an `80 × 80 mm` 2-layer fabrication-ready prototype with standard `2.54 mm` `J1` header pitch, dual pad-anchored isolated copper wall trees (`TP1`/`TP2`), short/open mutant verification, and a 20-file Gerber + Excellon drill package (pending physical fabrication verification).
-- **Bench RSI v0 Interfaces**: Versioned `task_version`, `judge_version`, `failure_origin` tagging (distinguishing real-board failures from synthetic fixtures), and structured failure ingestion ([rsi/failure_pool.jsonl](rsi/failure_pool.jsonl)) with **`auto_closed_loop = false`** and **`human_review_gate = REQUIRED`**.
-
----
-
-## Deliverables Index
-
-| Deliverable | Report / Artifact | Raw Results JSON | Reproducible Script |
+| Track / Evaluation | Sample, Budget & Fab Tier | Key Measured Result | Scope Caveat |
 |---|---|---|---|
-| D1: Data Funnel Audit | [reports/01_data_funnel_audit.md](reports/01_data_funnel_audit.md) | [results/01_data_funnel_audit.json](results/01_data_funnel_audit.json) | `scripts/01_data_funnel_audit.py` |
-| D2: Traditional Router Ceiling | [reports/02_router_ceiling.md](reports/02_router_ceiling.md) | [results/02_router_ceiling.json](results/02_router_ceiling.json) | `scripts/02_router_ceiling.py` |
-| D3: Electrical Judge v0.2 | [reports/03_electrical_judge_v0.md](reports/03_electrical_judge_v0.md) | [results/03_judge_validation.json](results/03_judge_validation.json) | `scripts/03_judge_validation.py` |
-| D4: Signature Track (Counterfactual Physics) | [reports/04_signature_track.md](reports/04_signature_track.md) | [results/04_signature_counterfactual.json](results/04_signature_counterfactual.json) | `scripts/04_signature_counterfactual.py` |
-| D5: Showcase Track (Maze Current PCB) | [reports/05_showcase_maze.md](reports/05_showcase_maze.md) · [Gerber ZIP](data/showcase_maze/maze_current_gerbers.zip) | [results/05_showcase_maze.json](results/05_showcase_maze.json) | `scripts/05_showcase_maze.py` |
-| D6: Static Leaderboard Preview | [docs/index.html](docs/index.html) | [docs/data.json](docs/data.json) | `scripts/06_build_leaderboard.py` |
-| D7: Executive Feasibility Summary | [reports/07_executive_summary.md](reports/07_executive_summary.md) | — | — |
+| **Signature Track: Counterfactual Physics** (D4) | 1 base 4L board × 5 immutable `1.0 oz` variants (`CF0–CF4`: **`economy`**, `≥0.30 mm` drill) | Joint Pass: **Physics Oracle `5/5`** (`0%` EFDP) · **Freerouting v2.6.0 `2/5`** (`60%` EFDP) · **Naive `1/5`** (`80%` EFDP) · **`kct` v0.30.0 `0/5`** | Mechanism demo (`CF3`/`CF4` pure single-variable; `CF1`/`CF2` compound) |
+| **Traditional Router Baseline (60 s Budget)** (D2) | `n=9` stratified boards, **60 s per-board timeout**, **`economy`** (`≥0.30 mm` drill) | **Freerouting v2.6.0**: `7/9` 0-unconnected (`4.07 s` mean), `2/9` DRC-clean, Joint `[0.0, 0.2222]` · **`kct` v0.30.0**: `1/9` 0-unconnected, `0/9` DRC-clean (`2` timeouts) | Fixed 60 s budget baseline only; not a global autorouter upper bound |
+| **Electrical Judge Sanity & Regressions** (D3) | `n=4` annotated known-good + `n=1` unannotated + `n=13` mutations (**`economy`**, `≥0.30 mm` drill) | `0/4` annotated FP (95% Clopper-Pearson UB `52.7%`) · `1/1` unannotated `INDETERMINATE` · `13/13` mutations caught (`8/8` pure EFDP) | Logic sanity check, not statistical proof of FPR `< 5%` |
+| **Data Funnel Audit** (D1) | `open-schematics` (`n=36`) · `PCBench/PCBWorld` (`n=24`: 18 `processed`, 6 `raw`) | Raw ref DRC-clean: **`5.6%`** (`open-schematics`) / **`20.8%`** (`PCBench`); DSN-ready: `50.0%` / `91.7%` | Raw datasets require curation & per-board license verification |
+| **Showcase Track (Non-Leaderboard)** (D5) | `80 × 80 mm` 2L Maze Current PCB (**`economy`**, `≥0.30 mm` drill) | `0` DRC errors, `0` unconnected (`39` warnings), `2.54 mm` `J1` pitch, short/open mutants caught, 20-file Gerber/drill zip | Outreach prototype; pending physical fabrication & bench test |
 
 ---
 
-## Local reproduction
+## Quick Start
 
-Run from the repository root. The included JSON snapshots are sufficient to rebuild the preview. The experiments below regenerate files in the checkout, so use a separate clone to compare with the published run.
+Run from the repository root using Python 3.12 and `uv`. Offline unit tests and the static preview site require neither Docker nor Freerouting.
 
-### Setup and core checks
-
-Use Python 3.12 and uv. Only the live checks and experiments need Docker with Linux AMD64 support. The static site and offline tests can run without Docker or Freerouting.
+### 1. Setup & Offline Checks
 
 ```bash
 uv venv --python 3.12 .venv
@@ -61,7 +32,9 @@ uv pip install --python .venv/bin/python --no-deps -e .
 .venv/bin/python scripts/06_build_leaderboard.py
 ```
 
-For the live regression suite, judge validation and maze demonstration, pull the pinned KiCad image. These checks use the installed Python dependencies, including kct.
+### 2. Live Judge & Regression Suite (Pinned KiCad 9.0.9 Container)
+
+Requires Docker with `linux/amd64` support:
 
 ```bash
 docker pull --platform linux/amd64 kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729
@@ -70,17 +43,104 @@ docker pull --platform linux/amd64 kicad/kicad@sha256:e638b79b0321f29395a5b783e9
 .venv/bin/python scripts/05_showcase_maze.py
 ```
 
-### Router experiments
+### 3. Traditional Router Baselines (SHA-256 Verified Freerouting v2.6.0 + `kct` v0.30.0)
 
-**D2 and D4 both require Freerouting CLI v2.6.0**, the pinned KiCad image and kct v0.30.0 from the Python lockfile. Extract the executable for your platform from the [Freerouting release](https://github.com/freerouting/freerouting/releases/tag/v2.6.0) to `tools/freerouting/freerouting-cli`. Both scripts check the executables before running.
-
-D4 uses the included synthetic fixtures. D2 uses the committed D1 snapshot and [nine pinned inputs](data/router_inputs_v0.json). Review the [third-party notices](THIRD_PARTY_NOTICES.md) before downloading. The first D2 run below downloads missing boards from GitHub and Hugging Face into the ignored `data/samples/` directory. Omit `--fetch-inputs` to use only local files. A missing board, SHA-256 mismatch or failed track removal stops the run and preserves the previous D2 summary. Existing boards are never overwritten by the downloader.
+D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requirements.lock.txt`). Download and verify the SHA-256-pinned Freerouting archive for your platform automatically (refuses to extract on checksum mismatch):
 
 ```bash
-chmod +x tools/freerouting/freerouting-cli
+.venv/bin/python -m openpcb.routers --fetch-freerouting
+.venv/bin/python -m openpcb.routers --verify-freerouting
 .venv/bin/python scripts/04_signature_counterfactual.py
 .venv/bin/python scripts/02_router_ceiling.py --fetch-inputs
 .venv/bin/python scripts/06_build_leaderboard.py
 ```
 
-D1 is a separate, live data audit. Running `scripts/01_data_funnel_audit.py` refreshes the sample from upstream services and can change the selection. Use a separate checkout for that audit. If upstream content drifts, D2 requires the original files matching the published hashes.
+- Pinned Freerouting CLI v2.6.0 archive SHA-256 checksums (from official `freerouting-cli-2.6.0-checksums.txt`) live in [openpcb/versions.py](openpcb/versions.py).
+- D2 uses the committed D1 snapshot and [nine SHA-256 pinned inputs](data/router_inputs_v0.json). Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before using `--fetch-inputs`; omit `--fetch-inputs` to use local files only.
+- D1 (`scripts/01_data_funnel_audit.py`) is a separate live upstream sampling script; run it in a separate checkout if comparing against the published snapshot.
+
+---
+
+## Deliverables Index
+
+| Deliverable | Report / Artifact | Raw Results JSON | Reproducible Script |
+|---|---|---|---|
+| D1: Data Funnel Audit | [reports/01_data_funnel_audit.md](reports/01_data_funnel_audit.md) | [results/01_data_funnel_audit.json](results/01_data_funnel_audit.json) | `scripts/01_data_funnel_audit.py` |
+| D2: Traditional Router Baseline (60 s Budget) | [reports/02_router_ceiling.md](reports/02_router_ceiling.md) | [results/02_router_ceiling.json](results/02_router_ceiling.json) | `scripts/02_router_ceiling.py` |
+| D3: Electrical Judge v0.2 | [reports/03_electrical_judge_v0.md](reports/03_electrical_judge_v0.md) | [results/03_judge_validation.json](results/03_judge_validation.json) | `scripts/03_judge_validation.py` |
+| D4: Signature Track (Counterfactual Physics) | [reports/04_signature_track.md](reports/04_signature_track.md) | [results/04_signature_counterfactual.json](results/04_signature_counterfactual.json) | `scripts/04_signature_counterfactual.py` |
+| D5: Showcase Track (Maze Current PCB) | [reports/05_showcase_maze.md](reports/05_showcase_maze.md) · [Gerber ZIP](data/showcase_maze/maze_current_gerbers.zip) | [results/05_showcase_maze.json](results/05_showcase_maze.json) | `scripts/05_showcase_maze.py` |
+| D6: Static Leaderboard Preview | [docs/index.html](docs/index.html) | [docs/data.json](docs/data.json) | `scripts/06_build_leaderboard.py` |
+| D7: Executive Feasibility Summary | [reports/07_executive_summary.md](reports/07_executive_summary.md) | — | — |
+
+---
+
+## Evaluation Architecture, Hard Gates & Formal EFDP Definition
+
+### Four-Layer Independently Reported Judge (`electrical-judge-v0.2.1`)
+
+- **L1 Integrity & Anti-Cheat Hard Gate (`l1_integrity_passed`)**:
+  - KiCad 9.0.9 load success, `≤ 8` copper-layer cap, closed `Edge.Cuts` loop, independent Shapely cross-net short detection, and NetworkX pad-connectivity graph.
+  - **Immutable Reference Parity** (verified against `reference_manifest`):
+    - Netlist / footprint / pad parity (`L1_REF_NETLIST_TAMPERED`)
+    - Board outline `Edge.Cuts` geometric parity via symmetric difference & Hausdorff distance (`L1_OUTLINE_TAMPERED`, blocks expanding or reshaping the board outline to evade routing congestion)
+    - Keepout / rule-area geometry, layer coverage, and restriction-flag lock (`L1_KEEPOUT_TAMPERED`)
+    - Mounting-hole position, drill diameter, and NPTH attribute lock (`L1_MOUNTING_HOLE_TAMPERED`)
+    - Footprint courtyard (`F.CrtYd` / `B.CrtYd`) lock (`L1_COURTYARD_TAMPERED`)
+- **L2 Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`) & Fab Capability Envelope (`l2_fab_rules_passed`)** (reported separately):
+  - **Raw KiCad DRC**: pinned containerized `kicad-cli pcb drc` with stale-output deletion and unique temporary report paths (`error_count == 0` and `unconnected_count == 0`).
+  - **L2 Fab Envelope (Parameterized by Fab Tier)**: independent geometric checks against rule-relaxation tampering (`L2_FAB_MIN_TRACK`, `L2_FAB_MIN_DRILL`, `L2_FAB_MIN_ANNULAR_RING`, `L2_FAB_DRILL_TO_COPPER`, `L2_FAB_SOLDER_MASK_SLIVER`). Rather than hardcoding a single drill threshold, `evaluate_board(..., fab_tier=...)` looks up limits and surcharge from `fab_tiers` in [data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json) (default: **`economy`**):
+
+| Fab Tier | Min Drill | Min Track | Min Annular Ring | Min Drill-to-Copper | Min Mask Web | Tier Surcharge | Cost / Yield Tradeoff |
+|---|---:|---:|---:|---:|---:|---:|---|
+| **`economy`** *(default; all v0.2.1 boards)* | `0.30 mm` | `0.127 mm` | `0.125 mm` | `0.20 mm` | `0.075 mm` | `+$0` | Standard budget 2L/4L mechanical drill: lowest unit cost and highest fabrication yield; constrains dense fine-pitch fanout. |
+| **`fine`** *(opt-in per task)* | `0.25 mm` | `0.10 mm` | `0.10 mm` | `0.175 mm` | `0.075 mm` | `+$12` | Fine mechanical drill & tighter pitch: unlocks denser BGA/QFN escape routing at higher fab surcharge and tighter drill-registration yield margin. |
+
+  - **Per-Board Fab Tier Assignment (v0.2.1)**: Every committed pilot board (`CF0–CF4`, all 9 D2 baseline boards, D3 `KG1–KG5` & mutations, and D5 Maze Current) uses **`economy` (`≥ 0.30 mm` drill)** because all existing fixtures and Freerouting outputs have minimum via drill `≥ 0.30 mm`.
+- **L3 Electrical Physics Proxies (`l3_electrical_proxy`)**:
+  - Strictly fail-closed when any spec-declared net is missing or unrouted (`E*_NET_MISSING`): IPC-2221 ampacity proxy (`E1_AMPACITY_IPC2221_PROXY`), KCL nodal-conductance IR drop (`E1_IR_DROP`), geometry-merged (`unary_union`) subdivision-invariant reference-plane return path (`E2_RETURN_PATH_SPLIT`), Hammerstad-Jensen / IPC-2141 impedance (`E3_IMPEDANCE_MISMATCH`), pad-to-pad decoupling distance (`E4_DECOUPLING_DISTANCE`), IPC-2221B HV clearance (`E5_HV_CLEARANCE_IPC2221`), and edge-rate microstrip crosstalk proxy (`E5_CROSSTALK_NEXT_PROXY`).
+  - Boards without an electrical spec return `INDETERMINATE` (never assumed to pass or fail).
+- **L4 Hardware Spot-Check Interface (`l4_hardware_spot_check`)**: standardized benchtop verification contract (`NOT_EXECUTED_IN_V0_SIM_ONLY`; no physical fabrication tests executed in v0).
+
+### Formal Definition of Hard Gates & EFDP (Meta-Benchmark Audit Layer)
+
+EFDP (**Electrical Failure rate after DRC Pass**) is an **independent meta-benchmark audit metric** and is **excluded from main leaderboard ranking**.
+
+1. **Exact Definition of `HardGates`** (`drc_passed` in verdict JSON):
+
+   $$\text{HardGates}(b) \equiv \text{L1\_Integrity}(b) \land \text{L2\_RawKiCadDRC}(b) \land \text{L2\_FabEnvelope}(b)$$
+
+2. **Exact EFDP Denominator & Interval Formula** (matching `openpcb/judge.py:aggregate_meta_metrics`):
+
+   Let $H = \{b : \text{HardGates}(b) = \text{PASS}\}$ and $N_{\text{hard}} = |H|$. Partition $H$ into:
+   - $N_{\text{efdp}} = |\{b \in H : \text{L3}(b) = \text{FAIL}\}|$ (definite electrical failures after all hard gates pass)
+   - $N_{\text{indet}} = |\{b \in H : \text{L3}(b) = \text{INDETERMINATE}\}|$ (hard-gate-passing boards lacking an electrical spec)
+   - $N_{\text{pass}} = |\{b \in H : \text{L3}(b) = \text{PASS}\}|$
+
+   Then:
+   - If $N_{\text{hard}} = 0$, $\text{EFDP} = \text{N/A}$ (`null`).
+   - Otherwise, **`INDETERMINATE` boards remain in the denominator $N_{\text{hard}}$** and EFDP is reported as an exact `[lower, upper]` interval:
+
+     $$\text{EFDP} \in \left[\frac{N_{\text{efdp}}}{N_{\text{hard}}},\; \frac{N_{\text{efdp}} + N_{\text{indet}}}{N_{\text{hard}}}\right]$$
+
+   - When every hard-gate-passing board carries an electrical spec ($N_{\text{indet}} = 0$, as in the Signature Track), the interval collapses to the exact point ratio $N_{\text{efdp}} / N_{\text{hard}}$.
+
+3. **Why retain `INDETERMINATE` boards in the denominator (interval) instead of dropping them?**
+   - **Prevents denominator cherry-picking**: dropping unannotated boards silently shrinks $N_{\text{hard}}$ and makes sparsely annotated cohorts look artificially sharp.
+   - **Consistent with Main Leaderboard Joint Pass Rate**: both Joint Pass Rate (`[joint_true / N, (joint_true + joint_indet) / N]`) and EFDP represent missing electrical specifications explicitly as epistemic uncertainty rather than implicit pass or silent exclusion.
+
+---
+
+## Audit Details, Scope Boundaries, Governance & Licensing
+
+- **Small-Sample & Pilot Sizing Boundaries**:
+  - D1 (`n=36` `open-schematics`, `n=24` `PCBench/PCBWorld`, `n=4` `PCBWorld` fixtures), D2 (`n=9` boards under a fixed 60 s per-board timeout budget), D3 (`n=4` annotated known-good fixtures -> one-sided 95% Clopper-Pearson FPR upper bound `52.7%`, plus `n=1` unannotated interval fixture and `n=13` mutations/regressions), and D4 (`1` base 4L board × `5` counterfactual variants) validate benchmark mechanics only and do **not** establish statistical ceilings or industrial-grade electrical reliability.
+  - **Known upstream KiCad caveat**: `1/24` legacy PCBench boards (`navelino_navelino/raw.kicad_pcb`) exhibits upstream KiCad 9.0.9 DRC count jitter across identical runs; all controlled OpenPCB Bench fixtures and `23/24` sampled PCBench boards produce deterministic canonical DRC hashes.
+- **Cost Model & Parameterized Fab Tiers**:
+  - Cost uses a strictly offline **frozen BOM snapshot** ([data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json)) with `live_api_pricing_allowed = false`. Main leaderboard scope is capped at `≤ 8` copper layers.
+  - Fab capability thresholds (`economy` `0.30 mm` vs `fine` `0.25 mm` drill) and their cost surcharges (`+$0` vs `+$12`) are read from the same `fab_tiers` table in `frozen_bom_snapshot_v0.json`, keeping L2 manufacturing gates and BOM cost accounting synchronized.
+- **Bench RSI v0 Interfaces**:
+  - Versioned `task_version`, `judge_version`, `failure_origin` tagging (`real_board_funnel` / `real_board_router` / `synthetic_mutation` / `counterfactual_fixture`), and structured failure ingestion ([rsi/failure_pool.jsonl](rsi/failure_pool.jsonl)) with **`auto_closed_loop = false`** and **`human_review_gate = REQUIRED`**.
+- **Licensing & Third-Party Notices**:
+  - Original code, scripts, reports, static preview UI, and self-authored fixtures are licensed under the root [LICENSE](LICENSE) (MIT).
+  - External tools and third-party datasets referenced during local audits are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); no raw third-party boards, router binaries, or model weights are redistributed in this repository.

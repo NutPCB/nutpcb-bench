@@ -23,7 +23,7 @@ import numpy as np
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import linemerge, unary_union
 
-from .bom_snapshot import estimate_board_cost_frozen
+from .bom_snapshot import estimate_board_cost_frozen, resolve_fab_tier
 from .kicad_runner import inspect_board_pcbnew, run_kicad_drc
 from .versions import (
     BENCH_VERSION,
@@ -60,14 +60,99 @@ def _rel_path(p: Path) -> str:
         return p.name
 
 
+def _outline_polygons_to_geom(outline_polys: list[dict[str, Any]]) -> Any | None:
+    """Convert extracted outline polygon dicts ({exterior, holes}) to a valid Shapely geometry."""
+    polys = []
+    for item in outline_polys or []:
+        ext = item.get("exterior", [])
+        if len(ext) >= 3:
+            holes = [h for h in item.get("holes", []) if len(h) >= 3]
+            poly = Polygon(ext, holes)
+            if not poly.is_valid:
+                poly = poly.buffer(0)
+            if not poly.is_empty and poly.area > 0:
+                polys.append(poly)
+    return unary_union(polys) if polys else None
+
+
+def _rings_to_geom(rings: list[list[list[float]]]) -> Any | None:
+    """Convert a list of 2D coordinate rings into a valid Shapely geometry."""
+    polys = []
+    for ring in rings or []:
+        if len(ring) >= 3:
+            poly = Polygon(ring)
+            if not poly.is_valid:
+                poly = poly.buffer(0)
+            if not poly.is_empty and poly.area > 0:
+                polys.append(poly)
+    return unary_union(polys) if polys else None
+
+
+def _extract_mounting_holes(geom: dict[str, Any]) -> list[dict[str, Any]]:
+    """Identify immutable mounting holes (NPTH holes or H*/MH*/MountingHole drilled pads)."""
+    fp_by_ref = {fp["ref"]: fp for fp in geom.get("footprints", [])}
+    holes = []
+    for p in geom.get("pads", []):
+        drill = float(p.get("drill_mm", 0.0))
+        if drill <= 0.0:
+            continue
+        ref = str(p.get("ref", ""))
+        fp_lib = str((fp_by_ref.get(ref) or {}).get("footprint", "")).lower()
+        is_npth = bool(p.get("is_npth", False))
+        ref_upper = ref.upper()
+        is_mh_fp = (
+            ref_upper.startswith("MH")
+            or (ref_upper.startswith("H") and (len(ref_upper) == 1 or ref_upper[1:].isdigit()))
+            or "mountinghole" in fp_lib
+            or "mounting_hole" in fp_lib
+        )
+        if is_npth or is_mh_fp:
+            holes.append({
+                "ref": ref,
+                "pad": str(p.get("pad", "")),
+                "x_mm": round(float(p["x_mm"]), 4),
+                "y_mm": round(float(p["y_mm"]), 4),
+                "drill_mm": round(drill, 4),
+                "is_npth": is_npth,
+            })
+    return sorted(holes, key=lambda h: (h["ref"], h["pad"], h["x_mm"], h["y_mm"]))
+
+
+def _extract_keepout_zones(geom: dict[str, Any]) -> list[dict[str, Any]]:
+    """Extract normalized keepout/rule-area zones for immutable parity checks."""
+    out = []
+    for z in geom.get("zones", []):
+        if not z.get("is_keepout"):
+            continue
+        pts = [[round(float(pt[0]), 4), round(float(pt[1]), 4)] for pt in z.get("outline_mm", [])]
+        out.append({
+            "layers": sorted(z.get("layers", [])),
+            "outline_mm": pts,
+            "keepout_copper": bool(z.get("keepout_copper", False)),
+            "keepout_tracks": bool(z.get("keepout_tracks", False)),
+            "keepout_vias": bool(z.get("keepout_vias", False)),
+            "keepout_pads": bool(z.get("keepout_pads", False)),
+            "keepout_footprints": bool(z.get("keepout_footprints", False)),
+        })
+    return sorted(out, key=lambda k: (k["layers"], k["outline_mm"]))
+
+
 def extract_reference_manifest(geom_or_path: dict[str, Any] | Path) -> dict[str, Any]:
-    """Extract immutable reference footprint, pad, and net-membership manifest from a task's base board."""
+    """Extract immutable reference netlist, outline, keepout, mounting-hole, and courtyard manifest."""
     geom = inspect_board_pcbnew(geom_or_path) if isinstance(geom_or_path, Path) else geom_or_path
     if not geom.get("load_ok"):
         raise ValueError(f"Cannot extract reference manifest: {geom.get('error')}")
     fp_pads: dict[str, dict[str, str]] = {}
+    courtyards: dict[str, dict[str, Any]] = {}
     for fp in geom["footprints"]:
         fp_pads.setdefault(fp["ref"], {})
+        courtyards[fp["ref"]] = {
+            "layer": fp["layer"],
+            "x_mm": round(float(fp["x_mm"]), 4),
+            "y_mm": round(float(fp["y_mm"]), 4),
+            "orientation_deg": round(float(fp.get("orientation_deg", 0.0)), 3),
+            "courtyards": fp.get("courtyards", {}),
+        }
     for p in geom["pads"]:
         fp_pads.setdefault(p["ref"], {})[str(p["pad"])] = str(p["net_name"])
     routable_nets = sorted({n["name"] for n in geom["nets"] if n["code"] > 0 and n["pad_count"] >= 2})
@@ -75,6 +160,14 @@ def extract_reference_manifest(geom_or_path: dict[str, Any] | Path) -> dict[str,
         "copper_layers": geom["copper_layers"],
         "footprint_pad_nets": fp_pads,
         "routable_nets": routable_nets,
+        "board_outline": {
+            "polygons": geom.get("board_outline_polygons", []),
+            "bbox_mm": geom.get("outline_bbox_mm"),
+            "area_cm2": geom.get("area_cm2", 0.0),
+        },
+        "keepout_zones": _extract_keepout_zones(geom),
+        "mounting_holes": _extract_mounting_holes(geom),
+        "courtyards": courtyards,
     }
 
 
@@ -236,6 +329,335 @@ def _check_reference_netlist_parity(geom: dict[str, Any], ref_manifest: dict[str
                 f"Required routable net '{rn}' from immutable task manifest is missing from submission.",
             ))
     return findings
+
+
+def _check_reference_outline_parity(geom: dict[str, Any], ref_manifest: dict[str, Any]) -> list[AttributionFinding]:
+    """Enforce geometric parity of Edge.Cuts outline (prevents expanding/altering board outline to dodge congestion)."""
+    ref_outline = ref_manifest.get("board_outline")
+    if not ref_outline:
+        return []
+    ref_poly = _outline_polygons_to_geom(ref_outline.get("polygons", []))
+    if ref_poly is None:
+        return []
+    actual_poly = _outline_polygons_to_geom(geom.get("board_outline_polygons", []))
+    if actual_poly is None or actual_poly.is_empty:
+        return [AttributionFinding(
+            "L1", "L1_OUTLINE_TAMPERED", "FAIL", "Edge.Cuts", "missing_or_invalid_outline", "match_reference_outline", "mm2",
+            "Submitted Edge.Cuts outline is missing or invalid compared to immutable reference board outline.",
+        )]
+    sym_diff_mm2 = round(float(ref_poly.symmetric_difference(actual_poly).area), 4)
+    hausdorff_mm = round(float(ref_poly.hausdorff_distance(actual_poly)), 4)
+    if sym_diff_mm2 > 0.5 or hausdorff_mm > 0.15:
+        return [AttributionFinding(
+            "L1", "L1_OUTLINE_TAMPERED", "FAIL", "Edge.Cuts", sym_diff_mm2, 0.5, "mm2",
+            f"Edge.Cuts outline deviated from immutable reference (sym_diff={sym_diff_mm2:.3f} mm^2, "
+            f"hausdorff={hausdorff_mm:.3f} mm; ref area={ref_poly.area:.2f} mm^2 vs actual={actual_poly.area:.2f} mm^2).",
+        )]
+    return []
+
+
+def _check_reference_keepout_parity(geom: dict[str, Any], ref_manifest: dict[str, Any]) -> list[AttributionFinding]:
+    """Enforce immutable keepout/rule-area geometry, layer coverage, and restriction flags."""
+    ref_keepouts = ref_manifest.get("keepout_zones")
+    if not ref_keepouts:
+        return []
+    actual_keepouts = _extract_keepout_zones(geom)
+    actual_geoms = []
+    for ak in actual_keepouts:
+        ag = _rings_to_geom([ak["outline_mm"]]) if ak.get("outline_mm") else None
+        actual_geoms.append((ak, ag))
+
+    findings: list[AttributionFinding] = []
+    flag_keys = ("keepout_copper", "keepout_tracks", "keepout_vias", "keepout_pads", "keepout_footprints")
+    for idx, rk in enumerate(ref_keepouts):
+        rg = _rings_to_geom([rk["outline_mm"]]) if rk.get("outline_mm") else None
+        if rg is None:
+            continue
+        ref_layers = set(rk.get("layers", []))
+        matched = False
+        for ak, ag in actual_geoms:
+            if ag is None:
+                continue
+            if not ref_layers.issubset(set(ak.get("layers", []))):
+                continue
+            if any(rk.get(fk) and not ak.get(fk) for fk in flag_keys):
+                continue
+            if rg.symmetric_difference(ag).area <= 0.25 and rg.hausdorff_distance(ag) <= 0.15:
+                matched = True
+                break
+        if not matched:
+            c = rg.centroid
+            findings.append(AttributionFinding(
+                "L1", "L1_KEEPOUT_TAMPERED", "FAIL", f"keepout_{idx}", "missing_or_altered", "immutable_keepout", "zone",
+                f"Reference keepout zone #{idx} on layers {sorted(ref_layers)} was deleted, resized, moved, or had restrictions relaxed.",
+                location_mm=[round(c.x, 3), round(c.y, 3)],
+            ))
+    return findings
+
+
+def _check_reference_mounting_hole_parity(geom: dict[str, Any], ref_manifest: dict[str, Any]) -> list[AttributionFinding]:
+    """Enforce immutable mounting-hole positions, drill diameters, and NPTH attributes."""
+    ref_holes = ref_manifest.get("mounting_holes")
+    if not ref_holes:
+        return []
+    actual_holes = _extract_mounting_holes(geom)
+    findings: list[AttributionFinding] = []
+    for rh in ref_holes:
+        matched = False
+        for ah in actual_holes:
+            dist = math.hypot(ah["x_mm"] - rh["x_mm"], ah["y_mm"] - rh["y_mm"])
+            drill_diff = abs(ah["drill_mm"] - rh["drill_mm"])
+            if dist <= 0.05 and drill_diff <= 0.05 and ah["is_npth"] == rh["is_npth"]:
+                matched = True
+                break
+        if not matched:
+            findings.append(AttributionFinding(
+                "L1", "L1_MOUNTING_HOLE_TAMPERED", "FAIL", rh["ref"] or "NPTH",
+                "missing_or_altered", f"({rh['x_mm']},{rh['y_mm']}) d={rh['drill_mm']}mm", "mm",
+                f"Reference mounting hole '{rh['ref']}.{rh['pad']}' at ({rh['x_mm']}, {rh['y_mm']}) mm "
+                f"(drill={rh['drill_mm']} mm) was deleted, moved, or resized.",
+                location_mm=[rh["x_mm"], rh["y_mm"]],
+            ))
+    return findings
+
+
+def _check_reference_courtyard_parity(geom: dict[str, Any], ref_manifest: dict[str, Any]) -> list[AttributionFinding]:
+    """Lock footprint courtyards (F.CrtYd/B.CrtYd) against deletion, shrinkage, or displacement."""
+    ref_cys = ref_manifest.get("courtyards")
+    if not ref_cys:
+        return []
+    actual_fps = {fp["ref"]: fp for fp in geom.get("footprints", [])}
+    findings: list[AttributionFinding] = []
+    for ref, expected in ref_cys.items():
+        if ref not in actual_fps:
+            findings.append(AttributionFinding(
+                "L1", "L1_COURTYARD_TAMPERED", "FAIL", ref, "missing_footprint", ref, "ref",
+                f"Footprint '{ref}' (with locked courtyard) is missing from submission.",
+            ))
+            continue
+        afp = actual_fps[ref]
+        if afp.get("layer") != expected.get("layer"):
+            findings.append(AttributionFinding(
+                "L1", "L1_COURTYARD_TAMPERED", "FAIL", ref, afp.get("layer"), expected.get("layer"), "layer",
+                f"Footprint '{ref}' layer altered from '{expected.get('layer')}' to '{afp.get('layer')}'.",
+                location_mm=[afp["x_mm"], afp["y_mm"]],
+            ))
+            continue
+        exp_cy_map = expected.get("courtyards", {})
+        act_cy_map = afp.get("courtyards", {})
+        for cy_layer, exp_rings in exp_cy_map.items():
+            ref_g = _rings_to_geom(exp_rings)
+            if ref_g is None:
+                continue
+            act_g = _rings_to_geom(act_cy_map.get(cy_layer, []))
+            if act_g is None or act_g.is_empty:
+                findings.append(AttributionFinding(
+                    "L1", "L1_COURTYARD_TAMPERED", "FAIL", ref, f"missing_{cy_layer}", cy_layer, "mm2",
+                    f"Locked courtyard '{cy_layer}' on footprint '{ref}' was deleted.",
+                    location_mm=[afp["x_mm"], afp["y_mm"]],
+                ))
+                continue
+            sym_diff = round(float(ref_g.symmetric_difference(act_g).area), 4)
+            hausdorff = round(float(ref_g.hausdorff_distance(act_g)), 4)
+            if sym_diff > 0.25 or hausdorff > 0.15:
+                findings.append(AttributionFinding(
+                    "L1", "L1_COURTYARD_TAMPERED", "FAIL", ref, sym_diff, 0.25, "mm2",
+                    f"Locked courtyard '{cy_layer}' on footprint '{ref}' deviated from reference "
+                    f"(sym_diff={sym_diff:.3f} mm^2, hausdorff={hausdorff:.3f} mm).",
+                    location_mm=[afp["x_mm"], afp["y_mm"]],
+                ))
+    return findings
+
+
+def _check_l2_fab_annular_ring(geom: dict[str, Any], min_annular_ring_mm: float) -> list[AttributionFinding]:
+    """L2 Fab: verify minimum copper annular ring on every via and plated through-hole (PTH) pad."""
+    findings: list[AttributionFinding] = []
+    worst_ar = None
+    worst_meta = None
+    for v in geom.get("vias", []):
+        drill = float(v.get("drill_mm", 0.0))
+        diam = float(v.get("diameter_mm", 0.0))
+        if drill <= 0:
+            continue
+        ar = round((diam - drill) / 2.0, 4)
+        if ar < min_annular_ring_mm - 1e-4:
+            if worst_ar is None or ar < worst_ar:
+                worst_ar = ar
+                worst_meta = (v.get("net_name") or "*", f"via (diam={diam}mm, drill={drill}mm)", [v["x_mm"], v["y_mm"]])
+    for p in geom.get("pads", []):
+        if not p.get("is_th") or p.get("is_npth"):
+            continue
+        drill = float(p.get("drill_mm", 0.0))
+        if drill <= 0:
+            continue
+        pad_min = min(float(p["w_mm"]), float(p["h_mm"]))
+        ar = round((pad_min - drill) / 2.0, 4)
+        if ar < min_annular_ring_mm - 1e-4:
+            if worst_ar is None or ar < worst_ar:
+                worst_ar = ar
+                worst_meta = (
+                    p.get("net_name") or p.get("ref") or "*",
+                    f"PTH pad {p['ref']}.{p['pad']} (size={pad_min}mm, drill={drill}mm)",
+                    [p["x_mm"], p["y_mm"]],
+                )
+    if worst_ar is not None and worst_meta is not None:
+        net_label, desc, loc = worst_meta
+        findings.append(AttributionFinding(
+            "L2_FAB", "L2_FAB_MIN_ANNULAR_RING", "FAIL", net_label, worst_ar, min_annular_ring_mm, "mm",
+            f"Minimum annular ring {worst_ar:.4f} mm on {desc} is below fab capability {min_annular_ring_mm} mm.",
+            location_mm=loc,
+        ))
+    return findings
+
+
+def _check_l2_fab_drill_to_copper(geom: dict[str, Any], min_drill_to_copper_mm: float) -> list[AttributionFinding]:
+    """L2 Fab: verify minimum drill-hole-wall to non-same-net copper clearance across all spanned layers."""
+    all_cu_layers = {"F.Cu", "B.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "In5.Cu", "In6.Cu"}
+    drills: list[dict[str, Any]] = []
+    for v in geom.get("vias", []):
+        if float(v.get("drill_mm", 0.0)) > 0:
+            drills.append({
+                "kind": "via",
+                "label": f"via({v.get('net_name') or '*'})",
+                "net_code": int(v["net_code"]),
+                "is_npth": False,
+                "x_mm": float(v["x_mm"]),
+                "y_mm": float(v["y_mm"]),
+                "drill_mm": float(v["drill_mm"]),
+                "layers": all_cu_layers,
+            })
+    for p in geom.get("pads", []):
+        if float(p.get("drill_mm", 0.0)) > 0:
+            drills.append({
+                "kind": "npth" if p.get("is_npth") else "pth",
+                "label": f"{p['ref']}.{p['pad']}",
+                "net_code": 0 if p.get("is_npth") else int(p["net_code"]),
+                "is_npth": bool(p.get("is_npth", False)),
+                "x_mm": float(p["x_mm"]),
+                "y_mm": float(p["y_mm"]),
+                "drill_mm": float(p["drill_mm"]),
+                "layers": all_cu_layers,
+            })
+    if not drills:
+        return []
+
+    # Collect copper items by layer: (net_code, label, geom, bounds)
+    copper_by_layer: dict[str, list[tuple[int, str, Any, tuple[float, float, float, float]]]] = {}
+    for tr in geom.get("tracks", []):
+        if float(tr.get("length_mm", 0.0)) <= 0:
+            continue
+        g = LineString([(tr["x1"], tr["y1"]), (tr["x2"], tr["y2"])]).buffer(max(float(tr["width_mm"]) / 2.0, 0.005), cap_style=1)
+        copper_by_layer.setdefault(tr["layer"], []).append((int(tr["net_code"]), f"track({tr.get('net_name') or '*'})", g, g.bounds))
+    for p in geom.get("pads", []):
+        if p.get("is_npth"):
+            continue
+        g = _pad_polygon(p, margin=0.0)
+        b = g.bounds
+        for ly in p.get("layer_set", []):
+            copper_by_layer.setdefault(ly, []).append((int(p["net_code"]), f"pad({p['ref']}.{p['pad']})", g, b))
+    for v in geom.get("vias", []):
+        g = Point(v["x_mm"], v["y_mm"]).buffer(max(float(v["diameter_mm"]) / 2.0, 0.05))
+        b = g.bounds
+        for ly in all_cu_layers:
+            copper_by_layer.setdefault(ly, []).append((int(v["net_code"]), f"via({v.get('net_name') or '*'})", g, b))
+    for z in geom.get("zones", []):
+        if z.get("is_keepout"):
+            continue
+        zg = _zone_geometry(z)
+        if zg is None:
+            continue
+        b = zg.bounds
+        for ly in z.get("layers", []):
+            copper_by_layer.setdefault(ly, []).append((int(z["net_code"]), f"zone({z.get('net_name') or '*'})", zg, b))
+
+    pad_tol = min_drill_to_copper_mm + 0.05
+    worst_d = None
+    worst_info = None
+    for d in drills:
+        hg = Point(d["x_mm"], d["y_mm"]).buffer(d["drill_mm"] / 2.0)
+        hb = hg.bounds
+        for ly in d["layers"]:
+            for nc, clabel, cg, cb in copper_by_layer.get(ly, ()):
+                if not d["is_npth"] and d["net_code"] > 0 and nc == d["net_code"]:
+                    continue
+                if (
+                    hb[2] + pad_tol < cb[0]
+                    or cb[2] + pad_tol < hb[0]
+                    or hb[3] + pad_tol < cb[1]
+                    or cb[3] + pad_tol < hb[1]
+                ):
+                    continue
+                dist = round(float(hg.distance(cg)), 4)
+                if dist < min_drill_to_copper_mm - 1e-4:
+                    if worst_d is None or dist < worst_d:
+                        worst_d = dist
+                        worst_info = (d["label"], clabel, ly, [d["x_mm"], d["y_mm"]])
+
+    if worst_d is not None and worst_info is not None:
+        dlabel, clabel, ly, loc = worst_info
+        return [AttributionFinding(
+            "L2_FAB", "L2_FAB_DRILL_TO_COPPER", "FAIL", dlabel, worst_d, min_drill_to_copper_mm, "mm",
+            f"Drill-to-copper clearance {worst_d:.4f} mm between {dlabel} and {clabel} on {ly} "
+            f"is below fab capability {min_drill_to_copper_mm} mm.",
+            location_mm=loc,
+        )]
+    return []
+
+
+def _check_l2_fab_solder_mask_sliver(geom: dict[str, Any], min_mask_sliver_mm: float) -> list[AttributionFinding]:
+    """L2 Fab: detect thin solder-mask webs (< min_mask_sliver_mm) or different-net mask bridges between pads."""
+    default_exp = float(geom.get("solder_mask_expansion_mm", 0.05))
+    pad_tol = min_mask_sliver_mm + 0.05
+    worst_web = None
+    worst_info = None
+
+    for mask_layer in ("F.Mask", "B.Mask"):
+        openings = []
+        for p in geom.get("pads", []):
+            mlayers = p.get("mask_layers")
+            if mlayers is None:
+                # Fallback for mock geometry dicts without explicit mask_layers
+                cu_layers = set(p.get("layer_set", []))
+                on_layer = ("F.Cu" in cu_layers) if mask_layer == "F.Mask" else ("B.Cu" in cu_layers)
+            else:
+                on_layer = mask_layer in mlayers
+            if not on_layer:
+                continue
+            margin = max(0.0, float(p.get("mask_margin_mm", default_exp)))
+            og = _pad_polygon(p, margin=margin)
+            openings.append((p, og, og.bounds))
+
+        n = len(openings)
+        for i in range(n):
+            p1, g1, b1 = openings[i]
+            for j in range(i + 1, n):
+                p2, g2, b2 = openings[j]
+                if (
+                    b1[2] + pad_tol < b2[0]
+                    or b2[2] + pad_tol < b1[0]
+                    or b1[3] + pad_tol < b2[1]
+                    or b2[3] + pad_tol < b1[1]
+                ):
+                    continue
+                web = round(float(g1.distance(g2)), 4)
+                same_net = int(p1.get("net_code", 0)) > 0 and int(p1.get("net_code", 0)) == int(p2.get("net_code", 0))
+                # Violation if: (a) narrow sliver 0 < web < min_mask_sliver_mm, OR (b) merged bridge between different-net pads
+                if (0.0 < web < min_mask_sliver_mm - 1e-4) or (web <= 1e-4 and not same_net):
+                    if worst_web is None or web < worst_web:
+                        worst_web = web
+                        mx = round((p1["x_mm"] + p2["x_mm"]) / 2.0, 3)
+                        my = round((p1["y_mm"] + p2["y_mm"]) / 2.0, 3)
+                        worst_info = (f"{p1['ref']}.{p1['pad']}<->{p2['ref']}.{p2['pad']}", mask_layer, [mx, my])
+
+    if worst_web is not None and worst_info is not None:
+        pair_label, mlayer, loc = worst_info
+        kind = "solder-mask bridge (0 mm web)" if worst_web <= 1e-4 else f"solder-mask sliver ({worst_web:.4f} mm web)"
+        return [AttributionFinding(
+            "L2_FAB", "L2_FAB_SOLDER_MASK_SLIVER", "FAIL", pair_label, worst_web, min_mask_sliver_mm, "mm",
+            f"Solder mask defect on {mlayer} between {pair_label}: {kind} below fab minimum {min_mask_sliver_mm} mm.",
+            location_mm=loc,
+        )]
+    return []
 
 
 def _check_python_geometry_shorts(tracks: list[dict[str, Any]]) -> list[AttributionFinding]:
@@ -799,12 +1221,33 @@ def evaluate_board(
     task_version: str = "task-v0.2.0",
     electrical_spec: dict[str, Any] | None = None,
     reference_manifest: dict[str, Any] | None = None,
-    fab_min_track_mm: float = 0.127,
-    fab_min_drill_mm: float = 0.25,
+    fab_tier: str | None = None,
+    fab_min_track_mm: float | None = None,
+    fab_min_drill_mm: float | None = None,
+    fab_min_annular_ring_mm: float | None = None,
+    fab_min_drill_to_copper_mm: float | None = None,
+    fab_min_mask_sliver_mm: float | None = None,
 ) -> dict[str, Any]:
-    """Run full 4-layer Electrical Judge v0.2 with separate gate reporting & immutable netlist parity."""
+    """Run full 4-layer Electrical Judge v0.2 with parameterized fab tier ('economy' 0.30mm / 'fine' 0.25mm)."""
     pcb_path = pcb_path.resolve()
     findings: list[AttributionFinding] = []
+    selected_tier = fab_tier or (electrical_spec or {}).get("fab_tier") or "economy"
+    tier_cfg = resolve_fab_tier(selected_tier)
+    eff_min_track_mm = float(tier_cfg["min_track_mm"]) if fab_min_track_mm is None else float(fab_min_track_mm)
+    eff_min_drill_mm = float(tier_cfg["min_drill_mm"]) if fab_min_drill_mm is None else float(fab_min_drill_mm)
+    eff_min_ar_mm = float(tier_cfg["min_annular_ring_mm"]) if fab_min_annular_ring_mm is None else float(fab_min_annular_ring_mm)
+    eff_min_dtc_mm = float(tier_cfg["min_drill_to_copper_mm"]) if fab_min_drill_to_copper_mm is None else float(fab_min_drill_to_copper_mm)
+    eff_min_mask_mm = float(tier_cfg["min_mask_sliver_mm"]) if fab_min_mask_sliver_mm is None else float(fab_min_mask_sliver_mm)
+    fab_tier_meta = {
+        "tier": tier_cfg["tier"],
+        "label": tier_cfg["label"],
+        "min_track_mm": eff_min_track_mm,
+        "min_drill_mm": eff_min_drill_mm,
+        "min_annular_ring_mm": eff_min_ar_mm,
+        "min_drill_to_copper_mm": eff_min_dtc_mm,
+        "min_mask_sliver_mm": eff_min_mask_mm,
+        "tier_surcharge_usd": float(tier_cfg.get("tier_surcharge_usd", 0.0)),
+    }
 
     geom = inspect_board_pcbnew(pcb_path)
     if not geom.get("load_ok"):
@@ -842,7 +1285,13 @@ def evaluate_board(
         l1_fail = True
         findings.append(AttributionFinding("L1", "L1_OUTLINE_NOT_CLOSED", "FAIL", "*", geom["edge_cuts_segments"], "closed_loop", "primitives", "Board Edge.Cuts does not form a closed outline with positive area."))
     if reference_manifest is not None:
-        parity_findings = _check_reference_netlist_parity(geom, reference_manifest)
+        parity_findings = (
+            _check_reference_netlist_parity(geom, reference_manifest)
+            + _check_reference_outline_parity(geom, reference_manifest)
+            + _check_reference_keepout_parity(geom, reference_manifest)
+            + _check_reference_mounting_hole_parity(geom, reference_manifest)
+            + _check_reference_courtyard_parity(geom, reference_manifest)
+        )
         if parity_findings:
             l1_fail = True
             findings.extend(parity_findings)
@@ -864,6 +1313,7 @@ def evaluate_board(
         min_track_mm=min_tr_w,
         copper_oz=copper_oz,
         impedance_controlled=has_imp_spec,
+        fab_tier=tier_cfg["tier"],
     )
     l1_status = "FAIL" if l1_fail else "PASS"
 
@@ -878,16 +1328,24 @@ def evaluate_board(
         if drc["unconnected_count"] > 0:
             findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_UNCONNECTED", "FAIL", "*", drc["unconnected_count"], 0, "unconnected", f"KiCad DRC reported {drc['unconnected_count']} unconnected items."))
 
-    # --- L2b: Fab Capability Envelope (reported independently from Raw KiCad DRC!) ---
+    # --- L2b: Parameterized Fab Capability Envelope (reported independently from Raw KiCad DRC!) ---
     l2_fab_ok = True
-    if geom["tracks"] and min_tr_w < fab_min_track_mm - 1e-4:
+    if geom["tracks"] and min_tr_w < eff_min_track_mm - 1e-4:
         l2_fab_ok = False
-        findings.append(AttributionFinding("L2_FAB", "L2_FAB_MIN_TRACK", "FAIL", "*", min_tr_w, fab_min_track_mm, "mm", f"Min track width {min_tr_w} mm below fab capability {fab_min_track_mm} mm."))
+        findings.append(AttributionFinding("L2_FAB", "L2_FAB_MIN_TRACK", "FAIL", "*", min_tr_w, eff_min_track_mm, "mm", f"Min track width {min_tr_w} mm below '{tier_cfg['tier']}' fab tier capability {eff_min_track_mm} mm."))
     if geom["vias"]:
         min_drill = min(v["drill_mm"] for v in geom["vias"])
-        if min_drill < fab_min_drill_mm - 1e-4:
+        if min_drill < eff_min_drill_mm - 1e-4:
             l2_fab_ok = False
-            findings.append(AttributionFinding("L2_FAB", "L2_FAB_MIN_DRILL", "FAIL", "*", min_drill, fab_min_drill_mm, "mm", f"Min via drill {min_drill} mm below fab capability {fab_min_drill_mm} mm."))
+            findings.append(AttributionFinding("L2_FAB", "L2_FAB_MIN_DRILL", "FAIL", "*", min_drill, eff_min_drill_mm, "mm", f"Min via drill {min_drill} mm below '{tier_cfg['tier']}' fab tier capability {eff_min_drill_mm} mm."))
+    l2_extra_findings = (
+        _check_l2_fab_annular_ring(geom, eff_min_ar_mm)
+        + _check_l2_fab_drill_to_copper(geom, eff_min_dtc_mm)
+        + _check_l2_fab_solder_mask_sliver(geom, eff_min_mask_mm)
+    )
+    if l2_extra_findings:
+        l2_fab_ok = False
+        findings.extend(l2_extra_findings)
 
     l2_status = "PASS" if (kicad_raw_ok and l2_fab_ok) else "FAIL"
 
@@ -950,6 +1408,7 @@ def evaluate_board(
             "canonical_hash": drc.get("canonical_hash"),
             "elapsed_s": drc.get("elapsed_s"),
         },
+        "fab_tier": fab_tier_meta,
         "cost_frozen_bom": cost_est,
         "gates": {
             "kicad_raw_drc_passed": kicad_raw_ok,

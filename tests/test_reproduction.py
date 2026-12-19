@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -12,7 +13,7 @@ from importlib import import_module
 from pathlib import Path
 from unittest.mock import patch
 
-from openpcb import router_inputs, routers
+from openpcb import bom_snapshot, judge, router_inputs, routers
 from openpcb.kicad_runner import run_kicad_drc
 
 d2 = import_module("scripts.02_router_ceiling")
@@ -159,3 +160,172 @@ class DrcPublication(unittest.TestCase):
                 self.assertFalse(outputs[-1].exists())
         self.assertEqual(len(set(outputs)), 6)
         self.assertNotIn(final, outputs)
+
+
+class FreeroutingPinning(unittest.TestCase):
+    def test_checksum_mismatch_refuses_extraction(self):
+        td = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch.object(routers, "_download_bytes", return_value=b"tampered archive"):
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                routers.fetch_freerouting_cli(dest_dir=td, platform_key="linux-x64")
+        self.assertEqual(list(td.iterdir()), [])
+
+    def test_valid_archive_extracts_and_detects_binary_tampering(self):
+        td = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        payload = b"#!/bin/sh\necho ok\n"
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+            info = tarfile.TarInfo("freerouting-cli")
+            info.size = len(payload)
+            tf.addfile(info, io.BytesIO(payload))
+        archive_bytes = buf.getvalue()
+        fake_assets = {
+            "linux-x64": {
+                "filename": "freerouting-cli-2.6.0-linux-x64.tar.gz",
+                "sha256": hashlib.sha256(archive_bytes).hexdigest(),
+                "binary_name": "freerouting-cli",
+                "binary_sha256": hashlib.sha256(payload).hexdigest(),
+            }
+        }
+        with (
+            patch.object(routers, "FREEROUTING_CLI_ASSETS", fake_assets),
+            patch.object(routers, "_download_bytes", return_value=archive_bytes),
+        ):
+            out = routers.fetch_freerouting_cli(dest_dir=td, platform_key="linux-x64")
+            self.assertTrue(out.is_file())
+            self.assertEqual(
+                routers.verify_freerouting_binary(out, platform_key="linux-x64"),
+                fake_assets["linux-x64"]["binary_sha256"],
+            )
+            out.write_bytes(b"#!/bin/sh\necho tampered\n")
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                routers.verify_freerouting_binary(out, platform_key="linux-x64")
+
+
+class L1L2ParityAndFabChecks(unittest.TestCase):
+    def _base_geom(self):
+        return {
+            "load_ok": True,
+            "copper_layers": 2,
+            "area_cm2": 20.0,
+            "outline_bbox_mm": [0.0, 0.0, 50.0, 40.0],
+            "board_outline_polygons": [{"exterior": [[0, 0], [50, 0], [50, 40], [0, 40]], "holes": []}],
+            "solder_mask_expansion_mm": 0.05,
+            "footprints": [
+                {
+                    "ref": "U1", "value": "IC", "footprint": "SOIC-8",
+                    "x_mm": 10.0, "y_mm": 10.0, "orientation_deg": 0.0, "layer": "F.Cu", "pad_count": 2,
+                    "courtyards": {"F.CrtYd": [[[8.0, 8.0], [12.0, 8.0], [12.0, 12.0], [8.0, 12.0]]]},
+                },
+                {
+                    "ref": "MH1", "value": "MH", "footprint": "MountingHole:MountingHole_3.2mm",
+                    "x_mm": 4.0, "y_mm": 4.0, "orientation_deg": 0.0, "layer": "F.Cu", "pad_count": 1,
+                    "courtyards": {},
+                },
+            ],
+            "pads": [
+                {
+                    "ref": "U1", "pad": "1", "net_code": 1, "net_name": "SIG",
+                    "x_mm": 9.0, "y_mm": 10.0, "w_mm": 0.6, "h_mm": 1.2, "shape": "rect",
+                    "drill_mm": 0.0, "attr": 1, "is_th": False, "is_npth": False,
+                    "layer_set": ["F.Cu"], "mask_layers": ["F.Mask"], "mask_margin_mm": 0.05,
+                },
+                {
+                    "ref": "U1", "pad": "2", "net_code": 2, "net_name": "GND",
+                    "x_mm": 11.0, "y_mm": 10.0, "w_mm": 0.6, "h_mm": 1.2, "shape": "rect",
+                    "drill_mm": 0.0, "attr": 1, "is_th": False, "is_npth": False,
+                    "layer_set": ["F.Cu"], "mask_layers": ["F.Mask"], "mask_margin_mm": 0.05,
+                },
+                {
+                    "ref": "MH1", "pad": "1", "net_code": 0, "net_name": "",
+                    "x_mm": 4.0, "y_mm": 4.0, "w_mm": 3.2, "h_mm": 3.2, "shape": "circle",
+                    "drill_mm": 3.2, "attr": 3, "is_th": True, "is_npth": True,
+                    "layer_set": [], "mask_layers": [], "mask_margin_mm": 0.0,
+                },
+            ],
+            "nets": [
+                {"code": 1, "name": "SIG", "pad_count": 1},
+                {"code": 2, "name": "GND", "pad_count": 1},
+            ],
+            "tracks": [
+                {"net_code": 1, "net_name": "SIG", "layer": "F.Cu", "width_mm": 0.2, "length_mm": 10.0, "x1": 9.0, "y1": 10.0, "x2": 19.0, "y2": 10.0},
+            ],
+            "vias": [
+                {"net_code": 2, "net_name": "GND", "x_mm": 25.0, "y_mm": 25.0, "diameter_mm": 0.6, "drill_mm": 0.3, "top_layer": "F.Cu", "bot_layer": "B.Cu"},
+            ],
+            "zones": [
+                {
+                    "net_code": 0, "net_name": "", "is_keepout": True,
+                    "keepout_copper": True, "keepout_tracks": True, "keepout_vias": False,
+                    "keepout_pads": False, "keepout_footprints": False,
+                    "layers": ["F.Cu"], "is_filled": False,
+                    "outline_mm": [[30.0, 20.0], [40.0, 20.0], [40.0, 30.0], [30.0, 30.0]],
+                    "filled_polygons_mm": [],
+                },
+            ],
+        }
+
+    def test_l1_outline_keepout_mounting_hole_courtyard_tampering(self):
+        base = self._base_geom()
+        manifest = judge.extract_reference_manifest(base)
+        self.assertEqual(judge._check_reference_outline_parity(base, manifest), [])
+        self.assertEqual(judge._check_reference_keepout_parity(base, manifest), [])
+        self.assertEqual(judge._check_reference_mounting_hole_parity(base, manifest), [])
+        self.assertEqual(judge._check_reference_courtyard_parity(base, manifest), [])
+
+        # Expand Edge.Cuts outline to dodge congestion
+        g_out = json.loads(json.dumps(base))
+        g_out["board_outline_polygons"][0]["exterior"] = [[0, 0], [70, 0], [70, 60], [0, 60]]
+        self.assertEqual([f.rule_id for f in judge._check_reference_outline_parity(g_out, manifest)], ["L1_OUTLINE_TAMPERED"])
+
+        # Relax keepout restriction
+        g_ko = json.loads(json.dumps(base))
+        g_ko["zones"][0]["keepout_tracks"] = False
+        self.assertEqual([f.rule_id for f in judge._check_reference_keepout_parity(g_ko, manifest)], ["L1_KEEPOUT_TAMPERED"])
+
+        # Move mounting hole
+        g_mh = json.loads(json.dumps(base))
+        g_mh["pads"][2]["x_mm"] = 6.0
+        self.assertEqual([f.rule_id for f in judge._check_reference_mounting_hole_parity(g_mh, manifest)], ["L1_MOUNTING_HOLE_TAMPERED"])
+
+        # Shrink courtyard
+        g_cy = json.loads(json.dumps(base))
+        g_cy["footprints"][0]["courtyards"]["F.CrtYd"] = [[[9.0, 9.0], [11.0, 9.0], [11.0, 11.0], [9.0, 11.0]]]
+        self.assertEqual([f.rule_id for f in judge._check_reference_courtyard_parity(g_cy, manifest)], ["L1_COURTYARD_TAMPERED"])
+
+    def test_l2_annular_ring_drill_to_copper_and_mask_sliver(self):
+        base = self._base_geom()
+        self.assertEqual(judge._check_l2_fab_annular_ring(base, 0.125), [])
+        self.assertEqual(judge._check_l2_fab_drill_to_copper(base, 0.20), [])
+        self.assertEqual(judge._check_l2_fab_solder_mask_sliver(base, 0.075), [])
+
+        # Thin via annular ring: (0.45 - 0.30) / 2 = 0.075 < 0.125 mm
+        g_ar = json.loads(json.dumps(base))
+        g_ar["vias"][0]["diameter_mm"] = 0.45
+        self.assertEqual([f.rule_id for f in judge._check_l2_fab_annular_ring(g_ar, 0.125)], ["L2_FAB_MIN_ANNULAR_RING"])
+
+        # Track too close to different-net via drill wall: drill radius 0.15, track half-width 0.10, dy=0.35 -> clearance 0.10 < 0.20 mm
+        g_dc = json.loads(json.dumps(base))
+        g_dc["tracks"].append({"net_code": 1, "net_name": "SIG", "layer": "F.Cu", "width_mm": 0.2, "length_mm": 10.0, "x1": 20.0, "y1": 25.35, "x2": 30.0, "y2": 25.35})
+        self.assertEqual([f.rule_id for f in judge._check_l2_fab_drill_to_copper(g_dc, 0.20)], ["L2_FAB_DRILL_TO_COPPER"])
+
+        # Thin solder mask sliver: pad widths 0.6 + 2*0.05 mask = 0.70 opening width; center spacing 0.74 -> 0.04 mm web < 0.075 mm
+        g_sm = json.loads(json.dumps(base))
+        g_sm["pads"][1]["x_mm"] = 9.74
+        self.assertEqual([f.rule_id for f in judge._check_l2_fab_solder_mask_sliver(g_sm, 0.075)], ["L2_FAB_SOLDER_MASK_SLIVER"])
+
+    def test_parameterized_fab_tiers_economy_vs_fine(self):
+        econ = bom_snapshot.resolve_fab_tier("economy")
+        fine = bom_snapshot.resolve_fab_tier("fine")
+        self.assertEqual(econ["min_drill_mm"], 0.30)
+        self.assertEqual(fine["min_drill_mm"], 0.25)
+        self.assertEqual(econ["tier_surcharge_usd"], 0.0)
+        self.assertGreater(fine["tier_surcharge_usd"], 0.0)
+        with self.assertRaises(ValueError):
+            bom_snapshot.resolve_fab_tier("nonexistent_tier")
+
+        c_econ = bom_snapshot.estimate_board_cost_frozen(4, 20.0, [], fab_tier="economy")
+        c_fine = bom_snapshot.estimate_board_cost_frozen(4, 20.0, [], fab_tier="fine")
+        self.assertEqual(c_econ["fab_tier"], "economy")
+        self.assertEqual(c_fine["fab_tier"], "fine")
+        self.assertAlmostEqual(c_fine["pcb_fab_usd"] - c_econ["pcb_fab_usd"], fine["tier_surcharge_usd"], places=4)

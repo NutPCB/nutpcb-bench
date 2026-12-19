@@ -8,6 +8,38 @@ BOM_SNAPSHOT_VERSION = "frozen-bom-2026-12-18-v0.2"
 KICAD_IMAGE = "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729"
 KICAD_VERSION_PIN = "9.0.9"
 FREEROUTING_VERSION = "2.6.0"
+FREEROUTING_RELEASE_BASE_URL = (
+    f"https://github.com/freerouting/freerouting/releases/download/v{FREEROUTING_VERSION}"
+)
+# Official SHA-256 checksums from freerouting-cli-2.6.0-checksums.txt (GitHub Release v2.6.0)
+FREEROUTING_CLI_ASSETS = {
+    "linux-arm64": {
+        "filename": f"freerouting-cli-{FREEROUTING_VERSION}-linux-arm64.tar.gz",
+        "sha256": "fdbe82a36a1ae1e937819670630cfb5d05e6844850afc0144792e5d6c4ca9ab5",
+        "binary_name": "freerouting-cli",
+    },
+    "linux-x64": {
+        "filename": f"freerouting-cli-{FREEROUTING_VERSION}-linux-x64.tar.gz",
+        "sha256": "dafccebde17577c6752e755eaba40504a6b37df03842b57be8b1bc9d17132445",
+        "binary_name": "freerouting-cli",
+    },
+    "macos-arm64": {
+        "filename": f"freerouting-cli-{FREEROUTING_VERSION}-macos-arm64.tar.gz",
+        "sha256": "3ddca95100520dcb8390e88c6b35ea0609a33e58c4c1892cc78f37f7a645ff5e",
+        "binary_name": "freerouting-cli",
+        "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+    },
+    "macos-x64": {
+        "filename": f"freerouting-cli-{FREEROUTING_VERSION}-macos-x64.tar.gz",
+        "sha256": "f10fc56f6a3683a1de179707713e6604da7422ab0b9d16ba53b10a4d7c763ee5",
+        "binary_name": "freerouting-cli",
+    },
+    "windows-x64": {
+        "filename": f"freerouting-cli-{FREEROUTING_VERSION}-windows-x64.zip",
+        "sha256": "2a93b1521468a2c8f27dadd2ac891b831448968e1ab8d5d3cf390d73b7fec263",
+        "binary_name": "freerouting-cli.exe",
+    },
+}
 KCT_VERSION = "0.30.0"
 
 # Hard policy constraints (Red Lines & RSI v0)

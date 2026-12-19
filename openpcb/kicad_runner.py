@@ -233,9 +233,33 @@ bbox = b.GetBoardEdgesBoundingBox()
 width_mm = mm(bbox.GetWidth()) if bbox.GetWidth() > 0 else 0.0
 height_mm = mm(bbox.GetHeight()) if bbox.GetHeight() > 0 else 0.0
 area_cm2 = round((width_mm * height_mm) / 100.0, 4)
+outline_bbox_mm = (
+    [mm(bbox.GetLeft()), mm(bbox.GetTop()), mm(bbox.GetRight()), mm(bbox.GetBottom())]
+    if bbox.GetWidth() > 0 and bbox.GetHeight() > 0
+    else None
+)
 
 ds = b.GetDesignSettings()
 copper_layers = b.GetCopperLayerCount()
+solder_mask_expansion_mm = mm(ds.m_SolderMaskExpansion) if hasattr(ds, "m_SolderMaskExpansion") else 0.05
+solder_mask_min_width_mm = mm(ds.m_SolderMaskMinWidth) if hasattr(ds, "m_SolderMaskMinWidth") else 0.0
+
+# Exact Edge.Cuts polygon outlines (exterior + internal cutout holes via KiCad SHAPE_POLY_SET)
+board_outline_polygons = []
+try:
+    out_poly_set = pcbnew.SHAPE_POLY_SET()
+    if b.GetBoardPolygonOutlines(out_poly_set):
+        for oi in range(out_poly_set.OutlineCount()):
+            ext = out_poly_set.Outline(oi)
+            ext_pts = [[mm(ext.CPoint(k).x), mm(ext.CPoint(k).y)] for k in range(ext.PointCount())]
+            holes = []
+            for hi in range(out_poly_set.HoleCount(oi)):
+                hc = out_poly_set.Hole(oi, hi)
+                holes.append([[mm(hc.CPoint(k).x), mm(hc.CPoint(k).y)] for k in range(hc.PointCount())])
+            if len(ext_pts) >= 3:
+                board_outline_polygons.append({"exterior": ext_pts, "holes": holes})
+except Exception:
+    pass
 
 # Edge.Cuts primitives (for true geometric outline-closure verification!)
 edge_primitives = []
@@ -265,11 +289,28 @@ for fp in b.GetFootprints():
     fpid = str(fp.GetFPID().GetUniStringLibId())
     pos = fp.GetPosition()
     fp_pads = list(fp.Pads())
+    courtyards = {}
+    if hasattr(fp, "GetCourtyard"):
+        for lid, lname in ((pcbnew.F_CrtYd, "F.CrtYd"), (pcbnew.B_CrtYd, "B.CrtYd")):
+            try:
+                cyset = fp.GetCourtyard(lid)
+                cy_polys = []
+                for oi in range(cyset.OutlineCount()):
+                    ext = cyset.Outline(oi)
+                    pts = [[mm(ext.CPoint(k).x), mm(ext.CPoint(k).y)] for k in range(ext.PointCount())]
+                    if len(pts) >= 3:
+                        cy_polys.append(pts)
+                if cy_polys:
+                    courtyards[lname] = cy_polys
+            except Exception:
+                pass
     footprints.append({
         "ref": ref, "value": val, "footprint": fpid,
         "x_mm": mm(pos.x), "y_mm": mm(pos.y),
+        "orientation_deg": round(float(fp.GetOrientationDegrees()), 3) if hasattr(fp, "GetOrientationDegrees") else 0.0,
         "layer": b.GetLayerName(fp.GetLayer()),
         "pad_count": len(fp_pads),
+        "courtyards": courtyards,
     })
     for pad in fp_pads:
         nc = pad.GetNetCode()
@@ -279,6 +320,12 @@ for fp in b.GetFootprints():
         psize = pad.GetSize()
         shape_code = int(pad.GetShape())
         shape_str = "circle" if shape_code == pcbnew.PAD_SHAPE_CIRCLE else ("oval" if shape_code == pcbnew.PAD_SHAPE_OVAL else "rect")
+        local_mask = pad.GetLocalSolderMaskMargin() if hasattr(pad, "GetLocalSolderMaskMargin") else None
+        mask_margin_mm = mm(local_mask) if local_mask is not None else solder_mask_expansion_mm
+        mask_layers = [
+            lname for lid, lname in ((pcbnew.F_Mask, "F.Mask"), (pcbnew.B_Mask, "B.Mask"))
+            if pad.IsOnLayer(lid)
+        ]
         pads.append({
             "ref": ref, "pad": pad.GetNumber(),
             "net_code": nc, "net_name": pad.GetNetname(),
@@ -288,7 +335,10 @@ for fp in b.GetFootprints():
             "drill_mm": mm(pad.GetDrillSize().x),
             "attr": int(pad.GetAttribute()),
             "is_th": pad.GetDrillSize().x > 0,
+            "is_npth": bool(pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH),
             "layer_set": [b.GetLayerName(l) for l in pad.GetLayerSet().CuStack()],
+            "mask_layers": mask_layers,
+            "mask_margin_mm": mask_margin_mm,
         })
 
 # Tracks & Vias
@@ -360,6 +410,9 @@ for z in b.Zones():
         "is_keepout": bool(is_keepout),
         "keepout_copper": bool(z.GetDoNotAllowCopperPour()) if is_keepout else False,
         "keepout_tracks": bool(z.GetDoNotAllowTracks()) if is_keepout else False,
+        "keepout_vias": bool(z.GetDoNotAllowVias()) if is_keepout else False,
+        "keepout_pads": bool(z.GetDoNotAllowPads()) if is_keepout else False,
+        "keepout_footprints": bool(z.GetDoNotAllowFootprints()) if is_keepout else False,
         "layers": z_layers,
         "is_filled": bool(z.IsFilled()),
         "outline_mm": poly_pts,
@@ -379,8 +432,12 @@ out = {
     "width_mm": width_mm,
     "height_mm": height_mm,
     "area_cm2": area_cm2,
+    "outline_bbox_mm": outline_bbox_mm,
+    "board_outline_polygons": board_outline_polygons,
     "edge_cuts_segments": len(edge_primitives),
     "edge_cuts_primitives": edge_primitives,
+    "solder_mask_expansion_mm": solder_mask_expansion_mm,
+    "solder_mask_min_width_mm": solder_mask_min_width_mm,
     "footprint_count": len(footprints),
     "pad_count": len(pads),
     "net_count_total": len([c for c in nets if c > 0]),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deliverable 2: Traditional Router Ceiling Baseline (Freerouting v2.6.0, kct 0.30.0, KiCad PnS audit).
+"""Deliverable 2: Traditional Router Baseline (60 s Budget) — Freerouting v2.6.0, kct 0.30.0, KiCad PnS audit.
 
 Runs traditional routers on a stratified set of real open-source boards (from Deliverable 1 audit)
 plus a PCBWorld fixture, under a strict wall-clock budget.
@@ -104,7 +104,7 @@ def main(*, fetch_inputs: bool = False) -> None:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    print(f"Selected {len(boards)} stratified boards for Traditional Router Ceiling:")
+    print(f"Selected {len(boards)} stratified boards for Traditional Router Baseline (60 s budget):")
     for b in boards:
         print(f"  - {b['task_id']} [{b['tier']}] {b['copper_layers']}L, {b['footprint_count']} fp, {b['routable_net_count']} nets, {b['pad_count']} pads")
 
@@ -284,14 +284,14 @@ def main(*, fetch_inputs: bool = False) -> None:
             f"{'PASS' if kc.get('drc_clean') else 'FAIL'} (err={kc.get('drc_errors')}, unconn={kc.get('drc_unconnected')}, {kc.get('route_elapsed_s')}s) |"
         )
 
-    md = f"""# Deliverable 2: Traditional Router Ceiling Baseline Report
+    md = f"""# Deliverable 2: Traditional Router Baseline Report (60 s Budget)
 
 - **Bench Version**: `{BENCH_VERSION}` | **KiCad DRC Pin**: `{KICAD_VERSION_PIN}` | **Per-Board Timeout Budget**: `60 s` | **Total Runtime**: {summary['elapsed_s']} s
-- **Evaluation Protocol**: {len(per_board_results)} stratified real open-source and fixture boards. Existing tracks/vias are stripped via `pcbnew`, an immutable `reference_manifest` is extracted prior to routing, each router routes from scratch, and outputs are judged by containerized KiCad 9.0.9 DRC + Electrical Judge `{JUDGE_VERSION}`.
+- **Evaluation Protocol**: {len(per_board_results)} stratified real open-source and fixture boards. Existing tracks/vias are stripped via `pcbnew`, an immutable `reference_manifest` is extracted prior to routing, each router routes from scratch under a **60 s per-board timeout budget**, and outputs are judged by containerized KiCad 9.0.9 DRC + Electrical Judge `{JUDGE_VERSION}`.
 
 D2 requires every board in [the pinned pilot](../data/router_inputs_v0.json). Missing or changed inputs stop the run. Router failures and timeouts stay in the denominator. Connectivity and DRC columns describe the output board. A fresh board from a nonzero `kct` exit is labeled `PARTIAL_NONZERO_EXIT` and inspected separately.
 
-## 1. Aggregate Ceiling Summary (Small Sample, n={len(per_board_results)})
+## 1. Aggregate 60 s Budget Baseline Summary (Small Sample, n={len(per_board_results)})
 
 | Traditional Router | Version | 100% Connectivity (0 Unconn) | KiCad 9 DRC Clean | Mean Route Time | Joint Pass Rate Interval (Unannotated Specs) |
 |---|---|---:|---:|---:|---|
@@ -314,7 +314,7 @@ D2 requires every board in [the pinned pilot](../data/router_inputs_v0.json). Mi
 
 ## 4. Key Engineering Findings (Scoped to n={len(per_board_results)} Pilot)
 
-1. **Pilot sizing caveat**: This {len(per_board_results)}-board sample serves as a feasibility baseline only and is **insufficient to establish a global ceiling** for traditional autorouters across arbitrary boards. Within this sample, Freerouting achieved {fr_agg['zero_unconnected_count']}/{fr_agg['n_boards']} full connectivity ({fr_agg['mean_route_time_s']} s mean) vs `kct` {kct_agg['zero_unconnected_count']}/{kct_agg['n_boards']}, indicating `kct` is currently better suited as an analysis/tooling utility than a high-complexity routing ceiling.
+1. **Pilot sizing & 60 s budget caveat**: This {len(per_board_results)}-board run under a fixed **60 s per-board timeout budget** is a feasibility baseline only—not a global upper bound for traditional autorouters across arbitrary boards or longer compute budgets. Within this sample, Freerouting achieved {fr_agg['zero_unconnected_count']}/{fr_agg['n_boards']} full connectivity ({fr_agg['mean_route_time_s']} s mean) vs `kct` {kct_agg['zero_unconnected_count']}/{kct_agg['n_boards']}, indicating `kct` is currently better suited as an analysis/tooling utility than as a high-complexity autorouter baseline.
 2. **Pre-existing footprint DRC noise on raw open-source boards**: Several sampled PCBench (`processed`/`raw`) and `open-schematics` boards carry pre-existing footprint/clearance DRC errors unrelated to routing; formal Canonical Suite tasks must verify DRC=0 reference baselines prior to inclusion.
 3. **Immutable netlist parity & interval reporting enforced**: Every D2 board is verified against its pre-routing `reference_manifest`. Because these raw open-source boards lack electrical specs, Electrical Judge reports `L3=INDETERMINATE` and bounds joint pass rate as `[0.0, hard_gate_pass_rate]`.
 """

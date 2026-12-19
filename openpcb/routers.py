@@ -8,22 +8,167 @@ P0-R1 hardened (v0.2.1):
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
 import os
+import platform
+import shutil
+import stat
 import subprocess
+import tarfile
+import tempfile
 import time
+import zipfile
 from pathlib import Path
 from typing import Any
 
+import requests
+
 from .kicad_runner import export_dsn, import_ses, run_kicad_drc
-from .versions import FREEROUTING_VERSION, KCT_VERSION
+from .versions import (
+    FREEROUTING_CLI_ASSETS,
+    FREEROUTING_RELEASE_BASE_URL,
+    FREEROUTING_VERSION,
+    KCT_VERSION,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
-FREEROUTING_BIN = ROOT / "tools" / "freerouting" / "freerouting-cli"
+FREEROUTING_DIR = ROOT / "tools" / "freerouting"
+FREEROUTING_BIN = FREEROUTING_DIR / "freerouting-cli"
 KCT_BIN = ROOT / ".venv" / "bin" / "kct"
 
 
+def detect_freerouting_platform() -> str:
+    """Map current OS/CPU to a pinned Freerouting CLI v2.6.0 release asset key."""
+    sys_name = platform.system().lower()
+    mach = platform.machine().lower()
+    if mach in ("arm64", "aarch64"):
+        arch = "arm64"
+    elif mach in ("x86_64", "amd64"):
+        arch = "x64"
+    else:
+        raise ValueError(f"Unsupported CPU architecture for Freerouting CLI v{FREEROUTING_VERSION}: {mach}")
+    if sys_name == "darwin":
+        key = f"macos-{arch}"
+    elif sys_name == "linux":
+        key = f"linux-{arch}"
+    elif sys_name == "windows":
+        key = f"windows-{arch}"
+    else:
+        raise ValueError(f"Unsupported OS for Freerouting CLI v{FREEROUTING_VERSION}: {sys_name}")
+    if key not in FREEROUTING_CLI_ASSETS:
+        raise ValueError(f"No pinned Freerouting CLI v{FREEROUTING_VERSION} asset for platform '{key}'")
+    return key
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_freerouting_archive(archive_path: Path, platform_key: str | None = None) -> str:
+    """Verify a downloaded Freerouting v2.6.0 release archive against its pinned SHA-256 checksum."""
+    key = platform_key or detect_freerouting_platform()
+    asset = FREEROUTING_CLI_ASSETS[key]
+    expected = asset["sha256"]
+    actual = sha256_file(archive_path)
+    if actual != expected:
+        raise ValueError(
+            f"Freerouting archive SHA-256 mismatch for {asset['filename']}: "
+            f"expected {expected}, got {actual}"
+        )
+    return actual
+
+
+def verify_freerouting_binary(bin_path: Path = FREEROUTING_BIN, platform_key: str | None = None) -> str:
+    """Verify the installed Freerouting binary (and sibling archive if present) against pinned SHA-256."""
+    if not bin_path.is_file() or not os.access(bin_path, os.X_OK):
+        raise ValueError(f"Freerouting binary missing or not executable: {bin_path}")
+    actual = sha256_file(bin_path)
+    key = platform_key
+    if key is None:
+        try:
+            key = detect_freerouting_platform()
+        except ValueError:
+            key = None
+    if key and key in FREEROUTING_CLI_ASSETS:
+        asset = FREEROUTING_CLI_ASSETS[key]
+        pinned_bin_hash = asset.get("binary_sha256")
+        if pinned_bin_hash and actual != pinned_bin_hash:
+            raise ValueError(
+                f"Freerouting binary SHA-256 mismatch for {key}: "
+                f"expected {pinned_bin_hash}, got {actual}"
+            )
+        for cand_name in (asset["filename"], "freerouting-cli.tar.gz", "freerouting-cli.zip"):
+            cand = bin_path.parent / cand_name
+            if cand.is_file():
+                verify_freerouting_archive(cand, platform_key=key)
+                break
+    return actual
+
+
+def _download_bytes(url: str, timeout_s: int = 120) -> bytes:
+    resp = requests.get(url, timeout=timeout_s)
+    resp.raise_for_status()
+    return resp.content
+
+
+def fetch_freerouting_cli(dest_dir: Path = FREEROUTING_DIR, platform_key: str | None = None) -> Path:
+    """Download, SHA-256 verify, and extract Freerouting CLI v2.6.0 into tools/freerouting/."""
+    key = platform_key or detect_freerouting_platform()
+    asset = FREEROUTING_CLI_ASSETS[key]
+    url = f"{FREEROUTING_RELEASE_BASE_URL}/{asset['filename']}"
+    raw = _download_bytes(url)
+    actual_sha = hashlib.sha256(raw).hexdigest()
+    if actual_sha != asset["sha256"]:
+        raise ValueError(
+            f"Downloaded Freerouting archive {asset['filename']} failed SHA-256 verification: "
+            f"expected {asset['sha256']}, got {actual_sha} (refusing to extract)."
+        )
+
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    archive_path = dest_dir / asset["filename"]
+    archive_path.write_bytes(raw)
+    bin_name = asset["binary_name"]
+    out_bin = dest_dir / bin_name
+
+    with tempfile.TemporaryDirectory(dir=dest_dir, prefix=".tmp_fr_") as td:
+        td_path = Path(td)
+        if asset["filename"].endswith(".tar.gz"):
+            with tarfile.open(archive_path, "r:gz") as tf:
+                members = [m for m in tf.getmembers() if m.isfile() and Path(m.name).name == bin_name]
+                if not members:
+                    raise ValueError(f"Binary '{bin_name}' not found inside {asset['filename']}")
+                src_f = tf.extractfile(members[0])
+                assert src_f is not None
+                tmp_bin = td_path / bin_name
+                tmp_bin.write_bytes(src_f.read())
+        elif asset["filename"].endswith(".zip"):
+            with zipfile.ZipFile(archive_path, "r") as zf:
+                names = [n for n in zf.namelist() if Path(n).name == bin_name]
+                if not names:
+                    raise ValueError(f"Binary '{bin_name}' not found inside {asset['filename']}")
+                tmp_bin = td_path / bin_name
+                tmp_bin.write_bytes(zf.read(names[0]))
+        else:
+            raise ValueError(f"Unsupported archive format: {asset['filename']}")
+
+        if asset.get("binary_sha256"):
+            got_bin_sha = sha256_file(tmp_bin)
+            if got_bin_sha != asset["binary_sha256"]:
+                raise ValueError(
+                    f"Extracted Freerouting binary SHA-256 mismatch: expected {asset['binary_sha256']}, got {got_bin_sha}"
+                )
+        tmp_bin.chmod(tmp_bin.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        shutil.move(str(tmp_bin), str(out_bin))
+    return out_bin
+
+
 def require_routers() -> None:
-    """Check both CLIs before touching any task files or prior run artifacts."""
+    """Check both CLIs exist, are executable, and pass Freerouting SHA-256 verification."""
     missing = [
         os.path.relpath(p, ROOT)
         for p in (FREEROUTING_BIN, KCT_BIN)
@@ -32,8 +177,13 @@ def require_routers() -> None:
     if missing:
         raise SystemExit(
             "D2 and D4 require executable router binaries. Missing or not executable: "
-            + ", ".join(missing) + ". See README.md (Router experiments)."
+            + ", ".join(missing)
+            + ". Run `.venv/bin/python -m openpcb.routers --fetch-freerouting` or see README.md."
         )
+    try:
+        verify_freerouting_binary(FREEROUTING_BIN)
+    except ValueError as exc:
+        raise SystemExit(f"Freerouting SHA-256 verification failed: {exc}") from exc
 
 
 def run_freerouting(
@@ -215,3 +365,25 @@ def run_kct_router(
         "drc_hash": drc.get("canonical_hash"),
         "stdout_tail": proc.stdout[-300:],
     }
+
+
+def _cli() -> int:
+    parser = argparse.ArgumentParser(description="Verify or fetch SHA-256 pinned Freerouting CLI v2.6.0")
+    parser.add_argument("--fetch-freerouting", action="store_true", help="Download, SHA-256 verify, and extract Freerouting CLI")
+    parser.add_argument("--verify-freerouting", action="store_true", help="Verify installed Freerouting CLI SHA-256")
+    parser.add_argument("--platform", default=None, choices=sorted(FREEROUTING_CLI_ASSETS.keys()), help="Override platform key")
+    args = parser.parse_args()
+    if args.fetch_freerouting:
+        out = fetch_freerouting_cli(platform_key=args.platform)
+        print(f"Verified & installed Freerouting CLI v{FREEROUTING_VERSION}: {out} (sha256={sha256_file(out)})")
+        return 0
+    if args.verify_freerouting:
+        digest = verify_freerouting_binary(FREEROUTING_BIN, platform_key=args.platform)
+        print(f"OK: {FREEROUTING_BIN} verified (sha256={digest})")
+        return 0
+    parser.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_cli())

@@ -5,6 +5,29 @@
   "live_api_pricing_allowed": false,
   "currency": "USD",
   "reference_fab_tier": "2L_4L_standard_FR4_1oz_100x100mm_qty5",
+  "default_fab_tier": "economy",
+  "fab_tiers": {
+    "economy": {
+      "label": "Economy Standard (2L/4L FR4 1oz)",
+      "min_track_mm": 0.127,
+      "min_drill_mm": 0.30,
+      "min_annular_ring_mm": 0.125,
+      "min_drill_to_copper_mm": 0.20,
+      "min_mask_sliver_mm": 0.075,
+      "tier_surcharge_usd": 0.0,
+      "tradeoff_note": "Standard economy 2L/4L mechanical drill (>=0.30 mm): lowest unit cost ($0 drill surcharge) and highest fabrication yield; limits dense fine-pitch fanout."
+    },
+    "fine": {
+      "label": "Fine / Advanced Mechanical (2L/4L FR4)",
+      "min_track_mm": 0.10,
+      "min_drill_mm": 0.25,
+      "min_annular_ring_mm": 0.10,
+      "min_drill_to_copper_mm": 0.175,
+      "min_mask_sliver_mm": 0.075,
+      "tier_surcharge_usd": 12.0,
+      "tradeoff_note": "Fine mechanical drill (>=0.25 mm) and tighter trace/annular limits: enables denser fanout at higher fab surcharge (+$12 fine-tier) and narrower drill-registration yield margin."
+    }
+  },
   "pcb_fab_cost_model": {
     "2_layer_base_usd": 2.00,
     "2_layer_per_cm2_usd": 0.04,

@@ -1,10 +1,33 @@
 {
-  "generated_at_utc": "2026-12-18T18:31:24.254192+00:00",
+  "generated_at_utc": "2026-12-19T04:11:45.688998+00:00",
   "meta": {
     "bench_version": "openpcb-v0.2.1-preview",
     "judge_version": "electrical-judge-v0.2.1",
     "schema_version": "openpcb-schema-v0.2",
     "bom_snapshot_version": "frozen-bom-2026-12-18-v0.2",
+    "default_fab_tier": "economy",
+    "fab_tiers": {
+      "economy": {
+        "label": "Economy Standard (2L/4L FR4 1oz)",
+        "min_track_mm": 0.127,
+        "min_drill_mm": 0.3,
+        "min_annular_ring_mm": 0.125,
+        "min_drill_to_copper_mm": 0.2,
+        "min_mask_sliver_mm": 0.075,
+        "tier_surcharge_usd": 0.0,
+        "tradeoff_note": "Standard economy 2L/4L mechanical drill (>=0.30 mm): lowest unit cost ($0 drill surcharge) and highest fabrication yield; limits dense fine-pitch fanout."
+      },
+      "fine": {
+        "label": "Fine / Advanced Mechanical (2L/4L FR4)",
+        "min_track_mm": 0.1,
+        "min_drill_mm": 0.25,
+        "min_annular_ring_mm": 0.1,
+        "min_drill_to_copper_mm": 0.175,
+        "min_mask_sliver_mm": 0.075,
+        "tier_surcharge_usd": 12.0,
+        "tradeoff_note": "Fine mechanical drill (>=0.25 mm) and tighter trace/annular limits: enables denser fanout at higher fab surcharge (+$12 fine-tier) and narrower drill-registration yield margin."
+      }
+    },
     "kicad_image": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
     "kicad_version_pin": "9.0.9",
     "max_main_leaderboard_layers": 8,
@@ -190,7 +213,9 @@
     {
       "solver": "Freerouting CLI v2.6.0",
       "category": "Traditional Autorouter",
-      "track": "Canonical Baseline (Real+Fixture Ceiling)",
+      "track": "Canonical Baseline (Real+Fixture, 60 s Budget)",
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)",
       "tasks_n": 9,
       "zero_unconn_rate": 0.7778,
       "drc_pass_rate": 0.2222,
@@ -206,7 +231,9 @@
     {
       "solver": "kicad-tools kct v0.30.0 (negotiated)",
       "category": "Traditional Autorouter",
-      "track": "Canonical Baseline (Real+Fixture Ceiling)",
+      "track": "Canonical Baseline (Real+Fixture, 60 s Budget)",
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)",
       "tasks_n": 9,
       "zero_unconn_rate": 0.1111,
       "drc_pass_rate": 0.0,
@@ -224,6 +251,8 @@
     {
       "solver": "Physics-Repaired Reference Oracle",
       "category": "Reference Upper Bound",
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)",
       "tasks_n": 5,
       "drc_pass_rate": 1.0,
       "joint_pass_definite": 5,
@@ -243,6 +272,8 @@
     {
       "solver": "Unadapted Nominal Layout (DRC-Only Baseline)",
       "category": "Static Baseline",
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)",
       "tasks_n": 5,
       "drc_pass_rate": 1.0,
       "joint_pass_definite": 1,
@@ -262,6 +293,8 @@
     {
       "solver": "Freerouting CLI v2.6.0 (Geometry-Only)",
       "category": "Traditional Autorouter",
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)",
       "tasks_n": 5,
       "drc_pass_rate": 1.0,
       "joint_pass_definite": 2,
@@ -281,6 +314,8 @@
     {
       "solver": "kicad-tools kct v0.30.0 (Geometry-Only)",
       "category": "Traditional Autorouter",
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)",
       "tasks_n": 5,
       "drc_pass_rate": 0.0,
       "joint_pass_definite": 0,
@@ -293,6 +328,80 @@
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
       "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py"
+    }
+  ],
+  "canonical_boards": [
+    {
+      "task_id": "canon_fix_pcbw_fix_02_crossover_board",
+      "tier": "T1_Simple",
+      "copper_layers": 2,
+      "routable_net_count": 3,
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
+    },
+    {
+      "task_id": "real_pcbench_t1_simple_pcb_005_easy_kitspace_grove_",
+      "tier": "T1_Simple",
+      "copper_layers": 2,
+      "routable_net_count": 4,
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
+    },
+    {
+      "task_id": "real_pcbench_t1_simple_pcb_020_not_in_d3_Practicas-",
+      "tier": "T1_Simple",
+      "copper_layers": 2,
+      "routable_net_count": 4,
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
+    },
+    {
+      "task_id": "real_pcbench_t2_medium_pcb_019_not_in_d3_Hardware_P",
+      "tier": "T2_Medium",
+      "copper_layers": 2,
+      "routable_net_count": 8,
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
+    },
+    {
+      "task_id": "real_pcbench_t2_medium_pcb_011_medium_kitspace_esp8",
+      "tier": "T2_Medium",
+      "copper_layers": 2,
+      "routable_net_count": 10,
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
+    },
+    {
+      "task_id": "real_pcbench_t3_hard_pcb_016_hard_fan_controller_",
+      "tier": "T3_Hard",
+      "copper_layers": 2,
+      "routable_net_count": 37,
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
+    },
+    {
+      "task_id": "real_pcbench_t3_hard_pcb_018_not_in_d3_16x12-bits",
+      "tier": "T3_Hard",
+      "copper_layers": 2,
+      "routable_net_count": 46,
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
+    },
+    {
+      "task_id": "real_opensch_t2_medium_os_015_LordsBoards_OPT40",
+      "tier": "T2_Medium",
+      "copper_layers": 4,
+      "routable_net_count": 7,
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
+    },
+    {
+      "task_id": "real_opensch_t1_simple_os_035_koki0517_ThylaThy",
+      "tier": "T1_Simple",
+      "copper_layers": 2,
+      "routable_net_count": 11,
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
     }
   ],
   "signature_scenarios": [
@@ -341,7 +450,9 @@
         "efdp_case": false,
         "failed_rules": [],
         "cost_usd": 10.7075
-      }
+      },
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
     },
     {
       "scenario_id": "CF1_Stackup_ThickCore_H080",
@@ -393,7 +504,9 @@
         "efdp_case": false,
         "failed_rules": [],
         "cost_usd": 25.7075
-      }
+      },
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
     },
     {
       "scenario_id": "CF2_RefPlane_Split_Slot",
@@ -445,7 +558,9 @@
         "efdp_case": false,
         "failed_rules": [],
         "cost_usd": 10.7075
-      }
+      },
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
     },
     {
       "scenario_id": "CF3_Current_Escalation_4A",
@@ -498,7 +613,9 @@
         "efdp_case": false,
         "failed_rules": [],
         "cost_usd": 10.7075
-      }
+      },
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
     },
     {
       "scenario_id": "CF4_FastEdge_Crosstalk_05ns",
@@ -547,7 +664,9 @@
         "efdp_case": false,
         "failed_rules": [],
         "cost_usd": 10.7075
-      }
+      },
+      "fab_tier": "economy",
+      "fab_tier_badge": "economy (≥0.30 mm)"
     }
   ],
   "showcase_maze": {
@@ -627,7 +746,9 @@
       ],
       "svg_preview": "data/showcase_maze/fab_output/maze_current_valid.svg",
       "png_preview": "data/showcase_maze/maze_current_preview.png"
-    }
+    },
+    "fab_tier": "economy",
+    "fab_tier_badge": "economy (≥0.30 mm)"
   },
   "rsi": {
     "task_count": 15,
@@ -1307,7 +1428,7 @@
       "json": "results/01_data_funnel_audit.json"
     },
     {
-      "deliverable": "D2: Traditional Router Ceiling",
+      "deliverable": "D2: Traditional Router Baseline (60 s Budget)",
       "script": "scripts/02_router_ceiling.py",
       "report": "reports/02_router_ceiling.md",
       "json": "results/02_router_ceiling.json"

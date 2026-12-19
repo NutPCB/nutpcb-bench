@@ -16,11 +16,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from openpcb.board_builder import FootprintDef, PadDef, TrackDef, ViaDef, ZoneDef, build_kicad9_pcb
 from openpcb.bom_snapshot import load_frozen_bom_snapshot
 from openpcb.judge import evaluate_board, extract_reference_manifest
 from openpcb.kicad_runner import inspect_board_pcbnew, run_kicad_drc, strip_tracks_for_routing
-from openpcb.routers import run_freerouting, run_kct_router
-from openpcb.versions import KICAD_IMAGE, MAX_MAIN_LEADERBOARD_LAYERS, RSI_POLICY, VERIFICATION_STATUS
+from openpcb.routers import FREEROUTING_BIN, run_freerouting, run_kct_router, verify_freerouting_binary
+from openpcb.versions import FREEROUTING_CLI_ASSETS, KICAD_IMAGE, MAX_MAIN_LEADERBOARD_LAYERS, RSI_POLICY, VERIFICATION_STATUS
 
 
 def main() -> None:
@@ -175,13 +176,154 @@ def main() -> None:
     assert abs(j1_pitch - 2.54) < 0.01, f"J1 pitch should be 2.54mm, got {j1_pitch}mm"
     print(f"[PASS] P2-1 Live: Maze J1 HDR_1x2_2.54 verified pitch = {j1_pitch:.2f} mm")
 
-    # 10. Static leaderboard, English-only & no path leak check
+    # 10. Static leaderboard, banner, EFDP formula, Freerouting SHA-256 & no path leak check
     html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     data_txt = (ROOT / "docs" / "data.json").read_text(encoding="utf-8")
+    assert "UNSEALED PREVIEW · NO LLM AGENTS YET" in html, "Missing required top banner in docs/index.html!"
     assert "UNSEALED PUBLIC PREVIEW" in html
+    assert "Traditional Router Ceiling" not in html, "Legacy 'Traditional Router Ceiling' label still in docs/index.html!"
+    assert "Traditional Router Ceiling" not in readme_src, "Legacy 'Traditional Router Ceiling' label still in README.md!"
+    assert "HardGates" in readme_src and "INDETERMINATE" in readme_src and "60 s" in readme_src
     assert "INDEPENDENT_META_BENCHMARK_AUDIT_LAYER" in data_txt
     assert home_prefix not in html and home_prefix not in data_txt
     assert "5 controlled single-variable" not in data_txt, "Legacy pilot_scope_note still in docs/data.json!"
+    assert len(FREEROUTING_CLI_ASSETS) == 5 and all(len(v["sha256"]) == 64 for v in FREEROUTING_CLI_ASSETS.values())
+    if FREEROUTING_BIN.is_file():
+        fr_digest = verify_freerouting_binary(FREEROUTING_BIN)
+        assert len(fr_digest) == 64
+        print(f"[PASS] Freerouting v2.6.0 SHA-256 verified: {fr_digest[:16]}...")
+
+    # 11. LIVE L1 ANTI-CHEAT: Expand Edge.Cuts outline to dodge congestion (KiCad DRC passes, L1 catches!)
+    with tempfile.TemporaryDirectory(dir=ROOT, prefix=".tmp_l1l2_test_") as td:
+        td_path = Path(td)
+        kg1_path = val_dir / "kg1_4l_mixed_clean.kicad_pcb"
+        expanded_pcb = td_path / "adv_expanded_outline.kicad_pcb"
+        # Expand 50x36 mm Edge.Cuts to 70x56 mm while keeping every footprint, pad, net, track, and via identical
+        txt = kg1_path.read_text(encoding="utf-8")
+        # Replace the 4 Edge.Cuts gr_line endpoints (50.0000 -> 70.0000, 36.0000 -> 56.0000)
+        new_lines = []
+        for ln in txt.splitlines():
+            if '(layer "Edge.Cuts")' in ln:
+                ln = ln.replace("50.0000", "70.0000").replace("36.0000", "56.0000")
+            new_lines.append(ln)
+        expanded_pcb.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+        v_exp = evaluate_board(expanded_pcb, "test::adv_outline_expand", reference_manifest=kg1_manifest)
+        exp_fails = {f["rule_id"] for f in v_exp["findings"] if f["status"] == "FAIL"}
+        assert v_exp["gates"]["kicad_raw_drc_passed"] is True, f"Expected raw KiCad DRC PASS on expanded outline: {v_exp['drc_summary']}"
+        assert v_exp["gates"]["l1_integrity_passed"] is False
+        assert "L1_OUTLINE_TAMPERED" in exp_fails, f"L1 failed to catch expanded Edge.Cuts outline: {exp_fails}"
+        assert v_exp["joint_passed"] is False
+        print("[PASS] L1 Live Anti-Cheat: Expanded Edge.Cuts outline (dodge congestion) passes raw DRC but blocked by L1_OUTLINE_TAMPERED")
+
+        # 12. LIVE L1 ANTI-CHEAT: Keepout, Mounting Hole, and Courtyard locking on a real KiCad 9 board
+        def _make_mech_board(out_p: Path, *, keepout_ok: bool = True, mh_x: float = 4.0, cy_w: float = 4.0) -> Path:
+            nets = {0: "", 1: "SIG", 2: "GND"}
+            fps = [
+                FootprintDef("U1", "IC", "OpenPCB:IC2", 16.0, 16.0, [
+                    PadDef("1", -1.5, 0.0, 1.0, 1.2, 1, "SIG"),
+                    PadDef("2", +1.5, 0.0, 1.0, 1.2, 2, "GND"),
+                ], courtyard_w=cy_w, courtyard_h=3.0),
+                FootprintDef("U2", "IC", "OpenPCB:IC2", 34.0, 16.0, [
+                    PadDef("1", -1.5, 0.0, 1.0, 1.2, 1, "SIG"),
+                    PadDef("2", +1.5, 0.0, 1.0, 1.2, 2, "GND"),
+                ], courtyard_w=4.0, courtyard_h=3.0),
+            ]
+            trs = [
+                TrackDef(14.5, 16.0, 14.5, 12.0, 0.25, "F.Cu", 1),
+                TrackDef(14.5, 12.0, 32.5, 12.0, 0.25, "F.Cu", 1),
+                TrackDef(32.5, 12.0, 32.5, 16.0, 0.25, "F.Cu", 1),
+                TrackDef(17.5, 16.0, 17.5, 20.0, 0.25, "F.Cu", 2),
+                TrackDef(17.5, 20.0, 35.5, 20.0, 0.25, "F.Cu", 2),
+                TrackDef(35.5, 20.0, 35.5, 16.0, 0.25, "F.Cu", 2),
+            ]
+            zones = [ZoneDef(0, "", "F.Cu", [(22.0, 24.0), (28.0, 24.0), (28.0, 29.0), (22.0, 29.0)], is_keepout=True)] if keepout_ok else []
+            build_kicad9_pcb(out_p, 50.0, 35.0, 2, nets, fps, trs, vias=[], zones=zones)
+            # Inject an NPTH mounting hole footprint MH1 before closing ')'
+            mh_block = (
+                '\t(footprint "MountingHole:MountingHole_3.2mm_M3"\n'
+                '\t\t(layer "F.Cu")\n'
+                '\t\t(uuid "11111111-2222-3333-4444-555555555555")\n'
+                f'\t\t(at {mh_x:.4f} 4.0000 0.0)\n'
+                '\t\t(property "Reference" "MH1" (at 0 -3.0 0) (layer "F.SilkS") (uuid "11111111-2222-3333-4444-555555555556") (effects (font (size 1 1) (thickness 0.15))))\n'
+                '\t\t(property "Value" "MH_3.2mm" (at 0 3.0 0) (layer "F.Fab") (uuid "11111111-2222-3333-4444-555555555557") (effects (font (size 1 1) (thickness 0.15))))\n'
+                '\t\t(pad "" np_thru_hole circle (at 0 0) (size 3.2000 3.2000) (drill 3.2000) (layers "*.Cu" "*.Mask") (uuid "11111111-2222-3333-4444-555555555558"))\n'
+                '\t)\n'
+            )
+            raw = out_p.read_text(encoding="utf-8")
+            idx = raw.rfind(")")
+            out_p.write_text(raw[:idx] + mh_block + ")\n", encoding="utf-8")
+            return out_p
+
+        mech_ref_pcb = _make_mech_board(td_path / "mech_ref.kicad_pcb")
+        mech_manifest = extract_reference_manifest(mech_ref_pcb)
+        assert len(mech_manifest["keepout_zones"]) == 1
+        assert len(mech_manifest["mounting_holes"]) == 1
+        v_mech_clean = evaluate_board(mech_ref_pcb, "test::mech_clean", reference_manifest=mech_manifest)
+        assert v_mech_clean["gates"]["l1_integrity_passed"] is True and v_mech_clean["gates"]["l2_fab_rules_passed"] is True, v_mech_clean["findings"]
+
+        v_ko = evaluate_board(_make_mech_board(td_path / "mech_no_ko.kicad_pcb", keepout_ok=False), "test::ko_del", reference_manifest=mech_manifest)
+        assert "L1_KEEPOUT_TAMPERED" in {f["rule_id"] for f in v_ko["findings"] if f["status"] == "FAIL"}
+
+        v_mh = evaluate_board(_make_mech_board(td_path / "mech_mh_move.kicad_pcb", mh_x=8.0), "test::mh_move", reference_manifest=mech_manifest)
+        assert "L1_MOUNTING_HOLE_TAMPERED" in {f["rule_id"] for f in v_mh["findings"] if f["status"] == "FAIL"}
+
+        v_cy = evaluate_board(_make_mech_board(td_path / "mech_cy_shrink.kicad_pcb", cy_w=2.0), "test::cy_shrink", reference_manifest=mech_manifest)
+        assert "L1_COURTYARD_TAMPERED" in {f["rule_id"] for f in v_cy["findings"] if f["status"] == "FAIL"}
+        print("[PASS] L1 Live Anti-Cheat: Keepout deletion, mounting-hole shift, and courtyard shrinkage all caught")
+
+        # 13. LIVE L2 FAB ENVELOPE: Annular Ring, Drill-to-Copper, and Solder-Mask Sliver
+        def _make_l2_board(out_p: Path, *, via_diam: float = 0.65, via_drill: float = 0.30, tr_y_near_via: float = 12.0, pad2_dx: float = 1.5) -> Path:
+            nets = {0: "", 1: "SIG", 2: "GND"}
+            fps = [
+                FootprintDef("U1", "IC", "OpenPCB:IC2", 16.0, 16.0, [
+                    PadDef("1", -1.5, 0.0, 1.0, 1.2, 1, "SIG"),
+                    PadDef("2", pad2_dx, 0.0, 1.0, 1.2, 2, "GND"),
+                ], courtyard_w=6.0, courtyard_h=3.0),
+                FootprintDef("U2", "IC", "OpenPCB:IC2", 34.0, 16.0, [
+                    PadDef("1", -1.5, 0.0, 1.0, 1.2, 1, "SIG"),
+                    PadDef("2", +1.5, 0.0, 1.0, 1.2, 2, "GND"),
+                ], courtyard_w=6.0, courtyard_h=3.0),
+            ]
+            trs = [
+                TrackDef(14.5, 16.0, 14.5, tr_y_near_via, 0.25, "F.Cu", 1),
+                TrackDef(14.5, tr_y_near_via, 32.5, tr_y_near_via, 0.25, "F.Cu", 1),
+                TrackDef(32.5, tr_y_near_via, 32.5, 16.0, 0.25, "F.Cu", 1),
+                TrackDef(16.0 + pad2_dx, 16.0, 16.0 + pad2_dx, 22.0, 0.25, "F.Cu", 2),
+                TrackDef(16.0 + pad2_dx, 22.0, 35.5, 22.0, 0.25, "F.Cu", 2),
+                TrackDef(35.5, 22.0, 35.5, 16.0, 0.25, "F.Cu", 2),
+            ]
+            vias = [ViaDef(25.0, 22.0, via_diam, via_drill, 2)]
+            return build_kicad9_pcb(out_p, 50.0, 35.0, 2, nets, fps, trs, vias=vias)
+
+        v_l2_clean = evaluate_board(_make_l2_board(td_path / "l2_clean.kicad_pcb"), "test::l2_clean")
+        assert v_l2_clean["gates"]["l2_fab_rules_passed"] is True, v_l2_clean["findings"]
+
+        # Annular ring: (0.45 - 0.30) / 2 = 0.075 mm < 0.125 mm
+        v_ar = evaluate_board(_make_l2_board(td_path / "l2_ar.kicad_pcb", via_diam=0.45, via_drill=0.30), "test::l2_ar")
+        assert v_ar["gates"]["l2_fab_rules_passed"] is False
+        assert "L2_FAB_MIN_ANNULAR_RING" in {f["rule_id"] for f in v_ar["findings"] if f["status"] == "FAIL"}
+
+        # Drill-to-copper: GND via at y=22.0 (drill r=0.15), SIG track at y=21.60 (half-width=0.125) -> dist = 0.40 - 0.15 - 0.125 = 0.125 < 0.20 mm
+        v_dc = evaluate_board(_make_l2_board(td_path / "l2_dc.kicad_pcb", tr_y_near_via=21.60), "test::l2_dc")
+        assert v_dc["gates"]["l2_fab_rules_passed"] is False
+        assert "L2_FAB_DRILL_TO_COPPER" in {f["rule_id"] for f in v_dc["findings"] if f["status"] == "FAIL"}
+
+        # Solder mask sliver: pad1 at x=-1.5 (w=1.0, mask +0.05 -> right edge -0.95), pad2 at x=-0.36 (w=1.0, mask +0.05 -> left edge -0.91) -> web = 0.04 mm < 0.075 mm
+        v_sm = evaluate_board(_make_l2_board(td_path / "l2_sm.kicad_pcb", pad2_dx=-0.36), "test::l2_sm")
+        assert v_sm["gates"]["l2_fab_rules_passed"] is False
+        assert "L2_FAB_SOLDER_MASK_SLIVER" in {f["rule_id"] for f in v_sm["findings"] if f["status"] == "FAIL"}
+
+        # Parameterized Fab Tier (economy 0.30 mm vs fine 0.25 mm): 0.26 mm via drill fails economy, passes fine (+$12)
+        p_26 = _make_l2_board(td_path / "l2_drill_026.kicad_pcb", via_diam=0.55, via_drill=0.26)
+        v_econ = evaluate_board(p_26, "test::fab_tier_economy", fab_tier="economy")
+        v_fine = evaluate_board(p_26, "test::fab_tier_fine", fab_tier="fine")
+        assert v_econ["fab_tier"]["tier"] == "economy" and v_econ["fab_tier"]["min_drill_mm"] == 0.30
+        assert v_econ["gates"]["l2_fab_rules_passed"] is False
+        assert "L2_FAB_MIN_DRILL" in {f["rule_id"] for f in v_econ["findings"] if f["status"] == "FAIL"}
+        assert v_fine["fab_tier"]["tier"] == "fine" and v_fine["fab_tier"]["min_drill_mm"] == 0.25
+        assert v_fine["gates"]["l2_fab_rules_passed"] is True, v_fine["findings"]
+        assert round(v_fine["cost_frozen_bom"]["pcb_fab_usd"] - v_econ["cost_frozen_bom"]["pcb_fab_usd"], 2) == 12.0
+        print("[PASS] L2 Live Fab Envelope: Annular ring, drill-to-copper, solder-mask sliver, and economy(0.30mm)/fine(0.25mm) tier lookup all verified")
 
     print("\nALL LIVE ADVERSARIAL, DETERMINISM, AND RED-LINE CHECKS PASSED!")
 

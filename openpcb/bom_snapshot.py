@@ -16,6 +16,19 @@ def load_frozen_bom_snapshot(path: Path = DEFAULT_SNAPSHOT_PATH) -> dict[str, An
     return data
 
 
+def resolve_fab_tier(
+    fab_tier: str | None = None,
+    snapshot_path: Path = DEFAULT_SNAPSHOT_PATH,
+) -> dict[str, Any]:
+    """Look up parameterized fab capability tier ('economy' 0.30mm vs 'fine' 0.25mm) from frozen BOM snapshot."""
+    snap = load_frozen_bom_snapshot(snapshot_path)
+    tiers = snap.get("fab_tiers") or {}
+    tier_key = (fab_tier or snap.get("default_fab_tier") or "economy").strip().lower()
+    if tier_key not in tiers:
+        raise ValueError(f"Unknown fab_tier {tier_key!r}; expected one of {sorted(tiers.keys())}")
+    return {"tier": tier_key, **tiers[tier_key]}
+
+
 def _classify_ref(ref: str, value: str = "", footprint: str = "") -> str:
     r = (ref or "").upper()
     v = (value or "").upper()
@@ -60,9 +73,11 @@ def estimate_board_cost_frozen(
     min_track_mm: float = 0.2,
     copper_oz: float = 1.0,
     impedance_controlled: bool = False,
+    fab_tier: str = "economy",
     snapshot_path: Path = DEFAULT_SNAPSHOT_PATH,
 ) -> dict[str, Any]:
     snap = load_frozen_bom_snapshot(snapshot_path)
+    tier_cfg = resolve_fab_tier(fab_tier, snapshot_path=snapshot_path)
     fab = snap["pcb_fab_cost_model"]
     cat = snap["component_catalog_usd"]
 
@@ -77,10 +92,10 @@ def estimate_board_cost_frozen(
     else:
         fab_cost = None  # Out-of-scope (>8 layers excluded from main leaderboard)
 
-    surcharges = 0.0
+    surcharges = float(tier_cfg.get("tier_surcharge_usd", 0.0))
     if copper_oz >= 2.0:
         surcharges += fab.get("copper_2oz_surcharge_usd", 18.0)
-    if min_track_mm < 0.127:
+    if min_track_mm < 0.127 and float(tier_cfg.get("tier_surcharge_usd", 0.0)) == 0.0:
         surcharges += fab["fine_pitch_surcharge_lt_0_127mm_usd"]
     if impedance_controlled:
         surcharges += fab["impedance_control_surcharge_usd"]
@@ -103,6 +118,9 @@ def estimate_board_cost_frozen(
         "snapshot_version": snap["snapshot_version"],
         "pricing_mode": snap["pricing_mode"],
         "currency": snap["currency"],
+        "fab_tier": tier_cfg["tier"],
+        "fab_tier_label": tier_cfg["label"],
+        "fab_min_drill_mm": tier_cfg["min_drill_mm"],
         "copper_layers": copper_layers,
         "area_cm2": round(area_cm2, 3),
         "pcb_fab_usd": None if fab_cost is None else round(fab_cost + surcharges, 4),
