@@ -35,7 +35,7 @@ from openpcb.board_builder import FootprintDef, PadDef, TrackDef, ViaDef, build_
 from openpcb.judge import evaluate_board
 from openpcb.kicad_runner import export_gerbers_and_drill
 from openpcb.rsi import register_task
-from openpcb.versions import BENCH_VERSION, JUDGE_VERSION, KICAD_VERSION_PIN
+from openpcb.versions import BENCH_VERSION, BOM_SNAPSHOT_VERSION, JUDGE_VERSION, KICAD_VERSION_PIN
 
 MAZE_DIR = ROOT / "data" / "showcase_maze"
 RESULTS_DIR = ROOT / "results"
@@ -403,16 +403,26 @@ def main() -> None:
     png_path = MAZE_DIR / "maze_current_preview.png"
     render_maze_png(meta, png_path)
 
+    valid_fab_tier = (v_valid.get("fab_tier") or {}).get("tier", "economy")
     out = {
         "bench_version": BENCH_VERSION,
         "judge_version": JUDGE_VERSION,
+        "bom_snapshot_version": BOM_SNAPSHOT_VERSION,
         "kicad_version": KICAD_VERSION_PIN,
+        "fab_tier": valid_fab_tier,
+        "reevaluation": {
+            "judge_version": JUDGE_VERSION,
+            "bom_snapshot_version": BOM_SNAPSHOT_VERSION,
+            "fab_tier": valid_fab_tier,
+            "main_leaderboard_score_flips": 0,
+        },
         "track": "showcase_non_leaderboard",
         "in_main_leaderboard": False,
         "elapsed_s": round(time.perf_counter() - t0, 2),
         "maze_design": {k: v for k, v in meta.items() if k not in ("solution_xy", "wall_segments")},
         "verifications": {
             "valid_board": {
+                "fab_tier": valid_fab_tier,
                 "layers": v_valid["layers"],
                 "drc_errors": v_valid["drc_summary"]["error_count"],
                 "drc_warnings": v_valid["drc_summary"]["warning_count"],

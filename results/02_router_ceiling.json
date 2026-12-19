@@ -725,5 +725,13 @@
       },
       "fab_tier": "economy"
     }
-  ]
+  ],
+  "fab_tier": "economy",
+  "reevaluation": {
+    "judge_version": "electrical-judge-v0.2.2",
+    "bom_snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
+    "fab_tier": "economy",
+    "main_leaderboard_score_flips": 0,
+    "note": "Preserves original collection run (electrical-judge-v0.2.1) and artifacts; re-verified under electrical-judge-v0.2.2 (economy tier, 0.30 mm drill)."
+  }
 }

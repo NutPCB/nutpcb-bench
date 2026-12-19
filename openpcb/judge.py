@@ -195,20 +195,166 @@ def extract_reference_manifest(geom_or_path: dict[str, Any] | Path) -> dict[str,
     }
 
 
-def _validate_reference_manifest(ref_manifest: dict[str, Any]) -> list[AttributionFinding]:
-    """Fail closed if a legacy/incomplete reference_manifest omits anti-cheat fields (P0-2 fix)."""
+def _is_finite_number(val: Any) -> bool:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        return False
+    return math.isfinite(float(val))
+
+
+def _is_valid_xy_ring(ring: Any) -> bool:
+    if not isinstance(ring, list) or len(ring) < 3:
+        return False
+    for pt in ring:
+        if not isinstance(pt, (list, tuple)) or len(pt) != 2:
+            return False
+        if not (_is_finite_number(pt[0]) and _is_finite_number(pt[1])):
+            return False
+    return True
+
+
+def _validate_fab_limit(name: str, val: Any, tier_limit: float, tier_name: str, max_mm: float = 100.0) -> float:
+    """Validate finiteness, numeric range, and non-loosening invariant for fab_min_* parameters."""
+    if not _is_finite_number(tier_limit) or float(tier_limit) <= 0.0:
+        raise ValueError(f"Invalid base fab tier limit for {name}: {tier_limit!r}")
+    base = float(tier_limit)
+    if val is None:
+        return base
+    if isinstance(val, bool):
+        raise ValueError(f"{name} must be a finite positive number, got bool {val!r}")
+    try:
+        f = float(val)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a finite positive number, got {val!r}") from exc
+    if not math.isfinite(f):
+        raise ValueError(f"{name} must be finite (NaN/Inf rejected), got {val!r}")
+    if f <= 0.0 or f > max_mm:
+        raise ValueError(f"{name}={f} mm out of valid range (0, {max_mm}] mm")
+    if f < base - 1e-6:
+        raise ValueError(
+            f"Refusing to loosen {name}={f} mm below '{tier_name}' fab tier "
+            f"limit ({base} mm); select an explicit fab_tier (e.g. 'fine') so cost and DRC stay bound."
+        )
+    return f
+
+
+def _validate_reference_manifest(ref_manifest: Any) -> list[AttributionFinding]:
+    """Fail closed on missing, version-mismatched, zero-area, or structurally malformed reference manifests."""
+    def _fail(rule_id: str, target: str, measured: str, msg: str) -> list[AttributionFinding]:
+        return [AttributionFinding("L1", rule_id, "FAIL", target, measured, MANIFEST_VERSION, "manifest", msg)]
+
+    if not isinstance(ref_manifest, dict):
+        return _fail("L1_REF_MANIFEST_INVALID", "*", type(ref_manifest).__name__, "Reference manifest must be a JSON object.")
+
     missing = [k for k in REQUIRED_MANIFEST_KEYS if k not in ref_manifest]
     if missing:
-        return [AttributionFinding(
-            "L1", "L1_REF_MANIFEST_INCOMPLETE", "FAIL", "*", ",".join(missing), MANIFEST_VERSION, "manifest",
+        return _fail(
+            "L1_REF_MANIFEST_INCOMPLETE", "*", ",".join(missing),
             f"Reference manifest is missing required anti-cheat fields ({', '.join(missing)}); "
             f"regenerate with extract_reference_manifest() ({MANIFEST_VERSION}).",
-        )]
-    if not isinstance(ref_manifest.get("board_outline"), dict) or not ref_manifest["board_outline"].get("polygons"):
-        return [AttributionFinding(
-            "L1", "L1_REF_MANIFEST_INCOMPLETE", "FAIL", "Edge.Cuts", "missing_board_outline_polygons", MANIFEST_VERSION, "manifest",
+        )
+
+    mv = ref_manifest.get("manifest_version")
+    if not isinstance(mv, str) or mv != MANIFEST_VERSION:
+        return _fail(
+            "L1_REF_MANIFEST_INVALID", "*", str(mv),
+            f"Reference manifest version '{mv}' does not exactly match required '{MANIFEST_VERSION}'.",
+        )
+
+    cl = ref_manifest.get("copper_layers")
+    if isinstance(cl, bool) or not isinstance(cl, int) or cl <= 0:
+        return _fail("L1_REF_MANIFEST_INVALID", "*", str(cl), f"Reference manifest copper_layers must be a positive int, got {cl!r}.")
+
+    fp_pads = ref_manifest.get("footprint_pad_nets")
+    if not isinstance(fp_pads, dict) or any(
+        not isinstance(ref, str) or not isinstance(pmap, dict)
+        or any(not isinstance(pn, str) or not isinstance(nn, str) for pn, nn in pmap.items())
+        for ref, pmap in fp_pads.items()
+    ):
+        return _fail("L1_REF_MANIFEST_INVALID", "*", "malformed_footprint_pad_nets", "Reference manifest footprint_pad_nets must map ref -> {pad: net_name}.")
+
+    rnets = ref_manifest.get("routable_nets")
+    if not isinstance(rnets, list) or any(not isinstance(n, str) for n in rnets):
+        return _fail("L1_REF_MANIFEST_INVALID", "*", "malformed_routable_nets", "Reference manifest routable_nets must be a list of strings.")
+
+    # Strict board_outline validation: non-empty list, finite coordinates, strictly positive polygon area.
+    bo = ref_manifest.get("board_outline")
+    if not isinstance(bo, dict):
+        return _fail("L1_REF_MANIFEST_INVALID", "Edge.Cuts", "non_dict_board_outline", "Reference manifest board_outline must be an object.")
+    polys = bo.get("polygons")
+    if not isinstance(polys, list) or len(polys) == 0:
+        return _fail(
+            "L1_REF_MANIFEST_INCOMPLETE", "Edge.Cuts", "empty_board_outline_polygons",
             f"Reference manifest has empty board_outline.polygons; cannot verify Edge.Cuts outline parity ({MANIFEST_VERSION}).",
-        )]
+        )
+    for idx, p_item in enumerate(polys):
+        if not isinstance(p_item, dict) or not _is_valid_xy_ring(p_item.get("exterior")):
+            return _fail("L1_REF_MANIFEST_INVALID", "Edge.Cuts", f"malformed_outline_polygon_{idx}", f"board_outline.polygons[{idx}].exterior is missing or malformed.")
+        holes = p_item.get("holes", [])
+        if not isinstance(holes, list) or any(not _is_valid_xy_ring(h) for h in holes):
+            return _fail("L1_REF_MANIFEST_INVALID", "Edge.Cuts", f"malformed_outline_holes_{idx}", f"board_outline.polygons[{idx}].holes is malformed.")
+    try:
+        outline_geom = _outline_polygons_to_geom(polys)
+    except Exception as exc:
+        return _fail("L1_REF_MANIFEST_INVALID", "Edge.Cuts", "geometry_error", f"Failed to reconstruct board_outline polygon: {exc}")
+    if outline_geom is None or outline_geom.is_empty or not math.isfinite(outline_geom.area) or outline_geom.area <= 1e-6:
+        return _fail(
+            "L1_REF_MANIFEST_INVALID", "Edge.Cuts", f"area={0.0 if outline_geom is None else round(float(outline_geom.area), 6)}",
+            "Reference manifest board_outline polygon has zero or non-positive area (fail-closed).",
+        )
+
+    # Strict keepout_zones validation
+    kos = ref_manifest.get("keepout_zones")
+    if not isinstance(kos, list):
+        return _fail("L1_REF_MANIFEST_INVALID", "keepout", "non_list_keepout_zones", "Reference manifest keepout_zones must be a list.")
+    for idx, kz in enumerate(kos):
+        if not isinstance(kz, dict) or not isinstance(kz.get("layers"), list) or any(not isinstance(ly, str) for ly in kz["layers"]):
+            return _fail("L1_REF_MANIFEST_INVALID", f"keepout_{idx}", "malformed_keepout", f"keepout_zones[{idx}] has invalid structure/layers.")
+        if not _is_valid_xy_ring(kz.get("outline_mm")):
+            return _fail("L1_REF_MANIFEST_INVALID", f"keepout_{idx}", "malformed_keepout_ring", f"keepout_zones[{idx}].outline_mm is malformed.")
+        try:
+            kg = _rings_to_geom([kz["outline_mm"]])
+        except Exception as exc:
+            return _fail("L1_REF_MANIFEST_INVALID", f"keepout_{idx}", "geometry_error", f"keepout_zones[{idx}] geometry invalid: {exc}")
+        if kg is None or kg.is_empty or kg.area <= 1e-6:
+            return _fail("L1_REF_MANIFEST_INVALID", f"keepout_{idx}", "zero_area_keepout", f"keepout_zones[{idx}] has non-positive area.")
+
+    # Strict mounting_holes validation
+    mhs = ref_manifest.get("mounting_holes")
+    if not isinstance(mhs, list):
+        return _fail("L1_REF_MANIFEST_INVALID", "mounting_holes", "non_list_mounting_holes", "Reference manifest mounting_holes must be a list.")
+    for idx, mh in enumerate(mhs):
+        if not isinstance(mh, dict):
+            return _fail("L1_REF_MANIFEST_INVALID", f"mh_{idx}", "malformed_mh", f"mounting_holes[{idx}] must be an object.")
+        if not (_is_finite_number(mh.get("x_mm")) and _is_finite_number(mh.get("y_mm")) and _is_finite_number(mh.get("drill_mm")) and float(mh["drill_mm"]) > 0.0):
+            return _fail("L1_REF_MANIFEST_INVALID", f"mh_{idx}", "invalid_mh_coords", f"mounting_holes[{idx}] has invalid coordinates or drill_mm.")
+        for dk in ("drill_x_mm", "drill_y_mm"):
+            if dk in mh and (not _is_finite_number(mh[dk]) or float(mh[dk]) <= 0.0):
+                return _fail("L1_REF_MANIFEST_INVALID", f"mh_{idx}", f"invalid_{dk}", f"mounting_holes[{idx}].{dk} must be finite positive.")
+        if "orientation_deg" in mh and not _is_finite_number(mh["orientation_deg"]):
+            return _fail("L1_REF_MANIFEST_INVALID", f"mh_{idx}", "invalid_orientation", f"mounting_holes[{idx}].orientation_deg must be finite.")
+        if "is_npth" not in mh or not isinstance(mh["is_npth"], bool):
+            return _fail("L1_REF_MANIFEST_INVALID", f"mh_{idx}", "invalid_is_npth", f"mounting_holes[{idx}].is_npth must be a bool.")
+
+    # Strict courtyards validation
+    cys = ref_manifest.get("courtyards")
+    if not isinstance(cys, dict):
+        return _fail("L1_REF_MANIFEST_INVALID", "courtyards", "non_dict_courtyards", "Reference manifest courtyards must be an object.")
+    for ref, entry in cys.items():
+        if not isinstance(ref, str) or not isinstance(entry, dict) or not isinstance(entry.get("layer"), str) or not isinstance(entry.get("courtyards"), dict):
+            return _fail("L1_REF_MANIFEST_INVALID", str(ref), "malformed_courtyard_entry", f"courtyards['{ref}'] has invalid structure.")
+        for cy_layer, rings in entry["courtyards"].items():
+            if not isinstance(cy_layer, str) or not isinstance(rings, list):
+                return _fail("L1_REF_MANIFEST_INVALID", ref, "malformed_courtyard_rings", f"courtyards['{ref}']['{cy_layer}'] must be a list of rings.")
+            if rings:
+                if any(not _is_valid_xy_ring(r) for r in rings):
+                    return _fail("L1_REF_MANIFEST_INVALID", ref, "malformed_courtyard_ring", f"courtyards['{ref}']['{cy_layer}'] contains malformed ring.")
+                try:
+                    cg = _rings_to_geom(rings)
+                except Exception as exc:
+                    return _fail("L1_REF_MANIFEST_INVALID", ref, "geometry_error", f"courtyards['{ref}']['{cy_layer}'] geometry error: {exc}")
+                if cg is None or cg.is_empty or cg.area <= 1e-6:
+                    return _fail("L1_REF_MANIFEST_INVALID", ref, "zero_area_courtyard", f"courtyards['{ref}']['{cy_layer}'] has non-positive area.")
+
     return []
 
 
@@ -1345,24 +1491,12 @@ def evaluate_board(
     findings: list[AttributionFinding] = []
     selected_tier = fab_tier or (electrical_spec or {}).get("fab_tier") or "economy"
     tier_cfg = resolve_fab_tier(selected_tier)
-    # P1-5 FIX: Disallow loosening fab overrides below the billed fab_tier (prevents economy billing with fine limits).
-    for override_name, override_val, tier_key in (
-        ("fab_min_track_mm", fab_min_track_mm, "min_track_mm"),
-        ("fab_min_drill_mm", fab_min_drill_mm, "min_drill_mm"),
-        ("fab_min_annular_ring_mm", fab_min_annular_ring_mm, "min_annular_ring_mm"),
-        ("fab_min_drill_to_copper_mm", fab_min_drill_to_copper_mm, "min_drill_to_copper_mm"),
-        ("fab_min_mask_sliver_mm", fab_min_mask_sliver_mm, "min_mask_sliver_mm"),
-    ):
-        if override_val is not None and float(override_val) < float(tier_cfg[tier_key]) - 1e-6:
-            raise ValueError(
-                f"Refusing to loosen {override_name}={override_val} mm below '{tier_cfg['tier']}' fab tier "
-                f"limit ({tier_cfg[tier_key]} mm); select an explicit fab_tier (e.g. 'fine') so cost and DRC stay bound."
-            )
-    eff_min_track_mm = float(tier_cfg["min_track_mm"]) if fab_min_track_mm is None else float(fab_min_track_mm)
-    eff_min_drill_mm = float(tier_cfg["min_drill_mm"]) if fab_min_drill_mm is None else float(fab_min_drill_mm)
-    eff_min_ar_mm = float(tier_cfg["min_annular_ring_mm"]) if fab_min_annular_ring_mm is None else float(fab_min_annular_ring_mm)
-    eff_min_dtc_mm = float(tier_cfg["min_drill_to_copper_mm"]) if fab_min_drill_to_copper_mm is None else float(fab_min_drill_to_copper_mm)
-    eff_min_mask_mm = float(tier_cfg["min_mask_sliver_mm"]) if fab_min_mask_sliver_mm is None else float(fab_min_mask_sliver_mm)
+    # P1-5 / P1-a FIX: Validate finiteness (reject NaN/Inf), positive range, and forbid loosening below billed fab_tier.
+    eff_min_track_mm = _validate_fab_limit("fab_min_track_mm", fab_min_track_mm, float(tier_cfg["min_track_mm"]), tier_cfg["tier"])
+    eff_min_drill_mm = _validate_fab_limit("fab_min_drill_mm", fab_min_drill_mm, float(tier_cfg["min_drill_mm"]), tier_cfg["tier"])
+    eff_min_ar_mm = _validate_fab_limit("fab_min_annular_ring_mm", fab_min_annular_ring_mm, float(tier_cfg["min_annular_ring_mm"]), tier_cfg["tier"])
+    eff_min_dtc_mm = _validate_fab_limit("fab_min_drill_to_copper_mm", fab_min_drill_to_copper_mm, float(tier_cfg["min_drill_to_copper_mm"]), tier_cfg["tier"])
+    eff_min_mask_mm = _validate_fab_limit("fab_min_mask_sliver_mm", fab_min_mask_sliver_mm, float(tier_cfg["min_mask_sliver_mm"]), tier_cfg["tier"])
     fab_tier_meta = {
         "tier": tier_cfg["tier"],
         "label": tier_cfg["label"],
@@ -1411,17 +1545,20 @@ def evaluate_board(
         findings.append(AttributionFinding("L1", "L1_OUTLINE_NOT_CLOSED", "FAIL", "*", geom["edge_cuts_segments"], "closed_loop", "primitives", "Board Edge.Cuts does not form a closed outline with positive area."))
     if reference_manifest is not None:
         manifest_errors = _validate_reference_manifest(reference_manifest)
-        parity_findings = (
-            manifest_errors
-            + _check_reference_netlist_parity(geom, reference_manifest)
-            + _check_reference_outline_parity(geom, reference_manifest)
-            + _check_reference_keepout_parity(geom, reference_manifest)
-            + _check_reference_mounting_hole_parity(geom, reference_manifest)
-            + _check_reference_courtyard_parity(geom, reference_manifest)
-        )
-        if parity_findings:
+        if manifest_errors:
             l1_fail = True
-            findings.extend(parity_findings)
+            findings.extend(manifest_errors)
+        else:
+            parity_findings = (
+                _check_reference_netlist_parity(geom, reference_manifest)
+                + _check_reference_outline_parity(geom, reference_manifest)
+                + _check_reference_keepout_parity(geom, reference_manifest)
+                + _check_reference_mounting_hole_parity(geom, reference_manifest)
+                + _check_reference_courtyard_parity(geom, reference_manifest)
+            )
+            if parity_findings:
+                l1_fail = True
+                findings.extend(parity_findings)
 
     short_findings = _check_python_geometry_shorts(geom["tracks"])
     conn_findings = _check_python_connectivity(geom)

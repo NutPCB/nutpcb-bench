@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-19T06:38:57.914511+00:00",
+  "generated_at_utc": "2026-12-19T08:06:21.615433+00:00",
   "meta": {
     "bench_version": "openpcb-v0.2.2-preview",
     "judge_version": "electrical-judge-v0.2.2",
@@ -29,6 +29,32 @@
       }
     },
     "pricing_disclaimer": "The +$12 fine-tier surcharge is an illustrative benchmark cost assumption. It is not a verified manufacturer quotation. Fabrication yield tradeoffs are qualitative and have not been experimentally calibrated.",
+    "result_provenance": {
+      "d2_router_baseline": {
+        "collected_bench_version": "openpcb-v0.2.1-preview",
+        "collected_judge_version": "electrical-judge-v0.2.1",
+        "reevaluated_judge_version": "electrical-judge-v0.2.2",
+        "fab_tier": "economy"
+      },
+      "d3_judge_validation": {
+        "collected_bench_version": "openpcb-v0.2.2-preview",
+        "collected_judge_version": "electrical-judge-v0.2.2",
+        "reevaluated_judge_version": "electrical-judge-v0.2.2",
+        "fab_tier": "economy"
+      },
+      "d4_signature_counterfactual": {
+        "collected_bench_version": "openpcb-v0.2.1-preview",
+        "collected_judge_version": "electrical-judge-v0.2.1",
+        "reevaluated_judge_version": "electrical-judge-v0.2.2",
+        "fab_tier": "economy"
+      },
+      "d5_showcase_maze": {
+        "collected_bench_version": "openpcb-v0.2.0-preview",
+        "collected_judge_version": "electrical-judge-v0.2.0",
+        "reevaluated_judge_version": "electrical-judge-v0.2.2",
+        "fab_tier": "economy"
+      }
+    },
     "kicad_image": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
     "kicad_version_pin": "9.0.9",
     "max_main_leaderboard_layers": 8,
@@ -770,6 +796,13 @@
       "png_preview": "data/showcase_maze/maze_current_preview.png"
     },
     "fab_tier": "economy",
+    "reevaluation": {
+      "judge_version": "electrical-judge-v0.2.2",
+      "bom_snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
+      "fab_tier": "economy",
+      "main_leaderboard_score_flips": 0,
+      "note": "Preserves original collection run (electrical-judge-v0.2.0) and artifacts; re-verified under electrical-judge-v0.2.2 (economy tier, 0.30 mm drill)."
+    },
     "fab_tier_badge": "economy (≥0.30 mm)"
   },
   "rsi": {

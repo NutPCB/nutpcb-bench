@@ -204,6 +204,32 @@ def build_data_payload() -> dict[str, Any]:
             "default_fab_tier": default_fab_tier,
             "fab_tiers": fab_tiers,
             "pricing_disclaimer": pricing_disclaimer,
+            "result_provenance": {
+                "d2_router_baseline": {
+                    "collected_bench_version": r_router.get("bench_version"),
+                    "collected_judge_version": r_router.get("judge_version"),
+                    "reevaluated_judge_version": (r_router.get("reevaluation") or {}).get("judge_version", r_router.get("judge_version")),
+                    "fab_tier": d2_cohort_tier,
+                },
+                "d3_judge_validation": {
+                    "collected_bench_version": r_judge.get("bench_version"),
+                    "collected_judge_version": r_judge.get("judge_version"),
+                    "reevaluated_judge_version": r_judge.get("judge_version"),
+                    "fab_tier": default_fab_tier,
+                },
+                "d4_signature_counterfactual": {
+                    "collected_bench_version": r_sig.get("bench_version"),
+                    "collected_judge_version": r_sig.get("judge_version"),
+                    "reevaluated_judge_version": (r_sig.get("reevaluation") or {}).get("judge_version", r_sig.get("judge_version")),
+                    "fab_tier": sig_cohort_tier,
+                },
+                "d5_showcase_maze": {
+                    "collected_bench_version": r_maze.get("bench_version"),
+                    "collected_judge_version": r_maze.get("judge_version"),
+                    "reevaluated_judge_version": (r_maze.get("reevaluation") or {}).get("judge_version", r_maze.get("judge_version")),
+                    "fab_tier": maze_tier,
+                },
+            },
             "kicad_image": KICAD_IMAGE,
             "kicad_version_pin": KICAD_VERSION_PIN,
             "max_main_leaderboard_layers": MAX_MAIN_LEADERBOARD_LAYERS,

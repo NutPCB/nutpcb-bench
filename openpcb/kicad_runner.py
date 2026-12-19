@@ -79,29 +79,65 @@ def canonicalize_drc(drc_json: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
+# Exact KiCad 9.0.9 built-in default mechanical rule values (0.0 = unset in .kicad_pro).
+# When switching to a finer fab tier (e.g. 'fine' 0.25 mm drill), ONLY absent keys or
+# values equal to KiCad's built-in defaults may be adjusted; any explicit task-specific
+# constraint in .kicad_pro or .kicad_dru is NEVER relaxed.
+_KICAD_DEFAULT_MECH_RULES: dict[str, tuple[float, ...]] = {
+    "min_through_hole_diameter": (0.0, 0.30),
+    "min_via_diameter": (0.0, 0.50),
+    "min_via_annular_width": (0.0, 0.10),
+    "min_hole_clearance": (0.0, 0.25),
+}
+
+
+def _is_default_rule_value(key: str, value: Any) -> bool:
+    if value is None:
+        return True
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return False
+    return any(abs(v - d) <= 1e-4 for d in _KICAD_DEFAULT_MECH_RULES.get(key, ()))
+
+
 def _write_tier_kicad_pro(pro_path: Path, tier_rules: dict[str, Any], base_pro: Path | None = None) -> None:
-    """Write a KiCad 9 .kicad_pro whose design_settings.rules match the selected fab tier."""
+    """Write a KiCad 9 .kicad_pro synced to the selected fab tier WITHOUT relaxing explicit project rules."""
     data: dict[str, Any] = {}
-    if base_pro is not None and base_pro.is_file():
-        try:
-            data = json.loads(base_pro.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            data = {}
+    has_base = base_pro is not None and base_pro.is_file()
+    if has_base:
+        assert base_pro is not None
+        # Fail closed on unreadable/corrupt .kicad_pro instead of silently discarding custom project rules.
+        loaded = json.loads(base_pro.read_text(encoding="utf-8"))
+        if not isinstance(loaded, dict):
+            raise ValueError(f"Expected JSON object in {base_pro.name}")
+        data = loaded
     board = data.setdefault("board", {})
+    if not isinstance(board, dict):
+        raise ValueError("Invalid 'board' section in .kicad_pro")
     ds = board.setdefault("design_settings", {})
+    if not isinstance(ds, dict):
+        raise ValueError("Invalid 'board.design_settings' section in .kicad_pro")
     rules = ds.setdefault("rules", {})
+    if not isinstance(rules, dict):
+        raise ValueError("Invalid 'board.design_settings.rules' section in .kicad_pro")
+
     min_drill = float(tier_rules["min_drill_mm"])
     min_ar = float(tier_rules["min_annular_ring_mm"])
     min_dtc = float(tier_rules["min_drill_to_copper_mm"])
-    min_tr = float(tier_rules["min_track_mm"])
     min_via_diam = round(min_drill + 2.0 * min_ar, 4)
-    rules["min_through_hole_diameter"] = min_drill
-    rules["min_via_annular_width"] = min_ar
-    rules["min_via_diameter"] = min_via_diam
-    rules["min_hole_clearance"] = min_dtc
-    # Keep track width <= tier limit if a stricter board rule existed
-    if "min_track_width" in rules and float(rules["min_track_width"]) > min_tr:
-        rules["min_track_width"] = min_tr
+
+    desired_defaults = {
+        "min_through_hole_diameter": min_drill,
+        "min_via_annular_width": min_ar,
+        "min_via_diameter": min_via_diam,
+        "min_hole_clearance": min_dtc,
+    }
+    for key, tier_val in desired_defaults.items():
+        if not has_base or key not in rules or _is_default_rule_value(key, rules.get(key)):
+            rules[key] = tier_val
+        # Else: project explicitly specified a custom task constraint -> preserve verbatim!
+    # Never relax explicit min_track_width, min_clearance, netclasses, severities, or custom rules.
     pro_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
@@ -120,9 +156,9 @@ def run_kicad_drc(
     # so a failed load (e.g. rc=3) can NEVER silently reuse a stale success report!
     out_path.unlink(missing_ok=True)
 
-    # P1-5 FIX: When evaluating under a non-default fab tier (e.g. 'fine' 0.25mm drill),
-    # stage a temporary copy with a .kicad_pro synced to that tier's mechanical rules
-    # so KiCad's built-in 0.30mm default does not reject valid fine-tier vias.
+    # P1-5 / P0 FIX: When evaluating under a non-default fab tier (e.g. 'fine' 0.25mm drill),
+    # stage a temporary copy preserving .kicad_dru custom rules and any explicit .kicad_pro
+    # task constraints, adjusting ONLY KiCad default manufacturing limits to match fab_tier.
     stage_dir: tempfile.TemporaryDirectory[str] | None = None
     run_pcb = pcb_path
     if fab_tier_rules and str(fab_tier_rules.get("tier", "economy")).lower() != "economy":
@@ -130,8 +166,22 @@ def run_kicad_drc(
         stage_path = Path(stage_dir.name)
         run_pcb = stage_path / pcb_path.name
         shutil.copy2(pcb_path, run_pcb)
+        sibling_dru = pcb_path.with_suffix(".kicad_dru")
+        if sibling_dru.is_file():
+            shutil.copy2(sibling_dru, run_pcb.with_suffix(".kicad_dru"))
         sibling_pro = pcb_path.with_suffix(".kicad_pro")
-        _write_tier_kicad_pro(run_pcb.with_suffix(".kicad_pro"), fab_tier_rules, base_pro=sibling_pro if sibling_pro.is_file() else None)
+        try:
+            _write_tier_kicad_pro(
+                run_pcb.with_suffix(".kicad_pro"),
+                fab_tier_rules,
+                base_pro=sibling_pro if sibling_pro.is_file() else None,
+            )
+        except (OSError, ValueError, TypeError) as exc:
+            stage_dir.cleanup()
+            return {
+                "ok": False, "returncode": -1, "elapsed_s": 0.0,
+                "stderr": f"Failed to stage tier .kicad_pro (fail-closed): {exc}", "stdout": "",
+            }
 
     mount_dir = Path(os.path.commonpath([run_pcb.parent, out_path.parent]))
     rel_pcb = run_pcb.relative_to(mount_dir)

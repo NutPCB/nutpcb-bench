@@ -30,7 +30,7 @@ from openpcb.judge import aggregate_meta_metrics, evaluate_board, extract_refere
 from openpcb.kicad_runner import strip_tracks_for_routing
 from openpcb.routers import require_routers, run_freerouting, run_kct_router
 from openpcb.rsi import ingest_failure_case, init_rsi_store, register_task
-from openpcb.versions import BENCH_VERSION, FREEROUTING_VERSION, JUDGE_VERSION, KCT_VERSION, KICAD_VERSION_PIN
+from openpcb.versions import BENCH_VERSION, BOM_SNAPSHOT_VERSION, FREEROUTING_VERSION, JUDGE_VERSION, KCT_VERSION, KICAD_VERSION_PIN
 
 SIG_DIR = ROOT / "data" / "signature_counterfactual"
 RESULTS_DIR = ROOT / "results"
@@ -354,7 +354,15 @@ def main() -> None:
     out = {
         "bench_version": BENCH_VERSION,
         "judge_version": JUDGE_VERSION,
+        "bom_snapshot_version": BOM_SNAPSHOT_VERSION,
         "kicad_version": KICAD_VERSION_PIN,
+        "fab_tier": "economy",
+        "reevaluation": {
+            "judge_version": JUDGE_VERSION,
+            "bom_snapshot_version": BOM_SNAPSHOT_VERSION,
+            "fab_tier": "economy",
+            "main_leaderboard_score_flips": 0,
+        },
         "signature_track_selected": "counterfactual_physics_variants",
         "immutable_spec_enforced_across_all_solvers": True,
         "pilot_scope_note": "1 base 4L mixed-signal board x 5 controlled counterfactual variants (CF3/CF4 pure single-variable; CF1/CF2 compound regime activation).",

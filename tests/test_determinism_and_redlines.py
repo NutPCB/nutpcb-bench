@@ -333,10 +333,42 @@ def main() -> None:
             raise AssertionError("Expected ValueError when loosening fab_min_drill_mm below economy tier!")
         except ValueError:
             pass
+        for bad_val in (float("nan"), float("inf"), float("-inf")):
+            try:
+                evaluate_board(p_26, "test::fab_nan_inf", fab_tier="economy", fab_min_drill_mm=bad_val)
+                raise AssertionError(f"Expected ValueError for fab_min_drill_mm={bad_val}!")
+            except ValueError:
+                pass
+
+        # P0 Live: fine tier MUST preserve .kicad_dru custom rules and explicit .kicad_pro task constraints!
+        p_dru = td_path / "fine_with_dru.kicad_pcb"
+        shutil.copy2(p_26, p_dru)
+        # p_26 has 0.25 mm tracks; custom .kicad_dru requires >= 0.35 mm -> fine tier MUST NOT drop .kicad_dru!
+        p_dru.with_suffix(".kicad_dru").write_text(
+            '(version 1)\n(rule "task_min_track" (constraint track_width (min 0.35mm)))\n',
+            encoding="utf-8",
+        )
+        v_fine_dru = evaluate_board(p_dru, "test::fine_preserves_dru", fab_tier="fine")
+        assert v_fine_dru["gates"]["kicad_raw_drc_passed"] is False, f"P0: fine tier dropped .kicad_dru rule! {v_fine_dru['drc_summary']}"
+
+        p_exp_pro = td_path / "fine_with_explicit_pro.kicad_pcb"
+        shutil.copy2(p_26, p_exp_pro)
+        # Explicit project rule requires min_through_hole_diameter = 0.40 mm (not KiCad default 0.30 mm) -> MUST NOT relax!
+        p_exp_pro.with_suffix(".kicad_pro").write_text(
+            json.dumps({"board": {"design_settings": {"rules": {"min_through_hole_diameter": 0.40}}}}),
+            encoding="utf-8",
+        )
+        v_fine_exp_pro = evaluate_board(p_exp_pro, "test::fine_preserves_explicit_pro", fab_tier="fine")
+        assert v_fine_exp_pro["gates"]["kicad_raw_drc_passed"] is False, f"P0: fine tier relaxed explicit 0.40mm .kicad_pro rule! {v_fine_exp_pro['drc_summary']}"
+
+        # P1-b Live: zero-area outline & mismatched version in reference_manifest must fail closed
+        bad_ver_m = json.loads(json.dumps(cf0_ref_committed := json.loads((cf0_dir / "CF0_Baseline_Nominal_ref_manifest.json").read_text(encoding="utf-8"))))
+        bad_ver_m["manifest_version"] = "ref-manifest-v0.2.1"
+        v_bad_ver = evaluate_board(cf0_dir / "CF0_Baseline_Nominal_repaired.kicad_pcb", "test::bad_manifest_ver", electrical_spec=spec_50ns, reference_manifest=bad_ver_m)
+        assert "L1_REF_MANIFEST_INVALID" in {f["rule_id"] for f in v_bad_ver["findings"] if f["status"] == "FAIL"}
 
         # P0-2 Live: Committed CF0 ref_manifest.json must block expanding CF0 outline 62x44 -> 72x44 mm,
         # and a stripped legacy 3-key manifest must fail closed with L1_REF_MANIFEST_INCOMPLETE.
-        cf0_ref_committed = json.loads((cf0_dir / "CF0_Baseline_Nominal_ref_manifest.json").read_text(encoding="utf-8"))
         assert cf0_ref_committed.get("manifest_version") == "ref-manifest-v0.2.2"
         cf0_exp = td_path / "cf0_expanded_72x44.kicad_pcb"
         cf0_lines = [

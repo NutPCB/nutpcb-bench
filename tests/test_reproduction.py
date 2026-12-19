@@ -13,7 +13,7 @@ from importlib import import_module
 from pathlib import Path
 from unittest.mock import patch
 
-from openpcb import bom_snapshot, judge, router_inputs, routers
+from openpcb import bom_snapshot, judge, kicad_runner, router_inputs, routers
 from openpcb.kicad_runner import run_kicad_drc
 
 d2 = import_module("scripts.02_router_ceiling")
@@ -212,6 +212,17 @@ class FreeroutingPinning(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                     routers.verify_freerouting_binary(dummy, platform_key=plat)
 
+    def test_windows_freerouting_path_uses_exe_extension(self):
+        td = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        win_path = routers.default_freerouting_bin(platform_key="windows-x64", base_dir=td)
+        lin_path = routers.default_freerouting_bin(platform_key="linux-x64", base_dir=td)
+        self.assertEqual(win_path.name, "freerouting-cli.exe")
+        self.assertEqual(lin_path.name, "freerouting-cli")
+        # Default resolution for windows-x64 must inspect freerouting-cli.exe
+        with patch.object(routers, "FREEROUTING_DIR", td):
+            with self.assertRaisesRegex(ValueError, r"freerouting-cli\.exe"):
+                routers.verify_freerouting_binary(platform_key="windows-x64")
+
 
 class L1L2ParityAndFabChecks(unittest.TestCase):
     def _base_geom(self):
@@ -395,3 +406,85 @@ class L1L2ParityAndFabChecks(unittest.TestCase):
         self.assertEqual(c_econ["fab_tier"], "economy")
         self.assertEqual(c_fine["fab_tier"], "fine")
         self.assertAlmostEqual(c_fine["pcb_fab_usd"] - c_econ["pcb_fab_usd"], fine["tier_surcharge_usd"], places=4)
+
+    def test_fab_limit_validation_rejects_nan_inf_and_invalid_ranges(self):
+        for bad in (float("nan"), float("inf"), float("-inf"), 0.0, -0.1, 150.0, True, False, "bad"):
+            with self.subTest(val=bad):
+                with self.assertRaises(ValueError):
+                    judge._validate_fab_limit("fab_min_drill_mm", bad, 0.30, "economy")
+        # Tightening within valid range is allowed; loosening below tier is rejected
+        self.assertEqual(judge._validate_fab_limit("fab_min_drill_mm", 0.35, 0.30, "economy"), 0.35)
+        with self.assertRaises(ValueError):
+            judge._validate_fab_limit("fab_min_drill_mm", 0.25, 0.30, "economy")
+
+    def test_manifest_strict_version_area_and_malformed_fail_closed(self):
+        base = self._base_geom()
+        manifest = judge.extract_reference_manifest(base)
+        self.assertEqual(judge._validate_reference_manifest(manifest), [])
+
+        # Exact version match required
+        bad_ver = json.loads(json.dumps(manifest))
+        bad_ver["manifest_version"] = "ref-manifest-v0.2.1"
+        self.assertEqual([f.rule_id for f in judge._validate_reference_manifest(bad_ver)], ["L1_REF_MANIFEST_INVALID"])
+
+        # Zero-area / collinear board outline polygon must fail closed
+        zero_area = json.loads(json.dumps(manifest))
+        zero_area["board_outline"]["polygons"] = [{"exterior": [[0, 0], [5, 0], [10, 0]], "holes": []}]
+        self.assertEqual([f.rule_id for f in judge._validate_reference_manifest(zero_area)], ["L1_REF_MANIFEST_INVALID"])
+
+        # NaN coordinates in outline must fail closed without unhandled exception
+        nan_outline = json.loads(json.dumps(manifest))
+        nan_outline["board_outline"]["polygons"] = [{"exterior": [[float("nan"), 0], [10, 0], [10, 10]], "holes": []}]
+        self.assertEqual([f.rule_id for f in judge._validate_reference_manifest(nan_outline)], ["L1_REF_MANIFEST_INVALID"])
+
+        # Malformed types (non-dict, bad keepout, bad mounting hole) fail closed cleanly
+        self.assertEqual([f.rule_id for f in judge._validate_reference_manifest("not_a_dict")], ["L1_REF_MANIFEST_INVALID"])
+        bad_mh = json.loads(json.dumps(manifest))
+        bad_mh["mounting_holes"][0]["drill_mm"] = float("nan")
+        self.assertEqual([f.rule_id for f in judge._validate_reference_manifest(bad_mh)], ["L1_REF_MANIFEST_INVALID"])
+
+    def test_fine_tier_kicad_pro_preserves_explicit_task_rules(self):
+        td = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        base_pro = td / "base.kicad_pro"
+        out_pro = td / "staged.kicad_pro"
+        fine_cfg = bom_snapshot.resolve_fab_tier("fine")
+        base_pro.write_text(json.dumps({
+            "board": {
+                "design_settings": {
+                    "rules": {
+                        "min_through_hole_diameter": 0.45,  # explicit task constraint (NOT KiCad 0.30 default)
+                        "min_via_diameter": 0.50,           # KiCad default -> allowed to adjust to 0.45
+                        "min_via_annular_width": 0.18,      # explicit task constraint (NOT KiCad 0.10 default)
+                        "min_hole_clearance": 0.25,         # KiCad default -> allowed to adjust to 0.175
+                        "min_track_width": 0.30,            # explicit task constraint -> MUST NOT be relaxed!
+                    },
+                    "rule_severities": {"track_width": "error"},
+                }
+            },
+            "net_settings": {"classes": [{"name": "HV", "clearance": 1.5}]},
+        }), encoding="utf-8")
+        kicad_runner._write_tier_kicad_pro(out_pro, fine_cfg, base_pro=base_pro)
+        staged = json.loads(out_pro.read_text(encoding="utf-8"))
+        rules = staged["board"]["design_settings"]["rules"]
+        self.assertEqual(rules["min_through_hole_diameter"], 0.45)
+        self.assertEqual(rules["min_via_annular_width"], 0.18)
+        self.assertEqual(rules["min_track_width"], 0.30)
+        self.assertEqual(rules["min_via_diameter"], 0.45)
+        self.assertEqual(rules["min_hole_clearance"], 0.175)
+        self.assertEqual(staged["net_settings"]["classes"][0]["clearance"], 1.5)
+
+        # Corrupt .kicad_pro must fail closed instead of silently discarding rules
+        corrupt_pro = td / "corrupt.kicad_pro"
+        corrupt_pro.write_text("{corrupt", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            kicad_runner._write_tier_kicad_pro(out_pro, fine_cfg, base_pro=corrupt_pro)
+
+    def test_result_provenance_and_d5_script_fab_tier_fields(self):
+        for fname in ("02_router_ceiling.json", "04_signature_counterfactual.json", "05_showcase_maze.json"):
+            data = site.load_json(site.RESULTS_DIR / fname)
+            self.assertEqual(data.get("fab_tier"), "economy", fname)
+            reeval = data.get("reevaluation") or {}
+            self.assertEqual(reeval.get("judge_version"), "electrical-judge-v0.2.2", fname)
+            self.assertEqual(reeval.get("fab_tier"), "economy", fname)
+        d5_src = (site.ROOT / "scripts" / "05_showcase_maze.py").read_text(encoding="utf-8")
+        self.assertIn('"fab_tier": valid_fab_tier', d5_src)

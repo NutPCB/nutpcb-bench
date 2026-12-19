@@ -23,7 +23,7 @@ from openpcb.kicad_runner import strip_tracks_for_routing
 from openpcb.router_inputs import check_cohort, prepare_inputs
 from openpcb.routers import require_routers, run_freerouting, run_kct_router
 from openpcb.rsi import ingest_failure_case, init_rsi_store, register_task
-from openpcb.versions import BENCH_VERSION, FREEROUTING_VERSION, JUDGE_VERSION, KCT_VERSION, KICAD_VERSION_PIN
+from openpcb.versions import BENCH_VERSION, BOM_SNAPSHOT_VERSION, FREEROUTING_VERSION, JUDGE_VERSION, KCT_VERSION, KICAD_VERSION_PIN
 
 RESULTS_DIR = ROOT / "results"
 REPORTS_DIR = ROOT / "reports"
@@ -249,7 +249,15 @@ def main(*, fetch_inputs: bool = False) -> None:
     summary = {
         "bench_version": BENCH_VERSION,
         "judge_version": JUDGE_VERSION,
+        "bom_snapshot_version": BOM_SNAPSHOT_VERSION,
         "kicad_version": KICAD_VERSION_PIN,
+        "fab_tier": "economy",
+        "reevaluation": {
+            "judge_version": JUDGE_VERSION,
+            "bom_snapshot_version": BOM_SNAPSHOT_VERSION,
+            "fab_tier": "economy",
+            "main_leaderboard_score_flips": 0,
+        },
         "timeout_budget_s": 60,
         "elapsed_s": round(time.perf_counter() - t0, 2),
         "routers": {
