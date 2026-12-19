@@ -49,6 +49,19 @@
       "timestamp_utc": "2026-12-18T15:08:08.733461+00:00",
       "auto_closed_loop": false,
       "human_review_gate": "REQUIRED"
+    },
+    {
+      "action": "AUDIT_REMEDIATION_V0_2_VALIDATION",
+      "reviewer": "remediation_pending_independent_reaudit",
+      "summary": "Remediated P0-2 (netlist parity + fail-closed L3), P0-3 (geometry-invariant return path), P0-4 (stale DRC JSON unlink), P1-2/P1-3 (IPC-2221 naming, KCL IR drop, pad decoupling, edge-rate crosstalk). Sanity suite: 0/4 annotated KG FP (95% Clopper-Pearson UB=0.5271), 1/1 unannotated interval, 13/13 mutations + adversarial regressions caught.",
+      "false_positive_rate_tested": 0.0,
+      "clopper_pearson_95_ub_annotated_kg": 0.5271,
+      "mutation_detection_rate_tested": 1.0,
+      "efdp_confirmed_mutations": "8/8",
+      "judge_version": "electrical-judge-v0.2.2",
+      "timestamp_utc": "2026-12-19T06:38:57.789292+00:00",
+      "auto_closed_loop": false,
+      "human_review_gate": "REQUIRED"
     }
   ]
 }

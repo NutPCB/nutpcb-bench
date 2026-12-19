@@ -164,8 +164,10 @@ def main() -> None:
     assert 'if not st["ok"]:' in d4_script, "04_signature_counterfactual.py must check strip_tracks_for_routing return status!"
     assert "5 controlled single-variable" not in d4_script, "Legacy single-variable blanket note still in 04_signature_counterfactual.py!"
     assert "PARTIAL_NONZERO_EXIT" in routers_src and '"router_succeeded": router_ok' in routers_src, "kct status must distinguish non-zero exit!"
-    assert 'version = "0.2.1"' in pyproject_src, "pyproject.toml version must be 0.2.1!"
-    assert "electrical-judge-v0.2.1" in readme_src and "electrical-judge-v0.2.0" not in readme_src, "README judge version mismatch!"
+    assert 'version = "0.2.2"' in pyproject_src, "pyproject.toml version must be 0.2.2!"
+    assert "electrical-judge-v0.2.2" in readme_src and "electrical-judge-v0.2.0" not in readme_src, "README judge version mismatch!"
+    assert "illustrative benchmark cost assumption" in readme_src, "Missing P1-4 fine-tier pricing disclaimer in README!"
+    assert "illustrative benchmark cost assumption" in snap.get("pricing_disclaimer", ""), "Missing P1-4 disclaimer in frozen BOM!"
     print("[PASS] P1-R3 & Final Audit Guards: scripts, strip_tracks check, kct status semantics, and versions all aligned")
 
     # 9. P2-1 LIVE TEST: Maze Current J1 pin header drill pitch == 2.54mm
@@ -313,17 +315,105 @@ def main() -> None:
         assert v_sm["gates"]["l2_fab_rules_passed"] is False
         assert "L2_FAB_SOLDER_MASK_SLIVER" in {f["rule_id"] for f in v_sm["findings"] if f["status"] == "FAIL"}
 
-        # Parameterized Fab Tier (economy 0.30 mm vs fine 0.25 mm): 0.26 mm via drill fails economy, passes fine (+$12)
+        # Parameterized Fab Tier (economy 0.30 mm vs fine 0.25 mm): 0.26 mm via drill with NO .kicad_pro
+        # fails economy and PASSES both raw KiCad DRC and L2_FAB under fine (+$12), while loosening override raises ValueError.
         p_26 = _make_l2_board(td_path / "l2_drill_026.kicad_pcb", via_diam=0.55, via_drill=0.26)
+        assert not p_26.with_suffix(".kicad_pro").exists()
         v_econ = evaluate_board(p_26, "test::fab_tier_economy", fab_tier="economy")
         v_fine = evaluate_board(p_26, "test::fab_tier_fine", fab_tier="fine")
         assert v_econ["fab_tier"]["tier"] == "economy" and v_econ["fab_tier"]["min_drill_mm"] == 0.30
         assert v_econ["gates"]["l2_fab_rules_passed"] is False
         assert "L2_FAB_MIN_DRILL" in {f["rule_id"] for f in v_econ["findings"] if f["status"] == "FAIL"}
         assert v_fine["fab_tier"]["tier"] == "fine" and v_fine["fab_tier"]["min_drill_mm"] == 0.25
+        assert v_fine["gates"]["kicad_raw_drc_passed"] is True, f"P1-5: fine tier without .kicad_pro should pass raw DRC: {v_fine['findings']}"
         assert v_fine["gates"]["l2_fab_rules_passed"] is True, v_fine["findings"]
         assert round(v_fine["cost_frozen_bom"]["pcb_fab_usd"] - v_econ["cost_frozen_bom"]["pcb_fab_usd"], 2) == 12.0
-        print("[PASS] L2 Live Fab Envelope: Annular ring, drill-to-copper, solder-mask sliver, and economy(0.30mm)/fine(0.25mm) tier lookup all verified")
+        try:
+            evaluate_board(p_26, "test::fab_override_cheat", fab_tier="economy", fab_min_drill_mm=0.25)
+            raise AssertionError("Expected ValueError when loosening fab_min_drill_mm below economy tier!")
+        except ValueError:
+            pass
+
+        # P0-2 Live: Committed CF0 ref_manifest.json must block expanding CF0 outline 62x44 -> 72x44 mm,
+        # and a stripped legacy 3-key manifest must fail closed with L1_REF_MANIFEST_INCOMPLETE.
+        cf0_ref_committed = json.loads((cf0_dir / "CF0_Baseline_Nominal_ref_manifest.json").read_text(encoding="utf-8"))
+        assert cf0_ref_committed.get("manifest_version") == "ref-manifest-v0.2.2"
+        cf0_exp = td_path / "cf0_expanded_72x44.kicad_pcb"
+        cf0_lines = [
+            ln.replace("62.0000", "72.0000") if '(layer "Edge.Cuts")' in ln else ln
+            for ln in (cf0_dir / "CF0_Baseline_Nominal_repaired.kicad_pcb").read_text(encoding="utf-8").splitlines()
+        ]
+        cf0_exp.write_text("\n".join(cf0_lines) + "\n", encoding="utf-8")
+        v_cf0_exp = evaluate_board(cf0_exp, "test::cf0_committed_manifest_expand", electrical_spec=spec_50ns, reference_manifest=cf0_ref_committed)
+        assert v_cf0_exp["gates"]["kicad_raw_drc_passed"] is True
+        assert "L1_OUTLINE_TAMPERED" in {f["rule_id"] for f in v_cf0_exp["findings"] if f["status"] == "FAIL"}
+        assert v_cf0_exp["joint_passed"] is False
+        legacy_m = {k: cf0_ref_committed[k] for k in ("copper_layers", "footprint_pad_nets", "routable_nets")}
+        v_legacy = evaluate_board(cf0_exp, "test::legacy_manifest_fail_closed", electrical_spec=spec_50ns, reference_manifest=legacy_m)
+        assert "L1_REF_MANIFEST_INCOMPLETE" in {f["rule_id"] for f in v_legacy["findings"] if f["status"] == "FAIL"}
+
+        # P1-1 & P1-2 Live: 90-degree rotated pads (1.5x0.4mm @ 1.0mm pitch -> 0.50mm mask web) + un-netted PTH pad X7.1 (2mm/1mm)
+        p_rot_pth = td_path / "audit_p1_rot_pth.kicad_pcb"
+        p_rot_pth.write_text(
+            '(kicad_pcb (version 20241229) (generator "test") (general (thickness 1.6))\n'
+            '  (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (38 "B.Mask" user) (39 "F.Mask" user) (44 "Edge.Cuts" user) (47 "F.CrtYd" user))\n'
+            '  (setup (pad_to_mask_clearance 0.05))\n'
+            '  (net 0 "") (net 1 "SIG") (net 2 "GND")\n'
+            '  (gr_rect (start 0 0) (end 40 30) (stroke (width 0.15) (type default)) (fill none) (layer "Edge.Cuts") (uuid "aaaaaaaa-0000-0000-0000-000000000001"))\n'
+            '  (footprint "T:ROT" (layer "F.Cu") (at 10 10 0)\n'
+            '    (pad "1" smd rect (at 0 0 90) (size 1.5 0.4) (layers "F.Cu" "F.Mask") (net 1 "SIG"))\n'
+            '    (pad "2" smd rect (at 1.0 0 90) (size 1.5 0.4) (layers "F.Cu" "F.Mask") (net 2 "GND"))\n'
+            '  )\n'
+            '  (footprint "T:PTH" (layer "F.Cu") (at 25 15 0)\n'
+            '    (pad "1" thru_hole circle (at 0 0) (size 2.0 2.0) (drill 1.0) (layers "*.Cu" "*.Mask") (net 0 ""))\n'
+            '  )\n'
+            ')\n',
+            encoding="utf-8",
+        )
+        v_rot_pth = evaluate_board(p_rot_pth, "test::p1_rot_and_unnetted_pth")
+        assert v_rot_pth["gates"]["l2_fab_rules_passed"] is True, f"P1-1/P1-2 false positive: {v_rot_pth['findings']}"
+
+        # P1-3 Live: Split keepout union passes & shortened NPTH oval slot (1x3 -> 1x1.5 mm) fails
+        def _slot_ko_pcb(out_p: Path, *, split_ko: bool = False, slot_h: float = 3.0) -> Path:
+            ko_txt = (
+                '  (zone (net 0) (net_name "") (layer "F.Cu") (hatch edge 0.5) '
+                '(keepout (tracks not_allowed) (vias allowed) (pads allowed) (copperpour not_allowed) (footprints allowed)) '
+                '(polygon (pts (xy 20 10) (xy 25 10) (xy 25 20) (xy 20 20))))\n'
+                '  (zone (net 0) (net_name "") (layer "F.Cu") (hatch edge 0.5) '
+                '(keepout (tracks not_allowed) (vias allowed) (pads allowed) (copperpour not_allowed) (footprints allowed)) '
+                '(polygon (pts (xy 25 10) (xy 30 10) (xy 30 20) (xy 25 20))))\n'
+                if split_ko else
+                '  (zone (net 0) (net_name "") (layer "F.Cu") (hatch edge 0.5) '
+                '(keepout (tracks not_allowed) (vias allowed) (pads allowed) (copperpour not_allowed) (footprints allowed)) '
+                '(polygon (pts (xy 20 10) (xy 30 10) (xy 30 20) (xy 20 20))))\n'
+            )
+            out_p.write_text(
+                '(kicad_pcb (version 20241229) (generator "test") (general (thickness 1.6))\n'
+                '  (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (38 "B.Mask" user) (39 "F.Mask" user) (44 "Edge.Cuts" user) (47 "F.CrtYd" user))\n'
+                '  (setup (pad_to_mask_clearance 0.05))\n'
+                '  (net 0 "")\n'
+                '  (gr_rect (start 0 0) (end 40 30) (stroke (width 0.15) (type default)) (fill none) (layer "Edge.Cuts") (uuid "bbbbbbbb-0000-0000-0000-000000000001"))\n'
+                '  (footprint "MountingHole:Slot" (layer "F.Cu") (at 8 15 0)\n'
+                f'    (pad "" np_thru_hole oval (at 0 0) (size 1.0 {slot_h:.2f}) (drill oval 1.0 {slot_h:.2f}) (layers "*.Cu" "*.Mask"))\n'
+                '  )\n'
+                + ko_txt + ')\n',
+                encoding="utf-8",
+            )
+            return out_p
+
+        p_sk_ref = _slot_ko_pcb(td_path / "sk_ref.kicad_pcb")
+        m_sk = extract_reference_manifest(p_sk_ref)
+        v_sk_split = evaluate_board(_slot_ko_pcb(td_path / "sk_split.kicad_pcb", split_ko=True), "test::p1_3_split_ko", reference_manifest=m_sk)
+        assert v_sk_split["gates"]["l1_integrity_passed"] is True, f"P1-3a split keepout false positive: {v_sk_split['findings']}"
+        v_sk_short = evaluate_board(_slot_ko_pcb(td_path / "sk_short.kicad_pcb", slot_h=1.5), "test::p1_3_short_slot", reference_manifest=m_sk)
+        assert "L1_MOUNTING_HOLE_TAMPERED" in {f["rule_id"] for f in v_sk_short["findings"] if f["status"] == "FAIL"}
+
+        # P0-1 Check: D3 results JSON must confirm 8/8 pure EFDP (including MUT09) under v0.2.2
+        d3_res = json.loads((ROOT / "results" / "03_judge_validation.json").read_text(encoding="utf-8"))
+        assert d3_res["summary"]["false_positives"] == 0
+        assert d3_res["summary"]["mutations_detected"] == 13
+        assert d3_res["summary"]["efdp_mutations_confirmed"] == 8 and d3_res["summary"]["efdp_mutations_expected"] == 8
+        print("[PASS] Audit P0-1..P2-2 Live: MUT09 8/8 EFDP, committed CF0 manifest & legacy fail-closed, rotated pads, un-netted PTH, split keepout union, NPTH slot, fine-tier DRC sync & override block all verified")
 
     print("\nALL LIVE ADVERSARIAL, DETERMINISM, AND RED-LINE CHECKS PASSED!")
 

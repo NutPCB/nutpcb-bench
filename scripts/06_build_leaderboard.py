@@ -75,7 +75,61 @@ def build_data_payload() -> dict[str, Any]:
     bom_snap = load_frozen_bom_snapshot()
     default_fab_tier = bom_snap.get("default_fab_tier", "economy")
     fab_tiers = bom_snap.get("fab_tiers", {})
-    default_tier_badge = f"{default_fab_tier} (≥{fab_tiers.get(default_fab_tier, {}).get('min_drill_mm', 0.30):.2f} mm)"
+    pricing_disclaimer = bom_snap.get(
+        "pricing_disclaimer",
+        "The +$12 fine-tier surcharge is an illustrative benchmark cost assumption. "
+        "It is not a verified manufacturer quotation. Fabrication yield tradeoffs are qualitative "
+        "and have not been experimentally calibrated.",
+    )
+
+    def _tier_badge(tier_name: str) -> str:
+        t = fab_tiers.get(tier_name)
+        if not t:
+            return tier_name
+        return f"{tier_name} (≥{float(t['min_drill_mm']):.2f} mm)"
+
+    def _cohort_tier(tier_list: list[str]) -> tuple[str, str]:
+        uniq = sorted({t for t in tier_list if t})
+        if not uniq:
+            return "unrecorded", "unrecorded"
+        if len(uniq) == 1:
+            return uniq[0], _tier_badge(uniq[0])
+        return "mixed", "mixed (" + "/".join(uniq) + ")"
+
+    d2_boards_meta = []
+    for row in r_router["per_board"]:
+        row_tier = (
+            row.get("fab_tier")
+            or (row.get("freerouting_judge") or {}).get("fab_tier")
+            or (row.get("board") or {}).get("fab_tier")
+            or default_fab_tier
+        )
+        d2_boards_meta.append({
+            "task_id": row["board"]["task_id"],
+            "tier": row["board"]["tier"],
+            "copper_layers": row["board"]["copper_layers"],
+            "routable_net_count": row["board"]["routable_net_count"],
+            "fab_tier": row_tier,
+            "fab_tier_badge": _tier_badge(row_tier),
+        })
+    d2_cohort_tier, d2_cohort_badge = _cohort_tier([b["fab_tier"] for b in d2_boards_meta])
+
+    sig_scenarios = []
+    for sc in r_sig["scenarios"]:
+        sc_tier = (
+            sc.get("fab_tier")
+            or (sc.get("physics_oracle") or {}).get("fab_tier")
+            or default_fab_tier
+        )
+        sig_scenarios.append({**sc, "fab_tier": sc_tier, "fab_tier_badge": _tier_badge(sc_tier)})
+    sig_cohort_tier, sig_cohort_badge = _cohort_tier([sc["fab_tier"] for sc in sig_scenarios])
+
+    maze_tier = (
+        r_maze.get("fab_tier")
+        or (r_maze.get("verifications", {}).get("valid_board") or {}).get("fab_tier")
+        or default_fab_tier
+    )
+    maze_badge = _tier_badge(maze_tier)
 
     # Assemble Main Leaderboard Entries (strictly from real measured runs — NEVER fabricated)
     fr_r = r_router["routers"]["freerouting"]
@@ -87,8 +141,8 @@ def build_data_payload() -> dict[str, Any]:
             "solver": f"Freerouting CLI v{FREEROUTING_VERSION}",
             "category": "Traditional Autorouter",
             "track": "Canonical Baseline (Real+Fixture, 60 s Budget)",
-            "fab_tier": default_fab_tier,
-            "fab_tier_badge": default_tier_badge,
+            "fab_tier": d2_cohort_tier,
+            "fab_tier_badge": d2_cohort_badge,
             "tasks_n": fr_r["n_boards"],
             "zero_unconn_rate": fr_r["zero_unconnected_rate"],
             "drc_pass_rate": fr_r["drc_clean_rate"],
@@ -102,8 +156,8 @@ def build_data_payload() -> dict[str, Any]:
             "solver": f"kicad-tools kct v{KCT_VERSION} (negotiated)",
             "category": "Traditional Autorouter",
             "track": "Canonical Baseline (Real+Fixture, 60 s Budget)",
-            "fab_tier": default_fab_tier,
-            "fab_tier_badge": default_tier_badge,
+            "fab_tier": d2_cohort_tier,
+            "fab_tier_badge": d2_cohort_badge,
             "tasks_n": kct_r["n_boards"],
             "zero_unconn_rate": kct_r["zero_unconnected_rate"],
             "drc_pass_rate": kct_r["drc_clean_rate"],
@@ -127,8 +181,8 @@ def build_data_payload() -> dict[str, Any]:
         leaderboard_signature.append({
             "solver": label,
             "category": cat,
-            "fab_tier": default_fab_tier,
-            "fab_tier_badge": default_tier_badge,
+            "fab_tier": sig_cohort_tier,
+            "fab_tier_badge": sig_cohort_badge,
             "tasks_n": a["n_tasks"],
             "drc_pass_rate": a["drc_pass_rate"],
             "joint_pass_definite": a["joint_pass_definite"],
@@ -140,22 +194,6 @@ def build_data_payload() -> dict[str, Any]:
             "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py",
         })
 
-    sig_scenarios = [
-        {**sc, "fab_tier": sc.get("fab_tier", default_fab_tier), "fab_tier_badge": default_tier_badge}
-        for sc in r_sig["scenarios"]
-    ]
-    d2_boards_meta = [
-        {
-            "task_id": row["board"]["task_id"],
-            "tier": row["board"]["tier"],
-            "copper_layers": row["board"]["copper_layers"],
-            "routable_net_count": row["board"]["routable_net_count"],
-            "fab_tier": default_fab_tier,
-            "fab_tier_badge": default_tier_badge,
-        }
-        for row in r_router["per_board"]
-    ]
-
     return {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "meta": {
@@ -165,6 +203,7 @@ def build_data_payload() -> dict[str, Any]:
             "bom_snapshot_version": BOM_SNAPSHOT_VERSION,
             "default_fab_tier": default_fab_tier,
             "fab_tiers": fab_tiers,
+            "pricing_disclaimer": pricing_disclaimer,
             "kicad_image": KICAD_IMAGE,
             "kicad_version_pin": KICAD_VERSION_PIN,
             "max_main_leaderboard_layers": MAX_MAIN_LEADERBOARD_LAYERS,
@@ -181,7 +220,7 @@ def build_data_payload() -> dict[str, Any]:
         "leaderboard_signature": leaderboard_signature,
         "canonical_boards": d2_boards_meta,
         "signature_scenarios": sig_scenarios,
-        "showcase_maze": {**r_maze, "fab_tier": default_fab_tier, "fab_tier_badge": default_tier_badge},
+        "showcase_maze": {**r_maze, "fab_tier": maze_tier, "fab_tier_badge": maze_badge},
         "rsi": {
             "task_count": len(task_reg.get("tasks", [])),
             "tasks": task_reg.get("tasks", []),
@@ -361,7 +400,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <tbody id="tbody-canon"></tbody>
         </table>
         <p class="desc" style="margin-top:10px;">
-          Note: All 9 D2 pilot boards (<code>canon_fix_pcbw_fix_02</code>, 6 PCBench boards, 2 open-schematics boards) are evaluated under the <code>economy</code> fab tier (<code>≥0.30 mm</code> drill, <code>+$0</code> surcharge; vs <code>fine</code> tier <code>≥0.25 mm</code> drill, <code>+$12</code> surcharge with tighter drill-registration yield margin).
+          Note: All 9 D2 pilot boards (<code>canon_fix_pcbw_fix_02</code>, 6 PCBench boards, 2 open-schematics boards) are evaluated under the <code>economy</code> fab tier (<code>≥0.30 mm</code> drill, <code>+$0</code>; vs <code>fine</code> tier <code>≥0.25 mm</code> drill, illustrative <code>+$12</code> assumption).
+          <strong>Cost/Yield Disclosure:</strong> The +$12 fine-tier surcharge is an illustrative benchmark cost assumption. It is not a verified manufacturer quotation. Fabrication yield tradeoffs are qualitative and have not been experimentally calibrated.
           Stock KiCad 9.0.9 CLI does not expose headless Push-and-Shove (PnS) autorouting; headless PnS requires building <code>LGAI-Research/PCBWorld-Engine</code> (GPLv3 C++ fork).
         </p>
       </div>
@@ -523,7 +563,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const metaItems = [
       `KiCad Pin: ${DATA.meta.kicad_image} (${DATA.meta.kicad_version_pin})`,
       `Frozen BOM: ${DATA.meta.bom_snapshot_version}`,
-      `Default Fab Tier: ${DATA.meta.default_fab_tier} (economy ≥0.30mm +$0 / fine ≥0.25mm +$12)`,
+      `Default Fab Tier: ${DATA.meta.default_fab_tier} (economy ≥0.30mm +$0 / fine ≥0.25mm +$12 illustrative)`,
       `Max Main Layers: ≤${DATA.meta.max_main_leaderboard_layers}L`,
       `RSI Policy: auto_closed_loop=${DATA.meta.rsi_policy.auto_closed_loop}, gate=${DATA.meta.rsi_policy.human_review_gate}`,
       `Registered Tasks: ${DATA.rsi.task_count}`,

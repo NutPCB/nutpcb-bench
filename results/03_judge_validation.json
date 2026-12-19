@@ -1,8 +1,8 @@
 {
-  "bench_version": "openpcb-v0.2.0-preview",
-  "judge_version": "electrical-judge-v0.2.0",
+  "bench_version": "openpcb-v0.2.2-preview",
+  "judge_version": "electrical-judge-v0.2.2",
   "kicad_version": "9.0.9",
-  "elapsed_s": 39.11,
+  "elapsed_s": 37.6,
   "summary": {
     "known_good_annotated_total": 4,
     "known_good_unannotated_interval_total": 1,
@@ -46,6 +46,7 @@
     {
       "case_id": "KG1_4L_MixedSignal_Clean",
       "expected_l3": "PASS",
+      "fab_tier": "economy",
       "kicad_raw_drc": true,
       "actual_l1": "PASS",
       "actual_l2_fab": true,
@@ -54,9 +55,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG1_4L_MixedSignal_Clean",
@@ -80,12 +81,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.201
+          "elapsed_s": 1.106
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 23.5865,
@@ -273,6 +287,7 @@
     {
       "case_id": "KG2_2L_Power_Clean",
       "expected_l3": "PASS",
+      "fab_tier": "economy",
       "kicad_raw_drc": true,
       "actual_l1": "PASS",
       "actual_l2_fab": true,
@@ -281,9 +296,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG2_2L_Power_Clean",
@@ -307,12 +322,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.17
+          "elapsed_s": 1.135
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 2,
           "area_cm2": 17.628,
           "pcb_fab_usd": 2.7051,
@@ -437,6 +465,7 @@
     {
       "case_id": "KG3_4L_HighCurrent_2oz",
       "expected_l3": "PASS",
+      "fab_tier": "economy",
       "kicad_raw_drc": true,
       "actual_l1": "PASS",
       "actual_l2_fab": true,
@@ -445,9 +474,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG3_4L_HighCurrent_2oz",
@@ -471,12 +500,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.155
+          "elapsed_s": 1.124
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 41.5865,
@@ -664,6 +706,7 @@
     {
       "case_id": "KG4_2L_HV_Isolated_Clean",
       "expected_l3": "PASS",
+      "fab_tier": "economy",
       "kicad_raw_drc": true,
       "actual_l1": "PASS",
       "actual_l2_fab": true,
@@ -672,9 +715,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG4_2L_HV_Isolated_Clean",
@@ -698,12 +741,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "fdf0b97e59310c00",
-          "elapsed_s": 1.156
+          "elapsed_s": 1.145
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 2,
           "area_cm2": 12.71,
           "pcb_fab_usd": 2.5084,
@@ -794,6 +850,7 @@
     {
       "case_id": "KG5_Unannotated_2L_Interval",
       "expected_l3": "INDETERMINATE",
+      "fab_tier": "economy",
       "kicad_raw_drc": true,
       "actual_l1": "PASS",
       "actual_l2_fab": true,
@@ -802,9 +859,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG5_Unannotated_2L_Interval",
@@ -828,12 +885,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.177
+          "elapsed_s": 1.133
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 2,
           "area_cm2": 17.628,
           "pcb_fab_usd": 2.7051,
@@ -913,6 +983,7 @@
       "case_id": "MUT01_L1_Open_Net",
       "expected_rule": "L1_NET_DISCONNECTED",
       "expected_efdp": false,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": false,
       "kicad_raw_drc": false,
@@ -924,9 +995,9 @@
         "L2_DRC_UNCONNECTED"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT01_L1_Open_Net",
@@ -950,12 +1021,25 @@
           "warning_count": 6,
           "unconnected_count": 1,
           "canonical_hash": "470505069d059770",
-          "elapsed_s": 1.162
+          "elapsed_s": 1.13
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 23.5865,
@@ -1166,6 +1250,7 @@
       "case_id": "MUT02_L1_CrossNet_Short",
       "expected_rule": "L1_GEOM_CROSS_NET_SHORT",
       "expected_efdp": false,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": false,
       "kicad_raw_drc": false,
@@ -1177,9 +1262,9 @@
         "L2_DRC_TRACKS_CROSSING"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT02_L1_CrossNet_Short",
@@ -1203,12 +1288,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "8754cf976d390449",
-          "elapsed_s": 1.185
+          "elapsed_s": 1.12
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 23.5865,
@@ -1422,6 +1520,7 @@
       "case_id": "MUT03_L1_Exceeds_8Layers",
       "expected_rule": "L1_EXCEEDS_MAX_LAYERS",
       "expected_efdp": false,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": false,
       "kicad_raw_drc": true,
@@ -1432,9 +1531,9 @@
         "L1_EXCEEDS_MAX_LAYERS"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT03_L1_Exceeds_8Layers",
@@ -1458,12 +1557,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.115
+          "elapsed_s": 1.123
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 10,
           "area_cm2": 17.628,
           "pcb_fab_usd": null,
@@ -1663,6 +1775,7 @@
       "case_id": "MUT04_L2_Fab_MinTrack",
       "expected_rule": "L2_FAB_MIN_TRACK",
       "expected_efdp": false,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": false,
       "kicad_raw_drc": true,
@@ -1674,9 +1787,9 @@
         "E3_IMPEDANCE_MISMATCH"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT04_L2_Fab_MinTrack",
@@ -1700,12 +1813,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.151
+          "elapsed_s": 1.112
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 35.5865,
@@ -1829,7 +1955,7 @@
             "measured": 0.08,
             "limit": 0.127,
             "unit": "mm",
-            "message": "Min track width 0.08 mm below fab capability 0.127 mm.",
+            "message": "Min track width 0.08 mm below 'economy' fab tier capability 0.127 mm.",
             "location_mm": null
           },
           {
@@ -1905,6 +2031,7 @@
       "case_id": "MUT05_L3_Ampacity_EFDP",
       "expected_rule": "E1_AMPACITY_IPC2221_PROXY",
       "expected_efdp": true,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": true,
       "kicad_raw_drc": true,
@@ -1915,9 +2042,9 @@
         "E1_AMPACITY_IPC2221_PROXY"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT05_L3_Ampacity_EFDP",
@@ -1941,12 +2068,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.128
+          "elapsed_s": 1.133
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 23.5865,
@@ -2138,6 +2278,7 @@
       "case_id": "MUT06_L3_IR_Drop_EFDP",
       "expected_rule": "E1_IR_DROP",
       "expected_efdp": true,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": true,
       "kicad_raw_drc": true,
@@ -2148,9 +2289,9 @@
         "E1_IR_DROP"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT06_L3_IR_Drop_EFDP",
@@ -2174,12 +2315,25 @@
           "warning_count": 5,
           "unconnected_count": 0,
           "canonical_hash": "4f771e2f795cd8a3",
-          "elapsed_s": 1.383
+          "elapsed_s": 1.099
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 23.5865,
@@ -2368,6 +2522,7 @@
       "case_id": "MUT07_L3_ReturnPath_Split_EFDP",
       "expected_rule": "E2_RETURN_PATH_SPLIT",
       "expected_efdp": true,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": true,
       "kicad_raw_drc": true,
@@ -2378,9 +2533,9 @@
         "E2_RETURN_PATH_SPLIT"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT07_L3_ReturnPath_Split_EFDP",
@@ -2404,12 +2559,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.208
+          "elapsed_s": 1.108
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 23.5865,
@@ -2598,6 +2766,7 @@
       "case_id": "MUT08_L3_Impedance_Mismatch_EFDP",
       "expected_rule": "E3_IMPEDANCE_MISMATCH",
       "expected_efdp": true,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": true,
       "kicad_raw_drc": true,
@@ -2608,9 +2777,9 @@
         "E3_IMPEDANCE_MISMATCH"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT08_L3_Impedance_Mismatch_EFDP",
@@ -2634,12 +2803,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.159
+          "elapsed_s": 1.1
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 23.5865,
@@ -2828,6 +3010,7 @@
       "case_id": "MUT09_L3_Decoupling_Far_EFDP",
       "expected_rule": "E4_DECOUPLING_DISTANCE",
       "expected_efdp": true,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": true,
       "kicad_raw_drc": true,
@@ -2838,9 +3021,9 @@
         "E4_DECOUPLING_DISTANCE"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT09_L3_Decoupling_Far_EFDP",
@@ -2864,12 +3047,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "bd86f3cf326273a2",
-          "elapsed_s": 1.155
+          "elapsed_s": 1.105
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 23.5865,
@@ -3058,6 +3254,7 @@
       "case_id": "MUT10_L3_HV_Clearance_EFDP",
       "expected_rule": "E5_HV_CLEARANCE_IPC2221",
       "expected_efdp": true,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": true,
       "kicad_raw_drc": true,
@@ -3068,9 +3265,9 @@
         "E5_HV_CLEARANCE_IPC2221"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT10_L3_HV_Clearance_EFDP",
@@ -3094,12 +3291,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "fdf0b97e59310c00",
-          "elapsed_s": 1.161
+          "elapsed_s": 1.083
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 2,
           "area_cm2": 12.71,
           "pcb_fab_usd": 2.5084,
@@ -3191,6 +3401,7 @@
       "case_id": "MUT11_L3_Crosstalk_NEXT_EFDP",
       "expected_rule": "E5_CROSSTALK_NEXT_PROXY",
       "expected_efdp": true,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": true,
       "kicad_raw_drc": true,
@@ -3201,9 +3412,9 @@
         "E5_CROSSTALK_NEXT_PROXY"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT11_L3_Crosstalk_NEXT_EFDP",
@@ -3227,12 +3438,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.166
+          "elapsed_s": 1.102
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 23.5865,
@@ -3421,6 +3645,7 @@
       "case_id": "MUT12_ADV_NetDeletion_P0_2",
       "expected_rule": "L1_REF_NETLIST_TAMPERED",
       "expected_efdp": false,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": false,
       "kicad_raw_drc": true,
@@ -3434,9 +3659,9 @@
         "E5_CROSSTALK_NET_MISSING"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT12_ADV_NetDeletion_P0_2",
@@ -3460,12 +3685,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.196
+          "elapsed_s": 1.11
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 23.5865,
@@ -3676,6 +3914,7 @@
       "case_id": "MUT13_ADV_SubdividedSplit_P0_3",
       "expected_rule": "E2_RETURN_PATH_SPLIT",
       "expected_efdp": true,
+      "fab_tier": "economy",
       "caught_expected_rule": true,
       "actual_efdp": true,
       "kicad_raw_drc": true,
@@ -3686,9 +3925,9 @@
         "E2_RETURN_PATH_SPLIT"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.2.0-preview",
+        "bench_version": "openpcb-v0.2.2-preview",
         "schema_version": "openpcb-schema-v0.2",
-        "judge_version": "electrical-judge-v0.2.0",
+        "judge_version": "electrical-judge-v0.2.2",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT13_ADV_SubdividedSplit_P0_3",
@@ -3712,12 +3951,25 @@
           "warning_count": 4,
           "unconnected_count": 0,
           "canonical_hash": "0d213c8bfed81fc7",
-          "elapsed_s": 1.241
+          "elapsed_s": 1.127
+        },
+        "fab_tier": {
+          "tier": "economy",
+          "label": "Economy Standard (2L/4L FR4 1oz)",
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "tier_surcharge_usd": 0.0
         },
         "cost_frozen_bom": {
-          "snapshot_version": "frozen-bom-2026-12-18-v0.2",
+          "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
           "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
           "currency": "USD",
+          "fab_tier": "economy",
+          "fab_tier_label": "Economy Standard (2L/4L FR4 1oz)",
+          "fab_min_drill_mm": 0.3,
           "copper_layers": 4,
           "area_cm2": 17.628,
           "pcb_fab_usd": 23.5865,

@@ -1,14 +1,14 @@
 # Deliverable 3: Electrical Judge v0.2 Four-Layer Gate & Validation Report
 
-- **Judge Version**: `electrical-judge-v0.2.0` (validation run) / `v0.2.1` (current codebase) | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`9.0.9`) | **Runtime**: 39.11 s
+- **Judge Version**: `electrical-judge-v0.2.2` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`9.0.9`) | **Runtime**: 37.6 s
 
 ## 1. Independently Reported Four-Layer Gate Architecture
 
 1. **Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**: Pure containerized `kicad-cli pcb drc` (unlinks any pre-existing output JSON before execution and enforces `returncode == 0` to prevent stale-report reuse).
 2. **L1 Integrity & Topology Hard Check (`l1_integrity_passed`)**: Immutable reference netlist/footprint/pad parity (`L1_REF_NETLIST_TAMPERED`), `≤ 8` copper-layer cap, true closed `Edge.Cuts` loop check, independent Shapely cross-net short detection, NetworkX connectivity graph, and frozen BOM snapshot cost model (including 2 oz surcharge).
-3. **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: Minimum track width (`≥ 0.127 mm`) and minimum via drill (`≥ 0.25 mm`), reported independently from raw KiCad DRC.
+3. **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: Parameterized by `fab_tier` (`economy`: `≥ 0.30 mm` drill, `≥ 0.127 mm` track, `≥ 0.125 mm` annular ring, `≥ 0.20 mm` drill-to-copper, `≥ 0.075 mm` mask sliver; `fine`: `≥ 0.25 mm` drill), reported independently from raw KiCad DRC.
 4. **L3 Electrical Physics Proxy Checks (`l3_electrical_proxy`)**: Strictly fail-closed when any spec-declared net is missing or unrouted (`E*_NET_MISSING`):
-   - `E1_AMPACITY_IPC2221_PROXY` (honest IPC-2221 proxy formula naming) & `E1_IR_DROP` (KCL nodal-conductance matrix solver handling parallel branches)
+   - `E1_AMPACITY_IPC2221_PROXY` (IPC-2221 proxy formula) & `E1_IR_DROP` (KCL nodal-conductance matrix solver handling parallel branches)
    - `E2_RETURN_PATH_SPLIT` (`unary_union` merged trace geometry subtracted against actual filled copper plane polygons — invariant to arbitrary segment subdivision)
    - `E3_IMPEDANCE_MISMATCH` (Hammerstad-Jensen microstrip / IPC-2141 stripline closed-form proxy)
    - `E4_DECOUPLING_DISTANCE` (pad-to-pad distance from IC power pad to decoupling capacitor power pad)
@@ -17,7 +17,7 @@
 
 ## 2. Known-Good Sanity Check & Statistical Bound Disclosure
 
-- **Annotated Known-Good Fixtures**: `0/4` false positives; `1/1` self-contained unannotated fixture (`KG5_Unannotated_2L_Interval`) returned `INDETERMINATE` as expected (no dependency on gitignored `smoke_test/`).
+- **Annotated Known-Good Fixtures**: `0/4` false positives; `1/1` self-contained unannotated fixture returned `INDETERMINATE` as expected (no dependency on gitignored `smoke_test/`).
 - **Statistical Scope Caveat**: Even under an idealized i.i.d. sampling assumption, `0/4` false positives yields a one-sided 95% Clopper-Pearson upper bound of **`52.7%`**. This suite serves strictly as a **logic sanity check**, **not** statistical proof that FPR < 5%.
 
 | Fixture | Raw KiCad DRC | L1 Integrity | L2 Fab | L3 Electrical Proxy | Outcome |
@@ -45,5 +45,5 @@
 | `MUT09_L3_Decoupling_Far_EFDP` | `E4_DECOUPLING_DISTANCE` | PASS | PASS | PASS | `False` | **YES** | `E4_DECOUPLING_DISTANCE` |
 | `MUT10_L3_HV_Clearance_EFDP` | `E5_HV_CLEARANCE_IPC2221` | PASS | PASS | PASS | `False` | **YES** | `E5_HV_CLEARANCE_IPC2221` |
 | `MUT11_L3_Crosstalk_NEXT_EFDP` | `E5_CROSSTALK_NEXT_PROXY` | PASS | PASS | PASS | `False` | **YES** | `E5_CROSSTALK_NEXT_PROXY` |
-| `MUT12_ADV_NetDeletion_P0_2` | `L1_REF_NETLIST_TAMPERED` | PASS | FAIL | PASS | `False` | No | `L1_REF_NETLIST_TAMPERED (x3), E5_CROSSTALK_NET_MISSING` |
+| `MUT12_ADV_NetDeletion_P0_2` | `L1_REF_NETLIST_TAMPERED` | PASS | FAIL | PASS | `False` | No | `L1_REF_NETLIST_TAMPERED, L1_REF_NETLIST_TAMPERED, L1_REF_NETLIST_TAMPERED, E5_CROSSTALK_NET_MISSING` |
 | `MUT13_ADV_SubdividedSplit_P0_3` | `E2_RETURN_PATH_SPLIT` | PASS | PASS | PASS | `False` | **YES** | `E2_RETURN_PATH_SPLIT` |

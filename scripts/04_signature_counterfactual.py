@@ -321,6 +321,7 @@ def main() -> None:
 
         def _brief(v: dict[str, Any]) -> dict[str, Any]:
             return {
+                "fab_tier": (v.get("fab_tier") or {}).get("tier", "economy"),
                 "kicad_raw_drc_passed": v.get("kicad_raw_drc_passed", v["drc_passed"]),
                 "drc_passed": v["drc_passed"],
                 "electrical_passed": v["electrical_passed"],
@@ -332,6 +333,7 @@ def main() -> None:
 
         scenario_records.append({
             "scenario_id": sid,
+            "fab_tier": (v_naive.get("fab_tier") or {}).get("tier", "economy"),
             "perturbation_type": sc["perturbation_type"],
             "perturbation": sc["perturbation"],
             "repair_action": sc["repair_action"],

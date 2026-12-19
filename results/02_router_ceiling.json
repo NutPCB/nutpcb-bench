@@ -170,7 +170,8 @@
         },
         "drc_passed": true,
         "joint_passed": null,
-        "cost_usd": 2.7768
+        "cost_usd": 2.7768,
+        "fab_tier": "economy"
       },
       "kct_judge": {
         "layers": {
@@ -181,8 +182,10 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 2.7768
-      }
+        "cost_usd": 2.7768,
+        "fab_tier": "economy"
+      },
+      "fab_tier": "economy"
     },
     {
       "board": {
@@ -237,7 +240,8 @@
         },
         "drc_passed": true,
         "joint_passed": null,
-        "cost_usd": 2.793
+        "cost_usd": 2.793,
+        "fab_tier": "economy"
       },
       "kct_judge": {
         "layers": {
@@ -248,8 +252,10 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 2.793
-      }
+        "cost_usd": 2.793,
+        "fab_tier": "economy"
+      },
+      "fab_tier": "economy"
     },
     {
       "board": {
@@ -304,7 +310,8 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 2.2959
+        "cost_usd": 2.2959,
+        "fab_tier": "economy"
       },
       "kct_judge": {
         "layers": {
@@ -315,8 +322,10 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 2.2959
-      }
+        "cost_usd": 2.2959,
+        "fab_tier": "economy"
+      },
+      "fab_tier": "economy"
     },
     {
       "board": {
@@ -371,7 +380,8 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 4.9117
+        "cost_usd": 4.9117,
+        "fab_tier": "economy"
       },
       "kct_judge": {
         "layers": {
@@ -382,8 +392,10 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 4.9117
-      }
+        "cost_usd": 4.9117,
+        "fab_tier": "economy"
+      },
+      "fab_tier": "economy"
     },
     {
       "board": {
@@ -438,7 +450,8 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 4.225
+        "cost_usd": 4.225,
+        "fab_tier": "economy"
       },
       "kct_judge": {
         "layers": {
@@ -449,8 +462,10 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 4.225
-      }
+        "cost_usd": 4.225,
+        "fab_tier": "economy"
+      },
+      "fab_tier": "economy"
     },
     {
       "board": {
@@ -505,7 +520,8 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 5.3498
+        "cost_usd": 5.3498,
+        "fab_tier": "economy"
       },
       "kct_judge": {
         "layers": {
@@ -516,8 +532,10 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 5.3498
-      }
+        "cost_usd": 5.3498,
+        "fab_tier": "economy"
+      },
+      "fab_tier": "economy"
     },
     {
       "board": {
@@ -566,14 +584,17 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 5.5083
+        "cost_usd": 5.5083,
+        "fab_tier": "economy"
       },
       "kct_judge": {
         "layers": null,
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": null
-      }
+        "cost_usd": null,
+        "fab_tier": "economy"
+      },
+      "fab_tier": "economy"
     },
     {
       "board": {
@@ -628,7 +649,8 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 9.0451
+        "cost_usd": 9.0451,
+        "fab_tier": "economy"
       },
       "kct_judge": {
         "layers": {
@@ -639,8 +661,10 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 9.0451
-      }
+        "cost_usd": 9.0451,
+        "fab_tier": "economy"
+      },
+      "fab_tier": "economy"
     },
     {
       "board": {
@@ -689,14 +713,17 @@
         },
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": 2.3839
+        "cost_usd": 2.3839,
+        "fab_tier": "economy"
       },
       "kct_judge": {
         "layers": null,
         "drc_passed": false,
         "joint_passed": false,
-        "cost_usd": null
-      }
+        "cost_usd": null,
+        "fab_tier": "economy"
+      },
+      "fab_tier": "economy"
     }
   ]
 }

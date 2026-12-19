@@ -263,7 +263,10 @@ def main() -> None:
     mut_cases.append(("MUT08_L3_Impedance_Mismatch_EFDP", mp, ms, base_manifest, "E3_IMPEDANCE_MISMATCH", True))
 
     mp, ms = build_base_4l_mixed_signal(VAL_DIR / "mut09_decoupling_far.kicad_pcb", cap_x=34.0, cap_y=6.5)
-    mut_cases.append(("MUT09_L3_Decoupling_Far_EFDP", mp, ms, base_manifest, "E4_DECOUPLING_DISTANCE", True))
+    # P0-1 FIX: MUT09 tests L3 decoupling distance on a task whose immutable placement places C1 far from U1;
+    # its reference manifest must match MUT09's own component placement so L1 courtyard lock does not confound EFDP.
+    mut09_manifest = extract_reference_manifest(mp)
+    mut_cases.append(("MUT09_L3_Decoupling_Far_EFDP", mp, ms, mut09_manifest, "E4_DECOUPLING_DISTANCE", True))
 
     mp, ms = build_hv_board(VAL_DIR / "mut10_hv_clearance_fail.kicad_pcb", hv_gap_mm=0.35)
     mut_cases.append(("MUT10_L3_HV_Clearance_EFDP", mp, ms, hv_manifest, "E5_HV_CLEARANCE_IPC2221", True))
@@ -290,6 +293,7 @@ def main() -> None:
             false_positives += 1
         kg_results.append({
             "case_id": cid, "expected_l3": exp_l3,
+            "fab_tier": v["fab_tier"]["tier"],
             "kicad_raw_drc": v["gates"]["kicad_raw_drc_passed"],
             "actual_l1": v["layers"]["L1_integrity"],
             "actual_l2_fab": v["gates"]["l2_fab_rules_passed"],
@@ -316,6 +320,7 @@ def main() -> None:
                 efdp_confirmed_n += 1
         mut_results.append({
             "case_id": cid, "expected_rule": exp_rule, "expected_efdp": exp_efdp,
+            "fab_tier": v["fab_tier"]["tier"],
             "caught_expected_rule": caught, "actual_efdp": v["efdp_case"],
             "kicad_raw_drc": v["gates"]["kicad_raw_drc_passed"],
             "l1_integrity": v["gates"]["l1_integrity_passed"],
@@ -399,7 +404,7 @@ def main() -> None:
 
 1. **Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**: Pure containerized `kicad-cli pcb drc` (unlinks any pre-existing output JSON before execution and enforces `returncode == 0` to prevent stale-report reuse).
 2. **L1 Integrity & Topology Hard Check (`l1_integrity_passed`)**: Immutable reference netlist/footprint/pad parity (`L1_REF_NETLIST_TAMPERED`), `≤ 8` copper-layer cap, true closed `Edge.Cuts` loop check, independent Shapely cross-net short detection, NetworkX connectivity graph, and frozen BOM snapshot cost model (including 2 oz surcharge).
-3. **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: Minimum track width (`≥ 0.127 mm`) and minimum via drill (`≥ 0.25 mm`), reported independently from raw KiCad DRC.
+3. **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: Parameterized by `fab_tier` (`economy`: `≥ 0.30 mm` drill, `≥ 0.127 mm` track, `≥ 0.125 mm` annular ring, `≥ 0.20 mm` drill-to-copper, `≥ 0.075 mm` mask sliver; `fine`: `≥ 0.25 mm` drill), reported independently from raw KiCad DRC.
 4. **L3 Electrical Physics Proxy Checks (`l3_electrical_proxy`)**: Strictly fail-closed when any spec-declared net is missing or unrouted (`E*_NET_MISSING`):
    - `E1_AMPACITY_IPC2221_PROXY` (IPC-2221 proxy formula) & `E1_IR_DROP` (KCL nodal-conductance matrix solver handling parallel branches)
    - `E2_RETURN_PATH_SPLIT` (`unary_union` merged trace geometry subtracted against actual filled copper plane polygons — invariant to arbitrary segment subdivision)

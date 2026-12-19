@@ -1,9 +1,9 @@
 """Central version registry for OpenPCB Bench v0 (tasks, judge, schema, frozen BOM, RSI policy)."""
 
-BENCH_VERSION = "openpcb-v0.2.1-preview"
-JUDGE_VERSION = "electrical-judge-v0.2.1"
+BENCH_VERSION = "openpcb-v0.2.2-preview"
+JUDGE_VERSION = "electrical-judge-v0.2.2"
 SCHEMA_VERSION = "openpcb-schema-v0.2"
-BOM_SNAPSHOT_VERSION = "frozen-bom-2026-12-18-v0.2"
+BOM_SNAPSHOT_VERSION = "frozen-bom-2026-12-19-v0.2.2"
 # Immutable SHA-256 digest pin for KiCad 9.0.9 (linux/amd64)
 KICAD_IMAGE = "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729"
 KICAD_VERSION_PIN = "9.0.9"
@@ -11,17 +11,20 @@ FREEROUTING_VERSION = "2.6.0"
 FREEROUTING_RELEASE_BASE_URL = (
     f"https://github.com/freerouting/freerouting/releases/download/v{FREEROUTING_VERSION}"
 )
-# Official SHA-256 checksums from freerouting-cli-2.6.0-checksums.txt (GitHub Release v2.6.0)
+# Official archive SHA-256 checksums from freerouting-cli-2.6.0-checksums.txt (GitHub Release v2.6.0)
+# plus verified extracted CLI binary SHA-256 digests for all 5 platforms.
 FREEROUTING_CLI_ASSETS = {
     "linux-arm64": {
         "filename": f"freerouting-cli-{FREEROUTING_VERSION}-linux-arm64.tar.gz",
         "sha256": "fdbe82a36a1ae1e937819670630cfb5d05e6844850afc0144792e5d6c4ca9ab5",
         "binary_name": "freerouting-cli",
+        "binary_sha256": "7887d8a21ce63ce8ff4e9527b5d88b2e216b5109fdfdb8f6e0e78be20796e791",
     },
     "linux-x64": {
         "filename": f"freerouting-cli-{FREEROUTING_VERSION}-linux-x64.tar.gz",
         "sha256": "dafccebde17577c6752e755eaba40504a6b37df03842b57be8b1bc9d17132445",
         "binary_name": "freerouting-cli",
+        "binary_sha256": "b2f9227b9fca5f63b0f48b678fc269b86fb8fd36ccc35e538e16ba069f6d3e65",
     },
     "macos-arm64": {
         "filename": f"freerouting-cli-{FREEROUTING_VERSION}-macos-arm64.tar.gz",
@@ -33,11 +36,13 @@ FREEROUTING_CLI_ASSETS = {
         "filename": f"freerouting-cli-{FREEROUTING_VERSION}-macos-x64.tar.gz",
         "sha256": "f10fc56f6a3683a1de179707713e6604da7422ab0b9d16ba53b10a4d7c763ee5",
         "binary_name": "freerouting-cli",
+        "binary_sha256": "65ae39959999a1ce49c1160fa5d7dffc10c81d9c65ca2b9aabcac1baba6d17be",
     },
     "windows-x64": {
         "filename": f"freerouting-cli-{FREEROUTING_VERSION}-windows-x64.zip",
         "sha256": "2a93b1521468a2c8f27dadd2ac891b831448968e1ab8d5d3cf390d73b7fec263",
         "binary_name": "freerouting-cli.exe",
+        "binary_sha256": "a5ab740d1bde66baf66221ca3ad2e4bcf816c57b9e0f1f7688eef22528ee2d5f",
     },
 }
 KCT_VERSION = "0.30.0"

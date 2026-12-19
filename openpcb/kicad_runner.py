@@ -14,7 +14,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import subprocess
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -77,21 +79,66 @@ def canonicalize_drc(drc_json: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
-def run_kicad_drc(pcb_path: Path, output_json: Path | None = None, timeout_s: int = 120) -> dict[str, Any]:
-    """Run headless KiCad 9.0.9 DRC on a single .kicad_pcb file (stale-file safe)."""
+def _write_tier_kicad_pro(pro_path: Path, tier_rules: dict[str, Any], base_pro: Path | None = None) -> None:
+    """Write a KiCad 9 .kicad_pro whose design_settings.rules match the selected fab tier."""
+    data: dict[str, Any] = {}
+    if base_pro is not None and base_pro.is_file():
+        try:
+            data = json.loads(base_pro.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {}
+    board = data.setdefault("board", {})
+    ds = board.setdefault("design_settings", {})
+    rules = ds.setdefault("rules", {})
+    min_drill = float(tier_rules["min_drill_mm"])
+    min_ar = float(tier_rules["min_annular_ring_mm"])
+    min_dtc = float(tier_rules["min_drill_to_copper_mm"])
+    min_tr = float(tier_rules["min_track_mm"])
+    min_via_diam = round(min_drill + 2.0 * min_ar, 4)
+    rules["min_through_hole_diameter"] = min_drill
+    rules["min_via_annular_width"] = min_ar
+    rules["min_via_diameter"] = min_via_diam
+    rules["min_hole_clearance"] = min_dtc
+    # Keep track width <= tier limit if a stricter board rule existed
+    if "min_track_width" in rules and float(rules["min_track_width"]) > min_tr:
+        rules["min_track_width"] = min_tr
+    pro_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def run_kicad_drc(
+    pcb_path: Path,
+    output_json: Path | None = None,
+    timeout_s: int = 120,
+    fab_tier_rules: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Run headless KiCad 9.0.9 DRC on a single .kicad_pcb file (stale-file safe, tier-rule aware)."""
     pcb_path = pcb_path.resolve()
     out_path = output_json.resolve() if output_json else (pcb_path.parent / f"{pcb_path.stem}.drc.json")
-    mount_dir = Path(os.path.commonpath([pcb_path.parent, out_path.parent]))
-    rel_pcb = pcb_path.relative_to(mount_dir)
-    # Avoid reusing a container-side filename across runs on shared filesystems.
-    # Publish only a parsed report, by renaming on the same filesystem.
-    pending = out_path.with_name(f".{uuid.uuid4().hex}.drc.json")
-    rel_out = pending.relative_to(mount_dir)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     # P0-4 FIX: ALWAYS delete any pre-existing output JSON before running KiCad
     # so a failed load (e.g. rc=3) can NEVER silently reuse a stale success report!
     out_path.unlink(missing_ok=True)
+
+    # P1-5 FIX: When evaluating under a non-default fab tier (e.g. 'fine' 0.25mm drill),
+    # stage a temporary copy with a .kicad_pro synced to that tier's mechanical rules
+    # so KiCad's built-in 0.30mm default does not reject valid fine-tier vias.
+    stage_dir: tempfile.TemporaryDirectory[str] | None = None
+    run_pcb = pcb_path
+    if fab_tier_rules and str(fab_tier_rules.get("tier", "economy")).lower() != "economy":
+        stage_dir = tempfile.TemporaryDirectory(dir=out_path.parent, prefix=".tmp_drc_tier_")
+        stage_path = Path(stage_dir.name)
+        run_pcb = stage_path / pcb_path.name
+        shutil.copy2(pcb_path, run_pcb)
+        sibling_pro = pcb_path.with_suffix(".kicad_pro")
+        _write_tier_kicad_pro(run_pcb.with_suffix(".kicad_pro"), fab_tier_rules, base_pro=sibling_pro if sibling_pro.is_file() else None)
+
+    mount_dir = Path(os.path.commonpath([run_pcb.parent, out_path.parent]))
+    rel_pcb = run_pcb.relative_to(mount_dir)
+    # Avoid reusing a container-side filename across runs on shared filesystems.
+    # Publish only a parsed report, by renaming on the same filesystem.
+    pending = out_path.with_name(f".{uuid.uuid4().hex}.drc.json")
+    rel_out = pending.relative_to(mount_dir)
 
     t0 = time.perf_counter()
     cmd = _docker_base(mount_dir) + [
@@ -124,6 +171,8 @@ def run_kicad_drc(pcb_path: Path, output_json: Path | None = None, timeout_s: in
         return {**canon, "ok": True, "elapsed_s": elapsed, "returncode": proc.returncode}
     finally:
         pending.unlink(missing_ok=True)
+        if stage_dir is not None:
+            stage_dir.cleanup()
 
 
 def export_dsn(pcb_path: Path, dsn_path: Path, timeout_s: int = 90) -> dict[str, Any]:
@@ -318,6 +367,9 @@ for fp in b.GetFootprints():
             nets[nc]["pad_count"] += 1
         ppos = pad.GetPosition()
         psize = pad.GetSize()
+        dsize = pad.GetDrillSize()
+        dx_mm, dy_mm = mm(dsize.x), mm(dsize.y)
+        dshape_str = "oval" if (hasattr(pad, "GetDrillShape") and pad.GetDrillShape() == pcbnew.PAD_DRILL_SHAPE_OBLONG) else "circle"
         shape_code = int(pad.GetShape())
         shape_str = "circle" if shape_code == pcbnew.PAD_SHAPE_CIRCLE else ("oval" if shape_code == pcbnew.PAD_SHAPE_OVAL else "rect")
         local_mask = pad.GetLocalSolderMaskMargin() if hasattr(pad, "GetLocalSolderMaskMargin") else None
@@ -331,10 +383,14 @@ for fp in b.GetFootprints():
             "net_code": nc, "net_name": pad.GetNetname(),
             "x_mm": mm(ppos.x), "y_mm": mm(ppos.y),
             "w_mm": mm(psize.x), "h_mm": mm(psize.y),
+            "orientation_deg": round(float(pad.GetOrientationDegrees()), 3) if hasattr(pad, "GetOrientationDegrees") else 0.0,
             "shape": shape_str,
-            "drill_mm": mm(pad.GetDrillSize().x),
+            "drill_mm": min(dx_mm, dy_mm) if (dx_mm > 0 and dy_mm > 0) else max(dx_mm, dy_mm),
+            "drill_x_mm": dx_mm,
+            "drill_y_mm": dy_mm,
+            "drill_shape": dshape_str,
             "attr": int(pad.GetAttribute()),
-            "is_th": pad.GetDrillSize().x > 0,
+            "is_th": (dsize.x > 0 or dsize.y > 0),
             "is_npth": bool(pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH),
             "layer_set": [b.GetLayerName(l) for l in pad.GetLayerSet().CuStack()],
             "mask_layers": mask_layers,

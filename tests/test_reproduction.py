@@ -201,6 +201,17 @@ class FreeroutingPinning(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                 routers.verify_freerouting_binary(out, platform_key="linux-x64")
 
+    def test_all_five_platforms_reject_dummy_binary_without_archive(self):
+        td = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        dummy = td / "freerouting-cli"
+        dummy.write_bytes(b"#!/bin/sh\necho placeholder\n")
+        dummy.chmod(0o755)
+        self.assertEqual(len(routers.FREEROUTING_CLI_ASSETS), 5)
+        for plat in routers.FREEROUTING_CLI_ASSETS:
+            with self.subTest(platform=plat):
+                with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                    routers.verify_freerouting_binary(dummy, platform_key=plat)
+
 
 class L1L2ParityAndFabChecks(unittest.TestCase):
     def _base_geom(self):
@@ -313,6 +324,61 @@ class L1L2ParityAndFabChecks(unittest.TestCase):
         g_sm = json.loads(json.dumps(base))
         g_sm["pads"][1]["x_mm"] = 9.74
         self.assertEqual([f.rule_id for f in judge._check_l2_fab_solder_mask_sliver(g_sm, 0.075)], ["L2_FAB_SOLDER_MASK_SLIVER"])
+
+    def test_audit_p0_p1_geometry_and_manifest_regressions(self):
+        base = self._base_geom()
+        manifest = judge.extract_reference_manifest(base)
+        self.assertEqual(manifest["manifest_version"], judge.MANIFEST_VERSION)
+
+        # P0-2: Legacy 3-key manifest must fail closed with L1_REF_MANIFEST_INCOMPLETE
+        legacy = {k: manifest[k] for k in ("copper_layers", "footprint_pad_nets", "routable_nets")}
+        self.assertEqual([f.rule_id for f in judge._validate_reference_manifest(legacy)], ["L1_REF_MANIFEST_INCOMPLETE"])
+
+        # P1-1: Two 90-degree rotated 1.5x0.4 mm pads spaced 1.0 mm apart -> 0.50 mm mask web (valid!)
+        g_rot = json.loads(json.dumps(base))
+        g_rot["pads"] = [
+            {
+                "ref": "U1", "pad": "1", "net_code": 1, "net_name": "SIG",
+                "x_mm": 10.0, "y_mm": 10.0, "w_mm": 1.5, "h_mm": 0.4, "orientation_deg": 90.0, "shape": "rect",
+                "drill_mm": 0.0, "attr": 1, "is_th": False, "is_npth": False,
+                "layer_set": ["F.Cu"], "mask_layers": ["F.Mask"], "mask_margin_mm": 0.05,
+            },
+            {
+                "ref": "U1", "pad": "2", "net_code": 2, "net_name": "GND",
+                "x_mm": 11.0, "y_mm": 10.0, "w_mm": 1.5, "h_mm": 0.4, "orientation_deg": 90.0, "shape": "rect",
+                "drill_mm": 0.0, "attr": 1, "is_th": False, "is_npth": False,
+                "layer_set": ["F.Cu"], "mask_layers": ["F.Mask"], "mask_margin_mm": 0.05,
+            },
+        ]
+        self.assertEqual(judge._check_l2_fab_solder_mask_sliver(g_rot, 0.075), [])
+
+        # P1-2: Un-netted PTH pad (net_code=0, diam 2.0mm, drill 1.0mm) must NOT collide with its own copper
+        g_pth = json.loads(json.dumps(base))
+        g_pth["pads"].append({
+            "ref": "X7", "pad": "1", "net_code": 0, "net_name": "",
+            "x_mm": 40.0, "y_mm": 10.0, "w_mm": 2.0, "h_mm": 2.0, "orientation_deg": 0.0, "shape": "circle",
+            "drill_mm": 1.0, "drill_x_mm": 1.0, "drill_y_mm": 1.0, "drill_shape": "circle",
+            "attr": 0, "is_th": True, "is_npth": False,
+            "layer_set": ["F.Cu", "B.Cu"], "mask_layers": ["F.Mask", "B.Mask"], "mask_margin_mm": 0.05,
+        })
+        self.assertEqual(judge._check_l2_fab_drill_to_copper(g_pth, 0.20), [])
+
+        # P1-3a: Splitting one 30..40 x 20..30 keepout into two seamless halves (30..35 and 35..40) must PASS
+        g_split_ko = json.loads(json.dumps(base))
+        z0 = g_split_ko["zones"][0]
+        g_split_ko["zones"] = [
+            {**z0, "outline_mm": [[30.0, 20.0], [35.0, 20.0], [35.0, 30.0], [30.0, 30.0]]},
+            {**z0, "outline_mm": [[35.0, 20.0], [40.0, 20.0], [40.0, 30.0], [35.0, 30.0]]},
+        ]
+        self.assertEqual(judge._check_reference_keepout_parity(g_split_ko, manifest), [])
+
+        # P1-3b: Shortening a 1.0x3.0 mm NPTH oval slot to 1.0x1.5 mm must FAIL L1_MOUNTING_HOLE_TAMPERED
+        g_slot_ref = json.loads(json.dumps(base))
+        g_slot_ref["pads"][2].update({"w_mm": 1.0, "h_mm": 3.0, "drill_mm": 1.0, "drill_x_mm": 1.0, "drill_y_mm": 3.0, "drill_shape": "oval"})
+        m_slot = judge.extract_reference_manifest(g_slot_ref)
+        g_slot_short = json.loads(json.dumps(g_slot_ref))
+        g_slot_short["pads"][2].update({"h_mm": 1.5, "drill_y_mm": 1.5})
+        self.assertEqual([f.rule_id for f in judge._check_reference_mounting_hole_parity(g_slot_short, m_slot)], ["L1_MOUNTING_HOLE_TAMPERED"])
 
     def test_parameterized_fab_tiers_economy_vs_fine(self):
         econ = bom_snapshot.resolve_fab_tier("economy")

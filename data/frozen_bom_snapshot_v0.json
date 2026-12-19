@@ -1,9 +1,10 @@
 {
-  "snapshot_version": "frozen-bom-2026-12-18-v0.2",
-  "frozen_at_utc": "2026-12-18T15:05:00Z",
+  "snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
+  "frozen_at_utc": "2026-12-19T06:00:00Z",
   "pricing_mode": "FROZEN_SNAPSHOT_ONLY",
   "live_api_pricing_allowed": false,
   "currency": "USD",
+  "pricing_disclaimer": "The +$12 fine-tier surcharge is an illustrative benchmark cost assumption. It is not a verified manufacturer quotation. Fabrication yield tradeoffs are qualitative and have not been experimentally calibrated.",
   "reference_fab_tier": "2L_4L_standard_FR4_1oz_100x100mm_qty5",
   "default_fab_tier": "economy",
   "fab_tiers": {
@@ -15,7 +16,7 @@
       "min_drill_to_copper_mm": 0.20,
       "min_mask_sliver_mm": 0.075,
       "tier_surcharge_usd": 0.0,
-      "tradeoff_note": "Standard economy 2L/4L mechanical drill (>=0.30 mm): lowest unit cost ($0 drill surcharge) and highest fabrication yield; limits dense fine-pitch fanout."
+      "tradeoff_note": "Standard economy 2L/4L mechanical drill (>=0.30 mm): illustrative $0 tier surcharge and qualitatively wider mechanical drill-registration margin; limits dense fine-pitch fanout."
     },
     "fine": {
       "label": "Fine / Advanced Mechanical (2L/4L FR4)",
@@ -25,7 +26,7 @@
       "min_drill_to_copper_mm": 0.175,
       "min_mask_sliver_mm": 0.075,
       "tier_surcharge_usd": 12.0,
-      "tradeoff_note": "Fine mechanical drill (>=0.25 mm) and tighter trace/annular limits: enables denser fanout at higher fab surcharge (+$12 fine-tier) and narrower drill-registration yield margin."
+      "tradeoff_note": "Fine mechanical drill (>=0.25 mm) and tighter trace/annular limits: enables denser fanout with an illustrative +$12 benchmark cost assumption (not a verified manufacturer quote) and qualitatively tighter drill-registration margin (uncalibrated)."
     }
   },
   "pcb_fab_cost_model": {

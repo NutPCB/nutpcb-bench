@@ -1,10 +1,10 @@
 {
-  "generated_at_utc": "2026-12-19T04:11:45.688998+00:00",
+  "generated_at_utc": "2026-12-19T06:38:57.914511+00:00",
   "meta": {
-    "bench_version": "openpcb-v0.2.1-preview",
-    "judge_version": "electrical-judge-v0.2.1",
+    "bench_version": "openpcb-v0.2.2-preview",
+    "judge_version": "electrical-judge-v0.2.2",
     "schema_version": "openpcb-schema-v0.2",
-    "bom_snapshot_version": "frozen-bom-2026-12-18-v0.2",
+    "bom_snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
     "default_fab_tier": "economy",
     "fab_tiers": {
       "economy": {
@@ -15,7 +15,7 @@
         "min_drill_to_copper_mm": 0.2,
         "min_mask_sliver_mm": 0.075,
         "tier_surcharge_usd": 0.0,
-        "tradeoff_note": "Standard economy 2L/4L mechanical drill (>=0.30 mm): lowest unit cost ($0 drill surcharge) and highest fabrication yield; limits dense fine-pitch fanout."
+        "tradeoff_note": "Standard economy 2L/4L mechanical drill (>=0.30 mm): illustrative $0 tier surcharge and qualitatively wider mechanical drill-registration margin; limits dense fine-pitch fanout."
       },
       "fine": {
         "label": "Fine / Advanced Mechanical (2L/4L FR4)",
@@ -25,9 +25,10 @@
         "min_drill_to_copper_mm": 0.175,
         "min_mask_sliver_mm": 0.075,
         "tier_surcharge_usd": 12.0,
-        "tradeoff_note": "Fine mechanical drill (>=0.25 mm) and tighter trace/annular limits: enables denser fanout at higher fab surcharge (+$12 fine-tier) and narrower drill-registration yield margin."
+        "tradeoff_note": "Fine mechanical drill (>=0.25 mm) and tighter trace/annular limits: enables denser fanout with an illustrative +$12 benchmark cost assumption (not a verified manufacturer quote) and qualitatively tighter drill-registration margin (uncalibrated)."
       }
     },
+    "pricing_disclaimer": "The +$12 fine-tier surcharge is an illustrative benchmark cost assumption. It is not a verified manufacturer quotation. Fabrication yield tradeoffs are qualitative and have not been experimentally calibrated.",
     "kicad_image": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
     "kicad_version_pin": "9.0.9",
     "max_main_leaderboard_layers": 8,
@@ -418,7 +419,8 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "freerouting": {
         "kicad_raw_drc_passed": true,
@@ -427,7 +429,8 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "kct_negotiated": {
         "kicad_raw_drc_passed": false,
@@ -440,7 +443,8 @@
           "L1_NET_DISCONNECTED",
           "L2_DRC_UNCONNECTED"
         ],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "physics_oracle": {
         "kicad_raw_drc_passed": true,
@@ -449,7 +453,8 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "fab_tier": "economy",
       "fab_tier_badge": "economy (≥0.30 mm)"
@@ -469,7 +474,8 @@
         "failed_rules": [
           "E3_IMPEDANCE_MISMATCH"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 25.7075,
+        "fab_tier": "economy"
       },
       "freerouting": {
         "kicad_raw_drc_passed": true,
@@ -480,7 +486,8 @@
         "failed_rules": [
           "E3_IMPEDANCE_MISMATCH"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 25.7075,
+        "fab_tier": "economy"
       },
       "kct_negotiated": {
         "kicad_raw_drc_passed": false,
@@ -494,7 +501,8 @@
           "L2_DRC_UNCONNECTED",
           "E3_IMPEDANCE_MISMATCH"
         ],
-        "cost_usd": 25.7075
+        "cost_usd": 25.7075,
+        "fab_tier": "economy"
       },
       "physics_oracle": {
         "kicad_raw_drc_passed": true,
@@ -503,7 +511,8 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 25.7075
+        "cost_usd": 25.7075,
+        "fab_tier": "economy"
       },
       "fab_tier": "economy",
       "fab_tier_badge": "economy (≥0.30 mm)"
@@ -523,7 +532,8 @@
         "failed_rules": [
           "E2_RETURN_PATH_SPLIT"
         ],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "freerouting": {
         "kicad_raw_drc_passed": true,
@@ -534,7 +544,8 @@
         "failed_rules": [
           "E2_RETURN_PATH_SPLIT"
         ],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "kct_negotiated": {
         "kicad_raw_drc_passed": false,
@@ -548,7 +559,8 @@
           "L2_DRC_UNCONNECTED",
           "E2_RETURN_PATH_SPLIT"
         ],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "physics_oracle": {
         "kicad_raw_drc_passed": true,
@@ -557,7 +569,8 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "fab_tier": "economy",
       "fab_tier_badge": "economy (≥0.30 mm)"
@@ -578,7 +591,8 @@
           "E1_AMPACITY_IPC2221_PROXY",
           "E1_IR_DROP"
         ],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "freerouting": {
         "kicad_raw_drc_passed": true,
@@ -590,7 +604,8 @@
           "E1_AMPACITY_IPC2221_PROXY",
           "E1_IR_DROP"
         ],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "kct_negotiated": {
         "kicad_raw_drc_passed": false,
@@ -603,7 +618,8 @@
           "L1_NET_DISCONNECTED",
           "L2_DRC_UNCONNECTED"
         ],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "physics_oracle": {
         "kicad_raw_drc_passed": true,
@@ -612,7 +628,8 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "fab_tier": "economy",
       "fab_tier_badge": "economy (≥0.30 mm)"
@@ -632,7 +649,8 @@
         "failed_rules": [
           "E5_CROSSTALK_NEXT_PROXY"
         ],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "freerouting": {
         "kicad_raw_drc_passed": true,
@@ -641,7 +659,8 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "kct_negotiated": {
         "kicad_raw_drc_passed": false,
@@ -654,7 +673,8 @@
           "L1_NET_DISCONNECTED",
           "L2_DRC_UNCONNECTED"
         ],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "physics_oracle": {
         "kicad_raw_drc_passed": true,
@@ -663,7 +683,8 @@
         "joint_passed": true,
         "efdp_case": false,
         "failed_rules": [],
-        "cost_usd": 10.7075
+        "cost_usd": 10.7075,
+        "fab_tier": "economy"
       },
       "fab_tier": "economy",
       "fab_tier_badge": "economy (≥0.30 mm)"
@@ -705,7 +726,8 @@
         "drc_unconnected": 0,
         "joint_passed": true,
         "j1_header_pitch_mm": 2.54,
-        "cost_frozen_bom_usd": 4.6286
+        "cost_frozen_bom_usd": 4.6286,
+        "fab_tier": "economy"
       },
       "shorted_mutant_caught": true,
       "shorted_mutant_rules": [
@@ -1415,6 +1437,19 @@
         "efdp_confirmed_mutations": "8/8",
         "judge_version": "electrical-judge-v0.2.0",
         "timestamp_utc": "2026-12-18T15:08:08.733461+00:00",
+        "auto_closed_loop": false,
+        "human_review_gate": "REQUIRED"
+      },
+      {
+        "action": "AUDIT_REMEDIATION_V0_2_VALIDATION",
+        "reviewer": "remediation_pending_independent_reaudit",
+        "summary": "Remediated P0-2 (netlist parity + fail-closed L3), P0-3 (geometry-invariant return path), P0-4 (stale DRC JSON unlink), P1-2/P1-3 (IPC-2221 naming, KCL IR drop, pad decoupling, edge-rate crosstalk). Sanity suite: 0/4 annotated KG FP (95% Clopper-Pearson UB=0.5271), 1/1 unannotated interval, 13/13 mutations + adversarial regressions caught.",
+        "false_positive_rate_tested": 0.0,
+        "clopper_pearson_95_ub_annotated_kg": 0.5271,
+        "mutation_detection_rate_tested": 1.0,
+        "efdp_confirmed_mutations": "8/8",
+        "judge_version": "electrical-judge-v0.2.2",
+        "timestamp_utc": "2026-12-19T06:38:57.789292+00:00",
         "auto_closed_loop": false,
         "human_review_gate": "REQUIRED"
       }

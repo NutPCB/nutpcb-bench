@@ -200,15 +200,18 @@ def main(*, fetch_inputs: bool = False) -> None:
                 run["routed_pcb"] = Path(run["routed_pcb"]).relative_to(ROOT).as_posix()
         per_board_results.append({
             "board": {k: v for k, v in b.items() if k != "electrical_spec"},
+            "fab_tier": (fr_verdict.get("fab_tier") or {}).get("tier", "economy"),
             "freerouting": fr_res,
             "kct_negotiated": kct_res,
             "freerouting_judge": {
+                "fab_tier": (fr_verdict.get("fab_tier") or {}).get("tier", "economy"),
                 "layers": fr_verdict.get("layers"),
                 "drc_passed": fr_verdict["drc_passed"],
                 "joint_passed": fr_verdict["joint_passed"],
                 "cost_usd": (fr_verdict.get("cost_frozen_bom") or {}).get("total_estimated_usd"),
             },
             "kct_judge": {
+                "fab_tier": (kct_verdict.get("fab_tier") or {}).get("tier", "economy"),
                 "layers": kct_verdict.get("layers"),
                 "drc_passed": kct_verdict["drc_passed"],
                 "joint_passed": kct_verdict["joint_passed"],

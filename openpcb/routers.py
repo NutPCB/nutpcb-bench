@@ -84,29 +84,27 @@ def verify_freerouting_archive(archive_path: Path, platform_key: str | None = No
 
 
 def verify_freerouting_binary(bin_path: Path = FREEROUTING_BIN, platform_key: str | None = None) -> str:
-    """Verify the installed Freerouting binary (and sibling archive if present) against pinned SHA-256."""
+    """Fail-closed SHA-256 verification of the installed Freerouting binary (and sibling archive if present)."""
     if not bin_path.is_file() or not os.access(bin_path, os.X_OK):
         raise ValueError(f"Freerouting binary missing or not executable: {bin_path}")
+    key = platform_key or detect_freerouting_platform()
+    if key not in FREEROUTING_CLI_ASSETS:
+        raise ValueError(f"Unsupported Freerouting platform '{key}'; no pinned binary SHA-256 available.")
+    asset = FREEROUTING_CLI_ASSETS[key]
+    pinned_bin_hash = asset.get("binary_sha256")
+    if not pinned_bin_hash:
+        raise ValueError(f"Missing pinned binary_sha256 for Freerouting platform '{key}' (fail-closed).")
     actual = sha256_file(bin_path)
-    key = platform_key
-    if key is None:
-        try:
-            key = detect_freerouting_platform()
-        except ValueError:
-            key = None
-    if key and key in FREEROUTING_CLI_ASSETS:
-        asset = FREEROUTING_CLI_ASSETS[key]
-        pinned_bin_hash = asset.get("binary_sha256")
-        if pinned_bin_hash and actual != pinned_bin_hash:
-            raise ValueError(
-                f"Freerouting binary SHA-256 mismatch for {key}: "
-                f"expected {pinned_bin_hash}, got {actual}"
-            )
-        for cand_name in (asset["filename"], "freerouting-cli.tar.gz", "freerouting-cli.zip"):
-            cand = bin_path.parent / cand_name
-            if cand.is_file():
-                verify_freerouting_archive(cand, platform_key=key)
-                break
+    if actual != pinned_bin_hash:
+        raise ValueError(
+            f"Freerouting binary SHA-256 mismatch for {key}: "
+            f"expected {pinned_bin_hash}, got {actual}"
+        )
+    for cand_name in (asset["filename"], "freerouting-cli.tar.gz", "freerouting-cli.zip"):
+        cand = bin_path.parent / cand_name
+        if cand.is_file():
+            verify_freerouting_archive(cand, platform_key=key)
+            break
     return actual
 
 

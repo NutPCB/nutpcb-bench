@@ -34,7 +34,8 @@
       "drc_unconnected": 0,
       "joint_passed": true,
       "j1_header_pitch_mm": 2.54,
-      "cost_frozen_bom_usd": 4.6286
+      "cost_frozen_bom_usd": 4.6286,
+      "fab_tier": "economy"
     },
     "shorted_mutant_caught": true,
     "shorted_mutant_rules": [
@@ -75,5 +76,6 @@
     ],
     "svg_preview": "data/showcase_maze/fab_output/maze_current_valid.svg",
     "png_preview": "data/showcase_maze/maze_current_preview.png"
-  }
+  },
+  "fab_tier": "economy"
 }

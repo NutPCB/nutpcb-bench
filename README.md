@@ -1,4 +1,4 @@
-# OpenPCB Bench v0.2.1 — Physics-Grounded PCB Benchmark Prototype
+# OpenPCB Bench v0.2.2 — Physics-Grounded PCB Benchmark Prototype
 
 > **UNSEALED PREVIEW · NO LLM AGENTS YET** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and synthetic fixture results (traditional autorouters + reference oracle only; `$0 / 0 tokens`, no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
 >
@@ -55,7 +55,7 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 .venv/bin/python scripts/06_build_leaderboard.py
 ```
 
-- Pinned Freerouting CLI v2.6.0 archive SHA-256 checksums (from official `freerouting-cli-2.6.0-checksums.txt`) live in [openpcb/versions.py](openpcb/versions.py).
+- Pinned Freerouting CLI v2.6.0 archive and extracted binary SHA-256 checksums for all 5 platforms (`linux-arm64`, `linux-x64`, `macos-arm64`, `macos-x64`, `windows-x64`) live in [openpcb/versions.py](openpcb/versions.py) and are enforced fail-closed by `verify_freerouting_binary()`.
 - D2 uses the committed D1 snapshot and [nine SHA-256 pinned inputs](data/router_inputs_v0.json). Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before using `--fetch-inputs`; omit `--fetch-inputs` to use local files only.
 - D1 (`scripts/01_data_funnel_audit.py`) is a separate live upstream sampling script; run it in a separate checkout if comparing against the published snapshot.
 
@@ -77,26 +77,28 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 
 ## Evaluation Architecture, Hard Gates & Formal EFDP Definition
 
-### Four-Layer Independently Reported Judge (`electrical-judge-v0.2.1`)
+### Four-Layer Independently Reported Judge (`electrical-judge-v0.2.2`)
 
 - **L1 Integrity & Anti-Cheat Hard Gate (`l1_integrity_passed`)**:
   - KiCad 9.0.9 load success, `≤ 8` copper-layer cap, closed `Edge.Cuts` loop, independent Shapely cross-net short detection, and NetworkX pad-connectivity graph.
-  - **Immutable Reference Parity** (verified against `reference_manifest`):
+  - **Immutable Reference Parity** (verified against versioned `ref-manifest-v0.2.2`; legacy/incomplete manifests fail closed with `L1_REF_MANIFEST_INCOMPLETE`):
     - Netlist / footprint / pad parity (`L1_REF_NETLIST_TAMPERED`)
     - Board outline `Edge.Cuts` geometric parity via symmetric difference & Hausdorff distance (`L1_OUTLINE_TAMPERED`, blocks expanding or reshaping the board outline to evade routing congestion)
-    - Keepout / rule-area geometry, layer coverage, and restriction-flag lock (`L1_KEEPOUT_TAMPERED`)
-    - Mounting-hole position, drill diameter, and NPTH attribute lock (`L1_MOUNTING_HOLE_TAMPERED`)
+    - Keepout / rule-area geometric union parity per `(layer, restriction_flag)` (`L1_KEEPOUT_TAMPERED`, invariant to splitting a keepout into adjacent polygons)
+    - Mounting-hole position, NPTH attribute, and full 2D round/slot drill geometry lock (`L1_MOUNTING_HOLE_TAMPERED`)
     - Footprint courtyard (`F.CrtYd` / `B.CrtYd`) lock (`L1_COURTYARD_TAMPERED`)
 - **L2 Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`) & Fab Capability Envelope (`l2_fab_rules_passed`)** (reported separately):
-  - **Raw KiCad DRC**: pinned containerized `kicad-cli pcb drc` with stale-output deletion and unique temporary report paths (`error_count == 0` and `unconnected_count == 0`).
-  - **L2 Fab Envelope (Parameterized by Fab Tier)**: independent geometric checks against rule-relaxation tampering (`L2_FAB_MIN_TRACK`, `L2_FAB_MIN_DRILL`, `L2_FAB_MIN_ANNULAR_RING`, `L2_FAB_DRILL_TO_COPPER`, `L2_FAB_SOLDER_MASK_SLIVER`). Rather than hardcoding a single drill threshold, `evaluate_board(..., fab_tier=...)` looks up limits and surcharge from `fab_tiers` in [data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json) (default: **`economy`**):
+  - **Raw KiCad DRC**: pinned containerized `kicad-cli pcb drc` with stale-output deletion and unique temporary report paths (`error_count == 0` and `unconnected_count == 0`). When `fab_tier="fine"` is selected, KiCad DRC automatically stages a tier-synced temporary `.kicad_pro` so KiCad's built-in `0.30 mm` default does not reject valid `fine`-tier vias.
+  - **L2 Fab Envelope (Parameterized by Fab Tier)**: independent geometric checks against rule-relaxation tampering (`L2_FAB_MIN_TRACK`, `L2_FAB_MIN_DRILL`, `L2_FAB_MIN_ANNULAR_RING`, `L2_FAB_DRILL_TO_COPPER` with rotated pad/slot geometry and self-object exclusion, `L2_FAB_SOLDER_MASK_SLIVER` with rotated pads). `evaluate_board(..., fab_tier=...)` looks up limits and surcharge from `fab_tiers` in [data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json) (default: **`economy`**) and refuses loosening overrides below the billed tier:
 
-| Fab Tier | Min Drill | Min Track | Min Annular Ring | Min Drill-to-Copper | Min Mask Web | Tier Surcharge | Cost / Yield Tradeoff |
+| Fab Tier | Min Drill | Min Track | Min Annular Ring | Min Drill-to-Copper | Min Mask Web | Illustrative Tier Surcharge | Qualitative Cost / Yield Tradeoff |
 |---|---:|---:|---:|---:|---:|---:|---|
-| **`economy`** *(default; all v0.2.1 boards)* | `0.30 mm` | `0.127 mm` | `0.125 mm` | `0.20 mm` | `0.075 mm` | `+$0` | Standard budget 2L/4L mechanical drill: lowest unit cost and highest fabrication yield; constrains dense fine-pitch fanout. |
-| **`fine`** *(opt-in per task)* | `0.25 mm` | `0.10 mm` | `0.10 mm` | `0.175 mm` | `0.075 mm` | `+$12` | Fine mechanical drill & tighter pitch: unlocks denser BGA/QFN escape routing at higher fab surcharge and tighter drill-registration yield margin. |
+| **`economy`** *(default; all v0.2.2 boards)* | `0.30 mm` | `0.127 mm` | `0.125 mm` | `0.20 mm` | `0.075 mm` | `+$0` | Standard budget 2L/4L mechanical drill: illustrative `$0` tier surcharge and qualitatively wider drill-registration margin; constrains dense fine-pitch fanout. |
+| **`fine`** *(opt-in per task)* | `0.25 mm` | `0.10 mm` | `0.10 mm` | `0.175 mm` | `0.075 mm` | `+$12` *(illustrative)* | Fine mechanical drill & tighter pitch: unlocks denser BGA/QFN escape routing with an illustrative `+$12` assumption and qualitatively tighter drill-registration margin. |
 
-  - **Per-Board Fab Tier Assignment (v0.2.1)**: Every committed pilot board (`CF0–CF4`, all 9 D2 baseline boards, D3 `KG1–KG5` & mutations, and D5 Maze Current) uses **`economy` (`≥ 0.30 mm` drill)** because all existing fixtures and Freerouting outputs have minimum via drill `≥ 0.30 mm`.
+  > **Cost & Yield Disclosure**: The +$12 fine-tier surcharge is an illustrative benchmark cost assumption. It is not a verified manufacturer quotation. Fabrication yield tradeoffs are qualitative and have not been experimentally calibrated.
+
+  - **Per-Board Fab Tier Assignment (v0.2.2)**: Every committed pilot board (`CF0–CF4`, all 9 D2 baseline boards, D3 `KG1–KG5` & mutations, and D5 Maze Current) explicitly records and uses **`economy` (`≥ 0.30 mm` drill)** because all existing fixtures and Freerouting outputs have minimum via drill `≥ 0.30 mm`.
 - **L3 Electrical Physics Proxies (`l3_electrical_proxy`)**:
   - Strictly fail-closed when any spec-declared net is missing or unrouted (`E*_NET_MISSING`): IPC-2221 ampacity proxy (`E1_AMPACITY_IPC2221_PROXY`), KCL nodal-conductance IR drop (`E1_IR_DROP`), geometry-merged (`unary_union`) subdivision-invariant reference-plane return path (`E2_RETURN_PATH_SPLIT`), Hammerstad-Jensen / IPC-2141 impedance (`E3_IMPEDANCE_MISMATCH`), pad-to-pad decoupling distance (`E4_DECOUPLING_DISTANCE`), IPC-2221B HV clearance (`E5_HV_CLEARANCE_IPC2221`), and edge-rate microstrip crosstalk proxy (`E5_CROSSTALK_NEXT_PROXY`).
   - Boards without an electrical spec return `INDETERMINATE` (never assumed to pass or fail).
@@ -138,7 +140,7 @@ EFDP (**Electrical Failure rate after DRC Pass**) is an **independent meta-bench
   - **Known upstream KiCad caveat**: `1/24` legacy PCBench boards (`navelino_navelino/raw.kicad_pcb`) exhibits upstream KiCad 9.0.9 DRC count jitter across identical runs; all controlled OpenPCB Bench fixtures and `23/24` sampled PCBench boards produce deterministic canonical DRC hashes.
 - **Cost Model & Parameterized Fab Tiers**:
   - Cost uses a strictly offline **frozen BOM snapshot** ([data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json)) with `live_api_pricing_allowed = false`. Main leaderboard scope is capped at `≤ 8` copper layers.
-  - Fab capability thresholds (`economy` `0.30 mm` vs `fine` `0.25 mm` drill) and their cost surcharges (`+$0` vs `+$12`) are read from the same `fab_tiers` table in `frozen_bom_snapshot_v0.json`, keeping L2 manufacturing gates and BOM cost accounting synchronized.
+  - Fab capability thresholds (`economy` `0.30 mm` vs `fine` `0.25 mm` drill) and their illustrative tier surcharges (`+$0` vs `+$12`) are read from `fab_tiers` in `frozen_bom_snapshot_v0.json`. The +$12 fine-tier surcharge is an illustrative benchmark cost assumption. It is not a verified manufacturer quotation. Fabrication yield tradeoffs are qualitative and have not been experimentally calibrated.
 - **Bench RSI v0 Interfaces**:
   - Versioned `task_version`, `judge_version`, `failure_origin` tagging (`real_board_funnel` / `real_board_router` / `synthetic_mutation` / `counterfactual_fixture`), and structured failure ingestion ([rsi/failure_pool.jsonl](rsi/failure_pool.jsonl)) with **`auto_closed_loop = false`** and **`human_review_gate = REQUIRED`**.
 - **Licensing & Third-Party Notices**:
