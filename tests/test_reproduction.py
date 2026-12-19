@@ -218,10 +218,34 @@ class FreeroutingPinning(unittest.TestCase):
         lin_path = routers.default_freerouting_bin(platform_key="linux-x64", base_dir=td)
         self.assertEqual(win_path.name, "freerouting-cli.exe")
         self.assertEqual(lin_path.name, "freerouting-cli")
-        # Default resolution for windows-x64 must inspect freerouting-cli.exe
+
+        # Isolated against FREEROUTING_DIR=td so real tools/freerouting/ state never interferes:
+        # 1) Clean directory -> missing freerouting-cli.exe raises ValueError naming the .exe path.
         with patch.object(routers, "FREEROUTING_DIR", td):
+            self.assertEqual(routers.default_freerouting_bin(platform_key="windows-x64"), td / "freerouting-cli.exe")
             with self.assertRaisesRegex(ValueError, r"freerouting-cli\.exe"):
                 routers.verify_freerouting_binary(platform_key="windows-x64")
+
+            # 2) Valid installed freerouting-cli.exe -> passes SHA-256 verification and returns digest.
+            exe_bytes = b"MZ-fake-freerouting-cli-exe"
+            exe_sha = hashlib.sha256(exe_bytes).hexdigest()
+            win_bin = td / "freerouting-cli.exe"
+            win_bin.write_bytes(exe_bytes)
+            win_bin.chmod(0o755)
+            fake_assets = {
+                "windows-x64": {
+                    "filename": "freerouting-cli-2.6.0-windows-x64.zip",
+                    "sha256": "0" * 64,
+                    "binary_name": "freerouting-cli.exe",
+                    "binary_sha256": exe_sha,
+                }
+            }
+            with patch.object(routers, "FREEROUTING_CLI_ASSETS", fake_assets):
+                self.assertEqual(routers.verify_freerouting_binary(platform_key="windows-x64"), exe_sha)
+                # 3) Tampered freerouting-cli.exe -> rejected with SHA-256 mismatch.
+                win_bin.write_bytes(b"MZ-tampered")
+                with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                    routers.verify_freerouting_binary(platform_key="windows-x64")
 
 
 class L1L2ParityAndFabChecks(unittest.TestCase):
@@ -488,3 +512,28 @@ class L1L2ParityAndFabChecks(unittest.TestCase):
             self.assertEqual(reeval.get("fab_tier"), "economy", fname)
         d5_src = (site.ROOT / "scripts" / "05_showcase_maze.py").read_text(encoding="utf-8")
         self.assertIn('"fab_tier": valid_fab_tier', d5_src)
+
+    def test_d2_score_flips_computed_dynamically(self):
+        td = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        prev_path = td / "02_router_ceiling.json"
+        sample_rows = [
+            {
+                "board": {"task_id": "b1"},
+                "freerouting_judge": {"drc_passed": True, "joint_passed": None},
+                "kct_judge": {"drc_passed": False, "joint_passed": False},
+            },
+            {
+                "board": {"task_id": "b2"},
+                "freerouting_judge": {"drc_passed": False, "joint_passed": False},
+                "kct_judge": {"drc_passed": False, "joint_passed": False},
+            },
+        ]
+        # Missing prior JSON -> None (not hardcoded 0)
+        self.assertIsNone(d2.compute_main_leaderboard_score_flips(prev_path, sample_rows))
+        # Identical prior JSON -> 0 flips
+        prev_path.write_text(json.dumps({"per_board": sample_rows}), encoding="utf-8")
+        self.assertEqual(d2.compute_main_leaderboard_score_flips(prev_path, sample_rows), 0)
+        # Flipped verdict on 1 board/solver -> 1 flip
+        changed = json.loads(json.dumps(sample_rows))
+        changed[0]["freerouting_judge"] = {"drc_passed": False, "joint_passed": False}
+        self.assertEqual(d2.compute_main_leaderboard_score_flips(prev_path, changed), 1)

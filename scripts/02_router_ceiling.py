@@ -87,6 +87,41 @@ def failure_stage(status: str) -> str:
     return "router_error"
 
 
+def compute_main_leaderboard_score_flips(
+    prev_results_path: Path,
+    per_board_results: list[dict[str, Any]],
+) -> int | None:
+    """Dynamically count main-leaderboard (drc_passed, joint_passed) verdict flips vs prior D2 JSON."""
+    if not prev_results_path.is_file():
+        return None
+    try:
+        prev = json.loads(prev_results_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(prev, dict) or not isinstance(prev.get("per_board"), list):
+        return None
+    prev_by_task = {
+        row["board"]["task_id"]: row
+        for row in prev["per_board"]
+        if isinstance(row, dict) and isinstance(row.get("board"), dict) and "task_id" in row["board"]
+    }
+    flips = 0
+    for row in per_board_results:
+        tid = row["board"]["task_id"]
+        prior = prev_by_task.get(tid)
+        if prior is None:
+            continue
+        for jkey in ("freerouting_judge", "kct_judge"):
+            cur_j = row.get(jkey) or {}
+            prv_j = prior.get(jkey) or {}
+            if (cur_j.get("drc_passed"), cur_j.get("joint_passed")) != (
+                prv_j.get("drc_passed"),
+                prv_j.get("joint_passed"),
+            ):
+                flips += 1
+    return flips
+
+
 def main(*, fetch_inputs: bool = False) -> None:
     t0 = time.perf_counter()
     audit_path = RESULTS_DIR / "01_data_funnel_audit.json"
@@ -246,6 +281,7 @@ def main(*, fetch_inputs: bool = False) -> None:
             "by_tier": by_tier,
         }
 
+    score_flips = compute_main_leaderboard_score_flips(RESULTS_DIR / "02_router_ceiling.json", per_board_results)
     summary = {
         "bench_version": BENCH_VERSION,
         "judge_version": JUDGE_VERSION,
@@ -256,7 +292,7 @@ def main(*, fetch_inputs: bool = False) -> None:
             "judge_version": JUDGE_VERSION,
             "bom_snapshot_version": BOM_SNAPSHOT_VERSION,
             "fab_tier": "economy",
-            "main_leaderboard_score_flips": 0,
+            "main_leaderboard_score_flips": score_flips,
         },
         "timeout_budget_s": 60,
         "elapsed_s": round(time.perf_counter() - t0, 2),

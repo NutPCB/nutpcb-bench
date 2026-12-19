@@ -38,12 +38,13 @@ FREEROUTING_BIN = FREEROUTING_DIR / ("freerouting-cli.exe" if os.name == "nt" el
 KCT_BIN = ROOT / ".venv" / ("Scripts" if os.name == "nt" else "bin") / ("kct.exe" if os.name == "nt" else "kct")
 
 
-def default_freerouting_bin(platform_key: str | None = None, base_dir: Path = FREEROUTING_DIR) -> Path:
+def default_freerouting_bin(platform_key: str | None = None, base_dir: Path | None = None) -> Path:
     """Return the platform-appropriate Freerouting CLI binary path (uses .exe on Windows)."""
     key = platform_key or detect_freerouting_platform()
     if key not in FREEROUTING_CLI_ASSETS:
         raise ValueError(f"Unsupported Freerouting platform '{key}'")
-    return base_dir / FREEROUTING_CLI_ASSETS[key]["binary_name"]
+    root_dir = base_dir if base_dir is not None else FREEROUTING_DIR
+    return root_dir / FREEROUTING_CLI_ASSETS[key]["binary_name"]
 
 
 def detect_freerouting_platform() -> str:
@@ -125,8 +126,9 @@ def _download_bytes(url: str, timeout_s: int = 120) -> bytes:
     return resp.content
 
 
-def fetch_freerouting_cli(dest_dir: Path = FREEROUTING_DIR, platform_key: str | None = None) -> Path:
+def fetch_freerouting_cli(dest_dir: Path | None = None, platform_key: str | None = None) -> Path:
     """Download, SHA-256 verify, and extract Freerouting CLI v2.6.0 into tools/freerouting/."""
+    target_dir = dest_dir if dest_dir is not None else FREEROUTING_DIR
     key = platform_key or detect_freerouting_platform()
     asset = FREEROUTING_CLI_ASSETS[key]
     url = f"{FREEROUTING_RELEASE_BASE_URL}/{asset['filename']}"
@@ -138,13 +140,13 @@ def fetch_freerouting_cli(dest_dir: Path = FREEROUTING_DIR, platform_key: str | 
             f"expected {asset['sha256']}, got {actual_sha} (refusing to extract)."
         )
 
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    archive_path = dest_dir / asset["filename"]
+    target_dir.mkdir(parents=True, exist_ok=True)
+    archive_path = target_dir / asset["filename"]
     archive_path.write_bytes(raw)
     bin_name = asset["binary_name"]
-    out_bin = dest_dir / bin_name
+    out_bin = target_dir / bin_name
 
-    with tempfile.TemporaryDirectory(dir=dest_dir, prefix=".tmp_fr_") as td:
+    with tempfile.TemporaryDirectory(dir=target_dir, prefix=".tmp_fr_") as td:
         td_path = Path(td)
         if asset["filename"].endswith(".tar.gz"):
             with tarfile.open(archive_path, "r:gz") as tf:
