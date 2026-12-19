@@ -181,8 +181,16 @@ def main() -> None:
     # 10. Static leaderboard, banner, EFDP formula, Freerouting SHA-256 & no path leak check
     html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     data_txt = (ROOT / "docs" / "data.json").read_text(encoding="utf-8")
-    assert "UNSEALED PREVIEW · NO LLM AGENTS YET" in html, "Missing required top banner in docs/index.html!"
+    assert "UNSEALED PREVIEW · 1 LLM AGENT PILOT" in html, "Missing required top banner in docs/index.html!"
     assert "UNSEALED PUBLIC PREVIEW" in html
+    llm_res_path = ROOT / "results" / "04b_llm_agent_deepseek.json"
+    assert llm_res_path.exists(), "Missing results/04b_llm_agent_deepseek.json!"
+    llm_res_txt = llm_res_path.read_text(encoding="utf-8")
+    assert home_prefix not in llm_res_txt and "sk-" not in llm_res_txt, "Path or secret leak in 04b_llm_agent_deepseek.json!"
+    llm_res = json.loads(llm_res_txt)
+    assert llm_res["aggregate"]["joint_pass_definite"] == 1 and llm_res["aggregate"]["n_tasks"] == 5
+    assert llm_res["aggregate"]["meta_audit_efdp"]["efdp_failures_n"] == 2
+    assert llm_res["aggregate"]["meta_audit_efdp"]["drc_passed_n"] == 3
     assert "Traditional Router Ceiling" not in html, "Legacy 'Traditional Router Ceiling' label still in docs/index.html!"
     assert "Traditional Router Ceiling" not in readme_src, "Legacy 'Traditional Router Ceiling' label still in README.md!"
     assert "HardGates" in readme_src and "INDETERMINATE" in readme_src and "60 s" in readme_src

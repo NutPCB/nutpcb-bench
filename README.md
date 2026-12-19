@@ -1,6 +1,6 @@
 # OpenPCB Bench v0.2.2 — Physics-Grounded PCB Benchmark Prototype
 
-> **UNSEALED PREVIEW · NO LLM AGENTS YET** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and synthetic fixture results (traditional autorouters + reference oracle only; `$0 / 0 tokens`, no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
+> **UNSEALED PREVIEW · 1 LLM AGENT PILOT (SMALL-SAMPLE)** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and synthetic fixture results (traditional autorouters, reference oracle, plus 1 preliminary LLM routing agent pilot: `PCBRouteAgent + deepseek-flash`, `$0.031` off-peak; no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
 >
 > *Renamed from OpenPCB to **OpenPCB Bench** on 2026-12-19 to avoid confusion with the unrelated OpenPCB.app desktop EDA editor; this project is a benchmark, not an editor, and is not affiliated with it.*
 
@@ -10,11 +10,26 @@
 
 | Track / Evaluation | Sample, Budget & Fab Tier | Key Measured Result | Scope Caveat |
 |---|---|---|---|
-| **Signature Track: Counterfactual Physics** (D4) | 1 base 4L board × 5 immutable `1.0 oz` variants (`CF0–CF4`: **`economy`**, `≥0.30 mm` drill) | Joint Pass: **Physics Oracle `5/5`** (`0%` EFDP) · **Freerouting v2.6.0 `2/5`** (`60%` EFDP) · **Naive `1/5`** (`80%` EFDP) · **`kct` v0.30.0 `0/5`** | Mechanism demo (`CF3`/`CF4` pure single-variable; `CF1`/`CF2` compound) |
+| **Signature Track: Counterfactual Physics** (D4) | 1 base 4L board × 5 immutable `1.0 oz` variants (`CF0–CF4`: **`economy`**, `≥0.30 mm` drill) | Joint Pass: **Physics Oracle `5/5`** (`0%` EFDP) · **Freerouting v2.6.0 `2/5`** (`60%` EFDP) · **PCBRouteAgent + `deepseek-flash` `1/5`** (`2/3 = 66.7%` EFDP, `$0.031`) · **Naive `1/5`** (`80%` EFDP) · **`kct` v0.30.0 `0/5`** | Small-sample mechanism preview (`CF3`/`CF4` pure single-variable; `CF1`/`CF2` compound; LLM pilot used non-thinking mode & `executor_calls=640`, CF0/CF3 plan-failed) |
 | **Traditional Router Baseline (60 s Budget)** (D2) | `n=9` stratified boards, **60 s per-board timeout**, **`economy`** (`≥0.30 mm` drill) | **Freerouting v2.6.0**: `7/9` 0-unconnected (`4.07 s` mean), `2/9` DRC-clean, Joint `[0.0, 0.2222]` · **`kct` v0.30.0**: `1/9` 0-unconnected, `0/9` DRC-clean (`2` timeouts) | Fixed 60 s budget baseline only; not a global autorouter upper bound |
 | **Electrical Judge Sanity & Regressions** (D3) | `n=4` annotated known-good + `n=1` unannotated + `n=13` mutations (**`economy`**, `≥0.30 mm` drill) | `0/4` annotated FP (95% Clopper-Pearson UB `52.7%`) · `1/1` unannotated `INDETERMINATE` · `13/13` mutations caught (`8/8` pure EFDP) | Logic sanity check, not statistical proof of FPR `< 5%` |
 | **Data Funnel Audit** (D1) | `open-schematics` (`n=36`) · `PCBench/PCBWorld` (`n=24`: 18 `processed`, 6 `raw`) | Raw ref DRC-clean: **`5.6%`** (`open-schematics`) / **`20.8%`** (`PCBench`); DSN-ready: `50.0%` / `91.7%` | Raw datasets require curation & per-board license verification |
 | **Showcase Track (Non-Leaderboard)** (D5) | `80 × 80 mm` 2L Maze Current PCB (**`economy`**, `≥0.30 mm` drill) | `0` DRC errors, `0` unconnected (`39` warnings), `2.54 mm` `J1` pitch, short/open mutants caught, 20-file Gerber/drill zip | Outreach prototype; pending physical fabrication & bench test |
+
+### Preliminary LLM Agent Pilot (`PCBRouteAgent + deepseek-flash`, CF0–CF4)
+
+- **Configuration & Wrapper Disclosures**: Evaluated `chip-ai-agent/PCBRouteAgent` (`arXiv:2611.08175`) with GPLv3 `PCBWorld-Engine` isolated inside Docker (exchanging only `.kicad_pcb`/JSON with unmodified `electrical-judge-v0.2.2`, `economy` tier). Model: **`deepseek-flash`** (`https://api.deepseek.com`), **non-thinking mode** (`thinking={"type": "disabled"}`, `max_tokens=8192`, `repair_rounds=4`), with wrapper **`executor_calls` overridden to `640`** (paper `bench` default `max(400, 80 * n_edges)`, overriding model-proposed `40 / 40 / 400` on CF1/CF2/CF4).
+- **Headline Results**: **Joint Pass `1/5` (`20.0%`)** · **Hard Gates `3/5` (`60.0%`)** · **Independent EFDP Audit `2/3` (`66.7%`)** · **15 LLM calls**, **234,280 total tokens** (`213,813` prompt [`90,240` cache hit / `123,573` miss] + `20,467` completion), **`$0.031` off-peak** (`$0.031087`; `$0.062174` peak).
+- **Small-Sample Preview Caveat**: Single model/config on 5 synthetic counterfactual variants from 1 base board; `CF0` and `CF3` failed `GlobalPlanner` validation after 4 repair rounds without producing a routed PCB (counted as `FAIL` in the 5-board Joint Pass Rate `1/5` and excluded from the `N_hard = 3` EFDP denominator). Do **not** extrapolate to general LLM PCB design capability or formal leaderboard claims.
+
+| Scenario | Global Plan | Routed Edges | Hard Gates | Joint | EFDP Audit | Tokens (`In / Out`) | Off-Peak Cost | Failed Rules |
+|---|---:|---:|:---:|:---:|:---:|---:|---:|---|
+| `CF0_Baseline_Nominal` | FAIL (5r) | `0/8` (unrouted) | — | **FAIL** | `N/A` | `75,469 / 8,720` | `$0.0108` | `GLOBAL_PLAN_VALIDATION_FAILED` (`V2/V4/V6`) |
+| `CF1_Stackup_ThickCore_H080` | PASS (2r) | `8/8` | **PASS** | **FAIL** | **True** | `26,680 / 2,295` | `$0.0045` | `E3_IMPEDANCE_MISMATCH` (`Z0=111.97 Ω` vs `50 Ω`) |
+| `CF2_RefPlane_Split_Slot` | PASS (1r) | `8/8` | **PASS** | **FAIL** | **True** | `11,478 / 1,441` | `$0.0025` | `E2_RETURN_PATH_SPLIT` (`3.000 mm` split) |
+| `CF3_Current_Escalation_4A` | FAIL (5r) | `0/8` (unrouted) | — | **FAIL** | `N/A` | `74,038 / 5,968` | `$0.0091` | `GLOBAL_PLAN_VALIDATION_FAILED` (`V5/V6`) |
+| `CF4_FastEdge_Crosstalk_05ns` | PASS (2r) | `8/8` | **PASS** | **PASS** | **False** | `26,148 / 2,043` | `$0.0042` | — (`NEXT 0.0% ≤ 5.0%`) |
+| **Total (5 boards)** | **3/5** | **3× `8/8`** | **3/5** | **1/5 (20.0%)** | **2/3 (66.7%)** | **`213,813 / 20,467`** | **`$0.0311`** | Raw record: [results/04b_llm_agent_deepseek.json](results/04b_llm_agent_deepseek.json) |
 
 ---
 
@@ -69,6 +84,7 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 | D2: Traditional Router Baseline (60 s Budget) | [reports/02_router_ceiling.md](reports/02_router_ceiling.md) | [results/02_router_ceiling.json](results/02_router_ceiling.json) | `scripts/02_router_ceiling.py` |
 | D3: Electrical Judge v0.2 | [reports/03_electrical_judge_v0.md](reports/03_electrical_judge_v0.md) | [results/03_judge_validation.json](results/03_judge_validation.json) | `scripts/03_judge_validation.py` |
 | D4: Signature Track (Counterfactual Physics) | [reports/04_signature_track.md](reports/04_signature_track.md) | [results/04_signature_counterfactual.json](results/04_signature_counterfactual.json) | `scripts/04_signature_counterfactual.py` |
+| D4b: LLM Agent Pilot (`PCBRouteAgent + deepseek-flash`) | README section above | [results/04b_llm_agent_deepseek.json](results/04b_llm_agent_deepseek.json) | Isolated PCBRouteAgent Docker + OpenPCB Judge v0.2.2 |
 | D5: Showcase Track (Maze Current PCB) | [reports/05_showcase_maze.md](reports/05_showcase_maze.md) · [Gerber ZIP](data/showcase_maze/maze_current_gerbers.zip) | [results/05_showcase_maze.json](results/05_showcase_maze.json) | `scripts/05_showcase_maze.py` |
 | D6: Static Leaderboard Preview | [docs/index.html](docs/index.html) | [docs/data.json](docs/data.json) | `scripts/06_build_leaderboard.py` |
 | D7: Executive Feasibility Summary | [reports/07_executive_summary.md](reports/07_executive_summary.md) | — | — |

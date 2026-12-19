@@ -66,6 +66,8 @@ def build_data_payload() -> dict[str, Any]:
             raise ValueError(f"Inconsistent D2 sample count for {solver}. Re-run D2 before building the site.")
     r_judge = load_json(RESULTS_DIR / "03_judge_validation.json")
     r_sig = load_json(RESULTS_DIR / "04_signature_counterfactual.json")
+    llm_ds_path = RESULTS_DIR / "04b_llm_agent_deepseek.json"
+    r_llm_ds = load_json(llm_ds_path) if llm_ds_path.exists() else None
     r_maze = load_json(RESULTS_DIR / "05_showcase_maze.json")
 
     task_reg = load_json(RSI_DIR / "task_registry.json")
@@ -114,6 +116,7 @@ def build_data_payload() -> dict[str, Any]:
         })
     d2_cohort_tier, d2_cohort_badge = _cohort_tier([b["fab_tier"] for b in d2_boards_meta])
 
+    llm_ds_by_sid = {s["scenario_id"]: s for s in (r_llm_ds or {}).get("scenarios", [])}
     sig_scenarios = []
     for sc in r_sig["scenarios"]:
         sc_tier = (
@@ -121,7 +124,10 @@ def build_data_payload() -> dict[str, Any]:
             or (sc.get("physics_oracle") or {}).get("fab_tier")
             or default_fab_tier
         )
-        sig_scenarios.append({**sc, "fab_tier": sc_tier, "fab_tier_badge": _tier_badge(sc_tier)})
+        merged_sc = {**sc, "fab_tier": sc_tier, "fab_tier_badge": _tier_badge(sc_tier)}
+        if sc["scenario_id"] in llm_ds_by_sid:
+            merged_sc["pcbrouteagent_deepseek"] = llm_ds_by_sid[sc["scenario_id"]]
+        sig_scenarios.append(merged_sc)
     sig_cohort_tier, sig_cohort_badge = _cohort_tier([sc["fab_tier"] for sc in sig_scenarios])
 
     maze_tier = (
@@ -172,8 +178,8 @@ def build_data_payload() -> dict[str, Any]:
     leaderboard_signature = []
     for key, label, cat in [
         ("physics_oracle", "Physics-Repaired Reference Oracle", "Reference Upper Bound"),
-        ("naive_unadapted", "Unadapted Nominal Layout (DRC-Only Baseline)", "Static Baseline"),
         ("freerouting", f"Freerouting CLI v{FREEROUTING_VERSION} (Geometry-Only)", "Traditional Autorouter"),
+        ("naive_unadapted", "Unadapted Nominal Layout (DRC-Only Baseline)", "Static Baseline"),
         ("kct_negotiated", f"kicad-tools kct v{KCT_VERSION} (Geometry-Only)", "Traditional Autorouter"),
     ]:
         a = sig_agg[key]
@@ -190,8 +196,38 @@ def build_data_payload() -> dict[str, Any]:
             "efdp_audit_rate_interval": efdp_info["efdp_rate_interval"],
             "efdp_audit_counts": f"{efdp_info['efdp_failures_n']}/{efdp_info['drc_passed_n']}",
             "api_tokens_used": 0,
+            "api_cost_offpeak_usd": 0.0,
+            "api_cost_display": "0 ($0)",
             "verification": "UNSEALED (Local Container Repro)",
             "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py",
+        })
+
+    if r_llm_ds is not None:
+        a_llm = r_llm_ds["aggregate"]
+        efdp_llm = a_llm["meta_audit_efdp"]
+        tok = r_llm_ds["token_and_cost_totals"]
+        llm_tier = r_llm_ds.get("fab_tier", default_fab_tier)
+        leaderboard_signature.insert(2, {
+            "solver": r_llm_ds["solver"]["display_name"],
+            "category": r_llm_ds["solver"]["category"],
+            "fab_tier": llm_tier,
+            "fab_tier_badge": _tier_badge(llm_tier),
+            "tasks_n": a_llm["n_tasks"],
+            "drc_pass_rate": a_llm["drc_pass_rate"],
+            "joint_pass_definite": a_llm["joint_pass_definite"],
+            "joint_pass_interval": a_llm["joint_pass_rate_interval"],
+            "efdp_audit_rate_interval": efdp_llm["efdp_rate_interval"],
+            "efdp_audit_counts": f"{efdp_llm['efdp_failures_n']}/{efdp_llm['drc_passed_n']}",
+            "api_tokens_used": tok["total_tokens"],
+            "api_cost_offpeak_usd": tok["est_cost_offpeak_usd"],
+            "api_cost_peak_usd": tok["est_cost_peak_usd"],
+            "api_cost_display": f"{tok['total_tokens']:,} (${tok['est_cost_offpeak_usd']:.3f} off-peak)",
+            "config_disclosure": (
+                "deepseek-flash (thinking=disabled, max_tokens=8192, repair=4); "
+                "wrapper executor_calls=640 (paper bench default); CF0/CF3 failed global plan validation (unrouted)."
+            ),
+            "verification": "UNSEALED (Isolated Docker + DeepSeek API)",
+            "repro_cmd": "results/04b_llm_agent_deepseek.json (PCBRouteAgent Docker)",
         })
 
     return {
@@ -223,6 +259,12 @@ def build_data_payload() -> dict[str, Any]:
                     "reevaluated_judge_version": (r_sig.get("reevaluation") or {}).get("judge_version", r_sig.get("judge_version")),
                     "fab_tier": sig_cohort_tier,
                 },
+                "d4b_llm_agent_deepseek": {
+                    "collected_bench_version": r_llm_ds.get("bench_version") if r_llm_ds else None,
+                    "collected_judge_version": r_llm_ds.get("judge_version") if r_llm_ds else None,
+                    "reevaluated_judge_version": r_llm_ds.get("judge_version") if r_llm_ds else None,
+                    "fab_tier": r_llm_ds.get("fab_tier") if r_llm_ds else None,
+                },
                 "d5_showcase_maze": {
                     "collected_bench_version": r_maze.get("bench_version"),
                     "collected_judge_version": r_maze.get("judge_version"),
@@ -246,6 +288,7 @@ def build_data_payload() -> dict[str, Any]:
         "leaderboard_signature": leaderboard_signature,
         "canonical_boards": d2_boards_meta,
         "signature_scenarios": sig_scenarios,
+        "llm_agent_pilot": r_llm_ds,
         "showcase_maze": {**r_maze, "fab_tier": maze_tier, "fab_tier_badge": maze_badge},
         "rsi": {
             "task_count": len(task_reg.get("tasks", [])),
@@ -259,6 +302,7 @@ def build_data_payload() -> dict[str, Any]:
             {"deliverable": "D2: Traditional Router Baseline (60 s Budget)", "script": "scripts/02_router_ceiling.py", "report": "reports/02_router_ceiling.md", "json": "results/02_router_ceiling.json"},
             {"deliverable": "D3: Electrical Judge v0 Validation", "script": "scripts/03_judge_validation.py", "report": "reports/03_electrical_judge_v0.md", "json": "results/03_judge_validation.json"},
             {"deliverable": "D4: Signature Track (Counterfactual Physics)", "script": "scripts/04_signature_counterfactual.py", "report": "reports/04_signature_track.md", "json": "results/04_signature_counterfactual.json"},
+            {"deliverable": "D4b: LLM Agent Pilot (PCBRouteAgent + deepseek-flash)", "script": "Isolated PCBRouteAgent Docker + OpenPCB Judge v0.2.2", "report": "README.md (LLM Agent Pilot section)", "json": "results/04b_llm_agent_deepseek.json"},
             {"deliverable": "D5: Showcase Track (Maze Current PCB)", "script": "scripts/05_showcase_maze.py", "report": "reports/05_showcase_maze.md", "json": "results/05_showcase_maze.json"},
             {"deliverable": "D6: Static GitHub Leaderboard MVP", "script": "scripts/06_build_leaderboard.py", "report": "docs/index.html", "json": "docs/data.json"},
             {"deliverable": "D7: Executive One-Page Summary", "script": "N/A", "report": "reports/07_executive_summary.md", "json": "N/A"},
@@ -351,7 +395,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 </head>
 <body>
   <div class="unsealed-banner">
-    <strong>UNSEALED PREVIEW · NO LLM AGENTS YET</strong> — UNSEALED PUBLIC PREVIEW displaying locally reproducible small-sample &amp; fixture pilot results (traditional autorouters &amp; reference oracle only; 0 API tokens). Holds NO secrets and NO hidden test sets. Main leaderboard capped at ≤ 8 copper layers; cost uses frozen BOM snapshot only.
+    <strong>UNSEALED PREVIEW · 1 LLM AGENT PILOT (SMALL-SAMPLE)</strong> — UNSEALED PUBLIC PREVIEW displaying locally reproducible small-sample &amp; fixture pilot results (traditional autorouters, reference oracle, and 1 preliminary LLM agent pilot: PCBRouteAgent + deepseek-flash, $0.031 off-peak). Holds NO secrets and NO hidden test sets. Main leaderboard capped at ≤ 8 copper layers; cost uses frozen BOM snapshot only.
   </div>
 
   <header>
@@ -376,8 +420,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <main>
     <!-- KPI Overview -->
     <section>
-      <h2>v0.2 Empirical Pilot Overview (Zero API Spend · Small-Sample &amp; Fixture Results)</h2>
-      <p class="desc">All metrics are generated locally via containerized scripts and logged as JSON. Small-sample and fixture results validate benchmark mechanics only and do not establish large-scale statistical bounds. Unannotated open-source boards report Joint Pass Rate intervals.</p>
+      <h2>v0.2 Empirical Pilot Overview (Small-Sample &amp; Fixture Preview · 1 Preliminary LLM Agent Pilot)</h2>
+      <p class="desc">All metrics are generated locally via containerized scripts and logged as JSON. Small-sample and fixture results validate benchmark mechanics only and do not establish large-scale statistical bounds or general LLM PCB capability. Unannotated open-source boards report Joint Pass Rate intervals.</p>
       <div class="kpi-grid" id="kpi-grid"></div>
     </section>
 
@@ -399,11 +443,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               <th>Solver / Reference</th>
               <th>Category</th>
               <th>Fab Tier</th>
-              <th>KiCad 9 DRC Pass</th>
+              <th>KiCad 9 Hard Gates</th>
               <th>Main: Joint Pass Rate</th>
-              <th>API Tokens</th>
+              <th>API Tokens / Cost</th>
               <th>Verification</th>
-              <th>Repro Command</th>
+              <th>Repro / Results</th>
             </tr>
           </thead>
           <tbody id="tbody-sig"></tbody>
@@ -483,12 +527,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
               <th>Unadapted Naive</th>
               <th>Freerouting v2.6</th>
               <th>kct v0.30</th>
+              <th>PCBRouteAgent (deepseek-flash)</th>
               <th>Physics Oracle</th>
             </tr>
           </thead>
           <tbody id="tbody-cf"></tbody>
         </table>
       </div>
+      <div id="llm-pilot-box" style="margin-top:16px;"></div>
     </section>
 
     <!-- Data Funnel & RSI Governance -->
@@ -552,7 +598,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   </main>
 
   <footer>
-    <div>OpenPCB Bench v0 Feasibility Experiment · Static GitHub Pages MVP · No Live BOM Pricing · No External Tokens</div>
+    <div>OpenPCB Bench v0 Feasibility Experiment · Static GitHub Pages Preview · No Live BOM Pricing · No Secrets / No Hidden Tests</div>
     <div id="gen-time"></div>
   </footer>
 
@@ -566,11 +612,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       return `[${pct(iv[0])}, ${pct(iv[1])}]`;
     }
     function cellBadge(obj) {
+      if (!obj) return '<span class="badge">N/A</span>';
+      if (obj.status === 'GLOBAL_PLAN_VALIDATION_FAILED') {
+        return `<span class="badge fail">Plan✗</span> <span class="badge">0/${obj.edges_total || 8}</span><div style="margin-top:4px;"><code>PLAN_FAILED (${obj.global_rounds}r)</code></div>`;
+      }
       const drc = obj.drc_passed ? '<span class="badge pass">DRC✓</span>' : '<span class="badge fail">DRC✗</span>';
       const el = obj.electrical_passed ? '<span class="badge pass">Elec✓</span>' : '<span class="badge fail">Elec✗</span>';
       const efdp = obj.efdp_case ? ' <span class="badge audit">EFDP!</span>' : '';
+      const edges = (obj.edges_routed !== undefined && obj.edges_routed !== null) ? ` <span class="badge">${obj.edges_routed}/${obj.edges_total}</span>` : '';
       const rules = (obj.failed_rules && obj.failed_rules.length) ? `<div style="margin-top:4px;"><code>${obj.failed_rules.slice(0,2).join(', ')}</code></div>` : '';
-      return `${drc} ${el}${efdp}${rules}`;
+      return `${drc} ${el}${edges}${efdp}${rules}`;
     }
 
     function showTrack(which, btn) {
@@ -602,14 +653,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const pcF = DATA.data_funnel.funnels.pcbench_pcbworld;
     const jv = DATA.judge_validation;
     const frSig = DATA.leaderboard_signature.find(x => x.solver.startsWith('Freerouting'));
+    const llmSig = DATA.leaderboard_signature.find(x => x.solver.startsWith('PCBRouteAgent'));
     const oracleSig = DATA.leaderboard_signature.find(x => x.solver.startsWith('Physics-Repaired'));
 
     const kpis = [
       { label: 'Judge v0.2 Annotated KG FP', val: `${jv.false_positives}/${jv.known_good_annotated_total}`, sub: `1/1 unannotated interval · 95% Clopper-Pearson UB=${pct(jv.clopper_pearson_95_upper_bound_annotated)}`, color: 'var(--green)' },
       { label: 'Mutations + P0 Regressions', val: `${jv.mutations_detected}/${jv.mutations_total}`, sub: `Incl. P0-2 net deletion & P0-3 115-seg split (${jv.efdp_mutations_confirmed}/${jv.efdp_mutations_expected} EFDP)`, color: 'var(--green)' },
+      { label: 'PCBRouteAgent + deepseek-flash', val: llmSig ? `Joint ${llmSig.joint_pass_definite}/${llmSig.tasks_n}` : 'N/A', sub: llmSig ? `EFDP=${llmSig.efdp_audit_counts} (${fmtInterval(llmSig.efdp_audit_rate_interval)}) · ${llmSig.api_cost_display} (small-sample pilot)` : 'N/A', color: 'var(--purple)' },
       { label: 'Freerouting EFDP (1-Board Pilot)', val: frSig ? fmtInterval(frSig.efdp_audit_rate_interval) : 'N/A', sub: `DRC Pass=${frSig ? pct(frSig.drc_pass_rate) : 'N/A'} vs Joint=${frSig ? fmtInterval(frSig.joint_pass_interval) : 'N/A'}`, color: 'var(--purple)' },
       { label: 'Physics Oracle (Same 1oz Spec)', val: oracleSig ? fmtInterval(oracleSig.joint_pass_interval) : 'N/A', sub: `${oracleSig ? oracleSig.joint_pass_definite : 0}/5 under immutable spec.json`, color: 'var(--accent)' },
-      { label: 'Raw Ref DRC Clean Rate', val: `${osF.survival_rate_ref_drc_clean_pct}% / ${pcF.survival_rate_ref_drc_clean_pct}%`, sub: 'open-schematics (n=36) / PCBench (n=24)', color: 'var(--amber)' },
       { label: 'Maze Showcase Prototype', val: DATA.showcase_maze.verifications.valid_board.joint_passed ? 'DRC 0 err' : 'FAIL', sub: `J1 2.54mm · ${DATA.showcase_maze.manufacturing_package.gerber_files.length} Gerber/Drill files (pending fab test)`, color: 'var(--green)' }
     ];
     document.getElementById('kpi-grid').innerHTML = kpis.map(k =>
@@ -619,12 +671,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     // Leaderboard Signature
     document.getElementById('tbody-sig').innerHTML = DATA.leaderboard_signature.map(r => `
       <tr>
-        <td><strong>${r.solver}</strong></td>
+        <td><strong>${r.solver}</strong>${r.config_disclosure ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">${r.config_disclosure}</div>` : ''}</td>
         <td>${r.category}</td>
         <td><span class="badge">${r.fab_tier_badge}</span></td>
         <td>${pct(r.drc_pass_rate)}</td>
         <td><strong>${fmtInterval(r.joint_pass_interval)}</strong> (${r.joint_pass_definite}/${r.tasks_n})</td>
-        <td>${r.api_tokens_used}</td>
+        <td>${r.api_cost_display || r.api_tokens_used}</td>
         <td><span class="badge warn">${r.verification}</span></td>
         <td><code>${r.repro_cmd}</code></td>
       </tr>
@@ -674,9 +726,47 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <td>${cellBadge(s.naive_unadapted)}</td>
         <td>${cellBadge(s.freerouting)}</td>
         <td>${cellBadge(s.kct_negotiated)}</td>
+        <td>${cellBadge(s.pcbrouteagent_deepseek)}</td>
         <td>${cellBadge(s.physics_oracle)}</td>
       </tr>
     `).join('');
+
+    // LLM Agent Pilot Per-Board Disclosure
+    if (DATA.llm_agent_pilot) {
+      const lp = DATA.llm_agent_pilot;
+      const tot = lp.token_and_cost_totals;
+      const agg = lp.aggregate;
+      const rowsHtml = lp.scenarios.map(sc => `
+        <tr>
+          <td><code>${sc.scenario_id}</code></td>
+          <td>${sc.global_validation_ok ? `<span class="badge pass">PASS (${sc.global_rounds}r)</span>` : `<span class="badge fail">FAIL (${sc.global_rounds}r)</span>`}</td>
+          <td>${sc.edges_routed !== null ? `${sc.edges_routed}/${sc.edges_total}` : `0/${sc.edges_total} (unrouted)`}</td>
+          <td>${sc.joint_passed ? '<span class="badge pass">PASS</span>' : '<span class="badge fail">FAIL</span>'}</td>
+          <td>${sc.drc_passed ? (sc.efdp_case ? '<span class="badge audit">True (EFDP)</span>' : '<span class="badge pass">False</span>') : '<span class="badge">N/A (not routed)</span>'}</td>
+          <td>${sc.llm_calls} calls · ${sc.prompt_tokens.toLocaleString()} in / ${sc.completion_tokens.toLocaleString()} out</td>
+          <td>$${sc.est_cost_offpeak_usd.toFixed(6)}</td>
+          <td style="font-size:11.5px;"><code>${(sc.failed_rules || []).join(', ') || '—'}</code></td>
+        </tr>
+      `).join('');
+      document.getElementById('llm-pilot-box').innerHTML = `
+        <div class="audit-box" style="margin-bottom:10px;">
+          <strong>Preliminary LLM Agent Pilot Disclosure (Small-Sample Unsealed Preview):</strong>
+          <code>${lp.solver.display_name}</code> via <code>${lp.solver.agent_framework}</code> in isolated GPLv3 <code>PCBWorld-Engine</code> Docker container (file/JSON exchange only; OpenPCB Judge <code>${lp.judge_version}</code> untouched).
+          <strong>Config:</strong> <code>model=${lp.solver.model}</code>, <code>thinking=${lp.solver.thinking_mode}</code>, <code>max_tokens=${lp.solver.max_tokens}</code>, <code>repair_rounds=${lp.solver.repair_rounds}</code>, wrapper <code>executor_calls=${lp.solver.executor_calls_override.effective_value_cf0_cf4}</code> (paper bench default <code>max(400, 80*n_edges)</code>, overriding model-proposed 40/40/400 on CF1/CF2/CF4).
+          <strong>Outcome:</strong> Joint <strong>${agg.joint_pass_definite}/${agg.n_tasks} (20.0%)</strong>, Hard Gates <strong>${agg.hard_gate_pass_count}/${agg.n_tasks}</strong> (CF0 &amp; CF3 failed global plan validation after 4 repair rounds with no routed PCB), EFDP <strong>${agg.meta_audit_efdp.efdp_failures_n}/${agg.meta_audit_efdp.drc_passed_n} (66.7%)</strong>.
+          <strong>Usage:</strong> ${tot.llm_calls} calls, ${tot.total_tokens.toLocaleString()} tokens (${tot.prompt_tokens.toLocaleString()} in / ${tot.completion_tokens.toLocaleString()} out), <strong>$${tot.est_cost_offpeak_usd.toFixed(3)} off-peak</strong> ($${tot.est_cost_peak_usd.toFixed(3)} peak).
+          <em>Small-sample unsealed preview only — do not extrapolate to general LLM PCB capability or formal leaderboard ranking.</em>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Scenario</th><th>Global Plan</th><th>Routed Edges</th><th>Joint</th><th>EFDP Audit</th><th>LLM Calls &amp; Tokens</th><th>Off-Peak Cost</th><th>Failed Rules</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
 
     // Funnel table
     const fList = [osF, pcF, DATA.data_funnel.funnels.pcbworld_fixtures];
