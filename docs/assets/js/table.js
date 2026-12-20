@@ -23,6 +23,17 @@ function fmtVia(m){
  if(!m||m.placeholder||m.value==null)return '<span class="num">—</span>';
  return `<span class="num">${Number(m.value).toFixed(1).replace(/\.0$/,'')}${m.n?' ('+t('samplesShort')+'='+m.n+')':''}</span>`
 }
+function fmtTime(r){
+ if(!r?.mean_route_time_s||r.mean_route_time_s.placeholder||r.mean_route_time_s.value==null)return '<span class="num">—</span>';
+ if(!r.time_split)return metric(r.mean_route_time_s,'dash');
+ const ts=r.time_split;
+ const sub=t('timeSplitNote')
+  .replace('{all}',ts.all_n)
+  .replace('{fail}',ts.fail_n)
+  .replace('{ok}',ts.routed_n)
+  .replace('{ok_s}',ts.routed_mean_s!=null?ts.routed_mean_s+' s':'—');
+ return `<div class="splitCell"><b>${metric(r.mean_route_time_s,'dash')}</b><small class="muted">${esc(sub)}</small></div>`
+}
 function leaderboard(){
  const order=['canonical','clean','counterfactual'].filter(k=>Object.hasOwn(D.leaderboard.tracks,k));
  return pageHead(btn('unranked','efdp.html'))+`<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span>${T('cap')} ≤ ${D.meta.layer_cap} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
@@ -107,12 +118,12 @@ function counter(clean){
    fmtLen(r.mean_len_mm),
    fmtVia(r.mean_vias),
    metric(r.mean_cost_usd,'dash'),
-   metric(r.mean_route_time_s,'dash'),
+   fmtTime(r),
    T(failureNoteKey(r.solver_id,clean))
   ];
  });
  return header+
-  `<div class="grid four cards summaries${clean?' clean':''}">${rs.map(r=>`<a class="panel" href="${cfg.REPO_URL}/blob/${D.meta.commit}/${delivery(r.repro_ref).raw_json}" target="_blank" rel="noopener"><div>${th(r)}</div><strong>${metric(r.joint_count,'ratio')}</strong>${score(r)}${clean&&r.hard_gates?`<small class="muted">${T('hardCount')} ${metric(r.hard_gates,'ratio')} · EFDP ${metric(r.efdp_rate)}</small>`:''}${r.repro_ref==='D4b'?`<small class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)}</small>`:''}</a>`).join('')}</div>`+
+  `<div class="grid four cards summaries${clean?' clean':''}">${rs.map(r=>`<a class="panel" href="${cfg.REPO_URL}/blob/${D.meta.commit}/${delivery(r.repro_ref).raw_json}" target="_blank" rel="noopener"><div>${th(r)}</div><strong>${metric(r.joint_count,'ratio')}</strong>${score(r)}${clean&&r.hard_gates?`<small class="muted">${T('hardCount')} ${metric(r.hard_gates,'ratio')} · EFDP ${metric(r.efdp_rate)}</small>`:''}${r.repro_ref==='D4b'?`<small class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} · EFDP 2/3 (${T('pilotEfdpBadge')})</small>`:''}</a>`).join('')}</div>`+
   `<div class="row subhead"><h3>${T('stdMetrics')}</h3></div>`+
   table(['solver','category','zero','rawDrc','hardCount','joint','trackLen','vias','cost','time','failureReason'].map(k=>T(k)),metricRows,'metricsTable')+
   `<div class="row subhead"><h3>${T('variantMatrix')}</h3></div>`+

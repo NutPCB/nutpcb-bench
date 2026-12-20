@@ -23,8 +23,8 @@ function challenges(){
  const reasonKey=id=>id==='physics_oracle'?'reasonOracle':id==='naive_unadapted'?'reasonNaive':id==='freerouting'?'reasonFrClean':'reasonKct';
  const cleanRows=(clean?.rows||[]).map(r=>[
   T(r.solver_id,'b')+(r.verification==='reference'?' '+chip('reference'):''),
-  metric(r.unconnected_zero,'ratio'),
   metric(r.raw_drc,'ratio'),
+  metric(r.hard_gates,'ratio'),
   metric(r.joint_count,'ratio'),
   T(reasonKey(r.solver_id))
  ]);
@@ -46,7 +46,7 @@ function challenges(){
    <dl class="param-list">
     ${[
      ['paramScope',T('paramScopeV')],
-     ['paramBoard',`4L FR4 · 62 × 44 mm · ${metric(D.meta.n_variants)} ${T('variant')} + ${D.human_oracles?.admitted?.length||3} ${T('hoAdmitted')}`],
+     ['paramBoard',`4L FR4 · 62 × 44 mm · ${metric(D.meta.n_variants)} ${T('variant')} + ${D.human_oracles?.admitted?.length||3} ${T('hoAdmitted')} (${T('hoScopeShort')})`],
      ['paramGates',T('paramGatesV')],
      ['paramBudget',`D4 ${metric(D.meta.cf_budget_s)} · D2 ${metric(D.meta.budget_s)} · ${T('cap')} ≤ ${D.meta.layer_cap}`],
      ['paramTier',T('tierHelp')]
@@ -66,7 +66,7 @@ function challenges(){
   <div class="panel board-snap">
    <div class="row"><span class="cap">03 / LIVE BASELINE · 135° v0.3.x</span>${btn('allRanks',target,'ghost')}</div>
    ${T('clean','h2')}
-   ${table([T('solver'),T('zero'),T('rawDrc'),T('joint'),T('failureReason')],cleanRows,'miniTable')}
+   ${table([T('solver'),T('rawDrc'),T('hardCount'),T('joint'),T('failureReason')],cleanRows,'miniTable')}
    <p class="fr-note">${T('frExplain')}</p>
   </div>
  </section>

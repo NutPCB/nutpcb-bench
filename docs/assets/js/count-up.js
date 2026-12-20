@@ -7,7 +7,7 @@ function metric(m,opt=''){
  if(!m)return '<span class="num">—</span>';
  const u=m.unit,range=isRange(m), pct=u==='percent',sec=u==='seconds',money=u==='usd';
  if(m.placeholder)return opt==='status'?chip('pending'):'<span class="num" title="'+t('pending')+'">—</span>';
- if(lower(m)==null)return opt==='dash'?'<span class="num">—</span>':'<span class="num" title="'+t('na')+'">N/A</span>';
+ if(lower(m)==null)return opt==='dash'||opt==='ratio'?'<span class="num">—</span>':'<span class="num" title="'+t('na')+'">N/A</span>';
  // Preserve discrete observations without interpolating scores during animation.
  if(pct&&m.n>0){
   const fraction=v=>(!range&&m.count!=null?m.count:Math.round(v*m.n/100))+'/'+m.n;

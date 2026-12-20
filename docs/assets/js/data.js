@@ -28,10 +28,16 @@ function mIntervalPct(iv, n) {
 }
 function parseRatio(str) {
   const m = String(str || '').match(/^(\d+)\s*\/\s*(\d+)$/);
-  return m ? [Number(m[1]), Number(m[2])] : [0, 0];
+  return m ? [Number(m[1]), Number(m[2])] : [null, null];
+}
+function isNum(v) {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+function intOrNull(v) {
+  return Number.isInteger(v) ? v : null;
 }
 function wilsonCI(k, n, z = 1.96) {
-  if (!n || n <= 0 || k == null) return null;
+  if (!Number.isInteger(n) || n <= 0 || !Number.isInteger(k) || k < 0 || k > n) return null;
   const p = k / n;
   const z2 = z * z;
   const denom = 1 + z2 / n;
@@ -114,10 +120,10 @@ function adaptFromDataJson(raw) {
     { id: 'multi_agent_economy', name_key: 'multi_agent_economy', category: 'multi_agent', subtrack: 'subEconomy', tags: ['rsi'], status: 'pending', version_label: '', fab_tier: null, budget: { time_s: mPending('seconds'), tokens: mPending('tokens') }, links: [] }
   ];
 
-  const frZero = canonFr.zero_unconn_count != null ? canonFr.zero_unconn_count : Math.round((canonFr.zero_unconn_rate || 0) * d2N);
-  const frDrc = canonFr.drc_clean_count != null ? canonFr.drc_clean_count : Math.round((canonFr.drc_pass_rate || 0) * d2N);
-  const kctZero = canonKct.zero_unconn_count != null ? canonKct.zero_unconn_count : Math.round((canonKct.zero_unconn_rate || 0) * d2N);
-  const kctDrc = canonKct.drc_clean_count != null ? canonKct.drc_clean_count : Math.round((canonKct.drc_pass_rate || 0) * d2N);
+  const frZero = intOrNull(canonFr.zero_unconn_count) ?? (isNum(canonFr.zero_unconn_rate) ? Math.round(canonFr.zero_unconn_rate * d2N) : null);
+  const frDrc = intOrNull(canonFr.drc_clean_count) ?? (isNum(canonFr.drc_pass_rate) ? Math.round(canonFr.drc_pass_rate * d2N) : null);
+  const kctZero = intOrNull(canonKct.zero_unconn_count) ?? (isNum(canonKct.zero_unconn_rate) ? Math.round(canonKct.zero_unconn_rate * d2N) : null);
+  const kctDrc = intOrNull(canonKct.drc_clean_count) ?? (isNum(canonKct.drc_pass_rate) ? Math.round(canonKct.drc_pass_rate * d2N) : null);
 
   const pendingCanonRow = id => ({
     solver_id: id, fab_tier: null, n_boards: mPending('count'), unconnected_zero: mPending('count'),
@@ -131,35 +137,48 @@ function adaptFromDataJson(raw) {
   const histCostFor = id => {
     const key = id === 'pcbroute' ? 'pcbrouteagent_deepseek' : id;
     const vals = scList.map(s => s?.[key]?.cost_usd ?? s?.[key]?.cost_frozen_bom_usd);
-    return meanOf(vals);
+    return vals.length === scList.length && vals.every(isNum) ? meanOf(vals) : null;
   };
-  const llmMeanLen = meanOf(llmScs.map(s => s.wirelength_mm));
-  const llmMeanVias = meanOf(llmScs.map(s => s.via_count));
-  const llmMeanTime = meanOf(llmScs.map(s => s.container_wall_s));
-  const llmRoutedN = llmScs.filter(s => s.wirelength_mm != null).length;
+  const llmRoutedScs = llmScs.filter(s => s?.status === 'ROUTED_AND_EVALUATED');
+  const llmPlanFailN = llmScs.filter(s => s?.status && s.status !== 'ROUTED_AND_EVALUATED').length;
+  const llmMeanLen = llmRoutedScs.length && llmRoutedScs.every(s => isNum(s.wirelength_mm)) ? meanOf(llmRoutedScs.map(s => s.wirelength_mm)) : null;
+  const llmMeanVias = llmRoutedScs.length && llmRoutedScs.every(s => isNum(s.via_count)) ? meanOf(llmRoutedScs.map(s => s.via_count)) : null;
+  const llmMeanTimeAll = llmScs.length && llmScs.every(s => isNum(s.container_wall_s)) ? meanOf(llmScs.map(s => s.container_wall_s)) : null;
+  const llmMeanTimeRouted = llmRoutedScs.length && llmRoutedScs.every(s => isNum(s.container_wall_s)) ? meanOf(llmRoutedScs.map(s => s.container_wall_s)) : null;
+  const llmRoutedN = llmRoutedScs.length;
+  const llmZeroUnconn = llmScs.length === d4N && llmScs.every(s => s?.openpcb_evaluated === false || isNum(s?.drc_unconnected))
+    ? llmScs.filter(s => s?.openpcb_evaluated === true && s.drc_unconnected === 0).length
+    : null;
 
   const makeCfRow = (id, row, ver, ref) => {
-    const n = Number(row.tasks_n || d4N);
-    const drcN = Math.round((row.drc_pass_rate || 0) * n);
-    const jDef = Number(row.joint_pass_definite || 0);
+    const n = intOrNull(row.tasks_n) ?? d4N;
+    const drcN = isNum(row.drc_pass_rate) ? Math.round(row.drc_pass_rate * n) : null;
+    const jDef = intOrNull(row.joint_pass_definite);
     const meanCost = histCostFor(id);
     const isLlm = id === 'pcbroute';
+    // Fail-closed: do NOT infer zero-unconnected from DRC pass rate; wait for boards.json or explicit drc_unconnected.
     return {
       solver_id: id,
       fab_tier: row.fab_tier || 'economy',
       n_boards: mCount(n),
-      unconnected_zero: mCount(drcN, n),
-      raw_drc: mCount(drcN, n),
-      hard_gates: mCount(drcN, n),
-      drc_clean: mCount(drcN, n),
+      unconnected_zero: isLlm ? mCount(llmZeroUnconn, llmZeroUnconn != null ? n : null) : mCount(null),
+      raw_drc: mCount(drcN, drcN != null ? n : null),
+      hard_gates: mCount(drcN, drcN != null ? n : null),
+      drc_clean: mCount(drcN, drcN != null ? n : null),
       joint_pass: mIntervalPct(row.joint_pass_interval, n),
-      joint_count: row.joint_pass_definite == null ? mPending() : mCount(jDef, n),
-      mean_len_mm: isLlm ? mCount(llmMeanLen != null ? Math.round(llmMeanLen * 10) / 10 : null, llmRoutedN || null) : mCount(null),
-      mean_vias: isLlm ? mCount(llmMeanVias != null ? Math.round(llmMeanVias * 10) / 10 : null, llmRoutedN || null) : mCount(null),
+      joint_count: jDef == null ? mCount(null) : mCount(jDef, n),
+      mean_len_mm: isLlm ? mCount(llmMeanLen != null ? Math.round(llmMeanLen * 10) / 10 : null, llmMeanLen != null ? llmRoutedN : null) : mCount(null),
+      mean_vias: isLlm ? mCount(llmMeanVias != null ? Math.round(llmMeanVias * 10) / 10 : null, llmMeanVias != null ? llmRoutedN : null) : mCount(null),
       mean_cost_usd: mUsd(meanCost != null ? Math.round(meanCost * 100) / 100 : null),
-      api_tokens: mTok(Number(row.api_tokens_used || 0)),
-      api_cost_usd: mUsd(Number(row.api_cost_offpeak_usd || 0)),
-      mean_route_time_s: isLlm ? mSec(llmMeanTime != null ? Math.round(llmMeanTime * 10) / 10 : null) : mSec(null),
+      api_tokens: isNum(row.api_tokens_used) ? mTok(row.api_tokens_used) : mTok(null),
+      api_cost_usd: isNum(row.api_cost_offpeak_usd) ? mUsd(row.api_cost_offpeak_usd) : mUsd(null),
+      mean_route_time_s: isLlm ? mSec(llmMeanTimeAll != null ? Math.round(llmMeanTimeAll * 10) / 10 : null) : mSec(null),
+      time_split: isLlm && llmMeanTimeAll != null ? {
+        all_n: llmScs.length,
+        fail_n: llmPlanFailN,
+        routed_n: llmRoutedN,
+        routed_mean_s: llmMeanTimeRouted != null ? Math.round(llmMeanTimeRouted * 10) / 10 : null
+      } : null,
       verification: ver,
       repro_ref: ref
     };
@@ -171,18 +190,20 @@ function adaptFromDataJson(raw) {
         rows: [
           {
             solver_id: 'freerouting', fab_tier: canonFr.fab_tier || 'economy', n_boards: mCount(d2N),
-            unconnected_zero: mCount(frZero, d2N), drc_clean: mCount(frDrc, d2N),
+            unconnected_zero: mCount(frZero, frZero != null ? d2N : null), drc_clean: mCount(frDrc, frDrc != null ? d2N : null),
             joint_pass: mIntervalPct(canonFr.joint_pass_interval, d2N),
             mean_len_mm: mCount(null), mean_vias: mCount(null), mean_cost_usd: mUsd(null),
-            api_tokens: mTok(0), mean_route_time_s: mSec(Number(canonFr.mean_latency_s || 0)),
+            api_tokens: isNum(canonFr.api_tokens_used) ? mTok(canonFr.api_tokens_used) : mTok(null),
+            mean_route_time_s: mSec(isNum(canonFr.mean_latency_s) ? canonFr.mean_latency_s : null),
             verification: 'local', repro_ref: 'D2'
           },
           {
             solver_id: 'kct_negotiated', fab_tier: canonKct.fab_tier || 'economy', n_boards: mCount(d2N),
-            unconnected_zero: mCount(kctZero, d2N), drc_clean: mCount(kctDrc, d2N),
+            unconnected_zero: mCount(kctZero, kctZero != null ? d2N : null), drc_clean: mCount(kctDrc, kctDrc != null ? d2N : null),
             joint_pass: mIntervalPct(canonKct.joint_pass_interval, d2N),
             mean_len_mm: mCount(null), mean_vias: mCount(null), mean_cost_usd: mUsd(null),
-            api_tokens: mTok(0), mean_route_time_s: mSec(Number(canonKct.mean_latency_s || 0)),
+            api_tokens: isNum(canonKct.api_tokens_used) ? mTok(canonKct.api_tokens_used) : mTok(null),
+            mean_route_time_s: mSec(isNum(canonKct.mean_latency_s) ? canonKct.mean_latency_s : null),
             verification: 'local', repro_ref: 'D2'
           },
           pendingCanonRow('pcbroute'),
@@ -213,36 +234,35 @@ function adaptFromDataJson(raw) {
     ];
     const rows = ids.map(([solver_id, key, name]) => {
       const stats = clean.solvers[name];
-      const n = stats?.n_tasks, pass = stats?.joint_pass_definite;
-      const valid = n === clean.scenarios.length && Number.isInteger(pass);
-      const hard = Number(stats?.hard_gate_pass_count || 0);
-      const rawDrc = Number(stats?.kicad_raw_drc_pass_count || 0);
+      const n = intOrNull(stats?.n_tasks);
+      const pass = intOrNull(stats?.joint_pass_definite);
+      const valid = n === clean.scenarios.length && pass != null;
+      const hard = intOrNull(stats?.hard_gate_pass_count);
+      const rawDrc = intOrNull(stats?.kicad_raw_drc_pass_count);
       const em = stats?.meta_audit_efdp || {};
-      const eHard = Number(em.drc_passed_n || 0);
-      const eFail = Number(em.efdp_failures_n || 0);
-      const eInd = Number(em.efdp_indeterminate_n || 0);
-      const eRate = eHard ? { ...mIntervalPct(em.efdp_rate_interval, eHard), count: eFail } : mPct(null, 0);
-      const meanCost = meanOf(clean.scenarios.map(sc => sc?.[key]?.estimated_cost_usd));
-      const connCount = clean.scenarios.filter(sc => {
-        const rules = sc?.[key]?.failed_rules || [];
-        return !rules.includes('L2_DRC_UNCONNECTED') && !rules.includes('L1_NET_DISCONNECTED');
-      }).length;
+      const eHard = intOrNull(em.drc_passed_n);
+      const eFail = intOrNull(em.efdp_failures_n);
+      const eInd = intOrNull(em.efdp_indeterminate_n);
+      const eRate = eHard ? { ...mIntervalPct(em.efdp_rate_interval, eHard), count: eFail } : mPct(null, eHard ?? null);
+      const costVals = clean.scenarios.map(sc => sc?.[key]?.estimated_cost_usd);
+      const meanCost = costVals.length === clean.scenarios.length && costVals.every(isNum) ? meanOf(costVals) : null;
+      // Fail-closed: D4-v0.3 JSON does not store per-board unconnected_count; never infer 5/5 from absence of error tags.
       cleanEfdpRows.push({
         solver_id, track: 'D4c',
         hard_gates_passed: mCount(eHard),
         efdp_failures: mCount(eFail),
         indeterminate: mCount(eInd),
         rate: eRate,
-        wilson: eInd === 0 ? wilsonCI(eFail, eHard) : (eHard ? { lo: 0, hi: 100, note: 'indet' } : null)
+        wilson: eInd === 0 ? wilsonCI(eFail, eHard) : null
       });
       return {
         solver_id, fab_tier: clean.fab_tier || 'economy', repro_ref: 'D4c',
         verification: ['oracle', 'naive'].includes(key) ? 'reference' : 'local',
-        unconnected_zero: valid ? mCount(connCount, n) : mPending(),
-        raw_drc: valid ? mCount(rawDrc, n) : mPending(),
-        hard_gates: valid ? mCount(hard, n) : mPending(),
-        joint_count: valid ? mCount(pass, n) : mPending(),
-        joint_pass: valid ? mPct(100 * pass / n, n) : mPending('percent'),
+        unconnected_zero: mCount(null),
+        raw_drc: valid && rawDrc != null ? mCount(rawDrc, n) : mCount(null),
+        hard_gates: valid && hard != null ? mCount(hard, n) : mCount(null),
+        joint_count: valid ? mCount(pass, n) : mCount(null),
+        joint_pass: valid ? mPct(100 * pass / n, n) : mPct(null, null),
         mean_len_mm: mCount(null),
         mean_vias: mCount(null),
         mean_cost_usd: mUsd(meanCost != null ? Math.round(meanCost * 100) / 100 : null),
@@ -286,16 +306,18 @@ function adaptFromDataJson(raw) {
       ['naive_unadapted', sigNaive, d4FlipsSummary.naive_unadapted, 'reference'],
       ['kct_negotiated', sigKct, d4FlipsSummary.kct_negotiated, 'local']
     ].map(([solver_id, histRow, flipObj, verification]) => {
-      const n = Number(histRow.tasks_n || d4N);
+      const n = intOrNull(histRow.tasks_n) ?? d4N;
+      const jDef = intOrNull(histRow.joint_pass_definite);
       const [hFail, hHard] = parseRatio(histRow.efdp_audit_counts);
       const cRow = cleanBySolver.get(solver_id);
       return {
         solver_id,
         verification,
-        hist_joint: mCount(Number(histRow.joint_pass_definite || 0), n),
+        hist_joint: jDef != null ? mCount(jDef, n) : mCount(null),
         hist_efdp: hHard ? { ...mIntervalPct(histRow.efdp_audit_rate_interval, hHard), count: hFail } : mPct(null, 0),
-        reeval_joint_text: flipObj?.v0_3_0_joint || '0/5',
-        reeval_efdp_text: flipObj?.v0_3_0_efdp || 'N/A (0/0)',
+        hist_efdp_n: hHard || null,
+        reeval_joint_text: flipObj?.v0_3_0_joint ?? '—',
+        reeval_efdp_text: flipObj?.v0_3_0_efdp ?? '—',
         clean_hard: cRow ? cRow.hard_gates : mPending(),
         clean_joint: cRow ? cRow.joint_count : mPending(),
         clean_efdp: cRow ? cRow.efdp_rate : mPending('percent')
@@ -309,10 +331,10 @@ function adaptFromDataJson(raw) {
     judge_version: hoRaw.judge_version || metaRaw.judge_version || 'electrical-judge-v0.3.3',
     source_catalog: hoRaw.source_catalog || '',
     screening: {
-      repos_screened: mCount(Number(hoRaw.screening_summary?.repos_screened || 0)),
-      boards_inspected: mCount(Number(hoRaw.screening_summary?.boards_inspected || 0)),
-      admitted: mCount(Number(hoRaw.screening_summary?.admitted_v0_3_0_clean || 0)),
-      near_miss: mCount(Number(hoRaw.screening_summary?.near_miss_documented || 0))
+      repos_screened: mCount(intOrNull(hoRaw.screening_summary?.repos_screened)),
+      boards_inspected: mCount(intOrNull(hoRaw.screening_summary?.boards_inspected)),
+      admitted: mCount(intOrNull(hoRaw.screening_summary?.admitted_v0_3_0_clean)),
+      near_miss: mCount(intOrNull(hoRaw.screening_summary?.near_miss_documented))
     },
     admitted: (hoRaw.admitted_human_oracles || []).map(o => ({
       id: o.id,
@@ -322,12 +344,12 @@ function adaptFromDataJson(raw) {
       license: o.license || '—',
       pcb_relpath: o.pcb_relpath || '',
       fab_tier: o.fab_tier || 'economy',
-      copper_layers: Number(o.copper_layers || 2),
-      footprint_count: Number(o.footprint_count || 0),
-      ic_count: Number(o.ic_and_transistor_count || 0),
-      min_drill_mm: o.min_drill_mm != null ? Number(o.min_drill_mm) : null,
-      lt135_angle_violations: Number(o.lt135_angle_violations ?? 0),
-      schematic_parity_errors: o.schematic_parity_errors != null ? Number(o.schematic_parity_errors) : null
+      copper_layers: intOrNull(o.copper_layers),
+      footprint_count: intOrNull(o.footprint_count),
+      ic_count: intOrNull(o.ic_and_transistor_count),
+      min_drill_mm: isNum(o.min_drill_mm) ? o.min_drill_mm : null,
+      lt135_angle_violations: intOrNull(o.lt135_angle_violations),
+      schematic_parity_errors: intOrNull(o.schematic_parity_errors)
     })),
     near_miss: (hoRaw.near_miss_candidates || []).map(o => ({
       id: o.id,
@@ -365,16 +387,16 @@ function adaptFromDataJson(raw) {
       track,
       hard_gates_passed: mCount(hard),
       efdp_failures: mCount(fails),
-      indeterminate: mCount(0),
-      rate: hard ? { ...mIntervalPct(row.efdp_audit_rate_interval, hard), count: fails } : mPct(null, 0),
-      wilson: wilsonCI(fails, hard)
+      indeterminate: hard != null ? mCount(0) : mCount(null),
+      rate: hard ? { ...mIntervalPct(row.efdp_audit_rate_interval, hard), count: fails } : mPct(null, hard ?? null),
+      wilson: hard ? wilsonCI(fails, hard) : null
     };
   };
 
-  const d2FrHard = canonFr.hard_gate_pass_count != null ? canonFr.hard_gate_pass_count : frDrc;
-  const d2FrFail = canonFr.efdp_failures_n != null ? canonFr.efdp_failures_n : 0;
-  const d2FrIndet = canonFr.efdp_indeterminate_n != null ? canonFr.efdp_indeterminate_n : d2FrHard;
-  const d2FrRate = canonFr.efdp_rate_interval || (d2FrHard ? [0.0, 1.0] : null);
+  const d2FrHard = intOrNull(canonFr.hard_gate_pass_count) ?? frDrc;
+  const d2FrFail = intOrNull(canonFr.efdp_failures_n);
+  const d2FrIndet = intOrNull(canonFr.efdp_indeterminate_n) ?? d2FrHard;
+  const d2FrRate = canonFr.efdp_rate_interval || null;
 
   const d4Cases = [];
   for (const sc of (raw.signature_scenarios || [])) {
@@ -394,6 +416,13 @@ function adaptFromDataJson(raw) {
     }
   }
 
+  const jvGoodTotal = intOrNull(jv.known_good_annotated_total);
+  const jvFp = intOrNull(jv.false_positives);
+  const jvMutDet = intOrNull(jv.mutations_detected);
+  const jvMutTot = intOrNull(jv.mutations_total);
+  const jvEfdpConf = intOrNull(jv.efdp_mutations_confirmed);
+  const jvEfdpExp = intOrNull(jv.efdp_mutations_expected);
+
   const efdp = {
     per_solver: [
       ...cleanEfdpRows,
@@ -402,7 +431,8 @@ function adaptFromDataJson(raw) {
         solver_id: 'freerouting', track: 'D2',
         hard_gates_passed: mCount(d2FrHard), efdp_failures: mCount(d2FrFail),
         indeterminate: mCount(d2FrIndet), rate: d2FrHard ? mIntervalPct(d2FrRate, d2FrHard) : mPct(null, 0),
-        wilson: d2FrHard ? (d2FrIndet > 0 ? { lo: 0, hi: 100, note: 'indet' } : wilsonCI(d2FrFail, d2FrHard)) : null
+        // D2 has unannotated boards (indeterminate > 0): never compute or label a Wilson binomial CI.
+        wilson: d2FrHard && d2FrIndet === 0 ? wilsonCI(d2FrFail, d2FrHard) : null
       },
       makeEfdpRow('freerouting', 'D4', sigFr),
       makeEfdpRow('naive_unadapted', 'D4', sigNaive),
@@ -410,11 +440,11 @@ function adaptFromDataJson(raw) {
       makeEfdpRow('kct_negotiated', 'D4', sigKct),
       ...(llm ? [makeEfdpRow('pcbroute', 'D4b', sigLlm)] : [])
     ],
-    clopper_ub_pct: jv.clopper_pearson_95_upper_bound_annotated != null ? Math.round(Number(jv.clopper_pearson_95_upper_bound_annotated) * 1000) / 10 : 52.7,
+    clopper_ub_pct: isNum(jv.clopper_pearson_95_upper_bound_annotated) ? Math.round(jv.clopper_pearson_95_upper_bound_annotated * 1000) / 10 : null,
     judge_checks: [
-      { key: 'fixture', kind: 'fixture', passed: mCount(Number(jv.known_good_annotated_total || 4) - Number(jv.false_positives || 0)), total: mCount(Number(jv.known_good_annotated_total || 4)) },
-      { key: 'mutation', kind: 'mutation', passed: mCount(Number(jv.mutations_detected || 16)), total: mCount(Number(jv.mutations_total || 16)) },
-      { key: 'pureEfdp', kind: 'pureEfdp', passed: mCount(Number(jv.efdp_mutations_confirmed || 8)), total: mCount(Number(jv.efdp_mutations_expected || 8)) }
+      { key: 'fixture', kind: 'fixture', passed: mCount(jvGoodTotal != null && jvFp != null ? jvGoodTotal - jvFp : null), total: mCount(jvGoodTotal) },
+      { key: 'mutation', kind: 'mutation', passed: mCount(jvMutDet), total: mCount(jvMutTot) },
+      { key: 'pureEfdp', kind: 'pureEfdp', passed: mCount(jvEfdpConf), total: mCount(jvEfdpExp) }
     ],
     cases: d4Cases
   };
@@ -433,18 +463,18 @@ function adaptFromDataJson(raw) {
     datasets: [
       {
         name: 'open-schematics',
-        n: mCount(Number(osF.n_raw || 36)),
-        kicad_load: mCount(Number(osF.headless_load_ok || 36)),
-        dsn_ready: mCount(Number(osF.dsn_routable_ready || 18)),
-        ref_drc_clean: mCount(Number(osF.reference_drc_clean || 2)),
-        netlist_ge_08: mCount(Number(osF.netlist_consistent_ge80_count || 13))
+        n: mCount(intOrNull(osF.n_raw)),
+        kicad_load: mCount(intOrNull(osF.headless_load_ok)),
+        dsn_ready: mCount(intOrNull(osF.dsn_routable_ready)),
+        ref_drc_clean: mCount(intOrNull(osF.reference_drc_clean)),
+        netlist_ge_08: mCount(intOrNull(osF.netlist_consistent_ge80_count))
       },
       {
         name: 'PCBench / PCBWorld',
-        n: mCount(Number(pcF.n_raw || 24)),
-        kicad_load: mCount(Number(pcF.headless_load_ok || 24)),
-        dsn_ready: mCount(Number(pcF.dsn_routable_ready || 22)),
-        ref_drc_clean: mCount(Number(pcF.reference_drc_clean || 5)),
+        n: mCount(intOrNull(pcF.n_raw)),
+        kicad_load: mCount(intOrNull(pcF.headless_load_ok)),
+        dsn_ready: mCount(intOrNull(pcF.dsn_routable_ready)),
+        ref_drc_clean: mCount(intOrNull(pcF.reference_drc_clean)),
         netlist_ge_08: mCount(null)
       }
     ],
@@ -503,11 +533,12 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
-    { ver: 'Web · R2P1', date: '2026-12-20', commit: 'main', key: 'cl_r2p1' },
+    { ver: 'Web v0.3.4', date: '2026-12-20', commit: '6d4a3c6', key: 'cl_r2p1' },
     { ver: 'v0.3.3-web', date: '2026-12-20', commit: 'c54a545', key: 'cl_c54a545' },
     { ver: 'v0.3.3', date: '2026-12-20', commit: '5a1297c', key: 'cl_5a1297c' },
     { ver: 'v0.3.2', date: '2026-12-20', commit: '04cb07b', key: 'cl_04cb07b' },
     { ver: 'v0.3.1', date: '2026-12-20', commit: 'b2b1c20', key: 'cl_b2b1c20' },
+    { ver: 'v0.3.0-web', date: '2026-12-20', commit: '27a3636', key: 'cl_27a3636' },
     { ver: 'v0.3.0', date: '2026-12-19', commit: '44f06aa', key: 'cl_44f06aa' },
     { ver: 'v0.2.2+LLM', date: '2026-12-19', commit: '22d70d5', key: 'cl_22d70d5' },
     { ver: 'v0.2.2', date: '2026-12-19', commit: '0ae8309', key: 'cl_0ae8309' },
@@ -527,17 +558,21 @@ function enrichLeaderboardFromBoards(site, boards) {
     if (!bySolver.has(sk)) bySolver.set(sk, []);
     bySolver.get(sk).push(b.stats || {});
   }
+  const expectedN = site.meta.n_variants?.value || 5;
   for (const row of site.leaderboard.tracks.counterfactual.rows) {
     const list = bySolver.get(row.solver_id);
-    if (!list || !list.length) continue;
-    const mLen = meanOf(list.map(s => s.track_len_mm?.value));
-    const mVia = meanOf(list.map(s => s.via_count?.value));
-    const mCost = meanOf(list.map(s => s.bom_cost_usd?.value));
-    const zeroN = list.filter(s => s.unconnected?.value === 0).length;
-    row.unconnected_zero = mCount(zeroN, list.length);
-    if (mLen != null) row.mean_len_mm = mCount(Math.round(mLen * 10) / 10);
-    if (mVia != null) row.mean_vias = mCount(Math.round(mVia * 10) / 10);
-    if (mCost != null) row.mean_cost_usd = mUsd(Math.round(mCost * 100) / 100);
+    if (!list || list.length !== expectedN) continue;
+    // Fail-closed: only aggregate a metric when ALL expectedN boards carry numeric values.
+    const lens = list.map(s => s.track_len_mm?.value);
+    const vias = list.map(s => s.via_count?.value);
+    const costs = list.map(s => s.bom_cost_usd?.value);
+    const unconns = list.map(s => s.unconnected?.value);
+    if (unconns.every(isNum)) {
+      row.unconnected_zero = mCount(unconns.filter(v => v === 0).length, list.length);
+    }
+    if (lens.every(isNum)) row.mean_len_mm = mCount(Math.round(meanOf(lens) * 10) / 10);
+    if (vias.every(isNum)) row.mean_vias = mCount(Math.round(meanOf(vias) * 10) / 10);
+    if (costs.every(isNum)) row.mean_cost_usd = mUsd(Math.round(meanOf(costs) * 100) / 100);
   }
 }
 
