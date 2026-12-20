@@ -74,6 +74,39 @@ function causeKeyForRules(rules) {
   return 'cause4';
 }
 
+const VALID_TIERS = new Set(['economy', 'fine']);
+const LLM_VALID_STATUSES = new Set(['ROUTED_AND_EVALUATED', 'GLOBAL_PLAN_VALIDATION_FAILED']);
+function validTier(v) {
+  return typeof v === 'string' && VALID_TIERS.has(v) ? v : null;
+}
+function resolveTierAndDrill(tierRaw, drillRaw) {
+  const tier = validTier(tierRaw);
+  const drill = isNum(drillRaw) && drillRaw > 0 ? drillRaw : null;
+  if (tier && drill != null) {
+    const minReq = tier === 'fine' ? 0.25 : 0.30;
+    if (drill + 1e-6 < minReq) return { fab_tier: null, min_drill_mm: null, mismatch: true };
+  }
+  return { fab_tier: tier, min_drill_mm: drill, mismatch: false };
+}
+function parseVariantShortId(v) {
+  return typeof v === 'string' && /^CF\d+(?:_|$)/.test(v.trim()) ? v.trim().split('_')[0] : null;
+}
+function matchCanonSolverId(s) {
+  if (typeof s !== 'string') return null;
+  if (s.startsWith('Freerouting')) return 'freerouting';
+  if (s.toLowerCase().includes('kct')) return 'kct_negotiated';
+  return null;
+}
+function matchSigSolverId(s) {
+  if (typeof s !== 'string') return null;
+  if (s.startsWith('Physics-Repaired')) return 'physics_oracle';
+  if (s.startsWith('Freerouting')) return 'freerouting';
+  if (s.startsWith('Unadapted')) return 'naive_unadapted';
+  if (s.toLowerCase().includes('kct')) return 'kct_negotiated';
+  if (s.startsWith('PCBRouteAgent')) return 'pcbroute';
+  return null;
+}
+
 function adaptFromDataJson(raw) {
   const metaRaw = raw.meta || {};
   const llm = raw.llm_agent_pilot || null;
@@ -83,23 +116,28 @@ function adaptFromDataJson(raw) {
   const osF = (raw.data_funnel && raw.data_funnel.funnels && raw.data_funnel.funnels.open_schematics) || {};
   const pcF = (raw.data_funnel && raw.data_funnel.funnels && raw.data_funnel.funnels.pcbench_pcbworld) || {};
 
-  const canonFr = (raw.leaderboard_canonical || []).find(r => r.solver.startsWith('Freerouting')) || {};
-  const canonKct = (raw.leaderboard_canonical || []).find(r => r.solver.toLowerCase().includes('kct')) || {};
-  const sigRowsRaw = raw.leaderboard_signature || [];
-  const findSig = pred => sigRowsRaw.find(pred) || {};
-  const sigOracle = findSig(r => r.solver.startsWith('Physics-Repaired'));
-  const sigFr = findSig(r => r.solver.startsWith('Freerouting'));
-  const sigNaive = findSig(r => r.solver.startsWith('Unadapted'));
-  const sigKct = findSig(r => r.solver.toLowerCase().includes('kct'));
-  const sigLlm = findSig(r => r.solver.startsWith('PCBRouteAgent'));
+  const canonList = Array.isArray(raw.leaderboard_canonical) ? raw.leaderboard_canonical : [];
+  const canonFr = canonList.find(r => matchCanonSolverId(r?.solver) === 'freerouting') || null;
+  const canonKct = canonList.find(r => matchCanonSolverId(r?.solver) === 'kct_negotiated') || null;
+  const sigRowsRaw = Array.isArray(raw.leaderboard_signature) ? raw.leaderboard_signature : [];
+  const findSig = id => sigRowsRaw.find(r => matchSigSolverId(r?.solver) === id) || null;
+  const sigOracle = findSig('physics_oracle');
+  const sigFr = findSig('freerouting');
+  const sigNaive = findSig('naive_unadapted');
+  const sigKct = findSig('kct_negotiated');
+  const sigLlm = findSig('pcbroute');
 
   const buildDate = String(raw.generated_at_utc || '2026-12-20').slice(0, 10);
   const kicadVer = String(metaRaw.kicad_version_pin || '9.0.9').replace(/^KiCad\s*/i, '');
   const judgeVer = String(metaRaw.judge_version || 'electrical-judge-v0.3.3').replace(/^electrical-/, '');
   const frVer = metaRaw.freerouting_version || '2.6.0';
   const kctVer = metaRaw.kct_version || '0.30.0';
-  const d2N = nonNegInt(canonFr.tasks_n) ?? (Array.isArray(raw.canonical_boards) && raw.canonical_boards.length ? raw.canonical_boards.length : null);
-  const d4N = nonNegInt(sigOracle.tasks_n) ?? (Array.isArray(raw.signature_scenarios) && raw.signature_scenarios.length ? raw.signature_scenarios.length : null);
+  const canonNs = canonList.map(r => nonNegInt(r?.tasks_n)).filter(v => v != null);
+  const uniqueCanonN = canonNs.length && canonNs.every(v => v === canonNs[0]) ? canonNs[0] : null;
+  const d2N = nonNegInt(canonFr?.tasks_n) ?? uniqueCanonN ?? (Array.isArray(raw.canonical_boards) && raw.canonical_boards.length ? raw.canonical_boards.length : null);
+  const sigNs = sigRowsRaw.map(r => nonNegInt(r?.tasks_n)).filter(v => v != null);
+  const uniqueSigN = sigNs.length && sigNs.every(v => v === sigNs[0]) ? sigNs[0] : null;
+  const d4N = nonNegInt(sigOracle?.tasks_n) ?? uniqueSigN ?? (Array.isArray(raw.signature_scenarios) && raw.signature_scenarios.length ? raw.signature_scenarios.length : null);
 
   const meta = {
     preview_state: 'unsealed',
@@ -110,7 +148,7 @@ function adaptFromDataJson(raw) {
     judge_version: judgeVer,
     bench_version: metaRaw.bench_version || 'openpcb-v0.3.3-preview',
     kicad_version: kicadVer,
-    layer_cap: intOrNull(metaRaw.max_main_leaderboard_layers) ?? 8,
+    layer_cap: intOrNull(metaRaw.max_main_leaderboard_layers),
     bom: 'frozen',
     build_date: buildDate,
     n_boards: mCount(d2N),
@@ -124,21 +162,15 @@ function adaptFromDataJson(raw) {
   };
 
   const solvers = [
-    { id: 'physics_oracle', name_key: 'physics_oracle', category: 'traditional', subtrack: 'subRef', tags: [], status: 'reference', version_label: '', fab_tier: sigOracle.fab_tier || 'economy', budget: { time_s: mSec(null), tokens: mTok(0) }, links: ['scripts/04_signature_counterfactual_v030.py'] },
-    { id: 'freerouting', name_key: 'freerouting', category: 'traditional', subtrack: 'subRouter', tags: [], status: 'measured', version_label: frVer, fab_tier: canonFr.fab_tier || 'economy', budget: { time_s: mSec(Number(metaRaw.d2_budget_s || 60)), tokens: mTok(0) }, links: ['scripts/02_router_ceiling.py'] },
-    { id: 'naive_unadapted', name_key: 'naive_unadapted', category: 'traditional', subtrack: 'subRef', tags: [], status: 'reference', version_label: '', fab_tier: sigNaive.fab_tier || 'economy', budget: { time_s: mSec(null), tokens: mTok(0) }, links: ['scripts/04_signature_counterfactual_v030.py'] },
-    { id: 'kct_negotiated', name_key: 'kct_negotiated', category: 'traditional', subtrack: 'subRouter', tags: [], status: 'measured', version_label: kctVer, fab_tier: canonKct.fab_tier || 'economy', budget: { time_s: mSec(Number(metaRaw.d2_budget_s || 60)), tokens: mTok(0) }, links: ['scripts/02_router_ceiling.py'] },
-    { id: 'pcbroute', name_key: 'pcbroute', category: 'single_agent', subtrack: 'subPcbroute', tags: ['byo'], status: 'measured', version_label: '', fab_tier: (llm && llm.fab_tier) || 'economy', budget: { time_s: mSec(null), tokens: mTok(Number(llmSolver.max_tokens || 8192)) }, links: ['results/04b_llm_agent_deepseek.json'] },
+    { id: 'physics_oracle', name_key: 'physics_oracle', category: 'traditional', subtrack: 'subRef', tags: [], status: 'reference', version_label: '', fab_tier: validTier(sigOracle?.fab_tier), budget: { time_s: mSec(null), tokens: mTok(0) }, links: ['scripts/04_signature_counterfactual_v030.py'] },
+    { id: 'freerouting', name_key: 'freerouting', category: 'traditional', subtrack: 'subRouter', tags: [], status: 'measured', version_label: frVer, fab_tier: validTier(canonFr?.fab_tier), budget: { time_s: mSec(isNum(metaRaw.d2_budget_s) ? metaRaw.d2_budget_s : null), tokens: mTok(0) }, links: ['scripts/02_router_ceiling.py'] },
+    { id: 'naive_unadapted', name_key: 'naive_unadapted', category: 'traditional', subtrack: 'subRef', tags: [], status: 'reference', version_label: '', fab_tier: validTier(sigNaive?.fab_tier), budget: { time_s: mSec(null), tokens: mTok(0) }, links: ['scripts/04_signature_counterfactual_v030.py'] },
+    { id: 'kct_negotiated', name_key: 'kct_negotiated', category: 'traditional', subtrack: 'subRouter', tags: [], status: 'measured', version_label: kctVer, fab_tier: validTier(canonKct?.fab_tier), budget: { time_s: mSec(isNum(metaRaw.d2_budget_s) ? metaRaw.d2_budget_s : null), tokens: mTok(0) }, links: ['scripts/02_router_ceiling.py'] },
+    { id: 'pcbroute', name_key: 'pcbroute', category: 'single_agent', subtrack: 'subPcbroute', tags: ['byo'], status: 'measured', version_label: '', fab_tier: validTier(llm?.fab_tier), budget: { time_s: mSec(null), tokens: mTok(isNum(llmSolver.max_tokens) ? llmSolver.max_tokens : null) }, links: ['results/04b_llm_agent_deepseek.json'] },
     { id: 'byo_single', name_key: 'byo_single', category: 'single_agent', subtrack: 'subByo', tags: ['byo', 'rsi'], status: 'pending', version_label: '', fab_tier: null, budget: { time_s: mPending('seconds'), tokens: mPending('tokens') }, links: [] },
     { id: 'multi_agent_split', name_key: 'multi_agent_split', category: 'multi_agent', subtrack: 'subSplit', tags: ['byo'], status: 'pending', version_label: '', fab_tier: null, budget: { time_s: mPending('seconds'), tokens: mPending('tokens') }, links: [] },
     { id: 'multi_agent_economy', name_key: 'multi_agent_economy', category: 'multi_agent', subtrack: 'subEconomy', tags: ['rsi'], status: 'pending', version_label: '', fab_tier: null, budget: { time_s: mPending('seconds'), tokens: mPending('tokens') }, links: [] }
   ];
-
-  // Strictly require integer counts directly from canonical rows; never back-derive from rates.
-  const frZero = boundedInt(canonFr.zero_unconn_count, d2N);
-  const frDrc = boundedInt(canonFr.drc_clean_count, d2N);
-  const kctZero = boundedInt(canonKct.zero_unconn_count, d2N);
-  const kctDrc = boundedInt(canonKct.drc_clean_count, d2N);
 
   const pendingCanonRow = id => ({
     solver_id: id, fab_tier: null, n_boards: mPending('count'), unconnected_zero: mPending('count'),
@@ -147,61 +179,126 @@ function adaptFromDataJson(raw) {
     api_tokens: mPending('tokens'), mean_route_time_s: mPending('seconds'), verification: null, repro_ref: null
   });
 
+  const makeCanonRowFromRec = rec => {
+    const sid = matchCanonSolverId(rec?.solver);
+    const rowN = nonNegInt(rec?.tasks_n);
+    const nOk = Boolean(sid) && d2N != null && (rowN == null || rowN === d2N);
+    const zero = nOk ? boundedInt(rec?.zero_unconn_count, d2N) : null;
+    const drc = nOk ? boundedInt(rec?.drc_clean_count, d2N) : null;
+    return {
+      solver_id: sid,
+      degraded: !sid,
+      fab_tier: sid ? validTier(rec?.fab_tier) : null,
+      n_boards: mCount(nOk ? d2N : null),
+      unconnected_zero: mCount(zero, zero != null ? d2N : null),
+      drc_clean: mCount(drc, drc != null ? d2N : null),
+      joint_pass: nOk ? mIntervalPct(rec?.joint_pass_interval, d2N) : mPct(null, null),
+      mean_len_mm: mCount(null),
+      mean_vias: mCount(null),
+      mean_cost_usd: mUsd(null),
+      api_tokens: sid && isNum(rec?.api_tokens_used) ? mTok(rec.api_tokens_used) : mTok(null),
+      mean_route_time_s: sid && isNum(rec?.mean_latency_s) ? mSec(rec.mean_latency_s) : mSec(null),
+      verification: sid ? 'local' : null,
+      repro_ref: sid ? 'D2' : null
+    };
+  };
+
   const scList = Array.isArray(raw.signature_scenarios) ? raw.signature_scenarios : [];
+  const scShortIds = scList.map(sc => parseVariantShortId(sc?.scenario_id));
+  const scListValid = d4N != null && scList.length === d4N && scShortIds.every(Boolean) && new Set(scShortIds).size === d4N;
   const llmScs = Array.isArray(llm?.scenarios) ? llm.scenarios : [];
+  const llmShortIds = llmScs.map(sc => parseVariantShortId(sc?.scenario_id));
+  const llmCohortValid = d4N != null && llmScs.length === d4N && llmShortIds.every(Boolean) && new Set(llmShortIds).size === d4N;
+
   const histCostFor = id => {
-    if (!d4N || scList.length !== d4N) return null;
+    if (!scListValid) return null;
     const key = id === 'pcbroute' ? 'pcbrouteagent_deepseek' : id;
     const vals = scList.map(s => s?.[key]?.cost_usd ?? s?.[key]?.cost_frozen_bom_usd);
     return strictMean(vals);
   };
   const histRawDrcFor = id => {
-    const arr = id === 'pcbroute' ? llmScs : scList.map(s => s?.[id]);
-    if (!d4N || arr.length !== d4N) return null;
+    if (id === 'pcbroute') {
+      if (!llmCohortValid) return null;
+      if (!llmScs.every(x => typeof x?.kicad_raw_drc_passed === 'boolean')) return null;
+      return llmScs.filter(x => x.kicad_raw_drc_passed === true).length;
+    }
+    if (!scListValid) return null;
+    const arr = scList.map(s => s?.[id]);
     if (!arr.every(x => typeof x?.kicad_raw_drc_passed === 'boolean')) return null;
     return arr.filter(x => x.kicad_raw_drc_passed === true).length;
   };
   const histHardFor = id => {
-    const arr = id === 'pcbroute' ? llmScs : scList.map(s => s?.[id]);
-    if (!d4N || arr.length !== d4N) return null;
+    if (id === 'pcbroute') {
+      if (!llmCohortValid) return null;
+      if (!llmScs.every(x => typeof x?.drc_passed === 'boolean')) return null;
+      return llmScs.filter(x => x.drc_passed === true).length;
+    }
+    if (!scListValid) return null;
+    const arr = scList.map(s => s?.[id]);
     if (!arr.every(x => typeof x?.drc_passed === 'boolean')) return null;
     return arr.filter(x => x.drc_passed === true).length;
   };
 
-  // Strict schema validation for D4b (LLM pilot): any missing/malformed status or openpcb_evaluated fails closed to null.
-  const llmAllN = d4N != null && llmScs.length === d4N ? d4N : null;
-  const llmStatusValid = llmAllN != null && llmScs.every(s => typeof s?.status === 'string' && s.status.length > 0);
+  // Strict schema & cross-field consistency validation for D4b (LLM pilot):
+  // 1) status must belong to known enum values (ROUTED_AND_EVALUATED | GLOBAL_PLAN_VALIDATION_FAILED) and not contradict boolean openpcb_evaluated.
+  // 2) openpcb_evaluated must be boolean and not contradict routed status or routed board metrics.
+  // 3) Planning-failed scenarios missing container_wall_s affect only total 5-run mean, preserving the independent 3-routed mean.
+  const llmAllN = llmCohortValid ? d4N : null;
+  const llmStatusValid = llmAllN != null && llmScs.every(s =>
+    typeof s?.status === 'string' &&
+    LLM_VALID_STATUSES.has(s.status) &&
+    (typeof s?.openpcb_evaluated !== 'boolean' || (s.status === 'ROUTED_AND_EVALUATED') === s.openpcb_evaluated)
+  );
   const llmRoutedScs = llmStatusValid ? llmScs.filter(s => s.status === 'ROUTED_AND_EVALUATED') : null;
-  const llmPlanFailN = llmStatusValid ? llmScs.filter(s => s.status !== 'ROUTED_AND_EVALUATED').length : null;
+  const llmPlanFailN = llmStatusValid ? llmScs.filter(s => s.status === 'GLOBAL_PLAN_VALIDATION_FAILED').length : null;
   const llmRoutedN = llmRoutedScs ? llmRoutedScs.length : null;
   const llmMeanLen = llmRoutedScs && llmRoutedScs.length ? strictMean(llmRoutedScs.map(s => s.wirelength_mm)) : null;
   const llmMeanVias = llmRoutedScs && llmRoutedScs.length ? strictMean(llmRoutedScs.map(s => s.via_count)) : null;
   const llmMeanTimeAll = llmAllN != null ? strictMean(llmScs.map(s => s?.container_wall_s)) : null;
   const llmMeanTimeRouted = llmRoutedScs && llmRoutedScs.length ? strictMean(llmRoutedScs.map(s => s.container_wall_s)) : null;
-  const llmZeroUnconnValid = llmAllN != null && llmScs.every(s =>
-    typeof s?.openpcb_evaluated === 'boolean' &&
-    (s.openpcb_evaluated === false || nonNegInt(s?.drc_unconnected) !== null)
-  );
+  const llmZeroUnconnValid = llmAllN != null && llmScs.every(s => {
+    if (typeof s?.openpcb_evaluated !== 'boolean') return false;
+    if (s.openpcb_evaluated === true) {
+      if (s?.status === 'GLOBAL_PLAN_VALIDATION_FAILED') return false;
+      return nonNegInt(s?.drc_unconnected) !== null;
+    }
+    // openpcb_evaluated === false must not contradict routed status or present routed physical fields
+    if (s?.status === 'ROUTED_AND_EVALUATED') return false;
+    if (s?.drc_unconnected != null || s?.wirelength_mm != null || s?.via_count != null) return false;
+    return true;
+  });
   const llmZeroUnconn = llmZeroUnconnValid
     ? llmScs.filter(s => s.openpcb_evaluated === true && s.drc_unconnected === 0).length
     : null;
 
   const makeCfRow = (id, row, ver, ref) => {
-    const n = nonNegInt(row.tasks_n) ?? d4N;
-    const rawDrcN = histRawDrcFor(id);
-    const hardN = histHardFor(id);
-    const jDef = boundedInt(row.joint_pass_definite, n);
-    const meanCost = histCostFor(id);
+    if (!row) {
+      return {
+        solver_id: null, degraded: true, fab_tier: null, n_boards: mCount(null),
+        unconnected_zero: mCount(null), raw_drc: mCount(null), hard_gates: mCount(null),
+        drc_clean: mCount(null), joint_pass: mPct(null, null), joint_count: mCount(null),
+        mean_len_mm: mCount(null), mean_vias: mCount(null), mean_cost_usd: mUsd(null),
+        api_tokens: mTok(null), api_cost_usd: mUsd(null), mean_route_time_s: mSec(null),
+        time_split: null, verification: null, repro_ref: ref
+      };
+    }
+    const rowN = nonNegInt(row.tasks_n);
+    const n = rowN ?? d4N;
+    const nOk = n != null && (d4N == null || n === d4N);
+    const rawDrcN = nOk ? histRawDrcFor(id) : null;
+    const hardN = nOk ? histHardFor(id) : null;
+    const jDef = nOk ? boundedInt(row.joint_pass_definite, n) : null;
+    const meanCost = nOk ? histCostFor(id) : null;
     const isLlm = id === 'pcbroute';
     return {
       solver_id: id,
-      fab_tier: row.fab_tier || 'economy',
-      n_boards: mCount(n),
-      unconnected_zero: isLlm ? mCount(llmZeroUnconn, llmZeroUnconn != null ? n : null) : mCount(null),
+      fab_tier: validTier(row.fab_tier),
+      n_boards: mCount(nOk ? n : null),
+      unconnected_zero: isLlm ? mCount(llmZeroUnconn, llmZeroUnconn != null && nOk ? n : null) : mCount(null),
       raw_drc: mCount(rawDrcN, rawDrcN != null ? n : null),
       hard_gates: mCount(hardN, hardN != null ? n : null),
       drc_clean: mCount(hardN, hardN != null ? n : null),
-      joint_pass: mIntervalPct(row.joint_pass_interval, n),
+      joint_pass: nOk ? mIntervalPct(row.joint_pass_interval, n) : mPct(null, null),
       joint_count: jDef == null ? mCount(null) : mCount(jDef, n),
       mean_len_mm: isLlm ? mCount(llmMeanLen, llmMeanLen != null ? llmRoutedN : null) : mCount(null),
       mean_vias: isLlm ? mCount(llmMeanVias, llmMeanVias != null ? llmRoutedN : null) : mCount(null),
@@ -209,7 +306,7 @@ function adaptFromDataJson(raw) {
       api_tokens: isNum(row.api_tokens_used) ? mTok(row.api_tokens_used) : mTok(null),
       api_cost_usd: isNum(row.api_cost_offpeak_usd) ? mUsd(row.api_cost_offpeak_usd) : mUsd(null),
       mean_route_time_s: isLlm ? mSec(llmMeanTimeAll) : mSec(null),
-      time_split: isLlm && llmMeanTimeAll != null ? {
+      time_split: isLlm ? {
         all_n: llmAllN,
         fail_n: llmPlanFailN,
         routed_n: llmRoutedN,
@@ -224,24 +321,7 @@ function adaptFromDataJson(raw) {
     tracks: {
       canonical: {
         rows: [
-          {
-            solver_id: 'freerouting', fab_tier: canonFr.fab_tier || 'economy', n_boards: mCount(d2N),
-            unconnected_zero: mCount(frZero, frZero != null ? d2N : null), drc_clean: mCount(frDrc, frDrc != null ? d2N : null),
-            joint_pass: mIntervalPct(canonFr.joint_pass_interval, d2N),
-            mean_len_mm: mCount(null), mean_vias: mCount(null), mean_cost_usd: mUsd(null),
-            api_tokens: isNum(canonFr.api_tokens_used) ? mTok(canonFr.api_tokens_used) : mTok(null),
-            mean_route_time_s: mSec(isNum(canonFr.mean_latency_s) ? canonFr.mean_latency_s : null),
-            verification: 'local', repro_ref: 'D2'
-          },
-          {
-            solver_id: 'kct_negotiated', fab_tier: canonKct.fab_tier || 'economy', n_boards: mCount(d2N),
-            unconnected_zero: mCount(kctZero, kctZero != null ? d2N : null), drc_clean: mCount(kctDrc, kctDrc != null ? d2N : null),
-            joint_pass: mIntervalPct(canonKct.joint_pass_interval, d2N),
-            mean_len_mm: mCount(null), mean_vias: mCount(null), mean_cost_usd: mUsd(null),
-            api_tokens: isNum(canonKct.api_tokens_used) ? mTok(canonKct.api_tokens_used) : mTok(null),
-            mean_route_time_s: mSec(isNum(canonKct.mean_latency_s) ? canonKct.mean_latency_s : null),
-            verification: 'local', repro_ref: 'D2'
-          },
+          ...canonList.map(makeCanonRowFromRec),
           pendingCanonRow('pcbroute'),
           pendingCanonRow('multi_agent_split')
         ]
@@ -261,25 +341,29 @@ function adaptFromDataJson(raw) {
   // The 135° set has its own layouts and solver keys. Never join it to historical SVGs.
   const clean = raw.signature_v030_clean_baseline;
   const cleanEfdpRows = [];
-  if (clean?.scenarios?.length && clean.solvers) {
+  if (Array.isArray(clean?.scenarios) && clean.scenarios.length && clean.solvers && typeof clean.solvers === 'object') {
     const ids = [
       ['physics_oracle', 'oracle', 'physics_oracle_reference'],
       ['freerouting', 'freerouting', 'freerouting_' + frVer],
       ['naive_unadapted', 'naive', 'naive_unadapted'],
       ['kct_negotiated', 'kct', 'kct_' + kctVer]
     ];
+    const cleanShortIds = clean.scenarios.map(sc => parseVariantShortId(sc?.id));
+    const cleanIdsValid = cleanShortIds.every(Boolean) && new Set(cleanShortIds).size === clean.scenarios.length;
+    const cleanTier = validTier(clean.fab_tier);
     const rows = ids.map(([solver_id, key, name]) => {
       const stats = clean.solvers[name];
       const n = nonNegInt(stats?.n_tasks);
-      const nValid = n != null && n === clean.scenarios.length && n > 0;
+      const nValid = n != null && n > 0 && (d4N == null || n === d4N) && n === clean.scenarios.length && cleanIdsValid;
       const pass = nValid ? boundedInt(stats?.joint_pass_definite, n) : null;
       const hard = nValid ? boundedInt(stats?.hard_gate_pass_count, n) : null;
       const rawDrc = nValid ? boundedInt(stats?.kicad_raw_drc_pass_count, n) : null;
       const em = stats?.meta_audit_efdp || {};
-      const eHard = nonNegInt(em.drc_passed_n);
+      const eHardRaw = nonNegInt(em.drc_passed_n);
+      const eHard = nValid && eHardRaw != null && eHardRaw <= n ? eHardRaw : null;
       const eFail = eHard != null ? boundedInt(em.efdp_failures_n, eHard) : null;
       const eInd = eHard != null ? boundedInt(em.efdp_indeterminate_n, eHard) : null;
-      const eCountsValid = eHard != null && eFail != null && eInd != null && eFail + eInd <= eHard;
+      const eCountsValid = nValid && eHard != null && eFail != null && eInd != null && eFail + eInd <= eHard;
       let eRate = mPct(null, null);
       if (eCountsValid) {
         if (eHard === 0) eRate = mPct(null, 0);
@@ -289,18 +373,18 @@ function adaptFromDataJson(raw) {
         }
       }
       const costVals = clean.scenarios.map(sc => sc?.[key]?.estimated_cost_usd);
-      const meanCost = costVals.length === clean.scenarios.length ? strictMean(costVals) : null;
+      const meanCost = nValid ? strictMean(costVals) : null;
       // D4-v0.3 JSON does not store per-board unconnected_count; keep null rather than inferring from rules.
       cleanEfdpRows.push({
         solver_id, track: 'D4c',
-        hard_gates_passed: mCount(eHard),
-        efdp_failures: mCount(eFail),
-        indeterminate: mCount(eInd),
+        hard_gates_passed: mCount(eCountsValid ? eHard : null),
+        efdp_failures: mCount(eCountsValid ? eFail : null),
+        indeterminate: mCount(eCountsValid ? eInd : null),
         rate: eRate,
         wilson: eCountsValid && eHard > 0 && eInd === 0 ? wilsonCI(eFail, eHard) : null
       });
       return {
-        solver_id, fab_tier: clean.fab_tier || 'economy', repro_ref: 'D4c',
+        solver_id, fab_tier: cleanTier, repro_ref: 'D4c',
         verification: ['oracle', 'naive'].includes(key) ? 'reference' : 'local',
         unconnected_zero: mCount(null),
         raw_drc: rawDrc != null ? mCount(rawDrc, n) : mCount(null),
@@ -317,16 +401,18 @@ function adaptFromDataJson(raw) {
     leaderboard.tracks.clean = {
       judge_version: clean.judge_version || 'electrical-judge-v0.3.0',
       task_version: clean.task_version || 'task-v0.3.0',
+      cohort_valid: cleanIdsValid && (d4N == null || clean.scenarios.length === d4N),
       rows,
       variants: clean.scenarios.map(sc => {
-        const id = sc.id.split('_')[0];
+        const id = parseVariantShortId(sc?.id);
+        const vTier = validTier(sc?.fab_tier !== undefined ? sc.fab_tier : clean.fab_tier);
         const cells = Object.fromEntries(ids.map(([solver, key]) => {
-          const entry = sc[key];
+          const entry = id ? sc?.[key] : null;
           const value = entry?.joint_passed;
           const m = typeof value === 'boolean' ? mPct(value ? 100 : 0, 1) : mCount(null);
           return [solver, { ...m, failed_rules: Array.isArray(entry?.failed_rules) ? entry.failed_rules : [], hard_gates_passed: typeof entry?.hard_gates_passed === 'boolean' ? entry.hard_gates_passed : null }];
         }));
-        return { id, perturbation_key: id, fab_tier: clean.fab_tier || 'economy', cells };
+        return { id, perturbation_key: id, fab_tier: vTier, cells };
       })
     };
   }
@@ -350,9 +436,10 @@ function adaptFromDataJson(raw) {
       ['naive_unadapted', sigNaive, d4FlipsSummary.naive_unadapted, 'reference'],
       ['kct_negotiated', sigKct, d4FlipsSummary.kct_negotiated, 'local']
     ].map(([solver_id, histRow, flipObj, verification]) => {
-      const n = nonNegInt(histRow.tasks_n) ?? d4N;
-      const jDef = boundedInt(histRow.joint_pass_definite, n);
-      const [hFail, hHard] = parseRatio(histRow.efdp_audit_counts);
+      const hasRow = Boolean(histRow);
+      const n = hasRow ? (nonNegInt(histRow.tasks_n) ?? d4N) : null;
+      const jDef = hasRow && n != null ? boundedInt(histRow.joint_pass_definite, n) : null;
+      const [hFail, hHard] = hasRow ? parseRatio(histRow.efdp_audit_counts) : [null, null];
       const hValid = hFail != null && hHard != null && hFail <= hHard;
       let histEfdp = mPct(null, null);
       if (hValid) {
@@ -364,8 +451,8 @@ function adaptFromDataJson(raw) {
       }
       const cRow = cleanBySolver.get(solver_id);
       return {
-        solver_id,
-        verification,
+        solver_id: hasRow ? solver_id : null,
+        verification: hasRow ? verification : null,
         hist_joint: jDef != null ? mCount(jDef, n) : mCount(null),
         hist_efdp: histEfdp,
         hist_efdp_n: hValid && hHard > 0 ? hHard : null,
@@ -389,53 +476,56 @@ function adaptFromDataJson(raw) {
       admitted: mCount(intOrNull(hoRaw.screening_summary?.admitted_v0_3_0_clean)),
       near_miss: mCount(intOrNull(hoRaw.screening_summary?.near_miss_documented))
     },
-    admitted: (hoRaw.admitted_human_oracles || []).map(o => ({
-      id: o.id,
-      name: o.name,
-      repo_url: String(o.repo_url || '').replace(/\.git$/, ''),
-      commit: o.commit || '',
-      license: o.license || '—',
-      pcb_relpath: o.pcb_relpath || '',
-      fab_tier: o.fab_tier || 'economy',
-      copper_layers: intOrNull(o.copper_layers),
-      footprint_count: intOrNull(o.footprint_count),
-      ic_count: intOrNull(o.ic_and_transistor_count),
-      min_drill_mm: isNum(o.min_drill_mm) ? o.min_drill_mm : null,
-      lt135_angle_violations: intOrNull(o.lt135_angle_violations),
-      schematic_parity_errors: intOrNull(o.schematic_parity_errors)
-    })),
-    near_miss: (hoRaw.near_miss_candidates || []).map(o => ({
-      id: o.id,
-      repo_url: String(o.repo_url || '').replace(/\.git$/, ''),
-      license: o.license || '—',
-      copper_layers: intOrNull(o.copper_layers),
-      footprint_count: intOrNull(o.footprint_count),
-      lt135_angle_violations: intOrNull(o.lt135_angle_violations),
-      rejection_reason: o.rejection_reason || ''
+    admitted: (Array.isArray(hoRaw.admitted_human_oracles) ? hoRaw.admitted_human_oracles : []).map(o => {
+      const td = resolveTierAndDrill(o?.fab_tier, o?.min_drill_mm);
+      return {
+        id: typeof o?.id === 'string' && o.id.trim() ? o.id.trim() : null,
+        name: typeof o?.name === 'string' && o.name.trim() ? o.name.trim() : null,
+        repo_url: typeof o?.repo_url === 'string' ? o.repo_url.replace(/\.git$/, '') : '',
+        commit: typeof o?.commit === 'string' ? o.commit : '',
+        license: typeof o?.license === 'string' && o.license.trim() ? o.license.trim() : '—',
+        pcb_relpath: typeof o?.pcb_relpath === 'string' ? o.pcb_relpath : '',
+        fab_tier: td.fab_tier,
+        copper_layers: intOrNull(o?.copper_layers),
+        footprint_count: intOrNull(o?.footprint_count),
+        ic_count: intOrNull(o?.ic_and_transistor_count),
+        min_drill_mm: td.min_drill_mm,
+        lt135_angle_violations: intOrNull(o?.lt135_angle_violations),
+        schematic_parity_errors: intOrNull(o?.schematic_parity_errors)
+      };
+    }),
+    near_miss: (Array.isArray(hoRaw.near_miss_candidates) ? hoRaw.near_miss_candidates : []).map(o => ({
+      id: typeof o?.id === 'string' && o.id.trim() ? o.id.trim() : '—',
+      repo_url: typeof o?.repo_url === 'string' ? o.repo_url.replace(/\.git$/, '') : '',
+      license: typeof o?.license === 'string' && o.license.trim() ? o.license.trim() : '—',
+      copper_layers: intOrNull(o?.copper_layers),
+      footprint_count: intOrNull(o?.footprint_count),
+      lt135_angle_violations: intOrNull(o?.lt135_angle_violations),
+      rejection_reason: typeof o?.rejection_reason === 'string' ? o.rejection_reason : ''
     }))
   } : null;
 
-  const variants = (raw.signature_scenarios || []).map(sc => {
-    const shortId = String(sc.scenario_id || '').split('_')[0];
-    const llmSc = sc.pcbrouteagent_deepseek || ((llm && llm.scenarios) || []).find(x => x.scenario_id === sc.scenario_id);
-    const cell = obj => typeof obj?.joint_passed === 'boolean' ? mPct(obj.joint_passed ? 100 : 0, 1) : mCount(null);
+  const variants = scList.map(sc => {
+    const shortId = parseVariantShortId(sc?.scenario_id);
+    const llmSc = shortId ? (sc?.pcbrouteagent_deepseek || llmScs.find(x => parseVariantShortId(x?.scenario_id) === shortId)) : null;
+    const cell = obj => shortId && typeof obj?.joint_passed === 'boolean' ? mPct(obj.joint_passed ? 100 : 0, 1) : mCount(null);
     return {
       id: shortId,
       perturbation_key: shortId,
-      fab_tier: sc.fab_tier || 'economy',
+      fab_tier: validTier(sc?.fab_tier),
       cells: {
-        physics_oracle: cell(sc.physics_oracle),
-        freerouting: cell(sc.freerouting),
-        naive_unadapted: cell(sc.naive_unadapted),
-        kct_negotiated: cell(sc.kct_negotiated),
+        physics_oracle: cell(sc?.physics_oracle),
+        freerouting: cell(sc?.freerouting),
+        naive_unadapted: cell(sc?.naive_unadapted),
+        kct_negotiated: cell(sc?.kct_negotiated),
         ...(llm ? { pcbroute: cell(llmSc) } : {})
       }
     };
   });
 
   const makeEfdpRow = (id, track, row) => {
-    const [fails, hard] = parseRatio(row.efdp_audit_counts);
-    const valid = fails != null && hard != null && fails <= hard;
+    const [fails, hard] = row ? parseRatio(row.efdp_audit_counts) : [null, null];
+    const valid = Boolean(row) && fails != null && hard != null && fails <= hard;
     let rate = mPct(null, null);
     if (valid) {
       if (hard === 0) rate = mPct(null, 0);
@@ -445,7 +535,7 @@ function adaptFromDataJson(raw) {
       }
     }
     return {
-      solver_id: id,
+      solver_id: row ? id : null,
       track,
       hard_gates_passed: mCount(valid ? hard : null),
       efdp_failures: mCount(valid ? fails : null),
@@ -456,10 +546,10 @@ function adaptFromDataJson(raw) {
   };
 
   const makeCanonEfdpRow = (id, canonRow) => {
-    const hard = nonNegInt(canonRow.hard_gate_pass_count);
+    const hard = canonRow ? nonNegInt(canonRow.hard_gate_pass_count) : null;
     const fail = hard != null ? boundedInt(canonRow.efdp_failures_n, hard) : null;
     const indet = hard != null ? boundedInt(canonRow.efdp_indeterminate_n, hard) : null;
-    const valid = hard != null && fail != null && indet != null && fail + indet <= hard;
+    const valid = Boolean(canonRow) && hard != null && fail != null && indet != null && fail + indet <= hard;
     let rate = mPct(null, null);
     if (valid) {
       if (hard === 0) rate = mPct(null, 0);
@@ -469,11 +559,11 @@ function adaptFromDataJson(raw) {
       }
     }
     return {
-      solver_id: id,
+      solver_id: canonRow ? id : null,
       track: 'D2',
-      hard_gates_passed: mCount(hard),
-      efdp_failures: mCount(fail),
-      indeterminate: mCount(indet),
+      hard_gates_passed: mCount(valid ? hard : null),
+      efdp_failures: mCount(valid ? fail : null),
+      indeterminate: mCount(valid ? indet : null),
       rate,
       // Never compute or label a Wilson binomial CI when unannotated boards are present (indeterminate > 0).
       wilson: valid && hard > 0 && indet === 0 && (rate.value != null || rate.lo != null) ? wilsonCI(fail, hard) : null
@@ -481,17 +571,18 @@ function adaptFromDataJson(raw) {
   };
 
   const d4Cases = [];
-  for (const sc of (raw.signature_scenarios || [])) {
-    const shortId = String(sc.scenario_id || '').split('_')[0];
+  for (const sc of scList) {
+    const shortId = parseVariantShortId(sc?.scenario_id);
+    if (!shortId) continue;
     for (const sk of ['freerouting', 'naive_unadapted']) {
-      const entry = sc[sk];
-      if (entry && entry.efdp_case) {
+      const entry = sc?.[sk];
+      if (entry && entry.efdp_case === true) {
         d4Cases.push({
           case_id: `${shortId}-${sk}`,
           track_stage: 'D4 / L3',
           efdp: 'fail',
-          root_cause_key: causeKeyForRules(entry.failed_rules),
-          gate_status: entry.drc_passed ? 'pass' : 'fail',
+          root_cause_key: Array.isArray(entry.failed_rules) && entry.failed_rules.length ? causeKeyForRules(entry.failed_rules) : null,
+          gate_status: typeof entry.drc_passed === 'boolean' ? (entry.drc_passed ? 'pass' : 'fail') : 'review',
           board_id: `${shortId}-${sk}`
         });
       }
@@ -526,13 +617,13 @@ function adaptFromDataJson(raw) {
   };
 
   const rsiPool = (raw.rsi && (raw.rsi.historical_router_sample || raw.rsi.failure_pool_sample)) || [];
-  const rsiRecords = rsiPool.slice(0, 3).map(r => ({
-    case_id: r.case_id,
-    stage: r.failure_stage || 'L2_drc',
-    original_label: (r.root_cause_codes || []).join(' · '),
-    current_status: r.candidate_status || 'PENDING_HUMAN_REVIEW',
-    review_state: r.human_review_gate || 'REQUIRED',
-    date: String(r.recorded_at_utc || '2026-12-18').slice(0, 10)
+  const rsiRecords = (Array.isArray(rsiPool) ? rsiPool : []).slice(0, 3).map(r => ({
+    case_id: typeof r?.case_id === 'string' && r.case_id ? r.case_id : '—',
+    stage: typeof r?.failure_stage === 'string' && r.failure_stage ? r.failure_stage : '—',
+    original_label: Array.isArray(r?.root_cause_codes) && r.root_cause_codes.length ? r.root_cause_codes.join(' · ') : '—',
+    current_status: typeof r?.candidate_status === 'string' && r.candidate_status ? r.candidate_status : '—',
+    review_state: typeof r?.human_review_gate === 'string' && r.human_review_gate ? r.human_review_gate : '—',
+    date: typeof r?.recorded_at_utc === 'string' && r.recorded_at_utc.length >= 10 ? r.recorded_at_utc.slice(0, 10) : '—'
   }));
 
   const funnel = {
@@ -558,9 +649,10 @@ function adaptFromDataJson(raw) {
   };
 
   const mz = raw.showcase_maze || {};
+  const mzSize = Array.isArray(mz.maze_design?.board_mm) && mz.maze_design.board_mm.length === 2 && mz.maze_design.board_mm.every(isNum) ? mz.maze_design.board_mm : null;
   const showcase = {
     title_key: 'maze',
-    size_mm: (mz.maze_design && mz.maze_design.board_mm) || [80.0, 80.0],
+    size_mm: mzSize,
     layers: 2,
     status: 'pending_bench_test',
     image: 'assets/img/maze_current_preview.png',
@@ -637,6 +729,7 @@ function enrichLeaderboardFromBoards(site, boards) {
   const expectedN = site.meta.n_variants?.value;
   if (!Number.isInteger(expectedN) || expectedN <= 0) return;
   for (const row of site.leaderboard.tracks.counterfactual.rows) {
+    if (!row.solver_id) continue;
     const list = bySolver.get(row.solver_id);
     if (!list || list.length !== expectedN) continue;
     // Only aggregate a metric when ALL expectedN boards carry valid numeric values.
@@ -655,30 +748,70 @@ function enrichLeaderboardFromBoards(site, boards) {
 
 function syncBoards(raw, boards) {
   // Overlay live stats from data.json onto auxiliary boards.json geometry
-  const scByShort = new Map((raw.signature_scenarios || []).map(s => [String(s.scenario_id || '').split('_')[0], s]));
-  const flips = (raw.v0_3_0_historical_reevaluation?.d4_signature_counterfactual?.score_flips_vs_v0_2_2?.per_board_flips) || [];
-  const flipByKey = new Map(flips.map(f => [`${String(f.scenario || '').split('_')[0]}-${f.solver}`, f]));
+  const scByShort = new Map(
+    (Array.isArray(raw.signature_scenarios) ? raw.signature_scenarios : [])
+      .map(s => [parseVariantShortId(s?.scenario_id), s])
+      .filter(([k]) => Boolean(k))
+  );
+  const d4Reeval = raw.v0_3_0_historical_reevaluation?.d4_signature_counterfactual || {};
+  const aggV030 = d4Reeval.aggregate_v0_3_0 || {};
+  const flipsRaw = d4Reeval.score_flips_vs_v0_2_2?.per_board_flips;
+  const flips = Array.isArray(flipsRaw) ? flipsRaw : [];
+  const flipByKey = new Map(
+    flips
+      .map(f => {
+        const sid = parseVariantShortId(f?.scenario);
+        const solv = typeof f?.solver === 'string' && f.solver ? f.solver : null;
+        return sid && solv ? [`${sid}-${solv}`, f] : null;
+      })
+      .filter(Boolean)
+  );
   const syncedBoards = (Array.isArray(boards) ? boards : []).map(b => {
-    const parts = String(b.id || '').split('-');
-    const shortId = parts[0], solverKey = parts.slice(1).join('-');
+    const parts = typeof b?.id === 'string' ? b.id.split('-') : [];
+    const shortId = parts[0] || '', solverKey = parts.slice(1).join('-');
     const sc = scByShort.get(shortId);
-    const live = sc && sc[solverKey];
-    const st = { ...(b.stats || {}) };
-    if (st.route_time_s) st.route_time_s = mSec(st.route_time_s.placeholder ? null : (isNum(st.route_time_s.value) ? st.route_time_s.value : null));
+    const live = sc && solverKey ? sc[solverKey] : null;
+    const st = { ...(b?.stats || {}) };
+    if (st.route_time_s && typeof st.route_time_s === 'object') {
+      st.route_time_s = mSec(st.route_time_s.placeholder ? null : (isNum(st.route_time_s.value) ? st.route_time_s.value : null));
+    }
+    const rawTier = live?.fab_tier !== undefined ? live.fab_tier : (sc?.fab_tier !== undefined ? sc.fab_tier : st.fab_tier);
+    const hasDrillObj = Boolean(st.min_drill_mm && typeof st.min_drill_mm === 'object');
+    const rawDrill = hasDrillObj ? st.min_drill_mm.value : null;
+    const td = resolveTierAndDrill(rawTier, rawDrill);
+    st.fab_tier = td.fab_tier;
+    if (!hasDrillObj || td.mismatch) st.min_drill_mm = mCount(null);
     if (live) {
       st.electrical = typeof live.electrical_passed === 'boolean' || live.electrical_passed === null ? live.electrical_passed : null;
       st.rules = Array.isArray(live.failed_rules) ? live.failed_rules : [];
-      st.fab_tier = live.fab_tier || sc.fab_tier || st.fab_tier || 'economy';
       if (isNum(live.cost_usd)) st.bom_cost_usd = mUsd(live.cost_usd);
       st.joint_pass = typeof live.joint_passed === 'boolean' ? mPct(live.joint_passed ? 100 : 0, 1) : mCount(null);
       st.efdp_status = typeof live.efdp_case === 'boolean' && typeof live.drc_passed === 'boolean'
         ? (live.efdp_case ? 'fail' : (live.drc_passed ? 'ok' : 'outside'))
         : 'review';
     }
-    const fl = flipByKey.get(`${shortId}-${solverKey}`);
-    const v030_reeval = fl && typeof fl.v030_hard_gate === 'boolean' && typeof fl.v030_joint === 'boolean'
-      ? { hard_gate: fl.v030_hard_gate, joint_passed: fl.v030_joint, failed_rules: Array.isArray(fl.v030_failed_rules) ? fl.v030_failed_rules : [] }
-      : { hard_gate: false, joint_passed: false, failed_rules: st.rules || [] };
+    const fl = shortId && solverKey ? flipByKey.get(`${shortId}-${solverKey}`) : undefined;
+    const agg = solverKey ? aggV030[solverKey] : null;
+    let v030_reeval;
+    if (fl !== undefined) {
+      const hg = typeof fl?.v030_hard_gate === 'boolean' ? fl.v030_hard_gate : null;
+      const jp = typeof fl?.v030_joint === 'boolean' ? fl.v030_joint : null;
+      v030_reeval = {
+        hard_gate: hg,
+        joint_passed: hg !== null && jp !== null ? jp : null,
+        failed_rules: hg !== null && jp !== null && Array.isArray(fl?.v030_failed_rules) ? fl.v030_failed_rules : []
+      };
+    } else if (
+      live && live.drc_passed === false && live.joint_passed === false &&
+      agg && nonNegInt(agg.n_tasks) != null && agg.n_tasks > 0 &&
+      agg.hard_gate_pass_count === 0 && agg.joint_fail_definite === agg.n_tasks
+    ) {
+      // Unflipped 0/5 -> 0/5 board explicitly verified by aggregate_v0_3_0 cohort totals.
+      v030_reeval = { hard_gate: false, joint_passed: false, failed_rules: Array.isArray(st.rules) ? st.rules : [] };
+    } else {
+      // Never default missing/incomplete re-evaluation verdicts to false ("Fail").
+      v030_reeval = { hard_gate: null, joint_passed: null, failed_rules: [] };
+    }
     return { ...b, stats: st, v030_reeval };
   });
 

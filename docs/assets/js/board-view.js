@@ -26,26 +26,27 @@ function componentPackages(pads,large){
  return {boxes:boxes.join(''),labels:labels.join('')};
 }
 function boardSVG(b,large=false){
- const [w,h]=b.size_mm,id='grid'+(++uid),groups=new Map();
- b.tracks.forEach(r=>{
+ const [w,h]=Array.isArray(b?.size_mm)&&b.size_mm.length===2&&b.size_mm.every(isNum)?b.size_mm:[62,44];
+ const id='grid'+(++uid),groups=new Map();
+ (b?.tracks||[]).forEach(r=>{
   const k=r.layer+'_'+r.width;
   if(!groups.has(k))groups.set(k,{layer:r.layer,width:r.width,pts:[]});
   groups.get(k).pts.push(pathD(r.pts))
  });
- const outline=pathD(b.outline)+'Z';
- const pkg=componentPackages(b.pads,large);
+ const outline=Array.isArray(b?.outline)&&b.outline.length?pathD(b.outline)+'Z':'';
+ const pkg=componentPackages(b?.pads||[],large);
  return `<svg class="board" role="img" viewBox="-3 -3 ${w+6} ${h+6}" ${large?'tabindex="0"':''}>
- <title>${esc(b.name)}</title><desc>${t('svgDesc')} ${b.nets.map(esc).join(', ')}</desc>
+ <title>${esc(b?.name||b?.id||'—')}</title><desc>${t('svgDesc')} ${(b?.nets||[]).map(esc).join(', ')}</desc>
  <defs><pattern id="${id}" width="1" height="1" patternUnits="userSpaceOnUse"><path stroke="#fff" stroke-width=".07" opacity=".03" d="M0 1V0H1" fill="none"/></pattern></defs>
  <path fill="#07120D" d="${outline}"/><path fill="url(#${id})" d="${outline}"/>
- <g data-layer="inner" class="off">${b.zones.map(z=>`<path d="${pathD(z.pts)}Z" fill="${z.cut?'#07120d':'#3de0ff'}" fill-opacity="${z.cut?1:.065}" stroke="#3de0ff" stroke-opacity=".48" stroke-width=".1" stroke-dasharray=".5 .4"/>`).join('')}</g>
+ <g data-layer="inner" class="off">${(b?.zones||[]).map(z=>`<path d="${pathD(z.pts)}Z" fill="${z.cut?'#07120d':'#3de0ff'}" fill-opacity="${z.cut?1:.065}" stroke="#3de0ff" stroke-opacity=".48" stroke-width=".1" stroke-dasharray=".5 .4"/>`).join('')}</g>
  <path data-layer="outline" stroke="#92bd9d" fill="none" stroke-width=".2" d="${outline}"/>
  ${Array.from(groups.values()).reverse().map(r=>{const ly=copperLayer(r.layer);return `<path class="wire${defaultLayer(ly)?'':' off'}" data-layer="${ly}" d="${r.pts.join('')}" stroke-width="${r.width}"/>`}).join('')}
- <g data-layer="pads">${pkg.boxes}${b.pads.map(p=>`<rect data-net="${esc(p.net)}" x="${p.x-p.w/2}" y="${p.y-p.h/2}" width="${p.w}" height="${p.h}" rx="${p.shape==='rect'?.08:Math.min(p.w,p.h)/2}" fill="#ebad70" stroke="#ffdc9d" stroke-width=".08"/>`).join('')}${pkg.labels}</g>
- <g data-layer="vias">${b.vias.map(p=>`<circle data-net="${esc(p.net)}" cx="${p.x}" cy="${p.y}" r="${(p.dia+p.drill)/4}" fill="#07120d" stroke="#f0b27a" stroke-width="${(p.dia-p.drill)/2}"/>`).join('')}</g>
+ <g data-layer="pads">${pkg.boxes}${(b?.pads||[]).map(p=>`<rect data-net="${esc(p.net)}" x="${p.x-p.w/2}" y="${p.y-p.h/2}" width="${p.w}" height="${p.h}" rx="${p.shape==='rect'?.08:Math.min(p.w,p.h)/2}" fill="#ebad70" stroke="#ffdc9d" stroke-width=".08"/>`).join('')}${pkg.labels}</g>
+ <g data-layer="vias">${(b?.vias||[]).map(p=>`<circle data-net="${esc(p.net)}" cx="${p.x}" cy="${p.y}" r="${(p.dia+p.drill)/4}" fill="#07120d" stroke="#f0b27a" stroke-width="${(p.dia-p.drill)/2}"/>`).join('')}</g>
  <g class="hl"></g>
- ${b.demo?'<text x="2" y="4" fill="#9fb3a9" font-size="2">PLACEHOLDER BOARD</text>':''}
- <g data-layer="markers">${b.failure_markers.map((p,i)=>`<g transform="translate(${p.x} ${p.y})" class="marker" data-mark="${i}" ${large?'tabindex="0" role="button" '+label(p.msg_key):''}><circle r="3.2" fill="transparent" stroke="transparent" stroke-width="23" vector-effect="non-scaling-stroke"/><circle r="2.4" class="pulse" fill="#ff4d5e33" stroke="#ff4d5e" stroke-width=".23"/><circle r="1.1" fill="#571d22" stroke="#ff4d5e" stroke-width=".25"/><path d="M-.4 -.4L.4 .4M-.4 .4L.4 -.4" stroke="#fff" stroke-width=".18"/></g>`).join('')}</g></svg>`
+ ${b?.demo?'<text x="2" y="4" fill="#9fb3a9" font-size="2">PLACEHOLDER BOARD</text>':''}
+ <g data-layer="markers">${(b?.failure_markers||[]).map((p,i)=>`<g transform="translate(${p.x} ${p.y})" class="marker" data-mark="${i}" ${large?'tabindex="0" role="button" '+label(p.msg_key):''}><circle r="3.2" fill="transparent" stroke="transparent" stroke-width="23" vector-effect="non-scaling-stroke"/><circle r="2.4" class="pulse" fill="#ff4d5e33" stroke="#ff4d5e" stroke-width=".23"/><circle r="1.1" fill="#571d22" stroke="#ff4d5e" stroke-width=".25"/><path d="M-.4 -.4L.4 .4M-.4 .4L.4 -.4" stroke="#fff" stroke-width=".18"/></g>`).join('')}</g></svg>`
 }
 function viewer(){
  boardList=D.boards;
@@ -58,33 +59,52 @@ function viewer(){
 let thumbObserver;
 function boardRows(){
  thumbObserver?.disconnect();
- const list=boardList.filter(b=>(b.name+' '+b.id+' '+b.source).toLowerCase().includes(boardTerm.toLowerCase()));
- $('#boards').innerHTML=list.map(b=>`<a class="boardItem" href="#board=${b.id}" data-board="${b.id}" aria-current="${b.id===selected}"><span class="thumb"></span><span>${esc(b.name)}<small>${b.demo?t('demo'):'D4 · v0.2.2'}</small></span>${chip(b.demo?'ph':b.stats.joint_pass.value?'pass':'fail')}</a>`).join('')||T('none','p','empty');
+ const list=boardList.filter(b=>((b?.name||'')+' '+(b?.id||'')+' '+(b?.source||'')).toLowerCase().includes(boardTerm.toLowerCase()));
+ const itemChip=b=>{
+  if(b?.demo)return chip('ph');
+  const jv=b?.stats?.joint_pass?.value;
+  return chip(typeof jv==='number'?(jv?'pass':'fail'):'review');
+ };
+ $('#boards').innerHTML=list.map(b=>`<a class="boardItem" href="#board=${b.id}" data-board="${b.id}" aria-current="${b.id===selected}"><span class="thumb"></span><span>${esc(b.name||b.id||'—')}<small>${b.demo?t('demo'):'D4 · v0.2.2'}</small></span>${itemChip(b)}</a>`).join('')||T('none','p','empty');
  const io=thumbObserver=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const x=e.target;$('.thumb',x).innerHTML=boardSVG(list.find(b=>b.id===x.dataset.board));io.unobserve(x)}}),{root:$('#boards'),rootMargin:'100px'});
  $$('.boardItem').forEach(x=>io.observe(x))
 }
 function boardStats(b){
+ if(!b)return '<span class="num">—</span>';
  if(b.demo)return chip('ph');
- const s=b.stats,rv=b.v030_reeval;
+ const s=b.stats||{},rv=b.v030_reeval;
+ const sizeOk=Array.isArray(b.size_mm)&&b.size_mm.length===2&&b.size_mm.every(isNum);
+ const sha=typeof b.sha256==='string'&&b.sha256?b.sha256:null;
+ const rules=Array.isArray(s.rules)?s.rules:[];
+ const hasDrill=Boolean(s.min_drill_mm&&isNum(s.min_drill_mm.value));
+ const hasLen=Boolean(s.track_len_mm&&isNum(s.track_len_mm.value));
+ const efdpChip=s.efdp_status==='ok'?'pass':(['fail','outside','review'].includes(s.efdp_status)?s.efdp_status:'review');
+ const rvValid=Boolean(rv&&typeof rv.joint_passed==='boolean');
  const cards=[
- ['dimensions',b.size_mm.map(n=>metric(real(n))).join(' × '),'mm · '+metric(real(b.layers))+'L'],
- ['origin',link(b.source,'D4')+copy(b.sha256),'SHA-256 · '+b.sha256.slice(0,7)+'…'],
+ ['dimensions',sizeOk?b.size_mm.map(n=>metric(real(n))).join(' × '):'<span class="num">—</span>',(sizeOk?'mm · ':'')+(Number.isInteger(b.layers)?metric(real(b.layers))+'L':'—')],
+ ['origin',link(b.source,'D4')+(sha?copy(sha):''),sha?'SHA-256 · '+sha.slice(0,7)+'…':'—'],
  ['connect',metric(s.nets)+' / '+metric(s.unconnected),'NET / '+t('unconnected')],
  ['violations',metric(s.drc_violations),raw('D4')],
- ['electric',chip(s.electrical===null?'review':s.electrical?'pass':'fail'),s.rules.filter(k=>k.startsWith('E')).join(' · ')||raw('D4','evidence')],
- ['tier',T(s.fab_tier),T('minDrill')+' '+metric(s.min_drill_mm)+(s.min_drill_mm.value?' mm':'')],
- ['cost',metric(s.bom_cost_usd),T('frozen')],['vias',metric(s.via_count),T('length')+' '+metric(s.track_len_mm)+' mm'],
- ['histVerdict',metric(s.joint_pass),'EFDP '+chip(s.efdp_status==='ok'?'pass':s.efdp_status)],
- ['v030Reeval',rv?chip(rv.joint_passed?'pass':'fail'):chip('fail'),rv&&rv.failed_rules?.length?rv.failed_rules.join(' · '):(s.rules.join(' · ')||raw('D4','evidence'))]
+ ['electric',typeof s.electrical==='boolean'?chip(s.electrical?'pass':'fail'):chip('review'),rules.filter(k=>typeof k==='string'&&k.startsWith('E')).join(' · ')||raw('D4','evidence')],
+ ['tier',s.fab_tier?T(s.fab_tier):'<span class="num">—</span>',T('minDrill')+' '+metric(s.min_drill_mm)+(hasDrill?' mm':'')],
+ ['cost',metric(s.bom_cost_usd),T('frozen')],['vias',metric(s.via_count),T('length')+' '+metric(s.track_len_mm)+(hasLen?' mm':'')],
+ ['histVerdict',metric(s.joint_pass),'EFDP '+chip(efdpChip)],
+ ['v030Reeval',rvValid?chip(rv.joint_passed?'pass':'fail'):`<span class="num">—</span> ${chip('review')}`,rvValid&&Array.isArray(rv.failed_rules)&&rv.failed_rules.length?rv.failed_rules.join(' · '):raw('D4','evidence')]
  ];
- return `<div class="row"><b>${esc(b.name)}</b>${raw('D4','evidence')}</div><div class="stats">${cards.map(([k,v,m])=>`<div class="panel">${T(k,'div','cap')}<strong>${v}</strong><div class="hint">${m}</div></div>`).join('')}</div>`
+ return `<div class="row"><b>${esc(b.name||b.id||'—')}</b>${raw('D4','evidence')}</div><div class="stats">${cards.map(([k,v,m])=>`<div class="panel">${T(k,'div','cap')}<strong>${v}</strong><div class="hint">${m}</div></div>`).join('')}</div>`
 }
 function position(){
- const [w,h]=active.size_mm,sw=(w+6)/zoom,sh=(h+6)/zoom;
+ const [w,h]=Array.isArray(active?.size_mm)&&active.size_mm.length===2&&active.size_mm.every(isNum)?active.size_mm:[62,44];
+ const sw=(w+6)/zoom,sh=(h+6)/zoom;
  cx=Math.max(0,Math.min(w,cx));cy=Math.max(0,Math.min(h,cy));
  $('#canvas svg').setAttribute('viewBox',[cx-sw/2,cy-sh/2,sw,sh].join(' '))
 }
-function fitBoard(){zoom=1;[cx,cy]=active.size_mm.map(n=>n/2);position()}
+function fitBoard(){
+ zoom=1;
+ const sz=Array.isArray(active?.size_mm)&&active.size_mm.length===2&&active.size_mm.every(isNum)?active.size_mm:[62,44];
+ [cx,cy]=sz.map(n=>n/2);
+ position()
+}
 function visible(layer){return $('[data-show="'+layer+'"]').getAttribute('aria-pressed')==='true'}
 let lastHighlight;
 function refreshLayers(){
@@ -105,7 +125,7 @@ function selectBoard(id){
  active=boardList.find(b=>b.id===id)||boardList[0];selected=active.id;selNet='';pointerMap.clear();
  $$('.boardItem').forEach(r=>r.setAttribute('aria-current',r.dataset.board===selected));
  $('#canvas').innerHTML=boardSVG(active,true);$('#boardStats').innerHTML=boardStats(active);
- $('#net').innerHTML=`<option value="">${t('network')}</option>`+active.nets.map(n=>`<option>${esc(n)}</option>`).join('');
+ $('#net').innerHTML=`<option value="">${t('network')}</option>`+(active.nets||[]).map(n=>`<option>${esc(n)}</option>`).join('');
  fitBoard();refreshLayers();enhance($('#boardStats'));
  const chosen=$('.boardItem[aria-current=true]');
  if(chosen){const list=$('#boards');if(innerWidth>960)list.scrollTop=chosen.offsetTop-list.offsetTop-6;else list.scrollLeft=chosen.offsetLeft-list.offsetLeft-6}

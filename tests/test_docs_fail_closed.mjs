@@ -1,23 +1,37 @@
 #!/usr/bin/env node
 /**
- * Automated missing-field fail-closed, rounding, Wilson CI, and copy hygiene test suite
- * for docs/assets/js/data.js and docs/assets/js/count-up.js.
+ * Automated missing-field fail-closed, 594-case field-mutation matrix,
+ * P1-1/P1-2/P1-3 UI fault-injection assertions, 613-leaf baseline parity,
+ * rounding, Wilson CI, and copy hygiene test suite for docs/.
  *
  * Run from repo root:
  *   node tests/test_docs_fail_closed.mjs
  */
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import vm from 'node:vm';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const DATA_JS = fs.readFileSync(path.join(ROOT, 'docs/assets/js/data.js'), 'utf8');
-const COUNT_UP_JS = fs.readFileSync(path.join(ROOT, 'docs/assets/js/count-up.js'), 'utf8');
-const RAW_DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/data.json'), 'utf8'));
-const RAW_BOARDS = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/data/boards.json'), 'utf8'));
+const readDoc = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-function loadRuntime() {
+const CONFIG_JS = readDoc('docs/config.js');
+const ZH_JS = readDoc('docs/assets/i18n/zh.js');
+const EN_JS = readDoc('docs/assets/i18n/en.js');
+const I18N_JS = readDoc('docs/assets/js/i18n.js');
+const COUNT_UP_JS = readDoc('docs/assets/js/count-up.js');
+const DATA_JS = readDoc('docs/assets/js/data.js');
+const TABLE_JS = readDoc('docs/assets/js/table.js');
+const CHALLENGES_JS = readDoc('docs/assets/js/challenges.js');
+const BOARD_VIEW_JS = readDoc('docs/assets/js/board-view.js');
+const APP_JS = readDoc('docs/assets/js/app.js');
+
+const RAW_DATA = JSON.parse(readDoc('docs/data.json'));
+const RAW_BOARDS = JSON.parse(readDoc('docs/data/boards.json'));
+
+function loadAdapterRuntime() {
   const ctx = {
     window: {},
     document: { body: { dataset: { page: 'leaderboard' } } },
@@ -27,13 +41,78 @@ function loadRuntime() {
     $$: () => [],
   };
   vm.createContext(ctx);
+  vm.runInContext(ZH_JS, ctx);
+  vm.runInContext(EN_JS, ctx);
+  ctx.OPB_zh = ctx.window.OPB_zh;
+  ctx.OPB_en = ctx.window.OPB_en;
   vm.runInContext(COUNT_UP_JS, ctx);
   vm.runInContext(DATA_JS, ctx);
   return ctx;
 }
 
+/**
+ * Loads the full rendering runtime (i18n + count-up + data + table + challenges + board-view + app helpers)
+ * without triggering loadSite() network fetch, allowing deterministic HTML rendering checks under fault injection.
+ */
+function loadRenderRuntime(lang = 'zh', pageName = 'leaderboard') {
+  const warnings = [];
+  const ctx = {
+    window: {},
+    console: {
+      log: () => {},
+      warn: (...args) => warnings.push(args.join(' ')),
+      error: (...args) => { throw new Error('Console error: ' + args.join(' ')); },
+    },
+    location: { search: `?lang=${lang}`, hash: '', href: `http://127.0.0.1/${pageName}.html?lang=${lang}` },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    history: { replaceState: () => {} },
+    URL,
+    URLSearchParams,
+    matchMedia: () => ({ matches: true }),
+    addEventListener: () => {},
+    requestAnimationFrame: () => {},
+    setTimeout: () => {},
+    clearTimeout: () => {},
+    IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
+    document: {
+      documentElement: { lang: 'zh-CN' },
+      title: '',
+      hidden: false,
+      body: {
+        dataset: { page: pageName },
+        classList: { remove: () => {}, toggle: () => {}, contains: () => false, add: () => {} },
+      },
+      head: { append: () => {} },
+      addEventListener: () => {},
+      dispatchEvent: () => {},
+      getElementById: () => null,
+      querySelector: () => ({ content: '', innerHTML: '', textContent: '', hidden: true, setAttribute: () => {}, focus: () => {}, inert: false }),
+      querySelectorAll: () => [],
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(CONFIG_JS, ctx);
+  ctx.OPB_CONFIG = ctx.window.OPB_CONFIG;
+  vm.runInContext(ZH_JS, ctx);
+  vm.runInContext(EN_JS, ctx);
+  ctx.OPB_zh = ctx.window.OPB_zh;
+  ctx.OPB_en = ctx.window.OPB_en;
+  vm.runInContext(I18N_JS, ctx);
+  vm.runInContext(COUNT_UP_JS, ctx);
+  vm.runInContext(DATA_JS, ctx);
+  vm.runInContext(TABLE_JS, ctx);
+  vm.runInContext(CHALLENGES_JS, ctx);
+  vm.runInContext(BOARD_VIEW_JS, ctx);
+  // Strip trailing loadSite() auto-invocation from app.js so we can inject synthetic D directly.
+  const appWithoutBoot = APP_JS.replace(/loadSite\(\)\.then\([\s\S]*$/, '');
+  vm.runInContext(appWithoutBoot + '\nthis.__setD = v => { D = v; }; this.__ranked = () => ranked();', ctx);
+  ctx.__warnings = warnings;
+  return ctx;
+}
+
 const clone = x => JSON.parse(JSON.stringify(x));
-const runtime = loadRuntime();
+const runtime = loadAdapterRuntime();
 
 function build(rawObj, boardsObj = RAW_BOARDS) {
   const site = runtime.adaptFromDataJson(rawObj);
@@ -41,7 +120,25 @@ function build(rawObj, boardsObj = RAW_BOARDS) {
   return site;
 }
 
+function buildFullSnapshot(rawObj, boardsObj = RAW_BOARDS) {
+  const site = runtime.adaptFromDataJson(rawObj);
+  runtime.enrichLeaderboardFromBoards(site, boardsObj);
+  const synced = runtime.syncBoards(rawObj, boardsObj);
+  delete site.raw;
+  site.boards = synced.map(b => [b.id, b.stats, b.v030_reeval]);
+  return JSON.parse(JSON.stringify(site));
+}
+
+function collectNumericLeaves(v, prefix = '', out = {}) {
+  if (typeof v === 'number') out[prefix] = v;
+  else if (typeof v === 'object' && v !== null) {
+    for (const k of Object.keys(v)) collectNumericLeaves(v[k], `${prefix}.${k}`, out);
+  }
+  return out;
+}
+
 const base = build(clone(RAW_DATA), clone(RAW_BOARDS));
+const fullBase = buildFullSnapshot(clone(RAW_DATA), clone(RAW_BOARDS));
 const findRow = (site, track, id) => site.leaderboard.tracks[track].rows.find(r => r.solver_id === id);
 const findEfdp = (site, track, id) => site.efdp.per_solver.find(r => r.track === track && r.solver_id === id);
 
@@ -52,8 +149,18 @@ function test(name, fn) {
   console.log(`[PASS] ${name}`);
 }
 
-// 1. Baseline integrity & single-pass unified rounding verification
-test('Baseline intact numbers and single-pass unified rounding', () => {
+// 1. Baseline integrity, 613 numeric leaves, & single-pass unified rounding verification
+test('Baseline intact 613 numeric leaves and single-pass unified rounding', () => {
+  const leaves = collectNumericLeaves(fullBase);
+  const sortedEntries = Object.keys(leaves).sort().map(k => [k, leaves[k]]);
+  assert.equal(sortedEntries.length, 613, 'Intact adapted snapshot must contain exactly 613 numeric leaves');
+  const leavesSha256 = crypto.createHash('sha256').update(JSON.stringify(sortedEntries)).digest('hex');
+  assert.equal(
+    leavesSha256,
+    '97404c350089266e18cae94f8abf35133865887f08b00ba4b8f2e5d9c11863e6',
+    'All 613 numeric leaf paths and values must match 36da74b verbatim (0 diffs)'
+  );
+
   const frD2 = findRow(base, 'canonical', 'freerouting');
   const kctD2 = findRow(base, 'canonical', 'kct_negotiated');
   assert.equal(frD2.unconnected_zero.value, 7);
@@ -151,8 +258,8 @@ test('P1 Counterexample 2: missing/invalid CF1.status fails closed (not 2 routed
   }
 });
 
-// 4. D4b per-scenario numeric/boolean fields
-test('D4b per-scenario fields: drc_unconnected, container_wall_s, wirelength_mm, via_count, kicad_raw_drc_passed, drc_passed', () => {
+// 4. D4b per-scenario numeric/boolean fields & independent routed timing preservation (P1-2c)
+test('D4b per-scenario fields: independent routed timing when planning-fail time missing', () => {
   // drc_unconnected missing on evaluated CF1
   {
     const raw = clone(RAW_DATA);
@@ -161,22 +268,26 @@ test('D4b per-scenario fields: drc_unconnected, container_wall_s, wirelength_mm,
     assert.equal(row.unconnected_zero.value, null);
     assert.equal(row.raw_drc.value, 3);
   }
-  // container_wall_s missing on CF0 (plan fail) -> overall mean & time_split null; wirelength unaffected
+  // container_wall_s missing on CF0 (plan fail) -> total 5-run mean null, 3-routed mean 8.31 s PRESERVED!
   {
     const raw = clone(RAW_DATA);
     delete raw.llm_agent_pilot.scenarios[0].container_wall_s;
     const row = findRow(build(raw), 'counterfactual', 'pcbroute');
     assert.equal(row.mean_route_time_s.value, null);
-    assert.equal(row.time_split, null);
+    assert.equal(row.time_split.routed_n, 3);
+    assert.equal(row.time_split.fail_n, 2);
+    assert.equal(Number(row.time_split.routed_mean_s).toFixed(2), '8.31');
     assert.equal(Number(row.mean_len_mm.value).toFixed(1), '205.4');
   }
-  // container_wall_s missing on CF2 (routed) -> overall & routed both fail closed
+  // container_wall_s missing on CF2 (routed) -> both total & routed_mean_s fail closed, status counts stay 5/2/3
   {
     const raw = clone(RAW_DATA);
     raw.llm_agent_pilot.scenarios[2].container_wall_s = '5.996';
     const row = findRow(build(raw), 'counterfactual', 'pcbroute');
     assert.equal(row.mean_route_time_s.value, null);
-    assert.equal(row.time_split, null);
+    assert.equal(row.time_split.routed_mean_s, null);
+    assert.equal(row.time_split.routed_n, 3);
+    assert.equal(row.time_split.fail_n, 2);
   }
   // wirelength_mm missing on CF1 -> only mean_len_mm null, mean_vias stays 0
   {
@@ -341,8 +452,327 @@ test('Judge validation, funnel, human oracles, reeval flips, and meta token tota
   assert.equal(s.meta.api_tokens_spent.value, null);
 });
 
-// 9. Copy & hygiene sweep across all docs/
-test('Zero internal jargon, personal attributions, or /Users/ paths across docs/', () => {
+// 9. Systematic 594-case (198 field locations × 3 modes: delete, null, wrong-type) fail-closed matrix
+test('Systematic 594-case (198 fields × 3 modes) adapter fail-closed matrix: 594/594 pass', () => {
+  const jobs = [];
+  const add = (obj, k, loc, aff) => jobs.push({ obj, k, loc, aff: aff.split(' ') });
+  const pilot = 'r.llm_agent_pilot.scenarios.';
+  const hist = 'leaderboard.tracks.counterfactual.rows.';
+  const canon = 'leaderboard.tracks.canonical.rows.';
+  const c = 'r.signature_v030_clean_baseline.';
+  const clean = 'leaderboard.tracks.clean.rows.';
+
+  for (let i = 0; i < 5; i++) {
+    const sc = RAW_DATA.llm_agent_pilot.scenarios[i];
+    const isRouted = sc.status === 'ROUTED_AND_EVALUATED';
+    const pilotMap = {
+      openpcb_evaluated: 'unconnected_zero',
+      status: 'mean_len_mm mean_vias time_split.routed_n time_split.routed_mean_s time_split.fail_n',
+      drc_unconnected: 'unconnected_zero',
+      wirelength_mm: 'mean_len_mm',
+      via_count: 'mean_vias',
+      container_wall_s: isRouted ? 'mean_route_time_s time_split.routed_mean_s' : 'mean_route_time_s',
+      drc_passed: 'hard_gates drc_clean',
+      kicad_raw_drc_passed: 'raw_drc',
+    };
+    for (const [k, aff] of Object.entries(pilotMap)) {
+      if (sc[k] != null) add(pilot + i, k, hist + '4', aff);
+    }
+    for (const [j, name] of ['physics_oracle', 'freerouting', 'naive_unadapted', 'kct_negotiated'].entries()) {
+      for (const [k, aff] of Object.entries({ kicad_raw_drc_passed: 'raw_drc', drc_passed: 'hard_gates drc_clean' })) {
+        add(`r.signature_scenarios.${i}.${name}`, k, hist + j, aff);
+      }
+      add(`${c}scenarios.${i}.${['oracle', 'freerouting', 'naive', 'kct'][j]}`, 'estimated_cost_usd', clean + j, 'mean_cost_usd');
+    }
+  }
+  for (const [j, name] of ['physics_oracle_reference', 'freerouting_2.6.0', 'naive_unadapted', 'kct_0.30.0'].entries()) {
+    for (const [k, aff] of Object.entries({ joint_pass_definite: 'joint_count joint_pass', hard_gate_pass_count: 'hard_gates', kicad_raw_drc_pass_count: 'raw_drc' })) {
+      add(`${c}solvers.${name}`, k, clean + j, aff);
+    }
+  }
+  for (let i = 0; i < 2; i++) {
+    for (const [k, aff] of Object.entries({ zero_unconn_count: 'unconnected_zero', drc_clean_count: 'drc_clean', joint_pass_interval: 'joint_pass', api_tokens_used: 'api_tokens', mean_latency_s: 'mean_route_time_s' })) {
+      add(`r.leaderboard_canonical.${i}`, k, canon + i, aff);
+    }
+  }
+  for (let i = 0; i < RAW_BOARDS.length; i++) {
+    const j = fullBase.leaderboard.tracks.counterfactual.rows.findIndex(row => RAW_BOARDS[i].id.endsWith('-' + row.solver_id));
+    for (const [k, aff] of Object.entries({ unconnected: 'unconnected_zero', track_len_mm: 'mean_len_mm', via_count: 'mean_vias' })) {
+      add(`b.${i}.stats.${k}`, 'value', hist + j, aff);
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    for (const [k, aff] of Object.entries({ lt135_angle_violations: 'lt135_angle_violations', schematic_parity_errors: 'schematic_parity_errors', footprint_count: 'footprint_count', min_drill_mm: 'min_drill_mm', copper_layers: 'copper_layers', fab_tier: 'fab_tier' })) {
+      add(`r.human_oracles.admitted_human_oracles.${i}`, k, `human_oracles.admitted.${i}`, aff);
+    }
+  }
+  for (const [k, aff] of Object.entries({ total_tokens: 'api_tokens_spent', est_cost_offpeak_usd: 'api_cost_offpeak_usd', est_cost_peak_usd: 'api_cost_peak_usd', llm_calls: 'api_calls' })) {
+    add('r.llm_agent_pilot.token_and_cost_totals', k, 'meta', aff);
+  }
+
+  assert.equal(jobs.length, 198, `Expected 198 field locations, got ${jobs.length}`);
+
+  const getPath = (v, p) => p.includes('solvers.')
+    ? v.r.signature_v030_clean_baseline.solvers[p.split('solvers.')[1]]
+    : p.split('.').reduce((x, k) => x?.[k], v);
+
+  let totalCases = 0;
+  const failures = [];
+  for (const job of jobs) {
+    for (const mode of ['delete', 'null', 'type']) {
+      totalCases++;
+      const { obj, k, loc, aff } = job;
+      const r = clone(RAW_DATA);
+      const b = clone(RAW_BOARDS);
+      const targetObj = getPath({ r, b }, obj);
+      const prior = targetObj[k];
+      assert.notEqual(prior, undefined, `Missing baseline field ${obj}.${k}`);
+      assert.notEqual(prior, null, `Null baseline field ${obj}.${k}`);
+      if (mode === 'delete') delete targetObj[k];
+      else targetObj[k] = mode === 'null' ? null : (typeof prior === 'string' ? 123 : String(prior));
+
+      const errors = [];
+      try {
+        const beforeObj = getPath(fullBase, loc);
+        const afterSnap = buildFullSnapshot(r, b);
+        const afterObj = getPath(afterSnap, loc);
+        for (const field of aff) {
+          const x = getPath(afterObj, field);
+          if (x != null && (!(typeof x === 'object' && 'value' in x) || x.value != null || x.lo != null || x.hi != null)) {
+            errors.push([field, 'expected fail-closed null', x]);
+          }
+        }
+        for (const f of Object.keys(beforeObj)) {
+          const subAff = aff.filter(x => x === f || x.startsWith(f + '.'));
+          if (!subAff.length) {
+            if (!isDeepStrictEqual(beforeObj[f], afterObj[f])) {
+              errors.push([f, 'unrelated field changed', beforeObj[f], afterObj[f]]);
+            }
+          } else if (subAff.some(x => x.includes('.')) && beforeObj[f] && typeof beforeObj[f] === 'object') {
+            for (const subK of Object.keys(beforeObj[f])) {
+              if (!subAff.includes(`${f}.${subK}`) && !isDeepStrictEqual(beforeObj[f][subK], afterObj?.[f]?.[subK])) {
+                errors.push([`${f}.${subK}`, 'unrelated sub-field changed', beforeObj[f][subK], afterObj?.[f]?.[subK]]);
+              }
+            }
+          }
+        }
+      } catch (e) {
+        errors.push([String(e)]);
+      }
+      if (errors.length) failures.push({ obj, k, mode, loc, aff, errors });
+    }
+  }
+  assert.equal(totalCases, 594);
+  assert.equal(failures.length, 0, `Expected 0/594 failures, got ${failures.length}: ${JSON.stringify(failures.slice(0, 3))}`);
+});
+
+// 10. P1-1: Unscored entries never receive numeric rank; zero hardcoded EFDP 2/3 in summary cards
+test('P1-1: missing canonical joint_pass_interval removes numeric rank; missing D4b EFDP renders — on card & table', () => {
+  // Missing Freerouting joint_pass_interval -> Freerouting rank is null (renders —), kct becomes rank 1
+  {
+    const ui = loadRenderRuntime('zh', 'leaderboard');
+    const raw = clone(RAW_DATA);
+    delete raw.leaderboard_canonical[0].joint_pass_interval;
+    const site = ui.adaptFromDataJson(raw);
+    ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
+    ui.__setD(site);
+    const rows = ui.__ranked();
+    const fr = rows.find(r => r.solver_id === 'freerouting');
+    const kct = rows.find(r => r.solver_id === 'kct_negotiated');
+    assert.equal(fr.rank, null, 'Freerouting without joint_pass_interval must have null rank');
+    assert.equal(kct.rank, 1, 'kct with valid joint_pass_interval becomes rank 1');
+    assert.ok(rows.indexOf(kct) < rows.indexOf(fr), 'Valid ranked kct must sort ahead of incomplete Freerouting');
+    const html = ui.canonical();
+    assert.ok(!html.includes('<td><b data-i18n="freerouting">Freerouting</b></td>') || !/<tr><th scope="row">1<\/th><td><b[^>]*>Freerouting/.test(html));
+    assert.match(html, /<tr><th scope="row">1<\/th><td><b[^>]*>kct<\/b><\/td>/);
+    assert.match(html, /<tr><th scope="row"><span class="num">—<\/span><\/th><td><b[^>]*>Freerouting<\/b><\/td>/);
+  }
+  // Missing kct joint_pass_interval -> Freerouting rank 1, kct rank null (renders —)
+  {
+    const ui = loadRenderRuntime('zh', 'leaderboard');
+    const raw = clone(RAW_DATA);
+    delete raw.leaderboard_canonical[1].joint_pass_interval;
+    const site = ui.adaptFromDataJson(raw);
+    ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
+    ui.__setD(site);
+    const rows = ui.__ranked();
+    assert.equal(rows.find(r => r.solver_id === 'freerouting').rank, 1);
+    assert.equal(rows.find(r => r.solver_id === 'kct_negotiated').rank, null);
+    const html = ui.canonical();
+    assert.match(html, /<tr><th scope="row"><span class="num">—<\/span><\/th><td><b[^>]*>kct<\/b><\/td>/);
+  }
+  // Missing leaderboard_signature[2].efdp_audit_counts -> top summary card AND split comparison both render EFDP — (no hardcoded 2/3)
+  {
+    const ui = loadRenderRuntime('zh', 'leaderboard');
+    const raw = clone(RAW_DATA);
+    delete raw.leaderboard_signature[2].efdp_audit_counts;
+    const site = ui.adaptFromDataJson(raw);
+    ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
+    ui.__setD(site);
+    const html = ui.counter(false);
+    assert.ok(!html.includes('EFDP 2/3'), 'Top card must not hardcode EFDP 2/3 when efdp_audit_counts is deleted');
+    assert.ok(!html.includes('2/3'), 'Rendered counterfactual view must contain zero 2/3 when D4b efdp_audit_counts is deleted');
+    assert.match(html, /EFDP <span class="num">—<\/span>/);
+  }
+  // Intact data still renders EFDP 2/3 WITH full n=3 disclosure on top card, comparison, and audit
+  {
+    const ui = loadRenderRuntime('zh', 'leaderboard');
+    const site = ui.adaptFromDataJson(clone(RAW_DATA));
+    ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
+    ui.__setD(site);
+    const html = ui.counter(false);
+    assert.match(html, /EFDP <span class="num">2\/3<\/span> \(<span[^>]*>n=3 · 单 Agent · 单模型 · 旧判定器 v0\.2\.2<\/span>\)/);
+  }
+});
+
+// 11. P1-2: Unknown/whitespace status, contradicted openpcb_evaluated, CF0 time independence, & clean scenario count mismatch
+test('P1-2: unknown/blank status, contradicted openpcb_evaluated, CF0 time split, and clean scenario count mismatch', () => {
+  // CF1 status = "UNKNOWN" or " " -> routed stats fail closed (never 2 routed / 7.19 s)
+  for (const badStatus of ['UNKNOWN', ' ', '   ', 'PENDING']) {
+    const ui = loadRenderRuntime('zh', 'leaderboard');
+    const raw = clone(RAW_DATA);
+    raw.llm_agent_pilot.scenarios[1].status = badStatus;
+    const site = ui.adaptFromDataJson(raw);
+    ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
+    ui.__setD(site);
+    const row = findRow(site, 'counterfactual', 'pcbroute');
+    assert.equal(row.time_split.routed_n, null);
+    assert.equal(row.time_split.routed_mean_s, null);
+    assert.equal(row.mean_len_mm.value, null);
+    assert.equal(row.mean_vias.value, null);
+    const html = ui.counter(false);
+    assert.ok(!html.includes('7.19'), `status=${JSON.stringify(badStatus)} must never shrink routed mean to 7.19 s`);
+    assert.ok(!html.includes('样本=2'), `status=${JSON.stringify(badStatus)} must never shrink sample denominator to 2`);
+  }
+  // CF1 openpcb_evaluated = false while status === ROUTED_AND_EVALUATED -> unconnected_zero & routed split fail closed (never 2/5)
+  {
+    const raw = clone(RAW_DATA);
+    raw.llm_agent_pilot.scenarios[1].openpcb_evaluated = false;
+    const site = build(raw);
+    const row = findRow(site, 'counterfactual', 'pcbroute');
+    assert.equal(row.unconnected_zero.value, null, 'Contradicted openpcb_evaluated=false on routed board must yield null, not 2/5');
+    assert.equal(row.time_split.routed_n, null);
+    assert.equal(row.mean_len_mm.value, null);
+  }
+  // Reverse contradiction: CF0 openpcb_evaluated = true while status === GLOBAL_PLAN_VALIDATION_FAILED
+  {
+    const raw = clone(RAW_DATA);
+    raw.llm_agent_pilot.scenarios[0].openpcb_evaluated = true;
+    raw.llm_agent_pilot.scenarios[0].drc_unconnected = 0;
+    const site = build(raw);
+    const row = findRow(site, 'counterfactual', 'pcbroute');
+    assert.equal(row.unconnected_zero.value, null);
+    assert.equal(row.time_split.routed_n, null);
+  }
+  // Deleting planning-failed CF0 container_wall_s preserves 8.31 s in rendered fmtTime cell
+  {
+    const ui = loadRenderRuntime('zh', 'leaderboard');
+    const raw = clone(RAW_DATA);
+    delete raw.llm_agent_pilot.scenarios[0].container_wall_s;
+    const site = ui.adaptFromDataJson(raw);
+    ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
+    ui.__setD(site);
+    const row = findRow(site, 'counterfactual', 'pcbroute');
+    const cellHtml = ui.fmtTime(row);
+    assert.match(cellHtml, /<b><span class="num">—<\/span><\/b>/);
+    assert.match(cellHtml, /成板3次均值 8\.31 s/);
+    assert.equal(ui.__warnings.length, 0);
+  }
+  // Removing CF0 from clean baseline while n_tasks=5 -> mean_cost_usd, efdp_rate, and sample count all fail closed (never $14.46 or 4)
+  {
+    const ui = loadRenderRuntime('zh', 'leaderboard');
+    const raw = clone(RAW_DATA);
+    raw.signature_v030_clean_baseline.scenarios.shift();
+    const site = ui.adaptFromDataJson(raw);
+    ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
+    ui.__setD(site);
+    for (const r of site.leaderboard.tracks.clean.rows) {
+      assert.equal(r.mean_cost_usd.value, null, `${r.solver_id} cost must fail closed when scenario count != n_tasks`);
+      assert.equal(r.efdp_rate.value, null);
+      assert.equal(r.efdp_rate.lo, null);
+      assert.equal(r.efdp_rate.n, null);
+    }
+    const html = ui.counter(true);
+    assert.ok(!html.includes('14.46'), 'Truncated clean scenarios must never compute 4-board mean cost $14.46');
+    assert.ok(!html.includes('样本数</span> = 4'), 'Header must not report sample count 4 when n_tasks is 5');
+  }
+});
+
+// 12. P1-3: No default economy/false backfill, tier-vs-drill mismatch detection, and page-level fault isolation
+test('P1-3: missing fab_tier, tier/drill mismatch, missing solver/variant IDs, missing board stats, and missing v030_joint', () => {
+  // Missing/null/numeric racer-sensors.fab_tier -> renders — (never Economy), min_drill_mm stays 0.254 mm
+  for (const val of [undefined, null, 123, 'ultra']) {
+    const ui = loadRenderRuntime('zh', 'data');
+    const raw = clone(RAW_DATA);
+    const racer = raw.human_oracles.admitted_human_oracles.find(o => o.id === 'racer-sensors');
+    if (val === undefined) delete racer.fab_tier;
+    else racer.fab_tier = val;
+    const site = ui.adaptFromDataJson(raw);
+    ui.__setD(site);
+    const adaptedRacer = site.human_oracles.admitted.find(o => o.id === 'racer-sensors');
+    assert.equal(adaptedRacer.fab_tier, null);
+    assert.equal(adaptedRacer.min_drill_mm, 0.254);
+    const html = ui.humanOraclesSection();
+    const racerRow = html.split('<tr>').find(s => s.includes('racer-sensors'));
+    assert.ok(!racerRow.includes('经济档'), 'Missing/invalid fab_tier on racer-sensors must never backfill to 经济档');
+    assert.ok(racerRow.includes('0.254 mm'));
+    assert.equal(ui.__warnings.length, 0);
+  }
+  // Tier vs drill contradiction (economy with 0.254 mm < 0.30 mm, or fine with 0.20 mm < 0.25 mm) -> BOTH render —
+  {
+    const raw = clone(RAW_DATA);
+    const racer = raw.human_oracles.admitted_human_oracles.find(o => o.id === 'racer-sensors');
+    racer.fab_tier = 'economy'; // contradicts 0.254 mm!
+    const site = build(raw);
+    const adaptedRacer = site.human_oracles.admitted.find(o => o.id === 'racer-sensors');
+    assert.equal(adaptedRacer.fab_tier, null, 'Contradicted fab_tier must fail closed to null');
+    assert.equal(adaptedRacer.min_drill_mm, null, 'Contradicted min_drill_mm must fail closed to null');
+  }
+  // Missing solver name in leaderboard_canonical[0], missing clean scenario[1].id, missing boards[0].stats.min_drill_mm -> zero crashes, rest of page intact
+  {
+    const ui = loadRenderRuntime('zh', 'leaderboard');
+    const raw = clone(RAW_DATA);
+    delete raw.leaderboard_canonical[0].solver;
+    delete raw.leaderboard_signature[0].solver;
+    delete raw.signature_v030_clean_baseline.scenarios[1].id;
+    const site = ui.adaptFromDataJson(raw);
+    ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
+    ui.__setD(site);
+    const canonHtml = ui.canonical();
+    assert.ok(canonHtml.includes('kct'), 'Intact kct row must still render when canonical[0].solver is missing');
+    const cleanHtml = ui.counter(true);
+    assert.ok(cleanHtml.includes('CF0') && cleanHtml.includes('CF2'), 'Remaining variants must still render when scenarios[1].id is missing');
+    const cfHtml = ui.counter(false);
+    assert.ok(cfHtml.includes('Freerouting'), 'Remaining solvers must still render when signature[0].solver is missing');
+    const efdpHtml = ui.audit();
+    assert.ok(efdpHtml.length > 500);
+    const chalHtml = ui.challenges();
+    assert.ok(chalHtml.length > 500);
+    assert.equal(ui.__warnings.length, 0);
+  }
+  // Missing boards[0].stats.min_drill_mm and missing per_board_flips[0].v030_joint -> zero crashes, v030Reeval shows — / 待判 (never 失败)
+  {
+    const ui = loadRenderRuntime('zh', 'data');
+    const raw = clone(RAW_DATA);
+    const boards = clone(RAW_BOARDS);
+    delete boards[0].stats.min_drill_mm;
+    delete raw.v0_3_0_historical_reevaluation.d4_signature_counterfactual.score_flips_vs_v0_2_2.per_board_flips[0].v030_joint;
+    const site = ui.adaptFromDataJson(raw);
+    site.boards = ui.syncBoards(raw, boards);
+    ui.__setD(site);
+    assert.equal(site.boards[0].v030_reeval.joint_passed, null, 'Missing v030_joint must yield null, never false');
+    assert.equal(site.boards[1].v030_reeval.joint_passed, false, 'Intact sibling board re-eval must remain false');
+    const statsHtml = ui.boardStats(site.boards[0]);
+    const reevalCard = statsHtml.split('<div class="panel">').find(s => s.includes('v030Reeval'));
+    assert.ok(reevalCard.includes('—'), 'Missing v030_joint card must render —');
+    assert.ok(reevalCard.includes('待判'), 'Missing v030_joint card must render 待判');
+    assert.ok(!reevalCard.includes('失败'), 'Missing v030_joint card must never render 失败');
+    assert.equal(ui.__warnings.length, 0);
+  }
+});
+
+// 13. Copy, hygiene, & hardcoded score fraction sweep across docs/
+test('Zero internal jargon, personal attributions, /Users/ paths, or hardcoded score fractions in JS renderers', () => {
   const banned = /codex|agy|muse|学长|定死|入仓|落仓|冷审|r2p1|\/Users\//i;
   const walk = dir => {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -356,9 +786,20 @@ test('Zero internal jargon, personal attributions, or /Users/ paths across docs/
     }
   };
   walk(path.join(ROOT, 'docs'));
-  const zh = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/assets/i18n/zh.js'), 'utf8').split('=').slice(1).join('=').trim().replace(/;$/, ''));
-  const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/assets/i18n/en.js'), 'utf8').split('=').slice(1).join('=').trim().replace(/;$/, ''));
+
+  // Ensure no JS renderer hardcodes benchmark score fractions like 2/3, 3/5, 1/5, 4/5, 5/5, 7/9, 2/9
+  const scoreLiterals = /\b(?:2\/3|1\/5|2\/5|3\/5|4\/5|5\/5|7\/9|2\/9|1\/9|0\/9|0\/5)\b/;
+  for (const ent of fs.readdirSync(path.join(ROOT, 'docs/assets/js'))) {
+    if (!ent.endsWith('.js')) continue;
+    const txt = fs.readFileSync(path.join(ROOT, 'docs/assets/js', ent), 'utf8');
+    const stripped = txt.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const m = stripped.match(scoreLiterals);
+    assert.equal(m, null, `Hardcoded score fraction ${m?.[0]} found in docs/assets/js/${ent}`);
+  }
+
+  const zh = JSON.parse(ZH_JS.split('=').slice(1).join('=').trim().replace(/;$/, ''));
+  const en = JSON.parse(EN_JS.split('=').slice(1).join('=').trim().replace(/;$/, ''));
   assert.deepEqual(Object.keys(zh).sort(), Object.keys(en).sort());
 });
 
-console.log(`\nALL ${passed} DOCS FAIL-CLOSED & HYGIENE TESTS PASSED!`);
+console.log(`\nALL ${passed} DOCS FAIL-CLOSED, 594-CASE MATRIX & HYGIENE TESTS PASSED!`);

@@ -21,13 +21,16 @@ function challenges(){
   ['labelTrack','data.html','openData','prepTrack']
  ];
  const reasonKey=id=>id==='physics_oracle'?'reasonOracleS':id==='naive_unadapted'?'reasonNaiveS':id==='freerouting'?'reasonFrCleanS':'reasonKctS';
- const cleanRows=(clean?.rows||[]).map(r=>[
-  T(r.solver_id,'b')+(r.verification==='reference'?' '+chip('reference'):''),
-  metric(r.raw_drc,'ratio'),
-  metric(r.hard_gates,'ratio'),
-  metric(r.joint_count,'ratio'),
-  T(reasonKey(r.solver_id))
- ]);
+ const cleanRows=(clean?.rows||[]).map(r=>{
+  const reasonOk=Boolean(!r.degraded&&r.solver_id&&r.raw_drc?.value!=null&&r.hard_gates?.value!=null&&r.joint_count?.value!=null);
+  return [
+   (r.solver_id?T(r.solver_id,'b'):'<b>—</b>')+(r.verification==='reference'?' '+chip('reference'):''),
+   metric(r.raw_drc,'ratio'),
+   metric(r.hard_gates,'ratio'),
+   metric(r.joint_count,'ratio'),
+   reasonOk?T(reasonKey(r.solver_id)):'<span class="num">—</span>'
+  ];
+ });
  const quickCmd='.venv/bin/python scripts/04_signature_counterfactual_v030.py\n.venv/bin/python scripts/08_human_oracle_funnel.py';
  return `<div class="challenge-head">
   <div><p class="cap eyebrow">OpenPCB Bench / ${T('challenges')}</p>${T('challengeTitle','h1')}${T('challengesDesc','p','lead')}
@@ -46,9 +49,9 @@ function challenges(){
    <dl class="param-list">
     ${[
      ['paramScope',T('paramScopeV')],
-     ['paramBoard',`4L FR4 · 62 × 44 mm · ${metric(D.meta.n_variants)} ${T('variant')} + ${D.human_oracles?.admitted?.length||3} ${T('hoAdmitted')} (${T('hoScopeShort')})`],
+     ['paramBoard',`4L FR4 · 62 × 44 mm · ${metric(D.meta.n_variants)} ${T('variant')} + ${D.human_oracles?.admitted?D.human_oracles.admitted.length:'—'} ${T('hoAdmitted')} (${T('hoScopeShort')})`],
      ['paramGates',T('paramGatesV')],
-     ['paramBudget',`D4 ${metric(D.meta.cf_budget_s)} · D2 ${metric(D.meta.budget_s)} · ${T('cap')} ≤ ${D.meta.layer_cap}`],
+     ['paramBudget',`D4 ${metric(D.meta.cf_budget_s)} · D2 ${metric(D.meta.budget_s)} · ${T('cap')} ≤ ${D.meta.layer_cap??'—'}`],
      ['paramTier',T('tierHelp')]
     ].map(([k,v])=>T(k,'dt')+'<dd>'+v+'</dd>').join('')}
    </dl>

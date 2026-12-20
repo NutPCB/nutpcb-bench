@@ -1,14 +1,30 @@
 'use strict';
 const filters={cats:new Set(),tags:new Set(),tier:'',query:'',sort:0,dir:1};
-function solver(id){return D.solvers.find(r=>r.id===id)}
+function solver(id){return id?D.solvers.find(r=>r.id===id):null}
+function hasJointScore(r){
+ const m=r?.joint_pass;
+ return Boolean(m&&!m.placeholder&&typeof lower(m)==='number'&&Number.isFinite(lower(m))&&typeof upper(m)==='number'&&Number.isFinite(upper(m)));
+}
 const ranked=()=>{
  const rs=D.leaderboard.tracks.canonical.rows.map(r=>({...r,s:solver(r.solver_id)}));
  let n=0;
- return rs.sort((a,b)=>upper(b.joint_pass)-upper(a.joint_pass)).sort((a,b)=>lower(b.joint_pass)-lower(a.joint_pass)).sort((a,b)=>priority(a)-priority(b)).map(r=>({...r,rank:priority(r)===1?++n:null}))
+ return rs.sort((a,b)=>{
+  const pa=priority(a),pb=priority(b);
+  if(pa!==pb)return pa-pb;
+  if(pa===1)return lower(b.joint_pass)-lower(a.joint_pass)||upper(b.joint_pass)-upper(a.joint_pass);
+  return 0;
+ }).map(r=>({...r,rank:priority(r)===1?++n:null}))
 };
-function priority(r){return r.verification==='reference'?0:r.joint_pass.placeholder?2:1}
+function priority(r){
+ if(r.degraded||!r.solver_id)return 2;
+ if(r.verification==='reference')return 0;
+ if(hasJointScore(r))return 1;
+ if(!r.joint_pass?.placeholder)return 2;
+ return 3;
+}
 function score(r){
- const m=r.joint_pass;
+ const m=r?.joint_pass;
+ if(!m)return '<span class="num">—</span>';
  if(m.placeholder)return chip('pending');
  return `<div class="score">${r.joint_count?'':metric(m)}${bar(m)}</div>`
 }
@@ -24,18 +40,23 @@ function fmtVia(m){
  return `<span class="num">${Number(m.value).toFixed(1).replace(/\.0$/,'')}${m.n?' ('+t('samplesShort')+'='+m.n+')':''}</span>`
 }
 function fmtTime(r){
- if(!r?.mean_route_time_s||r.mean_route_time_s.placeholder||r.mean_route_time_s.value==null)return '<span class="num">—</span>';
- if(!r.time_split)return metric(r.mean_route_time_s,'dash');
- const ts=r.time_split;
- const hasSplit=ts.fail_n!=null&&ts.routed_n!=null&&ts.routed_mean_s!=null;
- const sub=hasSplit
-  ? t('timeSplitNote').replace('{all}',ts.all_n).replace('{fail}',ts.fail_n).replace('{ok}',ts.routed_n).replace('{ok_s}',Number(ts.routed_mean_s).toFixed(2)+' s')
-  : t('timeAllOnly').replace('{all}',ts.all_n);
- return `<div class="splitCell"><b>${metric(r.mean_route_time_s,'dash')}</b><small class="muted">${esc(sub)}</small></div>`
+ const m=r?.mean_route_time_s;
+ const hasAll=Boolean(m&&!m.placeholder&&m.value!=null);
+ const ts=r?.time_split;
+ const hasSplit=Boolean(ts&&ts.all_n!=null&&ts.fail_n!=null&&ts.routed_n!=null&&ts.routed_mean_s!=null);
+ if(!hasAll&&!hasSplit)return '<span class="num">—</span>';
+ if(!ts)return metric(m,'dash');
+ const okStr=hasSplit?Number(ts.routed_mean_s).toFixed(2)+' s':'';
+ const sub=hasAll&&hasSplit
+  ? t('timeSplitNote').replace('{all}',ts.all_n).replace('{fail}',ts.fail_n).replace('{ok}',ts.routed_n).replace('{ok_s}',okStr)
+  : hasSplit
+   ? t('timeRoutedOnly').replace('{fail}',ts.fail_n).replace('{ok}',ts.routed_n).replace('{ok_s}',okStr)
+   : ts.all_n!=null?t('timeAllOnly').replace('{all}',ts.all_n):'—';
+ return `<div class="splitCell"><b>${hasAll?metric(m,'dash'):'<span class="num">—</span>'}</b><small class="muted">${esc(sub)}</small></div>`
 }
 function leaderboard(){
  const order=['canonical','clean','counterfactual'].filter(k=>Object.hasOwn(D.leaderboard.tracks,k));
- return pageHead(btn('unranked','efdp.html'))+`<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span>${T('cap')} ≤ ${D.meta.layer_cap} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
+ return pageHead(btn('unranked','efdp.html'))+`<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span>${T('cap')} ≤ ${D.meta.layer_cap??'—'} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
  <div class="tabs">${order.map(k=>`<a href="#${k}">${T(k)}</a>`).join('')}</div>
  <div class="filters">
   ${cats.map(k=>`<button data-cat="${k}" class="${k}" aria-pressed="${filters.cats.has(k)}">${T(k)}</button>`).join('')}
@@ -49,7 +70,10 @@ function leaderboard(){
 }
 function matches(r){
  const s=solver(r.solver_id),q=filters.query.toLowerCase().trim();
- if(!s)return false;
+ if(r.degraded||!s){
+  if(filters.cats.size||filters.tags.size||q)return false;
+  return !filters.tier||r.fab_tier===filters.tier;
+ }
  const catOk=!filters.cats.size||filters.cats.has(s.category);
  const tagOk=!filters.tags.size||Array.from(filters.tags).every(tg=>(s.tags||[]).includes(tg));
  const tierOk=!filters.tier||r.fab_tier===filters.tier;
@@ -59,25 +83,39 @@ function matches(r){
 function canonical(){
  const keys=['rank','solver','category','tier','zero','drc','joint','trackLen','vias','cost','time','tokens','verify','reproduce'];
  const {sort,dir}=filters;
- const get=r=>[r.rank,t(r.solver_id),t(r.s.category),r.fab_tier,r.unconnected_zero.value,r.drc_clean.value,lower(r.joint_pass),r.mean_len_mm?.value,r.mean_vias?.value,r.mean_cost_usd?.value,r.mean_route_time_s.value,r.api_tokens.value,r.verification,r.repro_ref][sort];
- const rs=ranked().filter(matches).sort((a,b)=>priority(a)-priority(b)||dir*(typeof get(a)==='number'?get(a)-get(b)||(sort===6?upper(a.joint_pass)-upper(b.joint_pass):0):String(get(a)).localeCompare(String(get(b)))));
+ const get=r=>[r.rank,r.solver_id?t(r.solver_id):null,r.s?.category?t(r.s.category):null,r.fab_tier,r.unconnected_zero?.value,r.drc_clean?.value,lower(r.joint_pass),r.mean_len_mm?.value,r.mean_vias?.value,r.mean_cost_usd?.value,r.mean_route_time_s?.value,r.api_tokens?.value,r.verification,r.repro_ref][sort];
+ const cmpVal=(a,b)=>{
+  const av=get(a),bv=get(b);
+  const aNull=av==null||Number.isNaN(av),bNull=bv==null||Number.isNaN(bv);
+  if(aNull&&bNull)return 0;
+  if(aNull)return 1;
+  if(bNull)return -1;
+  return typeof av==='number'&&typeof bv==='number'
+   ? dir*(av-bv||(sort===6?upper(a.joint_pass)-upper(b.joint_pass):0))
+   : dir*String(av).localeCompare(String(bv));
+ };
+ const rs=ranked().filter(matches).sort((a,b)=>priority(a)-priority(b)||cmpVal(a,b));
  const headers=keys.map((k,i)=>`<button data-sort="${i}">${T(k)} ${sort===i?dir===1?'↑':'↓':''}</button>`);
- const fields=r=>[
-  priority(r)===0?chip('reference'):r.rank||'—',
-  T(r.solver_id,'b'),
-  chip(r.s.category)+solverTags(r.s),
-  r.fab_tier?T(r.fab_tier):'—',
-  metric(r.unconnected_zero,'ratio'),
-  metric(r.drc_clean,'ratio'),
-  score(r),
-  fmtLen(r.mean_len_mm),
-  fmtVia(r.mean_vias),
-  metric(r.mean_cost_usd,'dash'),
-  metric(r.mean_route_time_s,'dash'),
-  metric(r.api_tokens),
-  chip(r.verification||'pending'),
-  r.repro_ref?copy(delivery(r.repro_ref).command):'—'
- ];
+ const fields=r=>{
+  const repCmd=r.repro_ref?delivery(r.repro_ref)?.command:null;
+  const verCell=r.joint_pass?.placeholder?chip('pending'):(r.verification?chip(r.verification):'<span class="num">—</span>');
+  return [
+   priority(r)===0?chip('reference'):(r.rank??'<span class="num">—</span>'),
+   r.solver_id&&r.s?T(r.solver_id,'b'):'<b>—</b>',
+   r.s?.category?chip(r.s.category)+solverTags(r.s):'<span class="num">—</span>',
+   r.fab_tier?T(r.fab_tier):'<span class="num">—</span>',
+   metric(r.unconnected_zero,'ratio'),
+   metric(r.drc_clean,'ratio'),
+   score(r),
+   fmtLen(r.mean_len_mm),
+   fmtVia(r.mean_vias),
+   metric(r.mean_cost_usd,'dash'),
+   metric(r.mean_route_time_s,'dash'),
+   metric(r.api_tokens),
+   verCell,
+   repCmd?copy(repCmd):'—'
+  ];
+ };
  const mobile=rs.map(r=>{
   const a=fields(r);
   return `<article class="panel rankcard"><div class="row"><span>${a[0]} · ${a[1]}</span>${a[2]}</div>${T('joint','p')+a[6]}<dl>${[3,4,5,7,8,9,10,11,12,13].map(i=>T(keys[i],'dt')+'<dd>'+a[i]+'</dd>').join('')}</dl></article>`
@@ -95,35 +133,53 @@ function counter(clean){
  const track=clean?D.leaderboard.tracks.clean:D.leaderboard.tracks.counterfactual;
  const variants=track.variants||D.variants;
  const rs=track.rows.filter(matches);
- const header=`<div class="row subhead"><h2>${T('parent')} × ${metric(D.meta.n_parent)} · ${T('samplesLabel')} = ${variants.length}</h2>${raw(clean?'D4c':'D4')}</div>${T(clean?'cleanNote':'cfNote','p')}`;
+ const cohortOk=clean?Boolean(track.cohort_valid):(D.meta.n_variants?.value!=null&&variants.length===D.meta.n_variants.value&&variants.every(v=>Boolean(v.id)));
+ const header=`<div class="row subhead"><h2>${T('parent')} × ${metric(D.meta.n_parent)} · ${T('samplesLabel')} = ${cohortOk?metric(D.meta.n_variants):'<span class="num">—</span>'}</h2>${raw(clean?'D4c':'D4')}</div>${T(clean?'cleanNote':'cfNote','p')}`;
  if(!rs.length)return header+`<div class="panel empty-card">${T('none','p')}<button class="btn ghost" type="button" data-reset-inline="1">${T('reset')}</button></div>`;
  const cell=(r,v)=>{
-  const m=v.cells[r.solver_id];
+  if(!r.solver_id||r.degraded||!v.id)return '<span class="heat" data-heat="transparent">—</span>';
+  const m=v.cells?.[r.solver_id];
   const empty=!m||m.placeholder||m.value==null;
   const tip=m?.failed_rules?.length?` title="${esc(m.failed_rules.join(', '))}"`:'';
-  return `<a href="${r.repro_ref!=='D4'?cfg.REPO_URL+'/blob/'+D.meta.commit+'/'+delivery(r.repro_ref).raw_json:`data.html#board=${v.id}-${r.solver_id}`}" class="heat"${tip} data-heat="${empty?'transparent':m.value===0?'#ff4d5e2e':m.value===100?'#39ff882e':'hsla('+(m.value<=50?m.value*.8:40+(m.value-50)*2)+',90%,55%,.18)'}">${empty?'—':(m.value===100?'✓ ':m.value===0?'✕ ':'')+T(m.value?'pass':'fail')}</a>`
+  const rawJson=delivery(r.repro_ref)?.raw_json;
+  const href=r.repro_ref!=='D4'?(rawJson?cfg.REPO_URL+'/blob/'+D.meta.commit+'/'+rawJson:'#'):`data.html#board=${v.id}-${r.solver_id}`;
+  return `<a href="${href}" class="heat"${tip} data-heat="${empty?'transparent':m.value===0?'#ff4d5e2e':m.value===100?'#39ff882e':'hsla('+(m.value<=50?m.value*.8:40+(m.value-50)*2)+',90%,55%,.18)'}">${empty?'—':(m.value===100?'✓ ':m.value===0?'✕ ':'')+T(m.value?'pass':'fail')}</a>`
  };
- const th=r=>r.repro_ref==='D4b'?T('pilot')+' · DeepSeek':T(r.solver_id)+(r.verification==='reference'?' '+chip('reference'):'');
- const vtitle=v=>`<b class="mono">${v.id}</b> · ${T(v.perturbation_key)} · ${T(v.fab_tier)}`;
+ const th=r=>!r.solver_id||r.degraded?'<b>—</b>':(r.repro_ref==='D4b'?T('pilot')+' · DeepSeek':T(r.solver_id)+(r.verification==='reference'?' '+chip('reference'):''));
+ const vtitle=v=>{
+  const tierPart=v.fab_tier?T(v.fab_tier):'<span class="num">—</span>';
+  if(!v.id)return `<b class="mono">—</b> · ${tierPart}`;
+  const pPart=Object.hasOwn(window.OPB_zh||{},v.perturbation_key)?T(v.perturbation_key):esc(v.perturbation_key);
+  return `<b class="mono">${esc(v.id)}</b> · ${pPart} · ${tierPart}`;
+ };
  const legend=`<div class="legend">${chip('fail')} / ${chip('pass')} · ${T('joint')}</div>`;
  const metricRows=rs.map(r=>{
   const s=solver(r.solver_id);
+  const rawM=r.raw_drc||r.drc_clean,hardM=r.hard_gates||r.drc_clean;
+  const reasonOk=Boolean(!r.degraded&&r.solver_id&&rawM?.value!=null&&hardM?.value!=null&&r.joint_count?.value!=null&&(r.repro_ref!=='D4b'||r.time_split?.routed_n!=null));
   return [
    th(r),
-   chip(s.category)+solverTags(s),
+   s?.category?chip(s.category)+solverTags(s):'<span class="num">—</span>',
    metric(r.unconnected_zero,'ratio'),
-   metric(r.raw_drc||r.drc_clean,'ratio'),
-   metric(r.hard_gates||r.drc_clean,'ratio'),
+   metric(rawM,'ratio'),
+   metric(hardM,'ratio'),
    metric(r.joint_count,'ratio'),
    fmtLen(r.mean_len_mm),
    fmtVia(r.mean_vias),
    metric(r.mean_cost_usd,'dash'),
    fmtTime(r),
-   T(failureNoteKey(r.solver_id,clean))
+   reasonOk?T(failureNoteKey(r.solver_id,clean)):'<span class="num">—</span>'
   ];
  });
+ const cardHtml=r=>{
+  const rawJson=delivery(r.repro_ref)?.raw_json;
+  const href=rawJson?`${cfg.REPO_URL}/blob/${D.meta.commit}/${rawJson}`:'#';
+  const d4bEf=r.repro_ref==='D4b'?D.efdp.per_solver.find(x=>x.track==='D4b'&&x.solver_id===r.solver_id):null;
+  const hasD4bEf=Boolean(d4bEf?.rate&&(d4bEf.rate.value!=null||d4bEf.rate.lo!=null));
+  return `<a class="panel" href="${href}" target="_blank" rel="noopener"><div>${th(r)}</div><strong>${metric(r.joint_count,'ratio')}</strong>${score(r)}${clean&&r.hard_gates?`<small class="muted">${T('hardCount')} ${metric(r.hard_gates,'ratio')} · EFDP ${metric(r.efdp_rate)}</small>`:''}${r.repro_ref==='D4b'?`<small class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} · EFDP ${metric(d4bEf?.rate)}${hasD4bEf?` (${T('pilotEfdpBadge')})`:''}</small>`:''}</a>`;
+ };
  return header+
-  `<div class="grid four cards summaries${clean?' clean':''}">${rs.map(r=>`<a class="panel" href="${cfg.REPO_URL}/blob/${D.meta.commit}/${delivery(r.repro_ref).raw_json}" target="_blank" rel="noopener"><div>${th(r)}</div><strong>${metric(r.joint_count,'ratio')}</strong>${score(r)}${clean&&r.hard_gates?`<small class="muted">${T('hardCount')} ${metric(r.hard_gates,'ratio')} · EFDP ${metric(r.efdp_rate)}</small>`:''}${r.repro_ref==='D4b'?`<small class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} · EFDP 2/3 (${T('pilotEfdpBadge')})</small>`:''}</a>`).join('')}</div>`+
+  `<div class="grid four cards summaries${clean?' clean':''}">${rs.map(cardHtml).join('')}</div>`+
   `<div class="row subhead"><h3>${T('stdMetrics')}</h3></div>`+
   table(['solver','category','zero','rawDrc','hardCount','joint','trackLen','vias','cost','time','failureReason'].map(k=>T(k)),metricRows,'metricsTable')+
   `<div class="row subhead"><h3>${T('variantMatrix')}</h3></div>`+
