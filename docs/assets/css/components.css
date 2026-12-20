@@ -7,8 +7,8 @@ header{position:fixed;z-index:30;inset:0 0 auto;background:rgba(5,8,10,.72);back
 .badge i{height:6px;width:6px;border-radius:50%;background:var(--warn);animation:breathe 2s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.65;box-shadow:0 0 9px var(--warn)}}
 #preview{position:absolute;top:calc(100% + 8px);left:var(--pad);max-width:min(420px,100% - 2 * var(--pad));background:var(--bg-2);font-size:14px;z-index:5}
-.top nav{gap:clamp(12px,1.45vw,24px);flex:1;height:100%}
-nav a{font-size:14px;color:var(--text-2);position:relative;display:flex;align-items:center;min-height:44px;height:100%;white-space:nowrap;font-weight:500}
+.top nav{gap:clamp(8px,1.05vw,18px);flex:1;height:100%}
+nav a{font-size:13.5px;color:var(--text-2);position:relative;display:flex;align-items:center;min-height:44px;height:100%;white-space:nowrap;font-weight:500}
 nav a[aria-current],nav a:hover,.repo:hover{color:var(--text-1)}
 .top nav a[aria-current]:after,.tabs [aria-current=page]:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--copper)}
 .tools{margin-left:auto;flex-wrap:nowrap;gap:12px}
@@ -32,7 +32,7 @@ nav a[aria-current],nav a:hover,.repo:hover{color:var(--text-1)}
 .panel:before{padding:1px;background:radial-gradient(160px at var(--mx,50%) var(--my,50%),var(--green),transparent);-webkit-mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .panel:after{--p:linear-gradient(var(--green),var(--green));background:var(--p) left top,var(--p) right top,var(--p) left bottom,var(--p) right bottom,var(--p) left top,var(--p) right top,var(--p) left bottom,var(--p) right bottom;background-size:6px 1px,6px 1px,6px 1px,6px 1px,1px 6px,1px 6px,1px 6px,1px 6px;background-repeat:no-repeat;border-radius:3px}
 @media(hover:hover){.panel:hover,.drop.over{border-color:var(--line-hot);box-shadow:0 0 24px var(--green-glow)}.panel:hover:after,.panel:hover:before{opacity:1}}
-.traditional{--c:var(--copper)}.single_agent{--c:var(--green)}.multi_agent_economy{--c:var(--info)}.self_improving{--c:var(--warn)}
+.traditional{--c:var(--copper)}.single_agent{--c:var(--green)}.multi_agent,.multi_agent_economy{--c:var(--info)}.self_improving{--c:var(--warn)}
 .chip{display:inline-flex;vertical-align:middle;white-space:nowrap;gap:4px;padding:3px 7px;border:1px solid currentColor;border-radius:6px;font-size:11px;letter-spacing:.08em;line-height:1.4;color:var(--c);text-transform:uppercase}
 .fail,.err{color:var(--fail)}.review,.pending,.pending_bench_test{color:var(--warn)}.reference,.outside{color:var(--copper-hi)}
 .chip.ph,.placeholder,.muted{color:var(--text-3);font-size:12px}
@@ -63,8 +63,8 @@ footer{border-top:1px solid var(--line-2);background:var(--bg-1);padding:48px 0 
 .footgrid p{margin:5px 0}
 .footgrid nav{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
 .versions{display:block;padding-top:16px;margin-top:28px;border-top:1px solid var(--line-2);color:var(--text-3);font-size:11px}
-@media(min-width:1101px) and (max-width:1240px){.top{gap:8px}.top nav{gap:14px}.top nav a{font-size:13px}.tools{gap:4px}.brand{font-size:16px}.badge{letter-spacing:.05em}}
-@media(max-width:1100px){
+@media(min-width:1121px) and (max-width:1300px){.top{gap:8px}.top nav{gap:10px}.top nav a{font-size:12.5px}.tools{gap:4px}.brand{font-size:16px}.badge{letter-spacing:.04em;padding:0 6px;font-size:10px}}
+@media(max-width:1120px){
  #burger{display:grid;place-items:center}.tools{gap:4px}.top nav{display:none}
  body.open .top nav{display:flex;position:fixed;top:100%;left:0;right:0;height:calc(100dvh - var(--nav) - env(safe-area-inset-top));flex-direction:column;background:var(--bg-0);align-items:stretch;justify-content:flex-start;padding:20px;gap:0;overflow-y:auto}
  .top nav a{height:56px;min-height:56px;font-size:18px;border-bottom:1px solid var(--line-2)}

@@ -2,7 +2,7 @@
 const $=(q,el=document)=>el.querySelector(q), $$=(q,el=document)=>Array.from(el.querySelectorAll(q));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const page=document.body.dataset.page, cfg=window.OPB_CONFIG;
-const navKeys=['index','leaderboard','solvers','challenges','efdp','data','reproduce'];
+const navKeys=['index','challenges','data','solvers','reproduce','leaderboard','efdp','changelog'];
 let lang='zh';
 function language(){
  let saved;try{saved=localStorage.getItem('opb.lang')}catch(e){}

@@ -30,6 +30,22 @@ function parseRatio(str) {
   const m = String(str || '').match(/^(\d+)\s*\/\s*(\d+)$/);
   return m ? [Number(m[1]), Number(m[2])] : [0, 0];
 }
+function wilsonCI(k, n, z = 1.96) {
+  if (!n || n <= 0 || k == null) return null;
+  const p = k / n;
+  const z2 = z * z;
+  const denom = 1 + z2 / n;
+  const center = (p + z2 / (2 * n)) / denom;
+  const margin = (z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n)) / denom;
+  return {
+    lo: Math.round(Math.max(0, center - margin) * 1000) / 10,
+    hi: Math.round(Math.min(1, center + margin) * 1000) / 10
+  };
+}
+function meanOf(arr) {
+  const vals = arr.filter(v => typeof v === 'number' && Number.isFinite(v));
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+}
 function causeKeyForRules(rules) {
   const s = (rules || []).join(' ');
   if (s.includes('IMPEDANCE')) return 'cause1';
@@ -88,13 +104,14 @@ function adaptFromDataJson(raw) {
   };
 
   const solvers = [
-    { id: 'physics_oracle', name_key: 'physics_oracle', category: 'traditional', status: 'reference', version_label: '', fab_tier: sigOracle.fab_tier || 'economy', budget: { time_s: mSec(null), tokens: mTok(0) }, links: ['scripts/04_signature_counterfactual.py'] },
-    { id: 'freerouting', name_key: 'freerouting', category: 'traditional', status: 'measured', version_label: frVer, fab_tier: canonFr.fab_tier || 'economy', budget: { time_s: mSec(Number(metaRaw.d2_budget_s || 60)), tokens: mTok(0) }, links: ['scripts/02_router_ceiling.py'] },
-    { id: 'naive_unadapted', name_key: 'naive_unadapted', category: 'traditional', status: 'reference', version_label: '', fab_tier: sigNaive.fab_tier || 'economy', budget: { time_s: mSec(null), tokens: mTok(0) }, links: ['scripts/04_signature_counterfactual.py'] },
-    { id: 'kct_negotiated', name_key: 'kct_negotiated', category: 'traditional', status: 'measured', version_label: kctVer, fab_tier: canonKct.fab_tier || 'economy', budget: { time_s: mSec(Number(metaRaw.d2_budget_s || 60)), tokens: mTok(0) }, links: ['scripts/02_router_ceiling.py'] },
-    { id: 'pcbroute', name_key: 'pcbroute', category: 'single_agent', status: 'measured', version_label: '', fab_tier: (llm && llm.fab_tier) || 'economy', budget: { time_s: mSec(null), tokens: mTok(Number(llmSolver.max_tokens || 8192)) }, links: ['results/04b_llm_agent_deepseek.json'] },
-    { id: 'multi_agent_economy', name_key: 'multi_agent_economy', category: 'multi_agent_economy', status: 'pending', version_label: '', fab_tier: null, budget: { time_s: mPending('seconds'), tokens: mPending('tokens') }, links: [] },
-    { id: 'self_improving', name_key: 'self_improving', category: 'self_improving', status: 'pending', version_label: '', fab_tier: null, budget: { time_s: mPending('seconds'), tokens: mPending('tokens') }, links: [] }
+    { id: 'physics_oracle', name_key: 'physics_oracle', category: 'traditional', subtrack: 'subRef', tags: [], status: 'reference', version_label: '', fab_tier: sigOracle.fab_tier || 'economy', budget: { time_s: mSec(null), tokens: mTok(0) }, links: ['scripts/04_signature_counterfactual_v030.py'] },
+    { id: 'freerouting', name_key: 'freerouting', category: 'traditional', subtrack: 'subRouter', tags: [], status: 'measured', version_label: frVer, fab_tier: canonFr.fab_tier || 'economy', budget: { time_s: mSec(Number(metaRaw.d2_budget_s || 60)), tokens: mTok(0) }, links: ['scripts/02_router_ceiling.py'] },
+    { id: 'naive_unadapted', name_key: 'naive_unadapted', category: 'traditional', subtrack: 'subRef', tags: [], status: 'reference', version_label: '', fab_tier: sigNaive.fab_tier || 'economy', budget: { time_s: mSec(null), tokens: mTok(0) }, links: ['scripts/04_signature_counterfactual_v030.py'] },
+    { id: 'kct_negotiated', name_key: 'kct_negotiated', category: 'traditional', subtrack: 'subRouter', tags: [], status: 'measured', version_label: kctVer, fab_tier: canonKct.fab_tier || 'economy', budget: { time_s: mSec(Number(metaRaw.d2_budget_s || 60)), tokens: mTok(0) }, links: ['scripts/02_router_ceiling.py'] },
+    { id: 'pcbroute', name_key: 'pcbroute', category: 'single_agent', subtrack: 'subPcbroute', tags: ['byo'], status: 'measured', version_label: '', fab_tier: (llm && llm.fab_tier) || 'economy', budget: { time_s: mSec(null), tokens: mTok(Number(llmSolver.max_tokens || 8192)) }, links: ['results/04b_llm_agent_deepseek.json'] },
+    { id: 'byo_single', name_key: 'byo_single', category: 'single_agent', subtrack: 'subByo', tags: ['byo', 'rsi'], status: 'pending', version_label: '', fab_tier: null, budget: { time_s: mPending('seconds'), tokens: mPending('tokens') }, links: [] },
+    { id: 'multi_agent_split', name_key: 'multi_agent_split', category: 'multi_agent', subtrack: 'subSplit', tags: ['byo'], status: 'pending', version_label: '', fab_tier: null, budget: { time_s: mPending('seconds'), tokens: mPending('tokens') }, links: [] },
+    { id: 'multi_agent_economy', name_key: 'multi_agent_economy', category: 'multi_agent', subtrack: 'subEconomy', tags: ['rsi'], status: 'pending', version_label: '', fab_tier: null, budget: { time_s: mPending('seconds'), tokens: mPending('tokens') }, links: [] }
   ];
 
   const frZero = canonFr.zero_unconn_count != null ? canonFr.zero_unconn_count : Math.round((canonFr.zero_unconn_rate || 0) * d2N);
@@ -104,25 +121,45 @@ function adaptFromDataJson(raw) {
 
   const pendingCanonRow = id => ({
     solver_id: id, fab_tier: null, n_boards: mPending('count'), unconnected_zero: mPending('count'),
-    drc_clean: mPending('count'), joint_pass: mPending('percent'), api_tokens: mPending('tokens'),
-    mean_route_time_s: mPending('seconds'), verification: null, repro_ref: null
+    drc_clean: mPending('count'), joint_pass: mPending('percent'),
+    mean_len_mm: mPending('count'), mean_vias: mPending('count'), mean_cost_usd: mPending('usd'),
+    api_tokens: mPending('tokens'), mean_route_time_s: mPending('seconds'), verification: null, repro_ref: null
   });
+
+  const scList = raw.signature_scenarios || [];
+  const llmScs = (llm && llm.scenarios) || [];
+  const histCostFor = id => {
+    const key = id === 'pcbroute' ? 'pcbrouteagent_deepseek' : id;
+    const vals = scList.map(s => s?.[key]?.cost_usd ?? s?.[key]?.cost_frozen_bom_usd);
+    return meanOf(vals);
+  };
+  const llmMeanLen = meanOf(llmScs.map(s => s.wirelength_mm));
+  const llmMeanVias = meanOf(llmScs.map(s => s.via_count));
+  const llmMeanTime = meanOf(llmScs.map(s => s.container_wall_s));
+  const llmRoutedN = llmScs.filter(s => s.wirelength_mm != null).length;
 
   const makeCfRow = (id, row, ver, ref) => {
     const n = Number(row.tasks_n || d4N);
     const drcN = Math.round((row.drc_pass_rate || 0) * n);
     const jDef = Number(row.joint_pass_definite || 0);
+    const meanCost = histCostFor(id);
+    const isLlm = id === 'pcbroute';
     return {
       solver_id: id,
       fab_tier: row.fab_tier || 'economy',
       n_boards: mCount(n),
       unconnected_zero: mCount(drcN, n),
+      raw_drc: mCount(drcN, n),
+      hard_gates: mCount(drcN, n),
       drc_clean: mCount(drcN, n),
       joint_pass: mIntervalPct(row.joint_pass_interval, n),
       joint_count: row.joint_pass_definite == null ? mPending() : mCount(jDef, n),
+      mean_len_mm: isLlm ? mCount(llmMeanLen != null ? Math.round(llmMeanLen * 10) / 10 : null, llmRoutedN || null) : mCount(null),
+      mean_vias: isLlm ? mCount(llmMeanVias != null ? Math.round(llmMeanVias * 10) / 10 : null, llmRoutedN || null) : mCount(null),
+      mean_cost_usd: mUsd(meanCost != null ? Math.round(meanCost * 100) / 100 : null),
       api_tokens: mTok(Number(row.api_tokens_used || 0)),
       api_cost_usd: mUsd(Number(row.api_cost_offpeak_usd || 0)),
-      mean_route_time_s: mSec(null),
+      mean_route_time_s: isLlm ? mSec(llmMeanTime != null ? Math.round(llmMeanTime * 10) / 10 : null) : mSec(null),
       verification: ver,
       repro_ref: ref
     };
@@ -136,6 +173,7 @@ function adaptFromDataJson(raw) {
             solver_id: 'freerouting', fab_tier: canonFr.fab_tier || 'economy', n_boards: mCount(d2N),
             unconnected_zero: mCount(frZero, d2N), drc_clean: mCount(frDrc, d2N),
             joint_pass: mIntervalPct(canonFr.joint_pass_interval, d2N),
+            mean_len_mm: mCount(null), mean_vias: mCount(null), mean_cost_usd: mUsd(null),
             api_tokens: mTok(0), mean_route_time_s: mSec(Number(canonFr.mean_latency_s || 0)),
             verification: 'local', repro_ref: 'D2'
           },
@@ -143,12 +181,12 @@ function adaptFromDataJson(raw) {
             solver_id: 'kct_negotiated', fab_tier: canonKct.fab_tier || 'economy', n_boards: mCount(d2N),
             unconnected_zero: mCount(kctZero, d2N), drc_clean: mCount(kctDrc, d2N),
             joint_pass: mIntervalPct(canonKct.joint_pass_interval, d2N),
+            mean_len_mm: mCount(null), mean_vias: mCount(null), mean_cost_usd: mUsd(null),
             api_tokens: mTok(0), mean_route_time_s: mSec(Number(canonKct.mean_latency_s || 0)),
             verification: 'local', repro_ref: 'D2'
           },
           pendingCanonRow('pcbroute'),
-          pendingCanonRow('multi_agent_economy'),
-          pendingCanonRow('self_improving')
+          pendingCanonRow('multi_agent_split')
         ]
       },
       counterfactual: {
@@ -184,20 +222,31 @@ function adaptFromDataJson(raw) {
       const eFail = Number(em.efdp_failures_n || 0);
       const eInd = Number(em.efdp_indeterminate_n || 0);
       const eRate = eHard ? { ...mIntervalPct(em.efdp_rate_interval, eHard), count: eFail } : mPct(null, 0);
+      const meanCost = meanOf(clean.scenarios.map(sc => sc?.[key]?.estimated_cost_usd));
+      const connCount = clean.scenarios.filter(sc => {
+        const rules = sc?.[key]?.failed_rules || [];
+        return !rules.includes('L2_DRC_UNCONNECTED') && !rules.includes('L1_NET_DISCONNECTED');
+      }).length;
       cleanEfdpRows.push({
         solver_id, track: 'D4c',
         hard_gates_passed: mCount(eHard),
         efdp_failures: mCount(eFail),
         indeterminate: mCount(eInd),
-        rate: eRate
+        rate: eRate,
+        wilson: eInd === 0 ? wilsonCI(eFail, eHard) : (eHard ? { lo: 0, hi: 100, note: 'indet' } : null)
       });
       return {
         solver_id, fab_tier: clean.fab_tier || 'economy', repro_ref: 'D4c',
         verification: ['oracle', 'naive'].includes(key) ? 'reference' : 'local',
+        unconnected_zero: valid ? mCount(connCount, n) : mPending(),
         raw_drc: valid ? mCount(rawDrc, n) : mPending(),
         hard_gates: valid ? mCount(hard, n) : mPending(),
         joint_count: valid ? mCount(pass, n) : mPending(),
         joint_pass: valid ? mPct(100 * pass / n, n) : mPending('percent'),
+        mean_len_mm: mCount(null),
+        mean_vias: mCount(null),
+        mean_cost_usd: mUsd(meanCost != null ? Math.round(meanCost * 100) / 100 : null),
+        mean_route_time_s: mSec(null),
         efdp_rate: eRate
       };
     });
@@ -317,7 +366,8 @@ function adaptFromDataJson(raw) {
       hard_gates_passed: mCount(hard),
       efdp_failures: mCount(fails),
       indeterminate: mCount(0),
-      rate: hard ? { ...mIntervalPct(row.efdp_audit_rate_interval, hard), count: fails } : mPct(null, 0)
+      rate: hard ? { ...mIntervalPct(row.efdp_audit_rate_interval, hard), count: fails } : mPct(null, 0),
+      wilson: wilsonCI(fails, hard)
     };
   };
 
@@ -351,14 +401,16 @@ function adaptFromDataJson(raw) {
       {
         solver_id: 'freerouting', track: 'D2',
         hard_gates_passed: mCount(d2FrHard), efdp_failures: mCount(d2FrFail),
-        indeterminate: mCount(d2FrIndet), rate: d2FrHard ? mIntervalPct(d2FrRate, d2FrHard) : mPct(null, 0)
+        indeterminate: mCount(d2FrIndet), rate: d2FrHard ? mIntervalPct(d2FrRate, d2FrHard) : mPct(null, 0),
+        wilson: d2FrHard ? (d2FrIndet > 0 ? { lo: 0, hi: 100, note: 'indet' } : wilsonCI(d2FrFail, d2FrHard)) : null
       },
       makeEfdpRow('freerouting', 'D4', sigFr),
       makeEfdpRow('naive_unadapted', 'D4', sigNaive),
-      { solver_id: 'kct_negotiated', track: 'D2', hard_gates_passed: mCount(0), efdp_failures: mCount(0), indeterminate: mCount(0), rate: mPct(null, 0) },
+      { solver_id: 'kct_negotiated', track: 'D2', hard_gates_passed: mCount(0), efdp_failures: mCount(0), indeterminate: mCount(0), rate: mPct(null, 0), wilson: null },
       makeEfdpRow('kct_negotiated', 'D4', sigKct),
       ...(llm ? [makeEfdpRow('pcbroute', 'D4b', sigLlm)] : [])
     ],
+    clopper_ub_pct: jv.clopper_pearson_95_upper_bound_annotated != null ? Math.round(Number(jv.clopper_pearson_95_upper_bound_annotated) * 1000) / 10 : 52.7,
     judge_checks: [
       { key: 'fixture', kind: 'fixture', passed: mCount(Number(jv.known_good_annotated_total || 4) - Number(jv.false_positives || 0)), total: mCount(Number(jv.known_good_annotated_total || 4)) },
       { key: 'mutation', kind: 'mutation', passed: mCount(Number(jv.mutations_detected || 16)), total: mCount(Number(jv.mutations_total || 16)) },
@@ -450,7 +502,43 @@ function adaptFromDataJson(raw) {
     })
   };
 
-  return { meta, solvers, leaderboard, variants, comparison, human_oracles, efdp, boards: [], funnel, showcase, repro, raw };
+  const changelog = [
+    { ver: 'Web · R2P1', date: '2026-12-20', commit: 'main', key: 'cl_r2p1' },
+    { ver: 'v0.3.3-web', date: '2026-12-20', commit: 'c54a545', key: 'cl_c54a545' },
+    { ver: 'v0.3.3', date: '2026-12-20', commit: '5a1297c', key: 'cl_5a1297c' },
+    { ver: 'v0.3.2', date: '2026-12-20', commit: '04cb07b', key: 'cl_04cb07b' },
+    { ver: 'v0.3.1', date: '2026-12-20', commit: 'b2b1c20', key: 'cl_b2b1c20' },
+    { ver: 'v0.3.0', date: '2026-12-19', commit: '44f06aa', key: 'cl_44f06aa' },
+    { ver: 'v0.2.2+LLM', date: '2026-12-19', commit: '22d70d5', key: 'cl_22d70d5' },
+    { ver: 'v0.2.2', date: '2026-12-19', commit: '0ae8309', key: 'cl_0ae8309' },
+    { ver: 'v0.2.1', date: '2026-12-18', commit: '0024ede', key: 'cl_0024ede' },
+    { ver: 'v0.1.0', date: '2026-12-18', commit: 'dbc2471', key: 'cl_dbc2471' }
+  ];
+
+  return { meta, solvers, leaderboard, variants, comparison, human_oracles, efdp, boards: [], funnel, showcase, repro, changelog, raw };
+}
+
+function enrichLeaderboardFromBoards(site, boards) {
+  if (!Array.isArray(boards) || !boards.length) return;
+  const bySolver = new Map();
+  for (const b of boards) {
+    const sk = String(b.id || '').split('-').slice(1).join('-');
+    if (!sk) continue;
+    if (!bySolver.has(sk)) bySolver.set(sk, []);
+    bySolver.get(sk).push(b.stats || {});
+  }
+  for (const row of site.leaderboard.tracks.counterfactual.rows) {
+    const list = bySolver.get(row.solver_id);
+    if (!list || !list.length) continue;
+    const mLen = meanOf(list.map(s => s.track_len_mm?.value));
+    const mVia = meanOf(list.map(s => s.via_count?.value));
+    const mCost = meanOf(list.map(s => s.bom_cost_usd?.value));
+    const zeroN = list.filter(s => s.unconnected?.value === 0).length;
+    row.unconnected_zero = mCount(zeroN, list.length);
+    if (mLen != null) row.mean_len_mm = mCount(Math.round(mLen * 10) / 10);
+    if (mVia != null) row.mean_vias = mCount(Math.round(mVia * 10) / 10);
+    if (mCost != null) row.mean_cost_usd = mUsd(Math.round(mCost * 100) / 100);
+  }
 }
 
 function syncBoards(raw, boards) {
@@ -505,8 +593,13 @@ function loadBoards(){
 }
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
-  const boards=page==='data'?loadBoards().catch(()=>[]):[];
+  const needBoards=page==='data'||page==='leaderboard';
+  const boards=needBoards?loadBoards().catch(()=>[]):[];
   D=adaptFromDataJson(await primary);
-  if(page==='data')D.boards=syncBoards(D.raw,await boards);
+  if(needBoards){
+    const rawBoards=await boards;
+    if(page==='data')D.boards=syncBoards(D.raw,rawBoards);
+    if(page==='leaderboard')enrichLeaderboardFromBoards(D,rawBoards);
+  }
   document.dispatchEvent(new CustomEvent('opb:data-ready',{detail:D}));
 }

@@ -1,5 +1,5 @@
 'use strict';
-const cats=['traditional','single_agent','multi_agent_economy','self_improving'],anchors=['traditional','single','economy','self'];
+const cats=['traditional','single_agent','multi_agent'],anchors=['traditional','single','multi'];
 const icons={
  lock:'M5 9h14v12H5zM8 9V6a4 4 0 0 1 8 0v3M12 14v3M2 12h3m-3 5h3m14-5h3m-3 5h3',
  folder:'M2 6V4h7l3 3h10v13H2V6M2 10h20',
@@ -22,7 +22,7 @@ const chip=(k,c=k)=>`<span class="chip ${c}">${({pass:'✓ ',fail:'✕ ',pending
 const section=(k,body,action='',id='',cl='')=>`<section class="${cl}" ${id?'id="'+id+'"':''}><div class="sectHead">${T(k,'h2')}${action}</div>${body}</section>`;
 const link=(path,body)=>path&&cfg.REPO_URL?`<a class="link" href="${cfg.REPO_URL}/blob/${D.meta.commit}/${esc(path)}" target="_blank" rel="noopener noreferrer">${body}${icon('ext')}</a>`:'<span class="muted">'+(path?body:'—')+'</span>';
 const delivery=id=>D.repro.deliverables.find(d=>d.id===id);
-const raw=(id,k='source')=>link(delivery(id).raw_json,T(k));
+const raw=(id,k='source')=>link(delivery(id)?.raw_json,T(k));
 const cal=(m,c='')=>`<div class="cap">${T(c)}</div><strong>${metric(m)}</strong>`;
 const copy=val=>`<button class="copy" type="button" data-copy="${esc(val)}" ${label('copy')} data-tip="${t('copy')}">${icon('copy')}</button>`;
 const nav=()=>navKeys.map(k=>`<a href="${k}.html" ${page===k?'aria-current="page"':''}>${T(k)}</a>`).join('');
@@ -43,9 +43,21 @@ function formula(){
  return `<div class="panel formula" data-fx="calm"><p class="cap">Electrical Failure rate after DRC Pass</p><div class="equation"><b>EFDP</b> ∈ [ N<sub>efdp</sub> / N<sub>hard</sub>, (N<sub>efdp</sub> + N<sub>indet</sub>) / N<sub>hard</sub> ]</div>
  <div class="grid three">${['hard','bad','indet'].map((k,i)=>`<div><b class="mono">N<sub>${['hard','efdp','indet'][i]}</sub></b>${T(k,'p')}</div>`).join('')}</div></div>`
 }
-function traceIcon(i){
- const ds=['M3 10H17L28 21H49M3 22H13L24 33H49','M3 21H18L28 11H48M18 21L28 31H48','M4 10H16L27 21H47M4 32H16L27 21M27 21V5','M5 30H34L46 18V12L42 8H18L7 19H29M24 13L30 19L24 25'];
- return `<svg viewBox="0 0 54 42" class="trace" aria-hidden="true"><path d="${ds[i]}"/>${[[[4,10],[4,22],[49,21],[49,33]],[[4,21],[48,11],[48,31]],[[4,10],[4,32],[47,21],[27,5]],[[5,30],[42,8]]][i].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</svg>`
+// Intuitive engineering icons for solver classes and capability tags.
+function trackIcon(kind){
+ const svgs={
+  // Deterministic rule-based router: grid + gear wheel + 135° route
+  traditional:'<rect x="4" y="6" width="46" height="30" rx="4" opacity=".35"/><path d="M10 14H20L26 20H44M10 28H24L30 22"/><circle cx="10" cy="14" r="2.6"/><circle cx="44" cy="20" r="2.6"/><circle cx="10" cy="28" r="2.6"/><circle cx="38" cy="28" r="4.2"/><path d="M38 22V23.5M38 32.5V34M32 28H33.5M42.5 28H44"/>',
+  // Single Agent: 1 IC brain + tool loop arrow
+  single_agent:'<rect x="17" y="11" width="20" height="20" rx="3"/><path d="M22 6V11M32 6V11M22 31V36M32 31V36M12 16H17M12 26H17M37 16H42M37 26H42"/><circle cx="27" cy="21" r="3.5"/><path d="M44 10A16 16 0 0 1 44 32" stroke-dasharray="3 2"/>',
+  // Multi Agent: 3 distinct agent nodes coordinating over a shared routing hub
+  multi_agent:'<circle cx="11" cy="11" r="5"/><circle cx="43" cy="11" r="5"/><circle cx="27" cy="33" r="5"/><path d="M16 13L24 20M38 13L30 20M27 28V24"/><rect x="23" y="18" width="8" height="6" rx="1.5"/>',
+  // RSI Tag: pit-stop wrench + closed improvement loop
+  rsi:'<path d="M10 21A14 14 0 1 1 20 34M16 30L20 34L15 37"/><path d="M24 17L31 24M29 16L33 20M22 25L26 21" stroke-linecap="round"/>',
+  // BYO Agent Tag: container plug-in connector
+  byo:'<rect x="14" y="12" width="18" height="18" rx="3"/><path d="M6 17H14M6 25H14M32 21H46M41 16L46 21L41 26"/>'
+ };
+ return `<svg viewBox="0 0 54 42" class="trace" aria-hidden="true">${svgs[kind]||svgs.traditional}</svg>`
 }
 function flow(keys,loop=false){
  const w=loop?360:480,y=loop?65:85;
@@ -54,45 +66,128 @@ function flow(keys,loop=false){
  <path d="M${w/keys.length/2} ${y}H${w-w/keys.length/2}" stroke="#2b5942"/><path d="M${w/keys.length/2} ${y}H${w-w/keys.length/2}" class="moving"/>
  ${keys.map((k,i)=>`<g transform="translate(${w/keys.length*(i+.5)} ${y})"><circle r="10" fill="#07120d" stroke="#39ff88"/><circle r="4" fill="#d98a4e"/><text y="36" fill="#e6f1ea" font-size="${loop?12:16}" text-anchor="middle" data-i18n="${k}">${t(k)}</text></g>`).join('')}</svg>`
 }
+// Concept animation 1: Fixed Role Split vs. Auction Economy competing for a congested routing channel.
+function auctionDiagram(){
+ return `<svg class="concept-svg flow" role="img" viewBox="0 0 640 220">
+  <title>${t('auctionTitle')}</title><desc>${t('auctionDesc')}</desc>
+  <!-- Left: Normal Fixed Split -->
+  <rect x="8" y="10" width="292" height="200" rx="10" fill="#08130e" stroke="#284237"/>
+  <text x="24" y="34" fill="#9fb3a9" font-size="13" font-family="monospace">${esc(t('splitVizTitle'))}</text>
+  <rect x="24" y="50" width="120" height="58" rx="6" fill="#0d2219" stroke="#39ff88" stroke-opacity=".55"/>
+  <text x="84" y="76" fill="#e6f1ea" font-size="12" text-anchor="middle">Agent A</text>
+  <text x="84" y="95" fill="#9fb3a9" font-size="10" text-anchor="middle">${esc(t('splitZoneA'))}</text>
+  <rect x="164" y="50" width="120" height="58" rx="6" fill="#18150f" stroke="#d98a4e" stroke-opacity=".6"/>
+  <text x="224" y="76" fill="#e6f1ea" font-size="12" text-anchor="middle">Agent B</text>
+  <text x="224" y="95" fill="#9fb3a9" font-size="10" text-anchor="middle">${esc(t('splitZoneB'))}</text>
+  <line x1="154" y1="48" x2="154" y2="188" stroke="#5b7267" stroke-dasharray="4 4"/>
+  <path d="M52 108V148L72 168H136" fill="none" stroke="#39ff88" stroke-width="2.2"/>
+  <path d="M256 108V148L236 168H172" fill="none" stroke="#d98a4e" stroke-width="2.2"/>
+  <rect x="130" y="152" width="48" height="30" rx="5" fill="#2c1216" stroke="#ff5b6b"/>
+  <text x="154" y="171" fill="#ff949e" font-size="10" font-family="monospace" text-anchor="middle">${esc(t('splitStall'))}</text>
+
+  <!-- Right: Auction Economy for Congested Channel -->
+  <rect x="316" y="10" width="316" height="200" rx="10" fill="#08130e" stroke="#604026"/>
+  <text x="332" y="34" fill="#f0b27a" font-size="13" font-family="monospace">${esc(t('auctionVizTitle'))}</text>
+  <rect x="332" y="50" width="94" height="46" rx="6" fill="#0d2219" stroke="#39ff88"/>
+  <text x="379" y="70" fill="#e6f1ea" font-size="12" text-anchor="middle">Agent A</text>
+  <text x="379" y="86" fill="#39ff88" font-size="11" font-family="monospace" text-anchor="middle">BID 28¢</text>
+  <rect x="522" y="50" width="94" height="46" rx="6" fill="#18150f" stroke="#d98a4e"/>
+  <text x="569" y="70" fill="#e6f1ea" font-size="12" text-anchor="middle">Agent B</text>
+  <text x="569" y="86" fill="#f0b27a" font-size="11" font-family="monospace" text-anchor="middle">BID 12¢</text>
+  <!-- Bid arrows converging on central channel auction -->
+  <path d="M426 73H450" stroke="#39ff88" stroke-width="2.2" class="bid-win"/>
+  <path d="M522 73H498" stroke="#d98a4e" stroke-width="1.8" stroke-dasharray="3 3"/>
+  <rect x="448" y="54" width="52" height="38" rx="6" fill="#10291e" stroke="#39ff88" class="pulse"/>
+  <text x="474" y="71" fill="#39ff88" font-size="10" font-family="monospace" text-anchor="middle">CH#1</text>
+  <text x="474" y="85" fill="#e6f1ea" font-size="9" font-family="monospace" text-anchor="middle">WIN: A</text>
+  <!-- Winner claims primary 135-deg channel; loser takes alternate detour -->
+  <path d="M379 96V122L395 138H552" fill="none" stroke="#39ff88" stroke-width="3" class="moving"/>
+  <path d="M569 96V166L551 184H372" fill="none" stroke="#d98a4e" stroke-width="2" stroke-dasharray="5 3"/>
+  <circle cx="395" cy="138" r="4" fill="#07120d" stroke="#39ff88" stroke-width="2"/>
+  <circle cx="551" cy="184" r="4" fill="#07120d" stroke="#d98a4e" stroke-width="2"/>
+  <text x="474" y="131" fill="#9deab9" font-size="10" font-family="monospace" text-anchor="middle">${esc(t('auctionPrimary'))}</text>
+  <text x="474" y="198" fill="#f0b27a" font-size="10" font-family="monospace" text-anchor="middle">${esc(t('auctionDetour'))}</text>
+ </svg>`
+}
+// Concept animation 2: Pit-Stop Self-Modification (RSI) with audit log trace.
+function pitstopDiagram(){
+ return `<svg class="concept-svg flow" role="img" viewBox="0 0 640 206">
+  <title>${t('pitTitle')}</title><desc>${t('pitDesc')}</desc>
+  <!-- Main race track -->
+  <rect x="8" y="8" width="624" height="190" rx="10" fill="#08130e" stroke="#284237"/>
+  <text x="24" y="30" fill="#9fb3a9" font-size="12" font-family="monospace">${esc(t('pitTrackLabel'))}</text>
+  <path d="M36 62H604" fill="none" stroke="#2b5942" stroke-width="4"/>
+  <path d="M36 62H604" fill="none" stroke="#39ff88" stroke-width="2.5" class="moving"/>
+  <!-- Start -> Fail -> Pit Entry -> Pit Exit -> Pass -->
+  <circle cx="62" cy="62" r="9" fill="#07120d" stroke="#39ff88" stroke-width="2"/>
+  <text x="62" y="47" fill="#e6f1ea" font-size="11" text-anchor="middle">${esc(t('pitRun'))}</text>
+  <circle cx="176" cy="62" r="9" fill="#2c1216" stroke="#ff5b6b" stroke-width="2"/>
+  <text x="176" y="47" fill="#ff949e" font-size="11" font-family="monospace" text-anchor="middle">FAIL</text>
+  <!-- Branch down into Pit-Stop bay (135° transitions) -->
+  <path d="M176 71L208 118H392L424 71" fill="none" stroke="#f0b27a" stroke-width="2.6"/>
+  <path d="M176 71L208 118H392L424 71" fill="none" stroke="#ffd296" stroke-width="2.2" class="moving"/>
+  <rect x="212" y="96" width="176" height="48" rx="8" fill="#1b150d" stroke="#d98a4e" stroke-dasharray="5 3"/>
+  <text x="300" y="117" fill="#f0b27a" font-size="12" font-weight="600" font-family="monospace" text-anchor="middle">${esc(t('pitBay'))}</text>
+  <text x="300" y="134" fill="#d9cfc4" font-size="10" text-anchor="middle">${esc(t('pitAction'))}</text>
+  <!-- Audit Log box linked from Pit-Stop -->
+  <path d="M300 144V162H452" fill="none" stroke="#8ab89f" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <rect x="452" y="144" width="162" height="38" rx="6" fill="#0e1e18" stroke="#538a6d"/>
+  <text x="533" y="161" fill="#88ffc1" font-size="10" font-family="monospace" text-anchor="middle">AUDIT LOG</text>
+  <text x="533" y="175" fill="#9fb3a9" font-size="9" font-family="monospace" text-anchor="middle">time · diff · sha256</text>
+  <!-- Rejoin track and PASS -->
+  <circle cx="536" cy="62" r="10" fill="#0b281b" stroke="#39ff88" stroke-width="2.2" class="pulse"/>
+  <text x="536" y="45" fill="#39ff88" font-size="11" font-family="monospace" text-anchor="middle">PASS</text>
+ </svg>`
+}
 function localStrip(compact=false){
  return section('localFirst',`<div class="panel local ${compact?'compact':''}"><div class="grid">${['lock','folder','cloud','safe'].map((k,i)=>`<div>${icon(k)}${T('local'+i,'h3')}${T('local'+i+'D','p')}</div>`).join('')}</div>${compact?'':flow(['files','container','result'])}</div>`)
 }
 function pilotCaption(){
  const r=D.efdp.per_solver.find(r=>r.track==='D4b');
- return r?`<p class="pilot-note">${T('pilotScope')} · EFDP n=${metric(r.hard_gates_passed)} · ${T('pilotNote')}</p>`:''
+ return r?`<p class="pilot-note">${T('pilotScope')} · EFDP ${T('samplesLabel')}=${metric(r.hard_gates_passed)} · ${T('pilotNote')}</p>`:''
 }
+// Hero-only home page: no repeated blocks below the fold; two buttons (Challenges + Leaderboard) and concise route guide.
 function home(){
- const pilot=D.leaderboard.tracks.counterfactual.rows.find(r=>r.solver_id==='pcbroute');
- const auditRow=D.efdp.per_solver.find(r=>r.track==='D4b');
- return `<section class="hero"><div class="heroGrid"><div class="intro" data-fx="calm"><div class="cap eyebrow">${T('caption')}</div>
+ return `<section class="hero hero-only"><div class="heroGrid"><div class="intro" data-fx="calm"><div class="cap eyebrow">${T('caption')}</div>
  <h1>${T('headline')}<br>${T('headline2')}${lang==='en'?'<br>':''}${T('accent','em')}</h1>
- ${T('indexDesc','p','lead')}<div class="actions">${btn('view','leaderboard.html','primary')+btn('audit','efdp.html','secondary','audit')}</div>
- ${pilot&&auditRow?`<div class="pilot-readout">
- <div class="pilot-title">${T('pilotScope')} <span class="mono">PCBRouteAgent × deepseek-flash</span></div>
- <div class="pilot-values">
- <a href="leaderboard.html#counterfactual">${T('joint')}<strong>${metric(pilot.joint_count,'ratio')}</strong></a>
- <a href="efdp.html#rates">EFDP <small>n=${metric(auditRow.hard_gates_passed)}</small><strong>${metric(auditRow.rate)}</strong></a></div>
- ${T('notice','small')}</div>`:''}
- </div>${heroArt()}</div>
- <a class="challenge-link" href="challenges.html">${traceIcon(0)}${T('challengeIntro','b')}${T('challengeList')}${icon('arrow')}</a></section>
- ${section('principle',`<div class="grid cards three steps">${[1,2,3].map((i)=>`<div class="panel"><div class="cap">0${i} / ${['','DRC','ELECTRICAL','AUDIT'][i]}</div>${T('g'+i,'h3')+T('g'+i+'d','p')}</div>`).join('')}</div>`+formula(),btn('audit','efdp.html'))}
- ${section('four',`<div class="grid four cards">${cats.map((k,i)=>`<a class="panel ${k}" href="solvers.html#${anchors[i]}">${traceIcon(i)}${T(k,'h3')+T(k+'D','p')+chip(i===1?'pilot':i?'pending':'measured')}${icon('arrow')}</a>`).join('')}</div>`)}
- ${localStrip()}
- ${section('rankPreview',rankingPreview(),btn('allRanks','leaderboard.html'))}
- ${section('boardPreview',`<div class="previewGrid"><a href="data.html" class="panel mini" data-geometry="first" ${label('openData')}></a><div class="grid">${[[D.meta.n_parent,'parent'],[D.meta.n_variants,'variant']].map(([m,k])=>`<a class="panel" href="data.html">${cal(m,k)}</a>`).join('')}<a class="panel" href="data.html">${T('dimensions','div','cap')}<strong id="boardSize">—</strong></a></div></div>`,btn('openData','data.html'))}
- ${section('cta',`<div class="actions">${btn('reproduce','reproduce.html','primary')+btn('data','data.html','secondary')}</div>`,'','','cta')}`
+ ${T('indexDesc','p','lead')}
+ <div class="actions">${btn('enterChallenges','challenges.html','primary')+btn('view','leaderboard.html','secondary')}</div>
+ <div class="hero-routes">
+  <a href="challenges.html"><span class="mono">01</span><b>${T('routeQ1')}</b><small>${T('routeQ1D')}</small></a>
+  <a href="solvers.html"><span class="mono">02</span><b>${T('routeQ2')}</b><small>${T('routeQ2D')}</small></a>
+  <a href="leaderboard.html"><span class="mono">03</span><b>${T('routeQ3')}</b><small>${T('routeQ3D')}</small></a>
+ </div>
+ </div>${heroArt()}</div></section>`
 }
+let solverTagFilter='';
 function solvers(){
- return pageHead()+cats.map((k,i)=>section(k,`<div class="grid three solverBlock"><div>${traceIcon(i)+T(k+'D','p')+chip(i===1?'pilot':i?'pending':'measured')}</div><div class="diagramCard">${T('loop','h3')}${flow(['input','decision','route','judge','feedback'],true)}</div>
- <dl class="panel">${[['limits',i===1?`${T('limitAgent')} ${metric(D.solvers.find(s=>s.id==='pcbroute').budget.tokens)} · ${T('override')} ${metric(D.meta.executor_calls)}`:i?chip('pending'):`D2 ${metric(D.meta.budget_s)} · D4 ${metric(D.meta.cf_budget_s)} · ${metric(D.leaderboard.tracks.canonical.rows[0].api_tokens)} tokens`],['tools',T(i?'toolAgent':'toolBase')],['ban',T('banD')],['state',chip(i===1?'pilot':i?'pending':'measured')]].map(([h,v])=>T(h,'dt')+'<dd>'+v+'</dd>').join('')}</dl></div>
- <div class="roster">${D.solvers.filter(r=>r.category===k).map(r=>`<div class="row">${T(r.name_key,'b')+chip(r.status)}${r.links.map(p=>link(p,T(r.id==='pcbroute'?'agentSource':'script'))).join('')}</div>`).join('')}</div>
- ${i===1?`<div class="panel">${pilotCaption()}${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls · ${raw('D4b')}</div>`:''}${i!==3?'':`<div class="panel trail"><div class="cap">AUDIT LOG</div>${T('auditLog','h3')+T('trace','p')+T('history','p')}<ol>${D.funnel.rsi_records.map(r=>`<li><span class="mono">${r.date} · ${r.stage}</span> ${link('rsi/failure_pool.jsonl',esc(r.case_id))}<p class="mono">${esc(r.original_label)}</p>${r.current_status==='PENDING_HUMAN_REVIEW'?T('candidate'):esc(r.current_status)}</li>`).join('')}</ol></div>`}`,'',anchors[i],k)).join('')+section('join',`<div class="grid three steps">${[1,2,3].map(i=>`<div class="panel">${i===3?btn('join3','reproduce.html#check'):T('join'+i)}</div>`).join('')}</div>`)
+ const tagBtns=['','rsi','byo'].map(tg=>`<button class="tag-btn" data-solver-tag="${tg}" aria-pressed="${solverTagFilter===tg}">${tg?'#'+t('tag_'+tg):t('allTags')}</button>`).join('');
+ const matchTag=r=>!solverTagFilter||(r.tags||[]).includes(solverTagFilter);
+ const sections=cats.map((k,i)=>{
+  const list=D.solvers.filter(r=>r.category===k&&matchTag(r));
+  if(solverTagFilter&&!list.length)return '';
+  const badge=i===0?chip('baselineOnly','reference'):chip('agentMain','measured');
+  const visual=i===2?`<div class="diagramCard wide-diag">${T('auctionTitle','h3')}${auctionDiagram()}<p class="muted">${T('paperHoldNote')}</p></div>`:`<div class="diagramCard">${T('loop','h3')}${flow(['input','decision','route','judge','feedback'],true)}</div>`;
+  const rosterHtml=list.length?`<div class="roster">${list.map(r=>`<div class="row"><div class="roster-name">${T(r.name_key,'b')}<small class="muted">${T(r.subtrack)}</small></div>${chip(r.status)}${(r.tags||[]).map(tg=>`<span class="tag-pill">#${esc(t('tag_'+tg))}</span>`).join('')}${r.links.map(p=>link(p,T(r.id==='pcbroute'?'agentSource':'script'))).join('')}</div>`).join('')}</div>`:`<p class="muted">${T('none')}</p>`;
+  return section(k,`<div class="grid ${i===2?'two':'three'} solverBlock"><div>${trackIcon(k)+badge+T(k+'D','p')}</div>${visual}
+  ${i===2?'':`<dl class="panel">${[['limits',i===1?`${T('limitAgent')} ${metric(D.solvers.find(s=>s.id==='pcbroute').budget.tokens)} · ${T('override')} ${metric(D.meta.executor_calls)}`:`D2 ${metric(D.meta.budget_s)} · D4 ${metric(D.meta.cf_budget_s)} · 0 tokens`],['tools',T(i?'toolAgent':'toolBase')],['ban',T('banD')],['state',chip(i===1?'pilot':'measured')]].map(([h,v])=>T(h,'dt')+'<dd>'+v+'</dd>').join('')}</dl>`}</div>
+  ${rosterHtml}
+  ${i===1?`<div class="panel callout-note">${pilotCaption()}${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls · ${raw('D4b')}<p>${T('zeroViaExplain')}</p></div>`:''}`,'',anchors[i],k);
+ }).join('');
+ const tagSection=section('tagCapabilities',`<p>${T('tagCapabilitiesD')}</p>
+ <div class="grid two cards">
+  <div class="panel">${trackIcon('rsi')}<div class="row"><h3>#${T('tag_rsi')}</h3>${chip('tagOnly','reference')}</div>${T('rsiTagDesc','p')}</div>
+  <div class="panel">${trackIcon('byo')}<div class="row"><h3>#${T('tag_byo')}</h3>${chip('tagOnly','reference')}</div>${T('byoTagDesc','p')}</div>
+ </div>
+ <div class="panel pit-panel"><h3>${T('pitTitle')}</h3>${pitstopDiagram()}<p class="muted">${T('paperHoldNote')}</p></div>
+ <div class="panel trail"><div class="cap">AUDIT LOG · RSI INTERFACE v0</div>${T('auditLog','h3')+T('trace','p')+T('history','p')}<ol>${D.funnel.rsi_records.map(r=>`<li><span class="mono">${r.date} · ${r.stage}</span> ${link('rsi/failure_pool.jsonl',esc(r.case_id))}<p class="mono">${esc(r.original_label)}</p>${r.current_status==='PENDING_HUMAN_REVIEW'?T('candidate'):esc(r.current_status)}</li>`).join('')}</ol></div>`,'','tags');
+ return pageHead()+`<div class="solver-filter-bar"><span class="cap">${T('filterByTag')}</span>${tagBtns}</div>`+sections+tagSection+section('join',`<div class="grid three steps">${[1,2,3].map(i=>`<div class="panel">${i===3?btn('join3','reproduce.html#check'):T('join'+i)}</div>`).join('')}</div>`)
 }
 function table(headers,rows,cl=''){
  return `<div class="tableWrap ${cl}" data-fx="calm" tabindex="0"><table><thead><tr>${headers.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map((v,i)=>i?'<td>'+v+'</td>':'<th scope="row">'+v+'</th>').join('')+'</tr>').join('')}</tbody></table></div>`
 }
-function countCard(k,n,d){
- return `<a class="panel" href="${cfg.REPO_URL}/blob/${D.meta.commit}/${delivery('D3').raw_json}" target="_blank" rel="noopener">${T(k,'h3')}<strong>${metric(n)} / ${metric(d)}</strong>${bar(real(100*n.value/d.value))}${T(k+'D','p')}</a>`
+function countCard(k,n,d,extra=''){
+ return `<a class="panel" href="${cfg.REPO_URL}/blob/${D.meta.commit}/${delivery('D3').raw_json}" target="_blank" rel="noopener">${T(k,'h3')}<strong>${metric(n)} / ${metric(d)}</strong>${bar(real(100*n.value/d.value))}${T(k+'D','p')}${extra?`<small class="mono muted">${extra}</small>`:''}</a>`
 }
 function baselineSplit(){
  const c=D.comparison;
@@ -127,30 +222,49 @@ function humanOraclesSection(){
   table([T('hoBoard'),T('hoLicense'),T('hoLayers'),T('hoParts'),T('tier'),T('minDrill'),T('hoGates')],rows,'oracleTable'),
   raw('D8'),'human-oracles');
 }
+function fmtWilson(w){
+ if(!w)return '<span class="num">N/A</span>';
+ return `<span class="num">[${w.lo.toFixed(1)}%, ${w.hi.toFixed(1)}%]</span>${w.note==='indet'?` <small class="muted">(${T('unknown')})</small>`:''}`;
+}
 function audit(){
  const a=D.efdp,b=a.per_solver.find(r=>r.track==='D2'&&r.solver_id==='freerouting');
  const stages=['D4c','D4','D4b','D2'].filter(st=>a.per_solver.some(r=>r.track===st));
  return pageHead(chip('unranked','reference'))+
- section('definition',T('g1d','p')+T('g3d','p')+formula()+`<div class="panel axis" data-fx="calm">${T('tipD2')} · ${metric(b.rate)}<p>${T('hardCount')} ${metric(b.hard_gates_passed)} · ${T('unknown')} ${metric(b.indeterminate)}</p>${bar(b.rate,'copper')}<div class="row mono"><span>${T('lowerBound')}</span><span>${T('upperBound')}</span></div></div>`)+
- section('perSolver',stages.map(stage=>`<div class="row subhead"><h3>${stage==='D4c'?'D4-v0.3':stage} · ${T(stage==='D4c'?'clean':stage==='D4'?'counterfactual':stage==='D4b'?'pilot':'canonical')}</h3>${raw(stage)}</div>`+(stage==='D4b'?pilotCaption()+`<p class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls</p>`:'')+table(['solver','hardCount','badCount','unknown','auditLabel'].map(k=>T(k)),a.per_solver.filter(r=>r.track===stage).map(r=>[T(r.solver_id),metric(r.hard_gates_passed),metric(r.efdp_failures),metric(r.indeterminate),metric(r.rate)+bar(r.rate,'copper')]))).join(''),'','rates')+
- section('checks',`<div class="grid three cards checks">${a.judge_checks.map(r=>countCard(r.key,r.passed,r.total)).join('')}</div>`,raw('D3'))+
+ section('definition',T('g1d','p')+T('g3d','p')+formula()+`<div class="panel axis" data-fx="calm">${T('tipD2')} · ${metric(b.rate)}<p>${T('hardCount')} ${metric(b.hard_gates_passed)} · ${T('unknown')} ${metric(b.indeterminate)} · Wilson 95% CI ${fmtWilson(b.wilson)}</p>${bar(b.rate,'copper')}<div class="row mono"><span>${T('lowerBound')}</span><span>${T('upperBound')}</span></div></div>`)+
+ section('antiGaming',`<p>${T('antiGamingD')}</p><div class="grid three cards">${[1,2,3].map(i=>`<div class="panel"><div class="cap">0${i} / AUDIT GUARD</div>${T('ag'+i,'h3')+T('ag'+i+'D','p')}</div>`).join('')}</div>`,'','anti-gaming')+
+ section('perSolver',`<p>${T('wilsonNote')}</p>`+stages.map(stage=>`<div class="row subhead"><h3>${stage==='D4c'?'D4-v0.3':stage} · ${T(stage==='D4c'?'clean':stage==='D4'?'counterfactual':stage==='D4b'?'pilot':'canonical')}</h3>${raw(stage)}</div>`+(stage==='D4b'?pilotCaption()+`<p class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls</p>`:'')+table(['solver','hardCount','badCount','unknown','auditLabel','wilsonCol'].map(k=>T(k)),a.per_solver.filter(r=>r.track===stage).map(r=>[T(r.solver_id),metric(r.hard_gates_passed),metric(r.efdp_failures),metric(r.indeterminate),metric(r.rate)+bar(r.rate,'copper'),fmtWilson(r.wilson)]))).join('')+`<div class="panel callout-note"><b>${T('frExplainH')}</b><p>${T('frExplain')}</p><b>${T('zeroViaH')}</b><p>${T('zeroViaExplain')}</p></div>`,'','rates')+
+ section('checks',`<div class="grid three cards checks">${a.judge_checks.map(r=>countCard(r.key,r.passed,r.total,r.key==='fixture'?`Clopper-Pearson 95% UB ≤ ${a.clopper_ub_pct}%`:'')).join('')}</div>`,raw('D3'))+
  section('wall',T('location','p')+`<div class="grid three cards cases">${a.cases.map(r=>`<a class="panel" href="data.html#board=${r.board_id}"><span class="case-art" data-geometry="${r.board_id}"></span><div class="row"><b>${r.case_id}</b>${chip(r.gate_status)}</div><p>${r.track_stage} · ${T(r.root_cause_key)}</p></a>`).join('')}</div>`,'','cases')+
  section('caseTable',table(['Case ID',...['stage','efdp','root','gate'].map(k=>T(k))],a.cases.map(r=>[`<a href="data.html#board=${r.board_id}">${r.case_id}</a>`,r.track_stage,chip(r.efdp),T(r.root_cause_key),chip(r.gate_status)])),raw('D4'))+
  section('method',`<div data-fx="calm">${[1,2,3].map(i=>`<details class="panel"><summary>${T('method'+i)}</summary>${T('method'+i+'D','p')}</details>`).join('')}</div>`)
 }
 function dataPage(){
  const keys=['n','kicad_load','dsn_ready','ref_drc_clean','netlist_ge_08'],fs=D.funnel.datasets,m=D.showcase;
- return pageHead()+(D.boards.length?viewer():T('noBoard','p'))+
+ const quickStrip=`<div class="grid four cards data-spec-strip">
+  <div class="panel"><div class="cap">${T('paramScope')}</div><strong>${T('routingOnlyShort')}</strong><div class="hint">${T('placementPlanned')}</div></div>
+  <div class="panel"><div class="cap">${T('parent')} · ${T('variant')}</div><strong>4L · 62×44 mm</strong><div class="hint">${metric(D.meta.n_variants)} ${T('variant')} · ${T('economy')}</div></div>
+  <div class="panel"><div class="cap">${T('hoAdmitted')}</div><strong>${D.human_oracles?.admitted?.length||3} / ${D.human_oracles?.screening?.boards_inspected?.value||30}</strong><div class="hint">awesome-kicad-projects</div></div>
+  <div class="panel"><div class="cap">${T('quickJump')}</div><div class="actions">${btn('enterChallenges','challenges.html','ghost')}${btn('view','leaderboard.html','ghost')}</div></div>
+ </div>`;
+ return pageHead()+quickStrip+(D.boards.length?viewer():T('noBoard','p'))+
  section('splitCompare',baselineSplit(),raw('D4c'),'baseline-compare')+
  humanOraclesSection()+
- section('funnel',T('funnelD','p')+`<div class="funnel">${table([T('dataset'),'N',...keys.slice(1).map(k=>T(k))],fs.map(r=>[r.name,...keys.map(k=>metric(r[k]))]))}<div class="panel">${fs.map(r=>`<b class="mono">${r.name}</b>${keys.map(k=>`<div class="row">${k==='n'?'N':T(k)}${bar(real(100*r[k].value/r.n.value))}${metric(r[k])}</div>`).join('')}`).join('')}</div></div>`,raw('D1'))+
+ section('funnel',T('funnelD','p')+`<div class="funnel">${table([T('dataset'),T('samplesLabel'),...keys.slice(1).map(k=>T(k))],fs.map(r=>[r.name,...keys.map(k=>metric(r[k]))]))}<div class="panel">${fs.map(r=>`<b class="mono">${r.name}</b>${keys.map(k=>`<div class="row">${k==='n'?T('samplesLabel'):T(k)}${bar(real(100*r[k].value/r.n.value))}${metric(r[k])}</div>`).join('')}`).join('')}</div></div>`,raw('D1'))+
  section('maze',`<div class="grid two maze"><picture><source type="image/webp" srcset="assets/img/maze.webp"><img width="1440" height="1440" loading="lazy" decoding="async" fetchpriority="low" src="${m.image}" alt="${t('maze')}" data-i18n-attr="alt:maze"></picture><div>${chip('show','reference')}<h3 class="mono">${m.size_mm.join(' × ')} mm · ${m.layers}L FR4</h3>${T('mazeD','p')+chip(m.status)+T('road','p')+raw('D5')}</div></div>`)+localStrip(true)
 }
 function reproduce(){
  return pageHead()+`<section class="timeline" data-fx="calm">${T('setup','p')}<ol>${D.repro.steps.map((s,i)=>`<li>${T('step'+i,'h3')}${i===1?T('fetchNote','p'):''}<div class="terminal"><pre tabindex="0"><code>${esc(s.command)}</code></pre>${copy(s.command)}</div></li>`).join('')}</ol></section>`+
  section('toolchain',`<div class="grid three cards">${D.repro.toolchain.map(r=>`<div class="panel"><h3>${r.name}</h3>${T(r.note,'p')}</div>`).join('')}</div>`+T('pns','p')+T('pilotRepro','p'))+
  section('delivery',table(['delivery','script','report','source'].map(k=>T(k)),D.repro.deliverables.map(d=>[(d.id==='D4c'?'D4-v0.3':d.id)+' · '+T(d.title_key),link(d.script,T('script')),link(d.report,T('report')),link(d.raw_json,'JSON')])) )+
- section('validator',`<div class="drop panel" id="drop">${icon('folder')+T('drop','h3')}<input type="file" hidden accept=".json,application/json" id="pick"><button class="btn primary" id="choose">${T('choose')}</button>${T('schema','p')}</div>${T('private','p')}<div id="checked" aria-live="polite"></div>`,'','check')+localStrip()
+ section('validator',`<div class="drop panel" id="drop">${icon('folder')+T('drop','h3')}<input type="file" hidden accept=".json,application/json" id="pick"><button class="btn primary" id="choose">${T('choose')}</button>${T('schema','p')}<p class="drop-priv">${T('private')}</p></div><div id="checked" aria-live="polite"></div>`,'','check')+localStrip()
+}
+function changelogPage(){
+ const list=(D.changelog||[]).map(item=>{
+  const lines=String(t(item.key)).split('\n').filter(Boolean);
+  const cLink=item.commit==='main'?`<a class="link" href="${cfg.REPO_URL}/commits/main" target="_blank" rel="noopener noreferrer">main${icon('ext')}</a>`:`<a class="link" href="${cfg.REPO_URL}/commit/${esc(item.commit)}" target="_blank" rel="noopener noreferrer">${esc(item.commit)}${icon('ext')}</a>`;
+  return `<article class="panel cl-card"><div class="row"><div class="cl-head"><span class="chip measured">${esc(item.ver)}</span><span class="mono muted">${esc(item.date)}</span></div>${cLink}</div><ul class="cl-list">${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></article>`;
+ }).join('');
+ return pageHead()+`<section class="cl-timeline">${list}</section>`;
 }
 function target(){
  if(page==='leaderboard'){updateRanks();return}
@@ -159,7 +273,7 @@ function target(){
 }
 function render(){
  observer?.disconnect();document.body.classList.remove('open');$('main').inert=$('footer').inert=false;head();
- $('main').innerHTML=`<div class="wrap bodyWrap">${degraded?'<div class="banner">'+chip('ph')+T('offline')+'</div>':''}${({index:home,leaderboard:()=>leaderboard(),solvers,efdp:audit,data:dataPage,challenges:()=>challenges(),reproduce})[page]()}</div>`;
+ $('main').innerHTML=`<div class="wrap bodyWrap">${degraded?'<div class="banner">'+chip('ph')+T('offline')+'</div>':''}${({index:home,leaderboard:()=>leaderboard(),solvers,efdp:audit,data:dataPage,challenges:()=>challenges(),reproduce,changelog:changelogPage})[page]()}</div>`;
  if(page==='leaderboard')initRanks();
  if(page==='data'&&D.boards.length)initViewer();
  if(page==='reproduce')initCheck();
@@ -194,6 +308,7 @@ document.addEventListener('click',e=>{
  else if(document.body.classList.contains('open')&&e.target.closest('a,button'))drawer(false);
  if(b?.dataset.lang)setLang(b.dataset.lang);
  if(b?.dataset.copy)copyText(b);
+ if(b?.dataset.solverTag!==undefined){solverTagFilter=b.dataset.solverTag;render();$$('section,.cards>.panel').forEach(x=>x.classList.add('shown'))}
  const tt=e.target.closest('[data-tip]');
  $$('.tipOn').forEach(x=>x.classList.remove('tipOn'));if(tt){tt.classList.add('tipOn');setTimeout(()=>tt.classList.remove('tipOn'),1600)}
 });
@@ -210,7 +325,7 @@ document.addEventListener('keydown',e=>{
   else if(!e.shiftKey&&document.activeElement===items[items.length-1]){e.preventDefault();items[0].focus()}
  }
 });
-addEventListener('resize',()=>{if(innerWidth>1100&&document.body.classList.contains('open'))drawer(false)});
+addEventListener('resize',()=>{if(innerWidth>1120&&document.body.classList.contains('open'))drawer(false)});
 addEventListener('hashchange',target);
 let artwork, geometry;
 function geometryReady(){
