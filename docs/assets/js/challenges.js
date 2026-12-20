@@ -20,7 +20,7 @@ function challenges(){
   ['auditTrack','efdp.html#cases','auditCases','prepTrack'],
   ['labelTrack','data.html','openData','prepTrack']
  ];
- const reasonKey=id=>id==='physics_oracle'?'reasonOracle':id==='naive_unadapted'?'reasonNaive':id==='freerouting'?'reasonFrClean':'reasonKct';
+ const reasonKey=id=>id==='physics_oracle'?'reasonOracleS':id==='naive_unadapted'?'reasonNaiveS':id==='freerouting'?'reasonFrCleanS':'reasonKctS';
  const cleanRows=(clean?.rows||[]).map(r=>[
   T(r.solver_id,'b')+(r.verification==='reference'?' '+chip('reference'):''),
   metric(r.raw_drc,'ratio'),
@@ -66,7 +66,7 @@ function challenges(){
   <div class="panel board-snap">
    <div class="row"><span class="cap">03 / LIVE BASELINE · 135° v0.3.x</span>${btn('allRanks',target,'ghost')}</div>
    ${T('clean','h2')}
-   ${table([T('solver'),T('rawDrc'),T('hardCount'),T('joint'),T('failureReason')],cleanRows,'miniTable')}
+   ${table([T('solver'),T('rawDrc'),T('hardShort'),T('joint'),T('failureReason')],cleanRows,'miniTable')}
    <p class="fr-note">${T('frExplain')}</p>
   </div>
  </section>

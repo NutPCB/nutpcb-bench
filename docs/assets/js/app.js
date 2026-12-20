@@ -196,7 +196,7 @@ function baselineSplit(){
   pair(`<span class="num">${esc(r.reeval_joint_text)}</span>`,`<span class="num">${esc(r.reeval_efdp_text)}</span>`),
   r.clean_joint.placeholder?chip('pending'):pair(metric(r.clean_joint,'ratio'),metric(r.clean_efdp),`${T('hardCount')} ${metric(r.clean_hard,'ratio')}`)
  ]);
- return `<p>${T('splitDesc')} · D2 ${T('flipCount')}: <span class="mono">${c.d2_flips}</span> · D4 ${T('flipCount')}: <span class="mono">${c.d4_flips}</span></p>`+
+ return `<p>${T('splitDesc')} · D2 ${T('flipCount')}: <span class="mono">${c.d2_flips??'—'}</span> · D4 ${T('flipCount')}: <span class="mono">${c.d4_flips??'—'}</span></p>`+
   table([T('solver'),T('colHist'),T('colReeval'),T('colClean')],rows,'splitTable');
 }
 function humanOraclesSection(){
@@ -221,7 +221,8 @@ function humanOraclesSection(){
   raw('D8'),'human-oracles');
 }
 function fmtWilson(r){
- if(r?.indeterminate?.value>0)return `<span class="muted">${T('wilsonNaIndet')}</span>`;
+ if(r?.hard_gates_passed?.value==null||r?.efdp_failures?.value==null||r?.indeterminate?.value==null)return '<span class="num">—</span>';
+ if(r.indeterminate.value>0)return `<span class="muted">${T('wilsonNaIndet')}</span>`;
  const w=r?.wilson;
  if(!w)return '<span class="num">N/A</span>';
  return `<span class="num">[${w.lo.toFixed(1)}%, ${w.hi.toFixed(1)}%]</span>`;

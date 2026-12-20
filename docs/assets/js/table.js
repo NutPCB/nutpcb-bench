@@ -27,11 +27,10 @@ function fmtTime(r){
  if(!r?.mean_route_time_s||r.mean_route_time_s.placeholder||r.mean_route_time_s.value==null)return '<span class="num">—</span>';
  if(!r.time_split)return metric(r.mean_route_time_s,'dash');
  const ts=r.time_split;
- const sub=t('timeSplitNote')
-  .replace('{all}',ts.all_n)
-  .replace('{fail}',ts.fail_n)
-  .replace('{ok}',ts.routed_n)
-  .replace('{ok_s}',ts.routed_mean_s!=null?ts.routed_mean_s+' s':'—');
+ const hasSplit=ts.fail_n!=null&&ts.routed_n!=null&&ts.routed_mean_s!=null;
+ const sub=hasSplit
+  ? t('timeSplitNote').replace('{all}',ts.all_n).replace('{fail}',ts.fail_n).replace('{ok}',ts.routed_n).replace('{ok_s}',Number(ts.routed_mean_s).toFixed(2)+' s')
+  : t('timeAllOnly').replace('{all}',ts.all_n);
  return `<div class="splitCell"><b>${metric(r.mean_route_time_s,'dash')}</b><small class="muted">${esc(sub)}</small></div>`
 }
 function leaderboard(){
@@ -100,8 +99,9 @@ function counter(clean){
  if(!rs.length)return header+`<div class="panel empty-card">${T('none','p')}<button class="btn ghost" type="button" data-reset-inline="1">${T('reset')}</button></div>`;
  const cell=(r,v)=>{
   const m=v.cells[r.solver_id];
-  const tip=m.failed_rules?.length?` title="${esc(m.failed_rules.join(', '))}"`:'';
-  return `<a href="${r.repro_ref!=='D4'?cfg.REPO_URL+'/blob/'+D.meta.commit+'/'+delivery(r.repro_ref).raw_json:`data.html#board=${v.id}-${r.solver_id}`}" class="heat"${tip} data-heat="${m.placeholder?'transparent':m.value===0?'#ff4d5e2e':m.value===100?'#39ff882e':'hsla('+(m.value<=50?m.value*.8:40+(m.value-50)*2)+',90%,55%,.18)'}">${m.placeholder?'':m.value===100?'✓ ':m.value===0?'✕ ':''}${m.placeholder?'—':T(m.value?'pass':'fail')}</a>`
+  const empty=!m||m.placeholder||m.value==null;
+  const tip=m?.failed_rules?.length?` title="${esc(m.failed_rules.join(', '))}"`:'';
+  return `<a href="${r.repro_ref!=='D4'?cfg.REPO_URL+'/blob/'+D.meta.commit+'/'+delivery(r.repro_ref).raw_json:`data.html#board=${v.id}-${r.solver_id}`}" class="heat"${tip} data-heat="${empty?'transparent':m.value===0?'#ff4d5e2e':m.value===100?'#39ff882e':'hsla('+(m.value<=50?m.value*.8:40+(m.value-50)*2)+',90%,55%,.18)'}">${empty?'—':(m.value===100?'✓ ':m.value===0?'✕ ':'')+T(m.value?'pass':'fail')}</a>`
  };
  const th=r=>r.repro_ref==='D4b'?T('pilot')+' · DeepSeek':T(r.solver_id)+(r.verification==='reference'?' '+chip('reference'):'');
  const vtitle=v=>`<b class="mono">${v.id}</b> · ${T(v.perturbation_key)} · ${T(v.fab_tier)}`;

@@ -60,12 +60,12 @@
 .tabs{display:flex;gap:32px;margin:48px 0 24px;border-bottom:1px solid var(--line-2)}
 .tabs a{display:flex;align-items:center;min-height:48px;position:relative;color:var(--text-2)}
 .tabs [aria-current=page]{color:var(--text-1)}
-.filters{gap:8px}
-.filters button,.layers button{position:relative;min-height:36px;border:1px solid var(--line-2);border-radius:6px;padding:0 12px;color:var(--text-2)}
-.filters button:not(#reset):before{width:6px;height:6px;border-radius:50%;background:var(--c);left:10px}
-.filters button:not(#reset){padding-left:24px}
+.filters{gap:6px}
+.filters button,.layers button{position:relative;min-height:36px;border:1px solid var(--line-2);border-radius:6px;padding:0 10px;font-size:13px;color:var(--text-2)}
+.filters button:not(#reset):before{width:6px;height:6px;border-radius:50%;background:var(--c);left:9px}
+.filters button:not(#reset){padding-left:21px}
 .filters button[aria-pressed=true],.layers button[aria-pressed=true]{color:var(--c);border-color:var(--c);background:#0a1b14}
-.filters input{flex:1;min-width:138px}.filters select,.filters input{height:40px}
+.filters input{flex:1;min-width:110px}.filters select,.filters input{height:38px}
 #ranked{min-height:340px}.subhead{margin:28px 0 12px}
 .desktopRanks td,.desktopRanks th{font-size:13px;padding:14px 9px}
 .desktopRanks th button{font-size:13px;min-height:44px}
@@ -386,32 +386,39 @@ body[data-page=index] .versions{margin-top:12px;padding-top:10px}
 .hero-routes small{color:var(--text-2);font-size:11.5px;line-height:1.4}
 @media(max-width:640px){.hero-routes{grid-template-columns:1fr}}
 /* OpenIC-style Challenge Workbench & Data spec strip */
-body[data-page=challenges] .challenge-head{padding:clamp(16px,2.4vw,30px) 0 0}
-.scope-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.workbench{padding:16px 0 12px;align-items:stretch}
-.workbench .panel{min-width:0}
-.spec-card,.board-snap{display:flex;flex-direction:column;gap:10px}
-.spec-card h2,.board-snap h2{margin:0;font-size:20px}
-.param-list{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);padding:8px 0;margin:0}
+body[data-page=challenges] .challenge-head{padding:12px 0 0;gap:20px}
+body[data-page=challenges] .challenge-head h1{font-size:clamp(28px,3vw,40px)}
+body[data-page=challenges] .challenge-head .lead{margin:8px 0 0;font-size:14.5px;line-height:1.55}
+body[data-page=challenges] .target{padding:14px 18px;gap:2px 22px;min-width:290px}
+body[data-page=challenges] .target strong{font-size:36px}
+.scope-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.workbench{padding:14px 0 12px;align-items:stretch;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:16px}
+.workbench .panel{min-width:0;padding:16px 18px}
+.spec-card,.board-snap{display:flex;flex-direction:column;gap:8px}
+.spec-card h2,.board-snap h2{margin:0;font-size:18px}
+.param-list{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12.5px;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);padding:7px 0;margin:0}
 .param-list dt{color:var(--text-2);white-space:nowrap}
-.param-list dd{color:var(--text-1);line-height:1.45}
-.quick-steps ol{margin:4px 0 6px;padding-left:18px;color:var(--text-2);font-size:13px;line-height:1.5}
-.compact-term{padding:8px 48px 8px 24px;margin-top:4px}
-.compact-term:before{top:8px;left:10px;font-size:13px}
-.compact-term pre{font-size:12px}
+.param-list dd{color:var(--text-1);line-height:1.4}
+.quick-steps ol{margin:4px 0 6px;padding-left:18px;color:var(--text-2);font-size:12.5px;line-height:1.45}
+.compact-term{padding:7px 40px 7px 20px;margin-top:4px}
+.compact-term:before{top:7px;left:9px;font-size:12px}
+.compact-term pre{font-size:11px;padding-bottom:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.quick-steps .actions{margin-top:2px;gap:12px}
+.quick-steps .actions .btn{min-height:32px;height:32px;font-size:13px}
 .miniTable{max-width:100%}
-.miniTable table{min-width:480px}
-.miniTable th{white-space:nowrap;padding:9px 8px;font-size:12px}
-.miniTable td{padding:9px 8px;font-size:12px;white-space:nowrap}
-.miniTable td:last-child{white-space:normal;min-width:180px;color:var(--text-2)}
-.fr-note{font-size:12.5px;color:var(--text-2);margin:4px 0 0;line-height:1.55}
+.miniTable table{width:100%;min-width:0}
+.miniTable th{white-space:nowrap;padding:8px 6px;font-size:11.5px}
+.miniTable td{padding:8px 6px;font-size:11.5px;white-space:nowrap}
+.miniTable td:last-child{white-space:normal;min-width:130px;color:var(--text-2);line-height:1.35}
+@media(max-width:960px){.miniTable table{min-width:460px}}
+.fr-note{font-size:12px;color:var(--text-2);margin:2px 0 0;line-height:1.5}
 .data-spec-strip{margin-top:20px}
 .data-spec-strip .panel{padding:16px}
 .data-spec-strip strong{font-size:20px;margin:6px 0 4px}
 .data-spec-strip .actions{gap:12px;margin-top:6px}
 /* Solvers taxonomy, tag pills, & responsive concept animations */
 .solver-filter-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 4px}
-.tag-btn{min-height:36px;padding:0 12px;border:1px solid var(--line-2);border-radius:6px;font:12px var(--mono);color:var(--text-2);background:var(--bg-1)}
+.tag-btn{min-height:36px;padding:0 10px;border:1px solid var(--line-2);border-radius:6px;font:12px var(--mono);color:var(--text-2);background:var(--bg-1)}
 .tag-btn[aria-pressed=true]{color:var(--copper-hi);border-color:var(--copper);background:#22160d}
 .tag-pill{display:inline-flex;align-items:center;padding:2px 6px;margin-left:6px;border-radius:4px;border:1px solid #493828;background:#1c150f;color:var(--copper-hi);font:11px var(--mono)}
 .filter-sep{width:1px;height:24px;background:var(--line-2);margin:0 4px}
