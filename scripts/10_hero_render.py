@@ -43,7 +43,7 @@ def export_layers(task, work):
     out.mkdir(parents=True, exist_ok=True)
     for layer in LAYERS:
         subprocess.run([
-            'docker', 'run', '--rm', '--platform', 'linux/amd64',
+            'docker', 'run', '--rm', '--network=none', '--platform', 'linux/amd64',
             '-v', f'{source.parent.resolve()}:/in:ro',
             '-v', f'{out.resolve()}:/out',
             KICAD_IMAGE,
@@ -281,11 +281,20 @@ def build_svg(layers_dir, task):
     vx, vy, vw, vh = x0 - pad, y0 - pad, (x1 - x0) + pad * 2, (y1 - y0) + pad * 2
 
     parts = {layer: extract_layer(files[layer], layer) for layer in LAYERS}
-    # Solder-mask / drill markers rendered inside copper layers duplicate the edge holes;
-    # keep only the copper classes from copper layers and the holes from Edge.Cuts.
+    # Keep only copper geometry from the copper layers and the outline from Edge.Cuts.
     fc = [e for e in parts['F.Cu'] if 'class="fc"' in e]
     bc = [e for e in parts['B.Cu'] if 'class="bc"' in e]
     edge = [e for e in parts['Edge.Cuts'] if 'class="edge"' in e]
+    # Drill holes (vias and component holes) are plotted as white discs on copper
+    # layers and black discs on Edge.Cuts; render the full unique set as dark holes.
+    holes, seen_holes = [], set()
+    for layer in LAYERS:
+        for e in parts[layer]:
+            if 'class="hole"' in e and e not in seen_holes:
+                seen_holes.add(e)
+                holes.append(e)
+    if not holes:
+        raise ValueError('Exported layers carry no drill holes')
 
     ticks = []
     step = 10
@@ -312,7 +321,7 @@ def build_svg(layers_dir, task):
         '.fc{fill:#39ff88;fill-opacity:.30;stroke:#39ff88;stroke-opacity:.92;stroke-linecap:round;stroke-linejoin:round}'
         '.bc{fill:#c97f45;fill-opacity:.58;stroke:#e09a5c;stroke-opacity:.95;stroke-linecap:round;stroke-linejoin:round}'
         '.edge{fill:none;stroke:#b7d8c3;stroke-width:.16;stroke-opacity:.9}'
-        '.hole{fill:#05090b;stroke:#05090b}'
+        '.hole{fill:#05090b;stroke:none}'
         '.sub{fill:#07130f;stroke:none}'
         '.tick{fill:none;stroke:#6f9483;stroke-width:.14}'
         '.ticktext{fill:#8fb09f;font:2.6px ui-monospace,SFMono-Regular,Menlo,monospace}'
@@ -334,6 +343,7 @@ def build_svg(layers_dir, task):
         f'<g class="layer-bc">{"".join(bc)}</g>',
         f'<g class="layer-fc">{"".join(fc)}</g>',
         f'<g class="layer-edge">{"".join(edge)}</g>',
+        f'<g class="layer-hole">{"".join(holes)}</g>',
         f'<path class="tick" d="{"".join(t for t in ticks if t.startswith("M"))}"/>',
         f'<g class="ticktext">{"".join(t for t in ticks if t.startswith("<text"))}</g>',
         f'<path class="frame" d="{frame}"/><path class="framehand" d="{handle}"/>',
@@ -419,6 +429,8 @@ def check_site(catalog_path=CATALOG, root=ROOT):
             errors.append(f'{name}: cursor-fx must stay limited to index/challenges')
 
     hero = docs / 'assets/img/hero-board.svg'
+    task_id = None
+    hole_count = 0
     if not hero.is_file():
         errors.append('missing assets/img/hero-board.svg')
     else:
@@ -429,9 +441,13 @@ def check_site(catalog_path=CATALOG, root=ROOT):
             errors.append(f'hero render task {task_id!r} != hero board id {hero_id!r}')
         if not re.search(r'<svg\b[^>]*\bviewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"', svg):
             errors.append('hero render missing numeric viewBox')
-        for cls in ('layer-bc', 'layer-fc', 'layer-edge', 'tick', 'frame'):
+        for cls in ('layer-bc', 'layer-fc', 'layer-edge', 'layer-hole', 'tick', 'frame'):
             if f'class="{cls}"' not in svg:
                 errors.append(f'hero render missing {cls}')
+        hole_count = len(re.findall(r'class="hole"', svg))
+        if hole_count == 0:
+            errors.append('hero render has no drill holes')
+            hole_count = 0
         if '<script' in svg or re.search(r'(?:xlink:)?href="(?:https?:)?//', svg) or re.search(r'\son[a-z]+="', svg):
             errors.append('hero render must stay passive (no scripts, handlers or remote refs)')
         if not re.search(r'class="fc"', svg) or not re.search(r'class="bc"', svg):
@@ -440,7 +456,7 @@ def check_site(catalog_path=CATALOG, root=ROOT):
             errors.append('hero render must not call itself an illustration')
     if '走线示意' in bg:
         errors.append('bg-pcb.js still says 走线示意')
-    return {'tasks': len(tasks), 'tiers': counts, 'hero_task': task_id, 'errors': errors}
+    return {'tasks': len(tasks), 'tiers': counts, 'hero_task': task_id, 'hero_holes': hole_count, 'errors': errors}
 
 
 def main():

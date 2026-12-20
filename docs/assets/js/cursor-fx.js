@@ -7,9 +7,9 @@ function cursorFX(){
  let ctx;
  const off=matchMedia('(hover:none),(pointer:coarse),(prefers-reduced-motion:reduce),(max-width:719px)');
  const size=512, radius=size/2, limit=210, lifetime=520, MAX_OPACITY=.35;
- let frameId=0, point=null, path=[], stamp=0, dirty=false, segment=0, rects=null;
+ let frameId=0, point=null, path=[], stamp=0, dirty=false, segment=0, rects=null, sealed=false;
  function reset(){
-  cancelAnimationFrame(frameId);frameId=0;path=[];point=null;
+  cancelAnimationFrame(frameId);frameId=0;path=[];point=null;sealed=false;
   canvas.hidden=true;canvas.style.opacity='0';
  }
  function measure(){
@@ -79,9 +79,11 @@ function cursorFX(){
   if(off.matches||document.hidden||e.pointerType!=='mouse')return;
   // Allocate the canvas context only once the pointer is actually over a hero.
   if(!inHero(e.clientX,e.clientY)||e.target.closest?.('.hero-board,.instrument,.stage,#preview')){
-   if(point)reset();
+   // Let the existing trail fade out on the compositor instead of cutting it off.
+   if(point)sealed=true;
    return;
   }
+  if(sealed){path=[];segment=0;sealed=false}
   if(!ctx){ctx=canvas.getContext('2d');if(!ctx)return}
   if(canvas.width!==Math.round(size*Math.min(devicePixelRatio,1.25)))resize();
   dirty=true;stamp=performance.now();
@@ -95,7 +97,7 @@ function cursorFX(){
   }
   if(!frameId)frameId=requestAnimationFrame(draw);
  },{passive:true});
- document.documentElement.addEventListener('pointerleave',reset);
+ document.documentElement.addEventListener('pointerleave',()=>{if(point)sealed=true});
  document.addEventListener('visibilitychange',reset);
  addEventListener('blur',reset);
  addEventListener('scroll',()=>{rects=null},{passive:true});

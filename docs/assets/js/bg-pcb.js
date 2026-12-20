@@ -43,7 +43,7 @@ function heroArt(){
  const l4=o.l4==='NOT_EXECUTED_IN_V0_SIM_ONLY'?T('rtSkip'):'—';
  return `<figure class="hero-board" data-hero-board="${esc(task.id)}">
  <div class="hero-stage">
-  <img class="hero-render" src="assets/img/hero-board.svg" width="1200" height="616" alt="${esc(T('heroAlt'))}" decoding="async" fetchpriority="high">
+  <img class="hero-render" src="assets/img/hero-board.svg" width="1200" height="616" alt="${esc(t('heroAlt'))}" data-i18n-attr="alt:heroAlt" decoding="async" fetchpriority="high">
   ${fallback(true)}
  </div>
  <figcaption class="titleblock">

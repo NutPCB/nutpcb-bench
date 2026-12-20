@@ -142,7 +142,7 @@ function pilotCaption(){
  const r=D.efdp.per_solver.find(r=>r.track==='D4b');
  const rawJv=D.raw?.llm_agent_pilot?.judge_version;
  const jv=typeof rawJv==='string'&&rawJv?esc(rawJv):'—';
- return r?`<p class="pilot-note">${T('pilotScope')} · ${T('samplesLabel')}=n=${metric(r.hard_gates_passed)} · ${T('legacyJudgeLabel')} <span class="mono">${jv}</span> · ${T('pilotNote')}</p>`:''
+ return r?`<p class="pilot-note">${T('pilotScope')} · n=${metric(r.hard_gates_passed)} · ${T('legacyJudgeLabel')} <span class="mono">${jv}</span> · ${T('pilotNote')}</p>`:''
 }
 // Hero-only home page: no repeated blocks below the fold; two buttons (Challenges + Leaderboard) and concise route guide.
 function home(){
@@ -162,7 +162,7 @@ function heroBelow(){
  const rate=r?metric(r.rate,'ratio'):'<span class="num">—</span>';
  const tasks=Array.isArray(D.routingTasks)?D.routingTasks:[];
  const tiers=new Set(tasks.map(x=>x?.level).filter(v=>['entry','intermediate','challenge'].includes(v))).size;
- return `<section class="hero-below" aria-label="${esc(T('heroBelowLabel'))}">
+ return `<section class="hero-below" aria-label="${esc(t('heroBelowLabel'))}" data-i18n-attr="aria-label:heroBelowLabel">
  <a class="panel ev-card" href="efdp.html#cases"><div class="cap">EFDP · DRC ✓ → ELECTRICAL ✕</div><strong>${T('auditLabel')} ${rate}</strong>${pilotCaption()}<p>${T('heroEv1Desc')}</p></a>
  <a class="panel ev-card" href="challenges.html#routing-tasks"><div class="cap">${T('rtTitle')}</div><strong>${tasks.length||'—'} ${T('heroTasksUnit')} · ${tiers||'—'} ${T('heroTiersUnit')} · ${T('rtPending')}</strong><p>${T('heroEv2Desc')}</p></a>
  <a class="panel ev-card" href="reproduce.html"><div class="cap">${T('judge')}</div><strong class="mono">${esc(D.meta.judge_version||'—')}</strong><p>${T('heroEv3Desc')}</p></a>
@@ -305,7 +305,7 @@ function dataPage(){
   <div class="panel"><div class="cap">${T('hoAdmitted')}</div><strong>${hoAdm!=null&&hoTot!=null?`${hoAdm} / ${hoTot}`:'—'}</strong><div class="hint">${T('hoScopeVal')}</div></div>
   <div class="panel"><div class="cap">${T('quickJump')}</div><div class="actions">${btn('enterChallenges','challenges.html','ghost')}${btn('view','leaderboard.html','ghost')}</div></div>
  </div>`;
- const seg=`<div class="data-seg" role="group" aria-label="${esc(T('segLabel'))}">
+ const seg=`<div class="data-seg" role="group" aria-label="${esc(t('segLabel'))}" data-i18n-attr="aria-label:segLabel">
   <button type="button" data-data-view="current" aria-pressed="true">${T('segCurrent')}</button>
   <button type="button" data-data-view="history" aria-pressed="false">${T('segHistory')}</button>
  </div>`;
