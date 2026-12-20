@@ -18,7 +18,7 @@ const T=(k,tag='span',c='')=>`<${tag} class="${c}" data-i18n="${k}">${esc(t(k))}
 const label=k=>`data-i18n-attr="aria-label:${k}" aria-label="${esc(t(k))}"`;
 function translate(){
  document.documentElement.lang=lang==='zh'?'zh-CN':'en';
- document.title=t(page==='index'?'motto':page)+' · OpenPCB Bench';
+ document.title=t(page==='index'?'motto':page)+(lang==='zh'?' · NutPCB · 板栗':' · NutPCB');
  $('meta[property="og:title"]').content=document.title;
  for(const m of $$('meta[name="description"],meta[property="og:description"]'))m.content=t(page+'Desc');
  $$('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));

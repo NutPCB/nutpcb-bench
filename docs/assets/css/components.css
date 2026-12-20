@@ -2,7 +2,9 @@ header{position:fixed;z-index:30;inset:0 0 auto;background:rgba(5,8,10,.72);back
 .top,.brand,nav,.lang,.repo,.badge,.btn,.chip,.link,.copy,.filters button,.toolbar button{display:inline-flex;align-items:center;justify-content:center}
 .top{display:flex;justify-content:flex-start;height:var(--nav);gap:16px}
 .brand{gap:10px;min-height:44px;font-size:19px;font-weight:650;letter-spacing:-.035em;white-space:nowrap}
-.brand svg{width:31px;color:var(--green)}
+.brand img{width:32px;height:auto;flex:none}
+.brand-zh,.former{font-size:12px;font-weight:400;letter-spacing:0;color:var(--text-2)}
+.former{margin-left:6px}
 .badge{position:relative;gap:8px;font:11px var(--mono);letter-spacing:.12em;color:var(--copper-hi);border:1px solid var(--copper-lo);background:#24181070;border-radius:6px;height:26px;padding:0 9px;white-space:nowrap}
 .badge i{height:6px;width:6px;border-radius:50%;background:var(--warn);animation:breathe 2s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.65;box-shadow:0 0 9px var(--warn)}}
@@ -76,7 +78,7 @@ footer{border-top:1px solid var(--line-2);background:var(--bg-1);padding:48px 0 
  .lang button{width:40px}.repo{margin-right:-6px}
 }
 @media(max-width:580px){
- :root{--nav:82px}.top{align-items:flex-start;padding-top:3px}.top .badge{position:absolute;left:var(--pad);bottom:9px;height:22px}.top .brand{font-size:15px}.brand svg{width:24px}.tools{gap:0}.lang button{width:38px}
+ :root{--nav:82px}.top{align-items:flex-start;padding-top:3px}.top .badge{position:absolute;left:var(--pad);bottom:9px;height:22px}.top .brand{font-size:15px}.brand img{width:24px}.tools{gap:0}.lang button{width:38px}
 }
 @media(max-width:480px){.actions .btn{width:100%}.repo{margin-right:0}}
-@media(max-width:370px){.top .brand{font-size:13px}.top .brand svg{width:20px}.top .lang button{width:31px}.top .brand{gap:4px}}
+@media(max-width:370px){.top .brand{font-size:13px}.top .brand img{width:20px}.top .lang button{width:31px}.top .brand{gap:4px}}

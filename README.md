@@ -1,8 +1,12 @@
-# OpenPCB Bench v0.3.3 — Physics-Grounded PCB Benchmark Prototype
+# NutPCB · 板栗
+
+[**nutpcb.com**](https://nutpcb.com/) · [中文入口](https://nutpcb.com/?lang=zh) · [English](https://nutpcb.com/?lang=en) · [GitHub](https://github.com/NutPCB/nutpcb-bench)
+
+NutPCB is an open benchmark for PCB routing. It pairs KiCad design-rule checks with electrical checks to see which failures survive a clean DRC.
+
+板栗是开源 PCB 布线基准。你可以从[三档布线题](https://nutpcb.com/challenges.html?lang=zh#routing-tasks)开始，或查看[通过 DRC 后仍有电气问题的案例](https://nutpcb.com/efdp.html?lang=zh#cases)。
 
 > **UNSEALED PREVIEW · 1 LLM AGENT PILOT (SMALL-SAMPLE)** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and fixture results (traditional autorouters, synthetic + open-source human-authored real-board oracles, plus 1 preliminary LLM routing agent pilot: `PCBRouteAgent + deepseek-flash`, `$0.031` off-peak; no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
->
-> *Renamed from OpenPCB to **OpenPCB Bench** on 2026-12-19 to avoid confusion with the unrelated OpenPCB.app desktop EDA editor; this project is a benchmark, not an editor, and is not affiliated with it.*
 
 [Submission rules / 提交规则](SUBMISSIONS.md) · [Human-Authored Oracles](reports/08_human_oracle_candidates.md) · [Source pilot](reports/source_pilot.md) · [Feedback study design](reports/feedback_study.md) · [Routing tasks / 三档布线题库](data/phase2/README.md)
 
@@ -14,7 +18,7 @@
 
 | Track / Evaluation | Sample, Budget & Fab Tier | Key Measured Result (`k/n`) | Scope Caveat |
 |---|---|---|---|
-| **Signature Track — Historical `v0.2.2`** (D4) | 1 base 4L board × 5 immutable `1.0 oz` variants (`CF0–CF4`, **`economy`**) | `v0.2.2` Joint: **Oracle `5/5`** (`0/5` EFDP) · **Freerouting v2.6.0 `2/5`** (`3/5` EFDP) · **PCBRouteAgent + `deepseek-flash` `1/5`** (`2/3` EFDP, `$0.031`) · **Naive `1/5`** (`4/5` EFDP) · **`kct` v0.30.0 `0/5`** | Historical boards contain `<135°` bends; under `v0.3.x` re-eval all drop to `0/5` Joint (see flip table below); all 3 DeepSeek routed boards committed for offline re-audit |
+| **Signature Track — Historical `v0.2.2`** (D4) | 1 base 4L board × 5 immutable `1.0 oz` variants (`CF0–CF4`, **`economy`**) | `v0.2.2` Joint: **Oracle `5/5`** (`0/5` EFDP) · **Freerouting v2.6.0 `2/5`** (`3/5` EFDP) · **PCBRouteAgent + `deepseek-flash` `1/5`** (`2/3` EFDP · n=3 · single agent · single model · legacy v0.2.2, `$0.031`) · **Naive `1/5`** (`4/5` EFDP) · **`kct` v0.30.0 `0/5`** | Historical boards contain `<135°` bends; under `v0.3.x` re-eval all drop to `0/5` Joint (see flip table below); all 3 DeepSeek routed boards committed for offline re-audit |
 | **Signature Track — Clean 135° `v0.3.x`** (D4-v0.3) | Same 5 immutable `1.0 oz` variants with 135°-chamfered reference geometry (`economy`) | `v0.3.3` Joint: **Physics Oracle `5/5`** (`0/5` EFDP) · **Naive `1/5`** (`4/5` EFDP) · **Freerouting v2.6.0 `0/5`** (`L2_FAB_TRACK_ANGLE` on `5/5`, EFDP `N/A 0/0`) · **`kct` v0.30.0 `0/5`** | Isolates L3 analytical electrical proxy checks on 135°-chamfered synthetic fixtures under `v0.3.3`; `CF3`/`CF4` pure single-variable, `CF1`/`CF2` compound |
 | **Human-Authored Real-Board Oracles** (D8) | `29` repos / `30` boards screened from `awesome-kicad-projects` (`v0.3.3`) | **`3/30` admitted** (`stack-chan` 2L `economy`, `racer-sensors` 4L `fine`, `jtag-wire-adapter` 2L `economy`; L1/L2 hard gates + `--schematic-parity` errors PASS [`stack-chan`: 6 non-blocking mechanical/logo `extra_footprint` warnings]; L3 `INDETERMINATE`, L4 not executed) + `2/30` near-misses | Open-source human-authored KiCad boards verified headlessly for L1/L2 + schematic parity only (not hardware-certified); tracks stripped for solver inputs; pinned by commit + SHA-256, not redistributed in git |
 | **Traditional Router Baseline (60 s Budget)** (D2) | `n=9` stratified boards, **60 s timeout**, **`economy`** (`≥0.30 mm` drill) | **Freerouting v2.6.0**: `7/9` 0-unconnected (`4.07 s` mean), `2/9` DRC-clean, Joint `[0/9, 2/9]` (`0` flips under `v0.3.x`) · **`kct` v0.30.0**: `1/9` 0-unconnected, `0/9` DRC-clean (`2` timeouts) | Fixed 60 s budget baseline only; not a global autorouter upper bound |
@@ -32,7 +36,7 @@ Re-evaluating the historical `v0.2.2` D2, D4, and D4b boards unmodified under `e
 | D4 Historical Freerouting v2.6.0 (`CF0–CF4`) | `5/5` | `0/5` | `2/5` | `0/5` | `3/5` | `N/A (0/0)` | `L2_FAB_TRACK_ANGLE` (`1×45°` or `1×90°` bend per board) |
 | D4 Historical Naive (`CF0–CF4`) | `5/5` | `0/5` | `1/5` | `0/5` | `4/5` | `N/A (0/0)` | `L2_FAB_TRACK_ANGLE` (historical `90°` & `124°` jogs; fixed in `D4-v0.3` → `5/5` Hard, `1/5` Joint, `4/5` EFDP) |
 | D4 Historical `kct` v0.30.0 (`CF0–CF4`) | `0/5` | `0/5` | `0/5` | `0/5` | `N/A (0/0)` | `N/A (0/0)` | `0` flips (already `0/5`) |
-| D4b Historical `PCBRouteAgent + deepseek-flash` | `3/5` | `0/5` | `1/5` | `0/5` | `2/3` | `N/A (0/0)` | `CF1/CF2/CF4` all fail **both** `L2_DRC_ISOLATED_COPPER` (floating `In1.Cu` GND pour) and `L2_FAB_TRACK_ANGLE` (`90°` bend) |
+| D4b Historical `PCBRouteAgent + deepseek-flash` | `3/5` | `0/5` | `1/5` | `0/5` | `2/3` · n=3 · single agent · single model · legacy v0.2.2 | `N/A (0/0)` | `CF1/CF2/CF4` all fail **both** `L2_DRC_ISOLATED_COPPER` (floating `In1.Cu` GND pour) and `L2_FAB_TRACK_ANGLE` (`90°` bend) |
 | D2 Traditional Router Baseline (`n=9`, Freerouting) | `2/9` | `2/9` | `[0/9, 2/9]` | `[0/9, 2/9]` | `[0/2, 2/2]` | `[0/2, 2/2]` | `0` flips (passing boards remain clean under `v0.3.x`) |
 
 > **Layer A vs. Layer B Attribution Note**: Real CF0–CF4 `.kicad_pcb` files had unique refdes (`U1/U2/J1/C1`) and valid multi-pin footprints (`C1` 2-pin, `U1/U2` 4-pin), while genuinely exhibiting `<135°` trace bends (**Layer A** — addressed by Judge `v0.3.0` + `D4-v0.3` + Human Oracles). Visual artifacts such as repeated `U1`/`C1` labels per pad or schematic-style symbols in static previews belong strictly to **Layer B** (website rendering) and do not affect board netlists or judge verdicts.
@@ -40,7 +44,7 @@ Re-evaluating the historical `v0.2.2` D2, D4, and D4b boards unmodified under `e
 ### Preliminary LLM Agent Pilot (`PCBRouteAgent + deepseek-flash`, CF0–CF4)
 
 - **Configuration & Wrapper Disclosures**: Evaluated `chip-ai-agent/PCBRouteAgent` (`arXiv:2611.08175`) with GPLv3 `PCBWorld-Engine` isolated inside Docker (exchanging only `.kicad_pcb`/JSON with unmodified `electrical-judge-v0.2.2`, `economy` tier). Model: **`deepseek-flash`** (`https://api.deepseek.com`), **non-thinking mode** (`thinking={"type": "disabled"}`, `max_tokens=8192`, `repair_rounds=4`), with wrapper **`executor_calls` overridden to `640`** (paper `bench` default `max(400, 80 * n_edges)`, overriding model-proposed `40 / 40 / 400` on CF1/CF2/CF4).
-- **Headline Results**: **Joint Pass `1/5` (`20.0%`)** · **Hard Gates `3/5` (`60.0%`)** · **Independent EFDP Audit `2/3` (`66.7%`)** · **15 LLM calls**, **234,280 total tokens** (`213,813` prompt [`90,240` cache hit / `123,573` miss] + `20,467` completion), **`$0.031` off-peak** (`$0.031087`; `$0.062174` peak).
+- **Headline Results**: **Joint Pass `1/5` (`20.0%`)** · **Hard Gates `3/5` (`60.0%`)** · **Independent EFDP Audit `2/3` (n=3 · single agent · single model · legacy v0.2.2)** · **15 LLM calls**, **234,280 total tokens** (`213,813` prompt [`90,240` cache hit / `123,573` miss] + `20,467` completion), **`$0.031` off-peak** (`$0.031087`; `$0.062174` peak).
 - **Small-Sample Preview Caveat**: Single model/config on 5 synthetic counterfactual variants from 1 base board; `CF0` and `CF3` failed `GlobalPlanner` validation after 4 repair rounds without producing a routed PCB (counted as `FAIL` in the 5-board Joint Pass Rate `1/5` and excluded from the `N_hard = 3` EFDP denominator). Do **not** extrapolate to general LLM PCB design capability or formal leaderboard claims.
 
 | Scenario | Global Plan | Routed Edges | Hard Gates | Joint | EFDP Audit | Tokens (`In / Out`) | Off-Peak Cost | Failed Rules |
@@ -50,7 +54,7 @@ Re-evaluating the historical `v0.2.2` D2, D4, and D4b boards unmodified under `e
 | `CF2_RefPlane_Split_Slot` | PASS (1r) | `8/8` | **PASS** | **FAIL** | **True** | `11,478 / 1,441` | `$0.0025` | `E2_RETURN_PATH_SPLIT` (`3.000 mm` split) |
 | `CF3_Current_Escalation_4A` | FAIL (5r) | `0/8` (unrouted) | — | **FAIL** | `N/A` | `74,038 / 5,968` | `$0.0091` | `GLOBAL_PLAN_VALIDATION_FAILED` (`V5/V6`) |
 | `CF4_FastEdge_Crosstalk_05ns` | PASS (2r) | `8/8` | **PASS** | **PASS** | **False** | `26,148 / 2,043` | `$0.0042` | — (`NEXT 0.0% ≤ 5.0%`) |
-| **Total (5 boards)** | **3/5** | **3× `8/8`** | **3/5** | **1/5 (20.0%)** | **2/3 (66.7%)** | **`213,813 / 20,467`** | **`$0.0311`** | Raw record: [results/04b_llm_agent_deepseek.json](results/04b_llm_agent_deepseek.json) |
+| **Total (5 boards)** | **3/5** | **3× `8/8`** | **3/5** | **1/5 (20.0%)** | **2/3** · n=3 · single agent · single model · legacy v0.2.2 | **`213,813 / 20,467`** | **`$0.0311`** | Raw record: [results/04b_llm_agent_deepseek.json](results/04b_llm_agent_deepseek.json) |
 
 ---
 
@@ -109,7 +113,7 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 | D3: Electrical Judge v0.3 | [reports/03_electrical_judge_v0.md](reports/03_electrical_judge_v0.md) | [results/03_judge_validation.json](results/03_judge_validation.json) | `scripts/03_judge_validation.py` |
 | D4: Signature Track (Historical v0.2.2 Frozen + v0.3.x Flip Ledger) | [reports/04_signature_track.md](reports/04_signature_track.md) | [results/04_signature_counterfactual.json](results/04_signature_counterfactual.json) | `scripts/04_signature_counterfactual.py --output-json data/samples/repro_runs/04_sig.json` |
 | D4-v0.3: Clean 135° Counterfactual Physics Baseline (v0.3.x) | README Flip Ledger & Table above | [results/04_signature_counterfactual_v030.json](results/04_signature_counterfactual_v030.json) | `scripts/04_signature_counterfactual_v030.py` |
-| D4b: LLM Agent Pilot (`PCBRouteAgent + deepseek-flash`) | README section above | [results/04b_llm_agent_deepseek.json](results/04b_llm_agent_deepseek.json) | Isolated PCBRouteAgent Docker + OpenPCB Judge (3 routed PCBs committed) |
+| D4b: LLM Agent Pilot (`PCBRouteAgent + deepseek-flash`) | README section above | [results/04b_llm_agent_deepseek.json](results/04b_llm_agent_deepseek.json) | Isolated PCBRouteAgent Docker + NutPCB Judge (3 routed PCBs committed) |
 | D5: Showcase Track (Maze Current PCB) | [reports/05_showcase_maze.md](reports/05_showcase_maze.md) · [Gerber ZIP](data/showcase_maze/maze_current_gerbers.zip) | [results/05_showcase_maze.json](results/05_showcase_maze.json) | `scripts/05_showcase_maze.py --output-json data/samples/repro_runs/05_showcase_maze.json` |
 | D6: Static Leaderboard Preview | [docs/index.html](docs/index.html) | [docs/data.json](docs/data.json) | `scripts/06_build_leaderboard.py` |
 | D7: Executive Feasibility Summary | [reports/07_executive_summary.md](reports/07_executive_summary.md) | — | — |
@@ -182,7 +186,7 @@ EFDP (**Electrical Failure rate after DRC Pass**) is an **independent meta-bench
 
 - **Small-Sample & Pilot Sizing Boundaries**:
   - D1 (`n=36` `open-schematics`, `n=24` `PCBench/PCBWorld`, `n=4` `PCBWorld` fixtures), D2 (`n=9` boards under a fixed 60 s per-board timeout budget), D3 (`n=4` annotated known-good fixtures -> one-sided 95% Clopper-Pearson FPR upper bound `52.7%`, plus `n=1` unannotated interval fixture and `n=13` mutations/regressions), and D4 (`1` base 4L board × `5` counterfactual variants) validate benchmark mechanics only and do **not** establish statistical ceilings or industrial-grade electrical reliability.
-  - **Known upstream KiCad caveat**: `1/24` legacy PCBench boards (`navelino_navelino/raw.kicad_pcb`) exhibits upstream KiCad 9.0.9 DRC count jitter across identical runs; all controlled OpenPCB Bench fixtures and `23/24` sampled PCBench boards produce deterministic canonical DRC hashes.
+  - **Known upstream KiCad caveat**: `1/24` legacy PCBench boards (`navelino_navelino/raw.kicad_pcb`) exhibits upstream KiCad 9.0.9 DRC count jitter across identical runs; all controlled NutPCB fixtures and `23/24` sampled PCBench boards produce deterministic canonical DRC hashes.
 - **Cost Model & Parameterized Fab Tiers**:
   - Cost uses a strictly offline **frozen BOM snapshot** ([data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json)) with `live_api_pricing_allowed = false`. Main leaderboard scope is capped at `≤ 8` copper layers.
   - Fab capability thresholds (`economy` `0.30 mm` vs `fine` `0.25 mm` drill) and their illustrative tier surcharges (`+$0` vs `+$12`) are read from `fab_tiers` in `frozen_bom_snapshot_v0.json`. The +$12 fine-tier surcharge is an illustrative benchmark cost assumption. It is not a verified manufacturer quotation. Fabrication yield tradeoffs are qualitative and have not been experimentally calibrated.

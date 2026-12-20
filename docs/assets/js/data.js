@@ -146,7 +146,7 @@ function adaptFromDataJson(raw) {
     api_cost_offpeak_usd: mUsd(isNum(llmTok.est_cost_offpeak_usd) ? llmTok.est_cost_offpeak_usd : null),
     api_cost_peak_usd: mUsd(isNum(llmTok.est_cost_peak_usd) ? llmTok.est_cost_peak_usd : null),
     judge_version: judgeVer,
-    bench_version: metaRaw.bench_version || 'openpcb-v0.3.3-preview',
+    bench_version: metaRaw.bench_version || null,
     kicad_version: kicadVer,
     layer_cap: intOrNull(metaRaw.max_main_leaderboard_layers),
     bom: 'frozen',
@@ -701,7 +701,7 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
-    { ver: 'Routing', date: '2026-12-20', commit: 'main', key: 'cl_routing' },
+    { ver: 'Routing', date: '2026-12-20', commit: '6dff933', key: 'cl_routing' },
     { ver: 'Web v0.3.4', date: '2026-12-20', commit: '62bae08', key: 'cl_6d4a3c6' },
     { ver: 'v0.3.3-web', date: '2026-12-20', commit: 'c54a545', key: 'cl_c54a545' },
     { ver: 'v0.3.3', date: '2026-12-20', commit: '5a1297c', key: 'cl_5a1297c' },

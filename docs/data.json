@@ -3349,7 +3349,7 @@
     },
     {
       "deliverable": "D4b: LLM Agent Pilot (PCBRouteAgent + deepseek-flash)",
-      "script": "Isolated PCBRouteAgent Docker + OpenPCB Judge (3 routed PCBs committed)",
+      "script": "Isolated PCBRouteAgent Docker + NutPCB Judge (3 routed PCBs committed)",
       "report": "README.md (LLM Agent Pilot section)",
       "json": "results/04b_llm_agent_deepseek.json"
     },

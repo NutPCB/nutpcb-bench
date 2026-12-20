@@ -12,9 +12,6 @@ function pcbBackground(){
  ${repeat(8,i=>`<rect x="${418+i*12}" y="538" rx="3" width="6" height="20"/>`)}
  </g><g opacity=".07" fill="none" stroke="#D98A4E" stroke-width="1.5"><path d="M0 354H122L188 420H236L264 448V590M640 354H560L486 280V245M450 0V40L408 82V118M450 640V594L528 516"/><rect x="481" y="234" width="10" height="10"/>${hole(264,596,6)+hole(408,124,6)+hole(532,512,6)+gndSym(408,130,1.05)}</g></pattern></defs><rect width="100%" height="100%" fill="url(#tile)"/></svg>`
 }
-function symbol(){
- return `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.7" aria-hidden="true"><path d="M15 4H9L3 10V25L10 32H25L32 25V13L27 8H23M11 23V15L15 11H18M17 25H22L25 22V18"/><circle cx="21" cy="5.8" r="3.2" fill="#07120D" stroke="#D98A4E"/><circle cx="11" cy="25" r="2.6" fill="#07120D"/><circle cx="24" cy="16" r="2.6" fill="#07120D"/></svg>`
-}
 function heroArt(){
  const paths=[],pads=[];
  function route(d,x,y,b=false){
@@ -63,13 +60,13 @@ function heroArt(){
  ${repeat(5,i=>part(51+i*15,41,11,6)+part(340+i*16,172,12,6)+part(165+i*24,282,16,6))}
  ${repeat(4,i=>part(13,159+i*13,24,8)+part(126,117+i*15,18,8)+part(292,122+i*14,16,7))}
  <g fill="none" stroke="#9fcab2" stroke-width="1.4" opacity=".82">${gndSym(139,255,.72)+gndSym(408,42,.72)}</g>
- <g fill="#badbc6" font-family="monospace" font-size="8" opacity=".88"><text x="62" y="88">U2</text><text x="359" y="98">U3</text><text x="150" y="86">U1</text><text x="333" y="257">J4</text><text x="316" y="44">J1</text><text x="48" y="263">J2</text><text x="316" y="285" letter-spacing="1.5">OPENPCB</text></g>
+ <g fill="#badbc6" font-family="monospace" font-size="8" opacity=".88"><text x="62" y="88">U2</text><text x="359" y="98">U3</text><text x="150" y="86">U1</text><text x="333" y="257">J4</text><text x="316" y="44">J1</text><text x="48" y="263">J2</text><text x="316" y="285" letter-spacing="1.5">NutPCB</text></g>
  <g transform="translate(225 153)">${repeat(4,j=>`<g transform="rotate(${90*j})">${repeat(20,i=>`<rect x="${-57+6*i}" y="-73" width="3.6" height="20" rx=".8" fill="url(#gold)" stroke="#724122" stroke-width=".4"/>`)}</g>`)}
  <rect x="-62" y="-61" width="124" height="124" rx="5" fill="#040709" stroke="#7e8f89"/>
  <rect x="-59" y="-67" width="124" height="124" rx="5" fill="url(#die)" stroke="#81968b" stroke-width="1.4"/>
  <rect x="-53" y="-61" width="112" height="112" rx="4" fill="none" stroke="#536659" opacity=".45"/>
- <circle cx="-45" cy="-53" r="3" fill="#99b9a6"/><g transform="translate(-21 -39) scale(1.35)" color="#88ffc1">${symbol().replace('<svg ','<svg width="36" height="36" ')}</g>
- <text x="3" y="29" fill="#b2c7bc" font-family="monospace" text-anchor="middle" letter-spacing="1.8" font-size="10">OPENPCB</text></g>
+ <circle cx="-45" cy="-53" r="3" fill="#99b9a6"/><image href="assets/img/nutpcb.svg" x="-21" y="-39" width="48" height="48"/>
+ <text x="3" y="29" fill="#b2c7bc" font-family="monospace" text-anchor="middle" letter-spacing="1.8" font-size="10">NutPCB</text></g>
  <path class="break" d="M328 190H370L401 221H427" fill="none" stroke="#39ff88" stroke-width="4"/>
  </g>
  <g class="sym-key" transform="translate(22 332)" fill="none" stroke="#8ab89f" stroke-width="1.5" opacity=".78">

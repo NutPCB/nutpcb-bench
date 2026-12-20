@@ -1,4 +1,4 @@
-# Deliverable 7: OpenPCB Bench v0.2.1 Executive Feasibility Summary
+# Deliverable 7: NutPCB v0.2.1 Executive Feasibility Summary
 
 - **Release Decision**:
   - Continue internal R&D & Counterfactual Physics Track development: **GO**

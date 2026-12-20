@@ -1,6 +1,6 @@
 # Source pilot · 15 boards, 2 public routing tasks
 
-At [3aad986](https://github.com/imyuniverse/openpcb-bench/commit/3aad986bb029768a797df44c5feadb797930a519), we selected nine public projects by availability of editable designs and variety of circuits. The sampling unit below is a board. Multiple boards share a project. These counts describe this convenience sample only.
+At [3aad986](https://github.com/NutPCB/nutpcb-bench/commit/3aad986bb029768a797df44c5feadb797930a519), we selected nine public projects by availability of editable designs and variety of circuits. The sampling unit below is a board. Multiple boards share a project. These counts describe this convenience sample only.
 
 | Collection | Projects | Boards | KiCad load | Raw DRC clean | Clean + pin match | Admitted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

@@ -6,7 +6,6 @@ body.open{overflow:hidden}
 [hidden],.off{display:none!important}
 #pcb{position:fixed;inset:0;z-index:0;pointer-events:none;width:100%;height:100%}
 #pcb:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 48% 48%,transparent 30%,#05080a55 75%,var(--bg-0))}
-#fx{position:fixed;inset:0 auto auto 0;pointer-events:none;z-index:0;width:512px;height:512px;contain:strict;will-change:transform,opacity}
 #pcb{background:radial-gradient(#39ff8812 .85px,transparent 1px) 0 0/28px 28px}
 main,footer{position:relative;z-index:1}
 main{padding-top:calc(var(--nav) + env(safe-area-inset-top));min-height:75vh}

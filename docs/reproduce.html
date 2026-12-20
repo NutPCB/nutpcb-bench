@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>复现 · OpenPCB Bench</title>
+<title>复现 · NutPCB · 板栗</title>
 <meta name="description" content="在本地重算布线基线和判定结果，核对单 agent 试点的原始记录。">
-<meta property="og:title" content="复现 · OpenPCB Bench">
+<meta property="og:title" content="复现 · NutPCB · 板栗">
 <meta property="og:description" content="在本地重算布线基线和判定结果，核对单 agent 试点的原始记录。">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="OpenPCB Bench">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%2307120D%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%2339FF88%22%20stroke-width%3D%223%22%20d%3D%22M20%205H11L5%2011V22L11%2028H21L27%2022V14H15%22/%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%225%22%20r%3D%223%22%20fill%3D%22%23D98A4E%22/%3E%3C/svg%3E">
+<meta property="og:site_name" content="NutPCB · 板栗">
+<link rel="canonical" href="https://nutpcb.com/reproduce.html">
+<meta property="og:url" content="https://nutpcb.com/reproduce.html">
+<link rel="icon" type="image/svg+xml" href="assets/img/nutpcb.svg">
 <link rel="preload" as="fetch" href="./data.json" crossorigin>
 <link rel="stylesheet" href="assets/css/theme.css">
 <link rel="stylesheet" href="assets/css/base.css">
@@ -22,16 +24,15 @@
 <script defer src="assets/js/i18n.js"></script>
 <script defer src="assets/js/data.js"></script>
 <script defer src="assets/js/bg-pcb.js"></script>
-<script defer src="assets/js/cursor-fx.js"></script>
 <script defer src="assets/js/count-up.js"></script>
 <script defer src="assets/js/local-check.js"></script>
 <script defer src="assets/js/app.js"></script>
 </head>
 <body data-page="reproduce">
 <a class="skip" href="#main" data-i18n="skip">跳至主内容</a>
-<div id="pcb" aria-hidden="true"></div><canvas hidden id="fx" aria-hidden="true"></canvas>
+<div id="pcb" aria-hidden="true"></div>
 <header></header>
-<main id="main" tabindex="-1"><div class="loading" role="status">OpenPCB Bench</div></main>
+<main id="main" tabindex="-1"><div class="loading" role="status">NutPCB · 板栗</div></main>
 <footer></footer>
 </body>
 </html>

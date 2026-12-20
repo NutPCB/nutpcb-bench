@@ -1,10 +1,10 @@
-# Submitting to OpenPCB Bench
+# Submitting to NutPCB
 
 This public preview is unsealed. The site displays results. There is no live hidden round or upload service. These rules apply to new entries. They do not change historical results.
 
 ## Publication and credit
 
-By submitting, you agree that OpenPCB Bench may evaluate, reproduce, analyse and publish your results and execution traces for research, including in papers and supporting materials, with credit to the display name, team or handle you supply. For hidden tasks this permission is limited by the aggregate-only rule below. Credit identifies the entry and its contributors and does not imply paper co-authorship.
+By submitting, you agree that NutPCB may evaluate, reproduce, analyse and publish your results and execution traces for research, including in papers and supporting materials, with credit to the display name, team or handle you supply. For hidden tasks this permission is limited by the aggregate-only rule below. Credit identifies the entry and its contributors and does not imply paper co-authorship.
 
 Submit only material you are entitled to share for this purpose. Remove credentials, personal data and confidential or third-party content you cannot license. Retain upstream attribution, licences and notices. An execution trace records observable actions, tool inputs and outputs, changes, retries, timings and resource use. Private reasoning and API keys are never requested.
 

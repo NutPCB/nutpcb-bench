@@ -41,7 +41,7 @@
 .equation{font-size:clamp(16px,2vw,25px);padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--line-2)}
 .equation b,.axis .num{color:var(--copper-hi)}
 .trace{fill:var(--bg-1);stroke:var(--c);stroke-width:2;width:54px;margin-bottom:20px}
-.cards a>.icon{position:absolute;right:20px;top:26px;color:var(--text-2)}
+.cards a.panel>.icon{position:absolute;right:20px;top:26px;color:var(--text-2)}
 .panel.local{display:grid;grid-template-columns:55% 45%;align-items:center;padding:36px}
 .panel.local .grid{grid-template-columns:repeat(2,1fr);gap:22px}
 .panel.local .icon{color:var(--green);width:24px;height:24px;margin-bottom:14px}
@@ -259,8 +259,8 @@ summary{padding:18px 24px}details p{padding:0 24px 12px}
  .diagram{font-size:12px}
 }
 @media(max-width:370px){
- .top .brand{width:89px;white-space:normal;line-height:1.05}
- .top .brand svg{flex:none}
+ .top .brand-zh{display:none}
+ .top .brand img{flex:none}
  .top .tools{margin-left:auto}
 }
 @media(hover:none),(pointer:coarse),(prefers-reduced-motion:reduce),(max-width:719px){
@@ -357,11 +357,6 @@ section.tracks{padding:clamp(32px,4vw,56px) 0}
  .previewGrid>.grid{grid-template-columns:1fr 1fr}
  .previewGrid>.grid a:last-child{grid-column:1/-1}
 }
-/* Let copper cross the illustration while body text and controls stay above it. */
-body[data-page=index] main{z-index:auto}
-body[data-page=index] #fx{z-index:1}
-body[data-page=index] :is(.challenge-link,section:not(.hero),footer){z-index:2}
-body[data-page=index] .challenge-link{position:relative}
 @media(min-width:1101px){.summaries.clean{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:720px){.tabs{gap:16px;flex-wrap:wrap;font-size:14px}.tabs a{min-height:44px}}
 .splitCell{display:flex;flex-direction:column;gap:2px}
@@ -412,10 +407,11 @@ body[data-page=challenges] .target strong{font-size:36px}
 .miniTable td:last-child{white-space:normal;min-width:130px;color:var(--text-2);line-height:1.35}
 @media(max-width:960px){.miniTable table{min-width:460px}}
 .fr-note{font-size:12px;color:var(--text-2);margin:2px 0 0;line-height:1.5}
-.data-spec-strip{margin-top:20px}
+.task-entry{margin-block:24px}
+.data-spec-strip{margin-top:0}
 .data-spec-strip .panel{padding:16px}
 .data-spec-strip strong{font-size:20px;margin:6px 0 4px}
-.data-spec-strip .actions{gap:12px;margin-top:6px}
+.data-spec-strip .actions{gap:4px 16px;margin-top:6px}
 /* Solvers taxonomy, tag pills, & responsive concept animations */
 .solver-filter-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 4px}
 .tag-btn{min-height:36px;padding:0 10px;border:1px solid var(--line-2);border-radius:6px;font:12px var(--mono);color:var(--text-2);background:var(--bg-1)}

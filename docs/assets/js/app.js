@@ -16,8 +16,9 @@ const icons={
  search:'M10 3a7 7 0 1 0 .1 0M15 15l6 6'
 };
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
-const btn=(k,href,cl='ghost',i='arrow')=>`<a class="btn ${cl}" href="${href}">${T(k)}${i?icon(i):''}</a>`;
-const brand=()=>`<a class="brand" href="index.html">${symbol()}OpenPCB Bench</a>`;
+const externalAttrs=href=>/^https?:\/\//i.test(href)?' target="_blank" rel="noopener noreferrer"':'';
+const btn=(k,href,cl='ghost',i='arrow')=>`<a class="btn ${cl}" href="${href}"${externalAttrs(href)}>${T(k)}${i?icon(i):''}</a>`;
+const brand=()=>`<a class="brand" href="index.html"><img width="32" height="32" src="assets/img/nutpcb.svg" alt="">NutPCB${lang==='zh'?'<span class="brand-zh">板栗</span>':''}</a>`;
 const chip=(k,c=k)=>`<span class="chip ${c}">${({pass:'✓ ',fail:'✕ ',pending:'◌ ',review:'◌ ',reference:'◇ ',measured:'✓ ',local:'✓ ',outside:'— ',pending_bench_test:'◌ '})[k]||''}${T(k)}</span>`;
 const section=(k,body,action='',id='',cl='')=>`<section class="${cl}" ${id?'id="'+id+'"':''}><div class="sectHead">${T(k,'h2')}${action}</div>${body}</section>`;
 const link=(path,body)=>path&&cfg.REPO_URL?`<a class="link" href="${cfg.REPO_URL}/blob/${D.meta.commit}/${esc(path)}" target="_blank" rel="noopener noreferrer">${body}${icon('ext')}</a>`:'<span class="muted">'+(path?body:'—')+'</span>';
@@ -33,11 +34,11 @@ function head(){
  ${cfg.REPO_URL?`<a class="repo" href="${cfg.REPO_URL}" target="_blank" rel="noopener noreferrer" ${label('repo')} data-tip="GitHub"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.08c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.58 1.2 3.2.92.1-.71.38-1.2.69-1.48-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.6 10.6 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.22 2.63.11 2.91a4.3 4.3 0 0 1 1.13 2.95c0 4.23-2.57 5.16-5.02 5.43.4.34.74 1.01.74 2.04v3.05c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>`:''}
  <button id="burger" aria-controls="nav" aria-expanded="false" ${label('menu')}>${icon('menu')}</button></div></div>`;
  const m=D.meta;
- $('footer').innerHTML=`<div class="wrap"><div class="footgrid"><div>${brand()}${T('motto','p')}<a class="link" href="${cfg.REPO_URL}/blob/main/SUBMISSIONS.md" target="_blank" rel="noopener noreferrer">${T('submissions')}${icon('ext')}</a></div><nav>${nav()}</nav><div>${T('footerGuide','p')}${btn('challenges','challenges.html')}</div></div>
- <small class="versions">${esc(m.bench_version||'—')} · ${esc(m.judge_version||'—')} · KiCad ${esc(m.kicad_version||'—')} · Freerouting ${esc(D.repro.toolchain[1]?.version||'—')} · kct ${esc(D.repro.toolchain[2]?.version||'—')} · ${T('pastJudge')} ${esc(D.raw?.llm_agent_pilot?.judge_version||'—')} · build ${esc(m.build_date||'—')}</small></div>`
+ $('footer').innerHTML=`<div class="wrap"><div class="footgrid"><div><a class="brand" href="index.html">NutPCB</a> <small class="former">formerly OpenPCB Bench</small>${T('motto','p')}<a class="link" href="${cfg.REPO_URL}/blob/main/SUBMISSIONS.md" target="_blank" rel="noopener noreferrer">${T('submissions')}${icon('ext')}</a></div><nav>${nav()}</nav><div>${T('footerGuide','p')}${btn('challenges','challenges.html')}</div></div>
+ <small class="versions">${esc(typeof m.bench_version==='string'&&m.bench_version?m.bench_version.replace(/^openpcb-/i,'NutPCB '):'—')} · ${esc(m.judge_version||'—')} · KiCad ${esc(m.kicad_version||'—')} · Freerouting ${esc(D.repro.toolchain[1]?.version||'—')} · kct ${esc(D.repro.toolchain[2]?.version||'—')} · ${T('pastJudge')} ${esc(D.raw?.llm_agent_pilot?.judge_version||'—')} · build ${esc(m.build_date||'—')}</small></div>`
 }
 function pageHead(extra=''){
- return `<div class="pagehead" data-fx="calm"><p class="cap eyebrow">${page==='efdp'?T('auditCap'):'OpenPCB Bench &nbsp; / &nbsp; '+T(page)}</p><div class="row">${T(page==='solvers'?'solversH':page,'h1')}${extra}</div>${T(page+'Desc','p','lead')}</div>`
+ return `<div class="pagehead" data-fx="calm"><p class="cap eyebrow">${page==='efdp'?T('auditCap'):'NutPCB &nbsp; / &nbsp; '+T(page)}</p><div class="row">${T(page==='solvers'?'solversH':page,'h1')}${extra}</div>${T(page+'Desc','p','lead')}</div>`
 }
 function formula(){
  return `<div class="panel formula" data-fx="calm"><p class="cap">Electrical Failure rate after DRC Pass</p><div class="equation"><b>EFDP</b> ∈ [ N<sub>efdp</sub> / N<sub>hard</sub>, (N<sub>efdp</sub> + N<sub>indet</sub>) / N<sub>hard</sub> ]</div>
@@ -186,7 +187,7 @@ function table(headers,rows,cl=''){
 function countCard(k,n,d,extra=''){
  const ok=n?.value!=null&&d?.value!=null&&d.value>0;
  const d3Json=delivery('D3')?.raw_json;
- return `<a class="panel" href="${d3Json?`${cfg.REPO_URL}/blob/${D.meta.commit}/${d3Json}`:'#'}" target="_blank" rel="noopener">${T(k,'h3')}<strong>${ok?metric(n)+' / '+metric(d):'<span class="num">—</span>'}</strong>${ok?bar(real(100*n.value/d.value)):''}${T(k+'D','p')}${extra?`<small class="mono muted">${extra}</small>`:''}</a>`
+ return `<a class="panel" href="${d3Json?`${cfg.REPO_URL}/blob/${D.meta.commit}/${d3Json}`:'#'}" target="_blank" rel="noopener noreferrer">${T(k,'h3')}<strong>${ok?metric(n)+' / '+metric(d):'<span class="num">—</span>'}</strong>${ok?bar(real(100*n.value/d.value)):''}${T(k+'D','p')}${extra?`<small class="mono muted">${extra}</small>`:''}</a>`
 }
 function baselineSplit(){
  const c=D.comparison;
@@ -259,7 +260,7 @@ function dataPage(){
   <div class="panel"><div class="cap">${T('hoAdmitted')}</div><strong>${hoAdm!=null&&hoTot!=null?`${hoAdm} / ${hoTot}`:'—'}</strong><div class="hint">${T('hoScopeVal')}</div></div>
   <div class="panel"><div class="cap">${T('quickJump')}</div><div class="actions">${btn('enterChallenges','challenges.html','ghost')}${btn('view','leaderboard.html','ghost')}</div></div>
  </div>`;
- return pageHead()+btn('rtTitle','challenges.html#routing-tasks')+quickStrip+(D.boards.length?viewer():T('noBoard','p'))+
+ return pageHead()+`<div class="task-entry">${btn('rtTitle','challenges.html#routing-tasks')}</div>`+quickStrip+(D.boards.length?viewer():T('noBoard','p'))+
  section('splitCompare',baselineSplit(),raw('D4c'),'baseline-compare')+
  humanOraclesSection()+
  section('funnel',T('funnelD','p')+`<div class="funnel">${table([T('dataset'),T('samplesLabel'),...keys.slice(1).map(k=>T(k))],fs.map(r=>[r.name,...keys.map(k=>metric(r[k],'dash'))]))}<div class="panel">${fs.map(r=>`<b class="mono">${r.name}</b>${keys.map(k=>{const pct=r.n?.value&&r[k]?.value!=null?100*r[k].value/r.n.value:null;return `<div class="row">${k==='n'?T('samplesLabel'):T(k)}${pct!=null?bar(real(pct)):''}${metric(r[k],'dash')}</div>`}).join('')}`).join('')}</div></div>`,raw('D1'))+
@@ -274,7 +275,7 @@ function reproduce(){
 function changelogPage(){
  const list=(D.changelog||[]).map(item=>{
   const lines=String(t(item.key)).split('\n').filter(Boolean);
-  const cLink=item.commit==='main'?`<a class="link" href="${cfg.REPO_URL}/commits/main" target="_blank" rel="noopener noreferrer">main${icon('ext')}</a>`:`<a class="link" href="${cfg.REPO_URL}/commit/${esc(item.commit)}" target="_blank" rel="noopener noreferrer">${esc(item.commit)}${icon('ext')}</a>`;
+  const cLink=`<a class="link" href="${cfg.REPO_URL}/commit/${esc(item.commit)}" target="_blank" rel="noopener noreferrer">${esc(item.commit)}${icon('ext')}</a>`;
   return `<article class="panel cl-card"><div class="row"><div class="cl-head"><span class="chip measured">${esc(item.ver)}</span><span class="mono muted">${esc(item.date)}</span></div>${cLink}</div><ul class="cl-list">${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></article>`;
  }).join('');
  return pageHead()+`<section class="cl-timeline">${list}</section>`;
@@ -371,10 +372,14 @@ function observeArt(){
  },{rootMargin:'150px'});
  targets.forEach(x=>artwork.observe(x))
 }
+function progress(){
+ const y=scrollY/(document.documentElement.scrollHeight-innerHeight||1);
+ document.documentElement.style.setProperty('--progress',100*y+'%')
+}
+addEventListener('scroll',progress,{passive:true});
 function startEffects(){
  pcbBackground();
  document.body.classList.add('effects');
- cursorFX()
 }
 document.addEventListener('visibilitychange',()=>document.body.classList.toggle('paused',document.hidden));
 loadSite().then(()=>{

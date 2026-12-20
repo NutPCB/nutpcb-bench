@@ -267,7 +267,7 @@ def build_maze_pcb(
         tracks.append(TrackDef(15.0, 16.0, 15.0, y_top, 0.40, "F.Cu", 2))
 
     silk_texts = [
-        ("OPENPCB v0 SHOWCASE: MAZE CURRENT", 40.0, 5.5, 1.8),
+        ("NutPCB SHOWCASE: MAZE CURRENT", 40.0, 5.5, 1.8),
         ("5V IN -> UNIQUE COPPER PATH -> LED (ZERO SHORTS)", 40.0, 9.5, 1.1),
         ("START", 7.5, 11.5, 1.2),
         ("GOAL", 71.5, 61.0, 1.2),
@@ -342,7 +342,7 @@ def render_maze_png(meta: dict[str, Any], out_png: Path) -> None:
     ax.scatter([71.5], [66.0], s=80, marker="s", color="#94a3b8", edgecolor="white", zorder=5)
     ax.scatter([71.5], [72.0], s=100, marker="D", color="#22c55e", edgecolor="white", zorder=6)
 
-    ax.text(40, 4.5, "OPENPCB v0 SHOWCASE — MAZE CURRENT (80×80 mm, 2L FR4)", color="#f8fafc", ha="center", va="center", fontsize=10.5, fontweight="bold")
+    ax.text(40, 4.5, "NutPCB SHOWCASE — MAZE CURRENT (80×80 mm, 2L FR4)", color="#f8fafc", ha="center", va="center", fontsize=10.5, fontweight="bold")
     ax.text(40, 8.8, f"Path: {meta['solution_path_length_mm']} mm | R_cu: {meta['expected_dc_resistance_ohm']} Ω | I_LED: {meta['expected_led_current_ma']} mA | DRC: 0 err / 0 shorts", color="#cbd5e1", ha="center", va="center", fontsize=8.2)
     ax.text(7.5, 12.2, "5V IN", color="#fde047", ha="center", fontsize=8, fontweight="bold")
     ax.text(71.5, 62.0, "R1+LED", color="#4ade80", ha="center", fontsize=8, fontweight="bold")

@@ -143,7 +143,7 @@ function counter(clean){
   const tip=m?.failed_rules?.length?` title="${esc(m.failed_rules.join(', '))}"`:'';
   const rawJson=delivery(r.repro_ref)?.raw_json;
   const href=r.repro_ref!=='D4'?(rawJson?cfg.REPO_URL+'/blob/'+D.meta.commit+'/'+rawJson:'#'):`data.html#board=${v.id}-${r.solver_id}`;
-  return `<a href="${href}" class="heat"${tip} data-heat="${empty?'transparent':m.value===0?'#ff4d5e2e':m.value===100?'#39ff882e':'hsla('+(m.value<=50?m.value*.8:40+(m.value-50)*2)+',90%,55%,.18)'}">${empty?'—':(m.value===100?'✓ ':m.value===0?'✕ ':'')+T(m.value?'pass':'fail')}</a>`
+  return `<a href="${href}"${externalAttrs(href)} class="heat"${tip} data-heat="${empty?'transparent':m.value===0?'#ff4d5e2e':m.value===100?'#39ff882e':'hsla('+(m.value<=50?m.value*.8:40+(m.value-50)*2)+',90%,55%,.18)'}">${empty?'—':(m.value===100?'✓ ':m.value===0?'✕ ':'')+T(m.value?'pass':'fail')}</a>`
  };
  const th=r=>!r.solver_id||r.degraded?'<b>—</b>':(r.repro_ref==='D4b'?T('pilot')+' · DeepSeek':T(r.solver_id)+(r.verification==='reference'?' '+chip('reference'):''));
  const vtitle=v=>{
@@ -176,7 +176,7 @@ function counter(clean){
   const href=rawJson?`${cfg.REPO_URL}/blob/${D.meta.commit}/${rawJson}`:'#';
   const d4bEf=r.repro_ref==='D4b'?D.efdp.per_solver.find(x=>x.track==='D4b'&&x.solver_id===r.solver_id):null;
   const hasD4bEf=Boolean(d4bEf?.rate&&(d4bEf.rate.value!=null||d4bEf.rate.lo!=null));
-  return `<a class="panel" href="${href}" target="_blank" rel="noopener"><div>${th(r)}</div><strong>${metric(r.joint_count,'ratio')}</strong>${score(r)}${clean&&r.hard_gates?`<small class="muted">${T('hardCount')} ${metric(r.hard_gates,'ratio')} · EFDP ${metric(r.efdp_rate)}</small>`:''}${r.repro_ref==='D4b'?`<small class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} · EFDP ${metric(d4bEf?.rate)}${hasD4bEf?` (${T('pilotEfdpBadge')})`:''}</small>`:''}</a>`;
+  return `<a class="panel" href="${href}" target="_blank" rel="noopener noreferrer"><div>${th(r)}</div><strong>${metric(r.joint_count,'ratio')}</strong>${score(r)}${clean&&r.hard_gates?`<small class="muted">${T('hardCount')} ${metric(r.hard_gates,'ratio')} · EFDP ${metric(r.efdp_rate)}</small>`:''}${r.repro_ref==='D4b'?`<small class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} · EFDP ${metric(d4bEf?.rate)}${hasD4bEf?` (${T('pilotEfdpBadge')})`:''}</small>`:''}</a>`;
  };
  return header+
   `<div class="grid four cards summaries${clean?' clean':''}">${rs.map(cardHtml).join('')}</div>`+

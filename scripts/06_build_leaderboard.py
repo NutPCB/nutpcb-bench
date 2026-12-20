@@ -10,7 +10,6 @@ and RSI v0 task/judge versioning & failure-pool index (human gate required).
 from __future__ import annotations
 
 import json
-import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -337,7 +336,7 @@ def build_data_payload() -> dict[str, Any]:
             {"deliverable": "D3: Electrical Judge v0 Validation", "script": "scripts/03_judge_validation.py", "report": "reports/03_electrical_judge_v0.md", "json": "results/03_judge_validation.json"},
             {"deliverable": "D4: Signature Track (Counterfactual Physics — Historical v0.2.2 Frozen)", "script": "scripts/04_signature_counterfactual.py --output-json data/samples/repro_runs/04_sig.json", "report": "reports/04_signature_track.md", "json": "results/04_signature_counterfactual.json"},
             {"deliverable": "D4-v0.3: Clean 135° Counterfactual Physics Baseline (v0.3.x)", "script": "scripts/04_signature_counterfactual_v030.py", "report": "README.md (Judge v0.3 section)", "json": "results/04_signature_counterfactual_v030.json"},
-            {"deliverable": "D4b: LLM Agent Pilot (PCBRouteAgent + deepseek-flash)", "script": "Isolated PCBRouteAgent Docker + OpenPCB Judge (3 routed PCBs committed)", "report": "README.md (LLM Agent Pilot section)", "json": "results/04b_llm_agent_deepseek.json"},
+            {"deliverable": "D4b: LLM Agent Pilot (PCBRouteAgent + deepseek-flash)", "script": "Isolated PCBRouteAgent Docker + NutPCB Judge (3 routed PCBs committed)", "report": "README.md (LLM Agent Pilot section)", "json": "results/04b_llm_agent_deepseek.json"},
             {"deliverable": "D5: Showcase Track (Maze Current PCB)", "script": "scripts/05_showcase_maze.py --output-json data/samples/repro_runs/05_maze.json", "report": "reports/05_showcase_maze.md", "json": "results/05_showcase_maze.json"},
             {"deliverable": "D6: Static GitHub Leaderboard MVP", "script": "scripts/06_build_leaderboard.py", "report": "docs/index.html", "json": "docs/data.json"},
             {"deliverable": "D7: Executive One-Page Summary", "script": "N/A", "report": "reports/07_executive_summary.md", "json": "N/A"},
@@ -351,7 +350,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenPCB Bench v0.2 — Physics-Grounded PCB Design Benchmark (Unsealed Research Preview)</title>
+  <title>NutPCB v0.2 — Physics-Grounded PCB Design Benchmark (Unsealed Research Preview)</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -436,10 +435,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
   <header>
     <div class="title-row">
-      <h1>OpenPCB Bench v0 <span style="color:var(--accent);font-weight:400;">Feasibility Benchmark</span></h1>
+      <h1>NutPCB v0 <span style="color:var(--accent);font-weight:400;">Feasibility Benchmark</span></h1>
       <div>
         <span class="badge warn" id="b-verify">UNSEALED</span>
-        <span class="badge" id="b-bench">openpcb-v0</span>
+        <span class="badge" id="b-bench">NutPCB</span>
         <span class="badge audit" id="b-judge">judge-v0</span>
       </div>
     </div>
@@ -608,7 +607,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       </p>
       <div class="two-col">
         <div>
-          <img class="showcase-img" src="assets/maze_current_preview.png" alt="OpenPCB Bench v0 Showcase Maze Current PCB" />
+          <img class="showcase-img" src="assets/img/maze_current_preview.png" alt="NutPCB v0 Showcase Maze Current PCB" />
         </div>
         <div id="maze-details"></div>
       </div>
@@ -634,12 +633,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   </main>
 
   <footer>
-    <div>OpenPCB Bench v0 Feasibility Experiment · Static GitHub Pages Preview · No Live BOM Pricing · No Secrets / No Hidden Tests</div>
+    <div>NutPCB v0 Feasibility Experiment · Static GitHub Pages Preview · No Live BOM Pricing · No Secrets / No Hidden Tests</div>
     <div id="gen-time"></div>
   </footer>
 
   <script>
-    const DATA = __OPENPCB_DATA_JSON__;
+    const DATA = __NUTPCB_DATA_JSON__;
 
     function pct(x) { return x === null || x === undefined ? 'N/A' : (x * 100).toFixed(1) + '%'; }
     function fmtInterval(iv) {
@@ -669,7 +668,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     // Header meta
     document.getElementById('b-verify').textContent = DATA.meta.verification_status;
-    document.getElementById('b-bench').textContent = DATA.meta.bench_version;
+    document.getElementById('b-bench').textContent = DATA.meta.bench_version.replace(/^openpcb-/i, 'NutPCB ');
     document.getElementById('b-judge').textContent = DATA.meta.judge_version;
     document.getElementById('gen-time').textContent = 'Generated UTC: ' + DATA.generated_at_utc;
 
@@ -787,7 +786,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       document.getElementById('llm-pilot-box').innerHTML = `
         <div class="audit-box" style="margin-bottom:10px;">
           <strong>Preliminary LLM Agent Pilot Disclosure (Small-Sample Unsealed Preview):</strong>
-          <code>${lp.solver.display_name}</code> via <code>${lp.solver.agent_framework}</code> in isolated GPLv3 <code>PCBWorld-Engine</code> Docker container (file/JSON exchange only; OpenPCB Judge <code>${lp.judge_version}</code> untouched).
+          <code>${lp.solver.display_name}</code> via <code>${lp.solver.agent_framework}</code> in isolated GPLv3 <code>PCBWorld-Engine</code> Docker container (file/JSON exchange only; NutPCB Judge <code>${lp.judge_version}</code> untouched).
           <strong>Config:</strong> <code>model=${lp.solver.model}</code>, <code>thinking=${lp.solver.thinking_mode}</code>, <code>max_tokens=${lp.solver.max_tokens}</code>, <code>repair_rounds=${lp.solver.repair_rounds}</code>, wrapper <code>executor_calls=${lp.solver.executor_calls_override.effective_value_cf0_cf4}</code> (paper bench default <code>max(400, 80*n_edges)</code>, overriding model-proposed 40/40/400 on CF1/CF2/CF4).
           <strong>Outcome:</strong> Joint <strong>${agg.joint_pass_definite}/${agg.n_tasks} (20.0%)</strong>, Hard Gates <strong>${agg.hard_gate_pass_count}/${agg.n_tasks}</strong> (CF0 &amp; CF3 failed global plan validation after 4 repair rounds with no routed PCB), EFDP <strong>${agg.meta_audit_efdp.efdp_failures_n}/${agg.meta_audit_efdp.drc_passed_n} (66.7%)</strong>.
           <strong>Usage:</strong> ${tot.llm_calls} calls, ${tot.total_tokens.toLocaleString()} tokens (${tot.prompt_tokens.toLocaleString()} in / ${tot.completion_tokens.toLocaleString()} out), <strong>$${tot.est_cost_offpeak_usd.toFixed(3)} off-peak</strong> ($${tot.est_cost_peak_usd.toFixed(3)} peak).
@@ -864,19 +863,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 def main() -> None:
     payload = build_data_payload()
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
-    img_dir = DOCS_DIR / "assets" / "img"
-    img_dir.mkdir(parents=True, exist_ok=True)
+    # The website ships branded previews. Keep the original fabrication archive intact.
+    for filename in ("maze_current_preview.png", "maze.webp"):
+        if not (DOCS_DIR / "assets" / "img" / filename).is_file():
+            raise FileNotFoundError(f"Missing website preview: {filename}")
 
-    # Copy Maze Current preview PNG into multi-page site's docs/assets/img/
-    src_png = ROOT / "data" / "showcase_maze" / "maze_current_preview.png"
-    if src_png.exists():
-        shutil.copy2(src_png, img_dir / "maze_current_preview.png")
-
-    # Write single source of truth docs/data.json (NEVER overwrite the 6-page static HTML site!)
+    # Only refresh the derived data, leaving the eight static pages intact.
     data_out = DOCS_DIR / "data.json"
     data_out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    expected_pages = ("index.html", "leaderboard.html", "solvers.html", "efdp.html", "data.html", "reproduce.html")
+    expected_pages = ("index.html", "leaderboard.html", "solvers.html", "efdp.html", "data.html", "reproduce.html", "challenges.html", "changelog.html")
     missing_pages = [p for p in expected_pages if not (DOCS_DIR / p).is_file()]
     if missing_pages:
         raise FileNotFoundError(f"Missing multi-page site HTML files in docs/: {missing_pages}")

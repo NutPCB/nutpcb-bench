@@ -4,7 +4,7 @@
 
 ## Frozen inputs and experimental unit
 
-Use [D4 at 3aad986](https://github.com/imyuniverse/openpcb-bench/tree/3aad986bb029768a797df44c5feadb797930a519/data/signature_counterfactual) and the unchanged judge at that commit. Start from the routed `*_naive.kicad_pcb` in each scenario with the matching `*_spec.json` and `*_ref_manifest.json`, 1 oz and economy. Copy identical bytes into fresh workspaces for each arm. Keep the manifest and scoring process outside the agent sandbox. Freeze SHA-256s for inputs, prompts, feedback adapters, agent, executor and image before running.
+Use [D4 at 3aad986](https://github.com/NutPCB/nutpcb-bench/tree/3aad986bb029768a797df44c5feadb797930a519/data/signature_counterfactual) and the unchanged judge at that commit. Start from the routed `*_naive.kicad_pcb` in each scenario with the matching `*_spec.json` and `*_ref_manifest.json`, 1 oz and economy. Copy identical bytes into fresh workspaces for each arm. Keep the manifest and scoring process outside the agent sandbox. Freeze SHA-256s for inputs, prompts, feedback adapters, agent, executor and image before running.
 
 [Recorded Naive verdicts](../results/04_signature_counterfactual.json) identify four repair cases. CF1 fails impedance, CF2 return path, CF3 ampacity and voltage drop, CF4 crosstalk. CF0 already passes and tests for damage. CF1 and CF2 are compound changes. The experimental intervention is the feedback channel within a case. Recheck starting verdicts before any paid call and halt on drift.
 

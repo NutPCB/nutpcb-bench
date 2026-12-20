@@ -1,4 +1,4 @@
-"""Adversarial & topology-exemption tests for OpenPCB Bench electrical-judge-v0.3.0.
+"""Adversarial & topology-exemption tests for NutPCB electrical-judge-v0.3.0.
 
 Covers:
   1. L1_DUPLICATE_REFDES: catches duplicate component reference designators (e.g. two U1s).

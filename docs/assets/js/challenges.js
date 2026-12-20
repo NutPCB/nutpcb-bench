@@ -33,7 +33,7 @@ function challenges(){
  });
  const quickCmd='.venv/bin/python scripts/04_signature_counterfactual_v030.py\n.venv/bin/python scripts/08_human_oracle_funnel.py';
  return `<div class="challenge-head">
-  <div><p class="cap eyebrow">OpenPCB Bench / ${T('challenges')}</p>${T('challengeTitle','h1')}${T('challengesDesc','p','lead')}
+  <div><p class="cap eyebrow">NutPCB / ${T('challenges')}</p>${T('challengeTitle','h1')}${T('challengesDesc','p','lead')}
   <div class="scope-pills">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<a class="link" href="#routing-tasks">${T('rtTitle')} ↓</a></div></div>
   <a class="target panel" href="${target}">
    <span class="cap">135° · Naive</span>
@@ -101,12 +101,12 @@ function routingBank(tasks){
   const stats=['pads','nets','parts','layers'].map(k=>
    `<div>${T('rt_'+k,'dt')}<dd>${count(task?.[k])}</dd></div>`).join('');
   const density=task?.pads_per_cm2;
-  const fab=['economy','fine'].includes(task?.fab_tier)?task.fab_tier:'—';
+  const fab=['economy','fine'].includes(task?.fab_tier)?T(task.fab_tier):'—';
   return `<article class="panel rt-card">
     <div class="row"><span class="cap">${text(task?.name)}</span><span class="rt-score">— / ${T('rtPending')}</span></div>
     <h4>${text(local?.title)}</h4><p>${text(local?.purpose)}</p>
     <dl>${stats}</dl>
-    <div class="rt-source">${source?`<a class="link" href="${source}">${esc(task.url.split('/')[3])} ${icon('ext')}</a>`:'—'} · ${text(task?.license)} · ${fab}</div>
+    <div class="rt-source">${source?`<a class="link" href="${source}" target="_blank" rel="noopener noreferrer">${esc(task.url.split('/')[3])} ${icon('ext')}</a>`:'—'} · ${text(task?.license)} · ${fab}</div>
     <div class="rt-gates">${T('rtRef')} · L1 ${gate(o?.l1)} · L2 ${gate(o?.l2)}<br>
     L3 ${o?.l3==='INDETERMINATE'?T('rtIndet'):'—'} · L4 ${o?.l4==='NOT_EXECUTED_IN_V0_SIM_ONLY'?T('rtSkip'):'—'}</div>
     <details><summary>${T('rtWhy')}</summary>

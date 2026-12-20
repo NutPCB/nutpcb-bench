@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Human-Authored Real-Board Oracle Funnel & Stripper (OpenPCB Bench v0.3.3).
+"""Human-Authored Real-Board Oracle Funnel & Stripper (NutPCB v0.3.3).
 
 Reproducibly fetches pinned human-authored KiCad projects from `awesome-kicad-projects`,
 verifies SHA-256 digests and rejects unpinned `.kicad_dru`/`.kicad_pro`/`.kicad_sch` rule-cache
