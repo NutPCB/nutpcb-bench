@@ -701,6 +701,7 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
+    { ver: 'Web', date: '2026-12-21', commit: 'main', key: 'cl_hero_align' },
     { ver: 'NutPCB', date: '2026-12-20', commit: '25e331b091', key: 'cl_nutpcb' },
     { ver: 'Routing', date: '2026-12-20', commit: '6dff933', key: 'cl_routing' },
     { ver: 'Web v0.3.4', date: '2026-12-20', commit: '62bae08', key: 'cl_6d4a3c6' },
@@ -842,13 +843,16 @@ function loadBoards(){
 }
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
-  const catalog=page==='challenges'?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
+  const usesCatalog=page==='index'||page==='challenges'||page==='data';
+  const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
   const needBoards=page==='data'||page==='leaderboard';
   const boards=needBoards?loadBoards().catch(()=>[]):[];
   D=adaptFromDataJson(await primary);
   if(catalog){
     const data=await catalog;
     D.routingTasks=data?.schema==='routing-v1'&&Array.isArray(data.tasks)?data.tasks:[];
+  } else if(usesCatalog){
+    D.routingTasks=[];
   }
   if(needBoards){
     const rawBoards=await boards;
