@@ -1,7 +1,30 @@
 'use strict';
 let uid=0,selected='',boardList=[],boardTerm='',zoom=1,cx,cy,active,selNet='',pointerMap=new Map(),dragged=false;
 const copperLayer=s=>s==='F.Cu'?'front':s==='B.Cu'?'back':'inner';
+const defaultLayer=v=>v!=='inner'&&v!=='back';
 const pathD=pts=>'M'+pts.map(p=>p.join(' ')).join('L');
+function componentPackages(pads,large){
+ const byRef=new Map();
+ for(const p of pads||[]){
+  if(!p.ref)continue;
+  let g=byRef.get(p.ref);
+  if(!g){g={ref:p.ref,minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity,count:0};byRef.set(p.ref,g)}
+  g.minX=Math.min(g.minX,p.x-p.w/2);g.maxX=Math.max(g.maxX,p.x+p.w/2);
+  g.minY=Math.min(g.minY,p.y-p.h/2);g.maxY=Math.max(g.maxY,p.y+p.h/2);
+  g.count++;
+ }
+ const boxes=[],labels=[];
+ for(const g of byRef.values()){
+  const m=.55,x=g.minX-m,y=g.minY-m,w=g.maxX-g.minX+m*2,h=g.maxY-g.minY+m*2;
+  const cx=(g.minX+g.maxX)/2,cy=(g.minY+g.maxY)/2,isIc=g.count>=4&&g.maxY-g.minY>=3;
+  boxes.push(`<g class="pkg" data-ref="${esc(g.ref)}" pointer-events="none"><rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx=".35" fill="#0d2219" fill-opacity=".68" stroke="#8ab89f" stroke-width=".18"/>${isIc?`<circle cx="${(x+.65).toFixed(2)}" cy="${(y+.65).toFixed(2)}" r=".26" fill="#cde8d8"/>`:''}</g>`);
+  if(large){
+   const ly=isIc?cy+.45:(y>=2.2?y-.42:y+h+1.15);
+   labels.push(`<text class="pkg-ref" data-ref-label="${esc(g.ref)}" x="${cx.toFixed(2)}" y="${ly.toFixed(2)}" fill="#cde8d8" font-size="${isIc?'1.35':'1.05'}" font-weight="600" font-family="monospace" text-anchor="middle" pointer-events="none">${esc(g.ref)}</text>`);
+  }
+ }
+ return {boxes:boxes.join(''),labels:labels.join('')};
+}
 function boardSVG(b,large=false){
  const [w,h]=b.size_mm,id='grid'+(++uid),groups=new Map();
  b.tracks.forEach(r=>{
@@ -10,14 +33,15 @@ function boardSVG(b,large=false){
   groups.get(k).pts.push(pathD(r.pts))
  });
  const outline=pathD(b.outline)+'Z';
+ const pkg=componentPackages(b.pads,large);
  return `<svg class="board" role="img" viewBox="-3 -3 ${w+6} ${h+6}" ${large?'tabindex="0"':''}>
  <title>${esc(b.name)}</title><desc>${t('svgDesc')} ${b.nets.map(esc).join(', ')}</desc>
  <defs><pattern id="${id}" width="1" height="1" patternUnits="userSpaceOnUse"><path stroke="#fff" stroke-width=".07" opacity=".03" d="M0 1V0H1" fill="none"/></pattern></defs>
  <path fill="#07120D" d="${outline}"/><path fill="url(#${id})" d="${outline}"/>
- <g data-layer="inner">${b.zones.map(z=>`<path d="${pathD(z.pts)}Z" fill="${z.cut?'#07120d':'#3de0ff'}" fill-opacity="${z.cut?1:.065}" stroke="#3de0ff" stroke-opacity=".48" stroke-width=".1" stroke-dasharray=".5 .4"/>`).join('')}</g>
+ <g data-layer="inner" class="off">${b.zones.map(z=>`<path d="${pathD(z.pts)}Z" fill="${z.cut?'#07120d':'#3de0ff'}" fill-opacity="${z.cut?1:.065}" stroke="#3de0ff" stroke-opacity=".48" stroke-width=".1" stroke-dasharray=".5 .4"/>`).join('')}</g>
  <path data-layer="outline" stroke="#92bd9d" fill="none" stroke-width=".2" d="${outline}"/>
- ${Array.from(groups.values()).reverse().map(r=>`<path class="wire" data-layer="${copperLayer(r.layer)}" d="${r.pts.join('')}" stroke-width="${r.width}"/>`).join('')}
- <g data-layer="pads">${large?b.pads.map(p=>p.ref?`<text x="${p.x}" y="${p.y-p.h/2-.45}" fill="#abc9b8" font-size=".85" font-family="monospace" text-anchor="middle">${esc(p.ref)}</text>`:'').join(''):''}${b.pads.map(p=>`<rect data-net="${esc(p.net)}" x="${p.x-p.w/2}" y="${p.y-p.h/2}" width="${p.w}" height="${p.h}" rx="${p.shape==='rect'?.08:Math.min(p.w,p.h)/2}" fill="#ebad70" stroke="#ffdc9d" stroke-width=".08"/>`).join('')}</g>
+ ${Array.from(groups.values()).reverse().map(r=>{const ly=copperLayer(r.layer);return `<path class="wire${defaultLayer(ly)?'':' off'}" data-layer="${ly}" d="${r.pts.join('')}" stroke-width="${r.width}"/>`}).join('')}
+ <g data-layer="pads">${pkg.boxes}${b.pads.map(p=>`<rect data-net="${esc(p.net)}" x="${p.x-p.w/2}" y="${p.y-p.h/2}" width="${p.w}" height="${p.h}" rx="${p.shape==='rect'?.08:Math.min(p.w,p.h)/2}" fill="#ebad70" stroke="#ffdc9d" stroke-width=".08"/>`).join('')}${pkg.labels}</g>
  <g data-layer="vias">${b.vias.map(p=>`<circle data-net="${esc(p.net)}" cx="${p.x}" cy="${p.y}" r="${(p.dia+p.drill)/4}" fill="#07120d" stroke="#f0b27a" stroke-width="${(p.dia-p.drill)/2}"/>`).join('')}</g>
  <g class="hl"></g>
  ${b.demo?'<text x="2" y="4" fill="#9fb3a9" font-size="2">PLACEHOLDER BOARD</text>':''}
@@ -26,7 +50,7 @@ function boardSVG(b,large=false){
 function viewer(){
  boardList=D.boards;
  return `<section class="viewer" id="viewer"><aside class="panel library"><input type="search" id="boardSearch" data-i18n-attr="placeholder:searchB" aria-label="${t('searchB')}" placeholder="${t('searchB')}" value="${esc(boardTerm)}"><div id="boards"></div></aside>
- <div class="panel stage"><div class="layers">${['front','inner','back','vias','pads','outline','markers'].map((v,i)=>`<button aria-pressed="true" data-show="${v}">${i===0?'F.Cu':i===2?'B.Cu':T(v)}</button>`).join('')}</div>
+ <div class="panel stage"><div class="layers">${['front','inner','back','vias','pads','outline','markers'].map((v,i)=>`<button aria-pressed="${defaultLayer(v)}" data-show="${v}">${i===0?'F.Cu':i===2?'B.Cu':T(v)}</button>`).join('')}</div>
  <div id="canvas"></div><div id="netTip" role="status" hidden></div>
  <div class="toolbar"><select id="net" ${label('network')}></select>${['fit','plus','minus','full'].map(k=>`<button data-action="${k}" ${label(k)} data-tip="${t(k)}">${icon(k)}</button>`).join('')}</div>
  ${T('viewerTip','p')}</div><div id="boardStats"></div></section>`
@@ -35,13 +59,13 @@ let thumbObserver;
 function boardRows(){
  thumbObserver?.disconnect();
  const list=boardList.filter(b=>(b.name+' '+b.id+' '+b.source).toLowerCase().includes(boardTerm.toLowerCase()));
- $('#boards').innerHTML=list.map(b=>`<a class="boardItem" href="#board=${b.id}" data-board="${b.id}" aria-current="${b.id===selected}"><span class="thumb"></span><span>${esc(b.name)}<small>${b.demo?t('demo'):'D4 · OpenPCB'}</small></span>${chip(b.demo?'ph':b.stats.joint_pass.value?'pass':'fail')}</a>`).join('')||T('none','p','empty');
+ $('#boards').innerHTML=list.map(b=>`<a class="boardItem" href="#board=${b.id}" data-board="${b.id}" aria-current="${b.id===selected}"><span class="thumb"></span><span>${esc(b.name)}<small>${b.demo?t('demo'):'D4 · v0.2.2'}</small></span>${chip(b.demo?'ph':b.stats.joint_pass.value?'pass':'fail')}</a>`).join('')||T('none','p','empty');
  const io=thumbObserver=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const x=e.target;$('.thumb',x).innerHTML=boardSVG(list.find(b=>b.id===x.dataset.board));io.unobserve(x)}}),{root:$('#boards'),rootMargin:'100px'});
  $$('.boardItem').forEach(x=>io.observe(x))
 }
 function boardStats(b){
  if(b.demo)return chip('ph');
- const s=b.stats;
+ const s=b.stats,rv=b.v030_reeval;
  const cards=[
  ['dimensions',b.size_mm.map(n=>metric(real(n))).join(' × '),'mm · '+metric(real(b.layers))+'L'],
  ['origin',link(b.source,'D4')+copy(b.sha256),'SHA-256 · '+b.sha256.slice(0,7)+'…'],
@@ -49,9 +73,9 @@ function boardStats(b){
  ['violations',metric(s.drc_violations),raw('D4')],
  ['electric',chip(s.electrical===null?'review':s.electrical?'pass':'fail'),s.rules.filter(k=>k.startsWith('E')).join(' · ')||raw('D4','evidence')],
  ['tier',T(s.fab_tier),T('minDrill')+' '+metric(s.min_drill_mm)+(s.min_drill_mm.value?' mm':'')],
- ['cost',metric(s.bom_cost_usd),T('frozen')],['duration',metric(s.route_time_s,'dash'),T('counterfactual')],
- ['vias',metric(s.via_count),T('length')+' '+metric(s.track_len_mm)+' mm'],
- ['joint',metric(s.joint_pass),'EFDP '+chip(s.efdp_status==='ok'?'pass':s.efdp_status)]
+ ['cost',metric(s.bom_cost_usd),T('frozen')],['vias',metric(s.via_count),T('length')+' '+metric(s.track_len_mm)+' mm'],
+ ['histVerdict',metric(s.joint_pass),'EFDP '+chip(s.efdp_status==='ok'?'pass':s.efdp_status)],
+ ['v030Reeval',rv?chip(rv.joint_passed?'pass':'fail'):chip('fail'),rv&&rv.failed_rules?.length?rv.failed_rules.join(' · '):(s.rules.join(' · ')||raw('D4','evidence'))]
  ];
  return `<div class="row"><b>${esc(b.name)}</b>${raw('D4','evidence')}</div><div class="stats">${cards.map(([k,v,m])=>`<div class="panel">${T(k,'div','cap')}<strong>${v}</strong><div class="hint">${m}</div></div>`).join('')}</div>`
 }

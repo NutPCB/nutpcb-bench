@@ -364,3 +364,11 @@ body[data-page=index] :is(.challenge-link,section:not(.hero),footer){z-index:2}
 body[data-page=index] .challenge-link{position:relative}
 @media(min-width:1101px){.summaries.clean{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:720px){.tabs{gap:16px;flex-wrap:wrap;font-size:14px}.tabs a{min-height:44px}}
+.splitCell{display:flex;flex-direction:column;gap:2px}
+.splitCell b{font-size:15px}
+.oracle-summary{margin:16px 0 20px}
+.oracle-summary .panel{padding:16px}
+.oracle-summary strong{font-size:26px;color:var(--green)}
+.oracleName{display:flex;flex-direction:column;gap:2px}
+.oracleName .link{margin:0;min-height:28px}
+.oracleTable td,.splitTable td{vertical-align:top}

@@ -57,9 +57,9 @@ function adaptFromDataJson(raw) {
   const sigKct = findSig(r => r.solver.toLowerCase().includes('kct'));
   const sigLlm = findSig(r => r.solver.startsWith('PCBRouteAgent'));
 
-  const buildDate = String(raw.generated_at_utc || '2026-12-19').slice(0, 10);
+  const buildDate = String(raw.generated_at_utc || '2026-12-20').slice(0, 10);
   const kicadVer = String(metaRaw.kicad_version_pin || '9.0.9').replace(/^KiCad\s*/i, '');
-  const judgeVer = String(metaRaw.judge_version || 'electrical-judge-v0.2.2').replace(/^electrical-/, '');
+  const judgeVer = String(metaRaw.judge_version || 'electrical-judge-v0.3.3').replace(/^electrical-/, '');
   const frVer = metaRaw.freerouting_version || '2.6.0';
   const kctVer = metaRaw.kct_version || '0.30.0';
   const d2N = Number(canonFr.tasks_n || (raw.canonical_boards || []).length || 9);
@@ -72,7 +72,7 @@ function adaptFromDataJson(raw) {
     api_cost_offpeak_usd: mUsd(Number(llmTok.est_cost_offpeak_usd || 0)),
     api_cost_peak_usd: mUsd(Number(llmTok.est_cost_peak_usd || 0)),
     judge_version: judgeVer,
-    bench_version: metaRaw.bench_version || 'openpcb-v0.2.2-preview',
+    bench_version: metaRaw.bench_version || 'openpcb-v0.3.3-preview',
     kicad_version: kicadVer,
     layer_cap: Number(metaRaw.max_main_leaderboard_layers || 8),
     bom: 'frozen',
@@ -165,6 +165,7 @@ function adaptFromDataJson(raw) {
 
   // The 135° set has its own layouts and solver keys. Never join it to historical SVGs.
   const clean = raw.signature_v030_clean_baseline;
+  const cleanEfdpRows = [];
   if (clean?.scenarios?.length && clean.solvers) {
     const ids = [
       ['physics_oracle', 'oracle', 'physics_oracle_reference'],
@@ -176,22 +177,119 @@ function adaptFromDataJson(raw) {
       const stats = clean.solvers[name];
       const n = stats?.n_tasks, pass = stats?.joint_pass_definite;
       const valid = n === clean.scenarios.length && Number.isInteger(pass);
+      const hard = Number(stats?.hard_gate_pass_count || 0);
+      const rawDrc = Number(stats?.kicad_raw_drc_pass_count || 0);
+      const em = stats?.meta_audit_efdp || {};
+      const eHard = Number(em.drc_passed_n || 0);
+      const eFail = Number(em.efdp_failures_n || 0);
+      const eInd = Number(em.efdp_indeterminate_n || 0);
+      const eRate = eHard ? { ...mIntervalPct(em.efdp_rate_interval, eHard), count: eFail } : mPct(null, 0);
+      cleanEfdpRows.push({
+        solver_id, track: 'D4c',
+        hard_gates_passed: mCount(eHard),
+        efdp_failures: mCount(eFail),
+        indeterminate: mCount(eInd),
+        rate: eRate
+      });
       return {
-        solver_id, fab_tier:clean.fab_tier, repro_ref:'D4c',
-        verification:['oracle','naive'].includes(key)?'reference':'local',
-        joint_count:valid?mCount(pass,n):mPending(),
-        joint_pass:valid?mPct(100*pass/n,n):mPending('percent')
+        solver_id, fab_tier: clean.fab_tier || 'economy', repro_ref: 'D4c',
+        verification: ['oracle', 'naive'].includes(key) ? 'reference' : 'local',
+        raw_drc: valid ? mCount(rawDrc, n) : mPending(),
+        hard_gates: valid ? mCount(hard, n) : mPending(),
+        joint_count: valid ? mCount(pass, n) : mPending(),
+        joint_pass: valid ? mPct(100 * pass / n, n) : mPending('percent'),
+        efdp_rate: eRate
       };
     });
-    leaderboard.tracks.clean = {rows, variants:clean.scenarios.map(sc=>{
-      const id=sc.id.split('_')[0];
-      const cells=Object.fromEntries(ids.map(([solver,key])=>{
-        const value=sc[key]?.joint_passed;
-        return [solver,typeof value==='boolean'?mPct(value?100:0,1):mPending()];
-      }));
-      return {id,perturbation_key:id,fab_tier:clean.fab_tier,cells};
-    })};
+    leaderboard.tracks.clean = {
+      judge_version: clean.judge_version || 'electrical-judge-v0.3.0',
+      task_version: clean.task_version || 'task-v0.3.0',
+      rows,
+      variants: clean.scenarios.map(sc => {
+        const id = sc.id.split('_')[0];
+        const cells = Object.fromEntries(ids.map(([solver, key]) => {
+          const entry = sc[key];
+          const value = entry?.joint_passed;
+          const m = typeof value === 'boolean' ? mPct(value ? 100 : 0, 1) : mPending();
+          return [solver, { ...m, failed_rules: entry?.failed_rules || [], hard_gates_passed: entry?.hard_gates_passed }];
+        }));
+        return { id, perturbation_key: id, fab_tier: clean.fab_tier || 'economy', cells };
+      })
+    };
   }
+
+  // Side-by-side Historical (v0.2.2) vs. Re-evaluated (v0.3.x) vs. New 135° Baseline (v0.3.x) ledger.
+  const reeval = raw.v0_3_0_historical_reevaluation || {};
+  const d4Reeval = reeval.d4_signature_counterfactual || {};
+  const d4bReeval = reeval.d4b_llm_agent_deepseek || {};
+  const d4FlipsSummary = (d4Reeval.score_flips_vs_v0_2_2 && d4Reeval.score_flips_vs_v0_2_2.summary_fractions) || {};
+  const d4bSummary = d4bReeval.summary_fractions || {};
+  const cleanBySolver = new Map((leaderboard.tracks.clean?.rows || []).map(r => [r.solver_id, r]));
+  const comparison = {
+    d2_flips: Number(reeval.d2_router_ceiling?.main_leaderboard_score_flips ?? 0),
+    d4_flips: Number(d4Reeval.score_flips_vs_v0_2_2?.total_board_instances_flipped ?? 0),
+    d4_reeval_judge: d4Reeval.judge_version || 'electrical-judge-v0.3.0',
+    clean_judge: clean?.judge_version || 'electrical-judge-v0.3.0',
+    rows: [
+      ['physics_oracle', sigOracle, d4FlipsSummary.physics_oracle, 'reference'],
+      ['freerouting', sigFr, d4FlipsSummary.freerouting, 'local'],
+      ...(llm ? [['pcbroute', sigLlm, d4bSummary, 'self_reported']] : []),
+      ['naive_unadapted', sigNaive, d4FlipsSummary.naive_unadapted, 'reference'],
+      ['kct_negotiated', sigKct, d4FlipsSummary.kct_negotiated, 'local']
+    ].map(([solver_id, histRow, flipObj, verification]) => {
+      const n = Number(histRow.tasks_n || d4N);
+      const [hFail, hHard] = parseRatio(histRow.efdp_audit_counts);
+      const cRow = cleanBySolver.get(solver_id);
+      return {
+        solver_id,
+        verification,
+        hist_joint: mCount(Number(histRow.joint_pass_definite || 0), n),
+        hist_efdp: hHard ? { ...mIntervalPct(histRow.efdp_audit_rate_interval, hHard), count: hFail } : mPct(null, 0),
+        reeval_joint_text: flipObj?.v0_3_0_joint || '0/5',
+        reeval_efdp_text: flipObj?.v0_3_0_efdp || 'N/A (0/0)',
+        clean_hard: cRow ? cRow.hard_gates : mPending(),
+        clean_joint: cRow ? cRow.joint_count : mPending(),
+        clean_efdp: cRow ? cRow.efdp_rate : mPending('percent')
+      };
+    })
+  };
+
+  // D8: Human-engineered real-board oracles (v0.3.3)
+  const hoRaw = raw.human_oracles || null;
+  const human_oracles = hoRaw ? {
+    judge_version: hoRaw.judge_version || metaRaw.judge_version || 'electrical-judge-v0.3.3',
+    source_catalog: hoRaw.source_catalog || '',
+    screening: {
+      repos_screened: mCount(Number(hoRaw.screening_summary?.repos_screened || 0)),
+      boards_inspected: mCount(Number(hoRaw.screening_summary?.boards_inspected || 0)),
+      admitted: mCount(Number(hoRaw.screening_summary?.admitted_v0_3_0_clean || 0)),
+      near_miss: mCount(Number(hoRaw.screening_summary?.near_miss_documented || 0))
+    },
+    admitted: (hoRaw.admitted_human_oracles || []).map(o => ({
+      id: o.id,
+      name: o.name,
+      repo_url: String(o.repo_url || '').replace(/\.git$/, ''),
+      commit: o.commit || '',
+      license: o.license || '—',
+      pcb_relpath: o.pcb_relpath || '',
+      fab_tier: o.fab_tier || 'economy',
+      copper_layers: Number(o.copper_layers || 2),
+      footprint_count: Number(o.footprint_count || 0),
+      ic_count: Number(o.ic_and_transistor_count || 0),
+      min_drill_mm: o.min_drill_mm != null ? Number(o.min_drill_mm) : null,
+      lt135_angle_violations: Number(o.lt135_angle_violations ?? 0),
+      schematic_parity_errors: o.schematic_parity_errors != null ? Number(o.schematic_parity_errors) : null
+    })),
+    near_miss: (hoRaw.near_miss_candidates || []).map(o => ({
+      id: o.id,
+      repo_url: String(o.repo_url || '').replace(/\.git$/, ''),
+      license: o.license || '—',
+      copper_layers: Number(o.copper_layers || 2),
+      footprint_count: Number(o.footprint_count || 0),
+      lt135_angle_violations: Number(o.lt135_angle_violations ?? 0),
+      rejection_reason: o.rejection_reason || ''
+    }))
+  } : null;
 
   const variants = (raw.signature_scenarios || []).map(sc => {
     const shortId = String(sc.scenario_id || '').split('_')[0];
@@ -248,6 +346,7 @@ function adaptFromDataJson(raw) {
 
   const efdp = {
     per_solver: [
+      ...cleanEfdpRows,
       makeEfdpRow('physics_oracle', 'D4', sigOracle),
       {
         solver_id: 'freerouting', track: 'D2',
@@ -262,9 +361,8 @@ function adaptFromDataJson(raw) {
     ],
     judge_checks: [
       { key: 'fixture', kind: 'fixture', passed: mCount(Number(jv.known_good_annotated_total || 4) - Number(jv.false_positives || 0)), total: mCount(Number(jv.known_good_annotated_total || 4)) },
-      { key: 'mutation', kind: 'mutation', passed: mCount(Number(jv.mutations_detected || 13)), total: mCount(Number(jv.mutations_total || 13)) },
-      // Existing D3 MUT12 and MUT13, both caught in results/03_judge_validation.json.
-      { key: 'adversarial', kind: 'adversarial', passed: mCount(2), total: mCount(2) }
+      { key: 'mutation', kind: 'mutation', passed: mCount(Number(jv.mutations_detected || 16)), total: mCount(Number(jv.mutations_total || 16)) },
+      { key: 'pureEfdp', kind: 'pureEfdp', passed: mCount(Number(jv.efdp_mutations_confirmed || 8)), total: mCount(Number(jv.efdp_mutations_expected || 8)) }
     ],
     cases: d4Cases
   };
@@ -320,38 +418,46 @@ function adaptFromDataJson(raw) {
     steps: [
       { command: `docker pull --platform linux/amd64 ${metaRaw.kicad_image || 'kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729'}`, placeholder: false },
       { command: 'uv venv --python 3.12 .venv\nuv pip install --python .venv/bin/python -r requirements.lock.txt\nuv pip install --python .venv/bin/python --no-deps -e .\n.venv/bin/python -c "from pathlib import Path; from openpcb.router_inputs import prepare_inputs; prepare_inputs(Path.cwd(), fetch=True)"', placeholder: false },
-      { command: '.venv/bin/python -m openpcb.routers --fetch-freerouting\n.venv/bin/python -m openpcb.routers --verify-freerouting\n.venv/bin/python scripts/03_judge_validation.py\n.venv/bin/python scripts/02_router_ceiling.py --fetch-inputs\n.venv/bin/python scripts/04_signature_counterfactual.py\n.venv/bin/python scripts/05_showcase_maze.py', placeholder: false },
-      { command: 'git diff -- results/\n.venv/bin/python -m json.tool results/04_signature_counterfactual.json', placeholder: false }
+      { command: '.venv/bin/python -m openpcb.routers --fetch-freerouting\n.venv/bin/python -m openpcb.routers --verify-freerouting\n.venv/bin/python scripts/03_judge_validation.py\n.venv/bin/python scripts/04_signature_counterfactual_v030.py\n.venv/bin/python scripts/08_human_oracle_funnel.py\n.venv/bin/python scripts/02_router_ceiling.py --fetch-inputs --output-json data/samples/repro_runs/02_router_ceiling.json', placeholder: false },
+      { command: '.venv/bin/python -m unittest tests/test_reproduction.py tests/test_source_pilot.py tests/test_judge_v030.py -v\n.venv/bin/python tests/test_determinism_and_redlines.py', placeholder: false }
     ],
     deliverables: (raw.reproducibility_index || []).map(item => {
       const key = String(item.deliverable || '').split(':')[0].trim();
       const id = key === 'D4-v0.3' ? 'D4c' : key;
-      const norm = v => (!v || v === 'N/A' || v.includes(' ')) ? null : v;
+      const norm = v => {
+        if (!v || v === 'N/A') return null;
+        if (v.startsWith('scripts/') || v.startsWith('reports/') || v.startsWith('results/') || v.startsWith('docs/') || v.startsWith('data/')) return v.split(' ')[0];
+        return v.includes(' ') ? null : v;
+      };
       const cmds = {
         D1: '.venv/bin/python scripts/01_data_funnel_audit.py',
-        D2: '.venv/bin/python scripts/02_router_ceiling.py --fetch-inputs',
+        D2: '.venv/bin/python scripts/02_router_ceiling.py --fetch-inputs --output-json data/samples/repro_runs/02_router_ceiling.json',
         D3: '.venv/bin/python scripts/03_judge_validation.py',
-        D4: '.venv/bin/python scripts/04_signature_counterfactual.py',
-        D5: '.venv/bin/python scripts/05_showcase_maze.py',
-        D6: '.venv/bin/python scripts/06_build_leaderboard.py'
+        D4: '.venv/bin/python scripts/04_signature_counterfactual.py --output-json data/samples/repro_runs/04_sig.json',
+        D4c: '.venv/bin/python scripts/04_signature_counterfactual_v030.py',
+        D5: '.venv/bin/python scripts/05_showcase_maze.py --output-json data/samples/repro_runs/05_maze.json',
+        D6: '.venv/bin/python scripts/06_build_leaderboard.py',
+        D8: '.venv/bin/python scripts/08_human_oracle_funnel.py'
       };
       return {
         id,
         title_key: id,
         script: norm(item.script),
-        report: norm(item.report) || (['D4b','D4c'].includes(id) ? 'README.md' : null),
+        report: norm(item.report) || (['D4b', 'D4c'].includes(id) ? 'README.md' : null),
         raw_json: norm(item.json),
         command: cmds[id] || null
       };
     })
   };
 
-  return { meta, solvers, leaderboard, variants, efdp, boards: [], funnel, showcase, repro, raw };
+  return { meta, solvers, leaderboard, variants, comparison, human_oracles, efdp, boards: [], funnel, showcase, repro, raw };
 }
 
 function syncBoards(raw, boards) {
   // Overlay live stats from data.json onto auxiliary boards.json geometry
   const scByShort = new Map((raw.signature_scenarios || []).map(s => [String(s.scenario_id || '').split('_')[0], s]));
+  const flips = (raw.v0_3_0_historical_reevaluation?.d4_signature_counterfactual?.score_flips_vs_v0_2_2?.per_board_flips) || [];
+  const flipByKey = new Map(flips.map(f => [`${String(f.scenario || '').split('_')[0]}-${f.solver}`, f]));
   const syncedBoards = (Array.isArray(boards) ? boards : []).map(b => {
     const parts = String(b.id || '').split('-');
     const shortId = parts[0], solverKey = parts.slice(1).join('-');
@@ -367,7 +473,11 @@ function syncBoards(raw, boards) {
       st.joint_pass = mPct(live.joint_passed ? 100 : 0, 1);
       st.efdp_status = live.efdp_case ? 'fail' : (live.drc_passed ? 'ok' : 'outside');
     }
-    return { ...b, stats: st };
+    const fl = flipByKey.get(`${shortId}-${solverKey}`);
+    const v030_reeval = fl
+      ? { hard_gate: Boolean(fl.v030_hard_gate), joint_passed: Boolean(fl.v030_joint), failed_rules: fl.v030_failed_rules || [] }
+      : { hard_gate: false, joint_passed: false, failed_rules: st.rules || [] };
+    return { ...b, stats: st, v030_reeval };
   });
 
   return syncedBoards;

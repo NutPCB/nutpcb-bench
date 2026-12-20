@@ -44,8 +44,8 @@ function formula(){
  <div class="grid three">${['hard','bad','indet'].map((k,i)=>`<div><b class="mono">N<sub>${['hard','efdp','indet'][i]}</sub></b>${T(k,'p')}</div>`).join('')}</div></div>`
 }
 function traceIcon(i){
- const ds=['M3 10H17L28 21H49M3 22H13L24 33H49','M3 21H18L28 11H48M18 21L28 31H48','M4 10H16L27 21H47M4 32H16L27 21M27 21V5','M5 30H34L46 18V8H18L7 19H29M24 13L30 19L24 25'];
- return `<svg viewBox="0 0 54 42" class="trace" aria-hidden="true"><path d="${ds[i]}"/>${[[[4,10],[4,22],[49,21],[49,33]],[[4,21],[48,11],[48,31]],[[4,10],[4,32],[47,21],[27,5]],[[5,30],[46,8]]][i].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</svg>`
+ const ds=['M3 10H17L28 21H49M3 22H13L24 33H49','M3 21H18L28 11H48M18 21L28 31H48','M4 10H16L27 21H47M4 32H16L27 21M27 21V5','M5 30H34L46 18V12L42 8H18L7 19H29M24 13L30 19L24 25'];
+ return `<svg viewBox="0 0 54 42" class="trace" aria-hidden="true"><path d="${ds[i]}"/>${[[[4,10],[4,22],[49,21],[49,33]],[[4,21],[48,11],[48,31]],[[4,10],[4,32],[47,21],[27,5]],[[5,30],[42,8]]][i].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</svg>`
 }
 function flow(keys,loop=false){
  const w=loop?360:480,y=loop?65:85;
@@ -94,11 +94,45 @@ function table(headers,rows,cl=''){
 function countCard(k,n,d){
  return `<a class="panel" href="${cfg.REPO_URL}/blob/${D.meta.commit}/${delivery('D3').raw_json}" target="_blank" rel="noopener">${T(k,'h3')}<strong>${metric(n)} / ${metric(d)}</strong>${bar(real(100*n.value/d.value))}${T(k+'D','p')}</a>`
 }
+function baselineSplit(){
+ const c=D.comparison;
+ if(!c?.rows?.length)return '';
+ const pair=(j,e,extra='')=>`<div class="splitCell"><b>${j}</b><small class="muted">EFDP ${e}${extra?' · '+extra:''}</small></div>`;
+ const rows=c.rows.map(r=>[
+  T(r.solver_id,'b')+(r.verification==='reference'?' '+chip('reference'):''),
+  pair(metric(r.hist_joint,'ratio'),metric(r.hist_efdp)),
+  pair(`<span class="num">${esc(r.reeval_joint_text)}</span>`,`<span class="num">${esc(r.reeval_efdp_text)}</span>`),
+  r.clean_joint.placeholder?chip('pending'):pair(metric(r.clean_joint,'ratio'),metric(r.clean_efdp),`${T('hardCount')} ${metric(r.clean_hard,'ratio')}`)
+ ]);
+ return `<p>${T('splitDesc')} · D2 ${T('flipCount')}: <span class="mono">${c.d2_flips}</span> · D4 ${T('flipCount')}: <span class="mono">${c.d4_flips}</span></p>`+
+  table([T('solver'),T('colHist'),T('colReeval'),T('colClean')],rows,'splitTable');
+}
+function humanOraclesSection(){
+ const ho=D.human_oracles;
+ if(!ho?.admitted?.length)return '';
+ const s=ho.screening;
+ const summary=`<div class="grid four cards oracle-summary">${[
+  ['hoRepos',s.repos_screened],['hoBoards',s.boards_inspected],['hoAdmitted',s.admitted],['hoNear',s.near_miss]
+ ].map(([k,m])=>`<div class="panel">${T(k,'div','cap')}<strong>${metric(m)}</strong></div>`).join('')}</div>`;
+ const rows=ho.admitted.map(o=>[
+  `<div class="oracleName"><a class="link" href="${esc(o.repo_url)}/tree/${esc(o.commit)}" target="_blank" rel="noopener noreferrer">${esc(o.name)}${icon('ext')}</a><small class="mono muted">${esc(o.id)} · ${esc(o.commit.slice(0,7))}</small></div>`,
+  esc(o.license),
+  `${o.copper_layers}L`,
+  `${o.footprint_count} (${o.ic_count} IC)`,
+  T(o.fab_tier),
+  o.min_drill_mm!=null?o.min_drill_mm+' mm':'—',
+  `0 / ${o.schematic_parity_errors==null?'—':o.schematic_parity_errors} / ${o.lt135_angle_violations}`
+ ]);
+ return section('humanOracles',T('humanOraclesD','p')+summary+
+  table([T('hoBoard'),T('hoLicense'),T('hoLayers'),T('hoParts'),T('tier'),T('minDrill'),T('hoGates')],rows,'oracleTable'),
+  raw('D8'),'human-oracles');
+}
 function audit(){
  const a=D.efdp,b=a.per_solver.find(r=>r.track==='D2'&&r.solver_id==='freerouting');
+ const stages=['D4c','D4','D4b','D2'].filter(st=>a.per_solver.some(r=>r.track===st));
  return pageHead(chip('unranked','reference'))+
  section('definition',T('g1d','p')+T('g3d','p')+formula()+`<div class="panel axis" data-fx="calm">${T('tipD2')} · ${metric(b.rate)}<p>${T('hardCount')} ${metric(b.hard_gates_passed)} · ${T('unknown')} ${metric(b.indeterminate)}</p>${bar(b.rate,'copper')}<div class="row mono"><span>${T('lowerBound')}</span><span>${T('upperBound')}</span></div></div>`)+
- section('perSolver',['D4','D4b','D2'].map(stage=>`<div class="row subhead"><h3>${stage} · ${T(stage==='D4'?'counterfactual':stage==='D4b'?'pilot':'canonical')}</h3>${raw(stage)}</div>`+(stage==='D4b'?pilotCaption()+`<p class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls</p>`:'')+table(['solver','hardCount','badCount','unknown','auditLabel'].map(k=>T(k)),a.per_solver.filter(r=>r.track===stage).map(r=>[T(r.solver_id),metric(r.hard_gates_passed),metric(r.efdp_failures),metric(r.indeterminate),metric(r.rate)+bar(r.rate,'copper')]))).join(''),'','rates')+
+ section('perSolver',stages.map(stage=>`<div class="row subhead"><h3>${stage==='D4c'?'D4-v0.3':stage} · ${T(stage==='D4c'?'clean':stage==='D4'?'counterfactual':stage==='D4b'?'pilot':'canonical')}</h3>${raw(stage)}</div>`+(stage==='D4b'?pilotCaption()+`<p class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls</p>`:'')+table(['solver','hardCount','badCount','unknown','auditLabel'].map(k=>T(k)),a.per_solver.filter(r=>r.track===stage).map(r=>[T(r.solver_id),metric(r.hard_gates_passed),metric(r.efdp_failures),metric(r.indeterminate),metric(r.rate)+bar(r.rate,'copper')]))).join(''),'','rates')+
  section('checks',`<div class="grid three cards checks">${a.judge_checks.map(r=>countCard(r.key,r.passed,r.total)).join('')}</div>`,raw('D3'))+
  section('wall',T('location','p')+`<div class="grid three cards cases">${a.cases.map(r=>`<a class="panel" href="data.html#board=${r.board_id}"><span class="case-art" data-geometry="${r.board_id}"></span><div class="row"><b>${r.case_id}</b>${chip(r.gate_status)}</div><p>${r.track_stage} · ${T(r.root_cause_key)}</p></a>`).join('')}</div>`,'','cases')+
  section('caseTable',table(['Case ID',...['stage','efdp','root','gate'].map(k=>T(k))],a.cases.map(r=>[`<a href="data.html#board=${r.board_id}">${r.case_id}</a>`,r.track_stage,chip(r.efdp),T(r.root_cause_key),chip(r.gate_status)])),raw('D4'))+
@@ -106,13 +140,16 @@ function audit(){
 }
 function dataPage(){
  const keys=['n','kicad_load','dsn_ready','ref_drc_clean','netlist_ge_08'],fs=D.funnel.datasets,m=D.showcase;
- return pageHead()+(D.boards.length?viewer():T('noBoard','p'))+section('funnel',T('funnelD','p')+`<div class="funnel">${table([T('dataset'),'N',...keys.slice(1).map(k=>T(k))],fs.map(r=>[r.name,...keys.map(k=>metric(r[k]))]))}<div class="panel">${fs.map(r=>`<b class="mono">${r.name}</b>${keys.map(k=>`<div class="row">${k==='n'?'N':T(k)}${bar(real(100*r[k].value/r.n.value))}${metric(r[k])}</div>`).join('')}`).join('')}</div></div>`,raw('D1'))+
+ return pageHead()+(D.boards.length?viewer():T('noBoard','p'))+
+ section('splitCompare',baselineSplit(),raw('D4c'),'baseline-compare')+
+ humanOraclesSection()+
+ section('funnel',T('funnelD','p')+`<div class="funnel">${table([T('dataset'),'N',...keys.slice(1).map(k=>T(k))],fs.map(r=>[r.name,...keys.map(k=>metric(r[k]))]))}<div class="panel">${fs.map(r=>`<b class="mono">${r.name}</b>${keys.map(k=>`<div class="row">${k==='n'?'N':T(k)}${bar(real(100*r[k].value/r.n.value))}${metric(r[k])}</div>`).join('')}`).join('')}</div></div>`,raw('D1'))+
  section('maze',`<div class="grid two maze"><picture><source type="image/webp" srcset="assets/img/maze.webp"><img width="1440" height="1440" loading="lazy" decoding="async" fetchpriority="low" src="${m.image}" alt="${t('maze')}" data-i18n-attr="alt:maze"></picture><div>${chip('show','reference')}<h3 class="mono">${m.size_mm.join(' × ')} mm · ${m.layers}L FR4</h3>${T('mazeD','p')+chip(m.status)+T('road','p')+raw('D5')}</div></div>`)+localStrip(true)
 }
 function reproduce(){
  return pageHead()+`<section class="timeline" data-fx="calm">${T('setup','p')}<ol>${D.repro.steps.map((s,i)=>`<li>${T('step'+i,'h3')}${i===1?T('fetchNote','p'):''}<div class="terminal"><pre tabindex="0"><code>${esc(s.command)}</code></pre>${copy(s.command)}</div></li>`).join('')}</ol></section>`+
  section('toolchain',`<div class="grid three cards">${D.repro.toolchain.map(r=>`<div class="panel"><h3>${r.name}</h3>${T(r.note,'p')}</div>`).join('')}</div>`+T('pns','p')+T('pilotRepro','p'))+
- section('delivery',table(['delivery','script','report','source'].map(k=>T(k)),D.repro.deliverables.map(d=>[(d.id==='D4c'?'D4':d.id)+' · '+T(d.title_key),link(d.script,T('script')),link(d.report,T('report')),link(d.raw_json,'JSON')])) )+
+ section('delivery',table(['delivery','script','report','source'].map(k=>T(k)),D.repro.deliverables.map(d=>[(d.id==='D4c'?'D4-v0.3':d.id)+' · '+T(d.title_key),link(d.script,T('script')),link(d.report,T('report')),link(d.raw_json,'JSON')])) )+
  section('validator',`<div class="drop panel" id="drop">${icon('folder')+T('drop','h3')}<input type="file" hidden accept=".json,application/json" id="pick"><button class="btn primary" id="choose">${T('choose')}</button>${T('schema','p')}</div>${T('private','p')}<div id="checked" aria-live="polite"></div>`,'','check')+localStrip()
 }
 function target(){
