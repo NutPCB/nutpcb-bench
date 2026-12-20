@@ -1,0 +1,491 @@
+{
+  "schema": "routing-v1",
+  "judge": "electrical-judge-v0.3.3",
+  "image": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
+  "tasks": [
+    {
+      "id": "temperature-display",
+      "url": "https://github.com/RobThree/TemperatureDisplay",
+      "commit": "70ea3d30b1a6ac6d6aa7452c2dc07123e6bccd22",
+      "pcb": "pcb/Temperature Display.kicad_pcb",
+      "license_path": "LICENSE",
+      "license": "MIT",
+      "files": {
+        "LICENSE": "732a46216df7eac0afa78d51f8b84b175ab0471ebf7c8b7e315265cee1f1339d",
+        "pcb/Temperature Display.kicad_pcb": "7db61bd84e7c174c7c37123e59622cf3596b557925adde06cf24a45abe8f9512",
+        "pcb/Temperature Display.kicad_pro": "7d63b256e375ad5582f1040534450e48a2291fda9275d20ca3531297acf020c5",
+        "pcb/Temperature Display.kicad_sch": "9a21bdbc157931c40cd026ec3d5bae107afc4c320f159a683a22a1f222494a8e"
+      },
+      "fab_tier": "economy",
+      "manifest_sha256": "79ab76bf51fdafcce22a8d59654b7e90ed12f4a0ec0321f81c00e2132c27a5a1",
+      "stripped_sha256": "ecbf582a71de83898744e07ba9b1a9162b19abc87afc0396a854a375b5007cf4",
+      "opens": 16,
+      "oracle": {
+        "l1": "PASS",
+        "l2": "PASS",
+        "l3": "INDETERMINATE",
+        "l4": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+        "raw_drc": true,
+        "hard": true,
+        "errors": 0,
+        "opens": 0,
+        "parity_errors": 0,
+        "parity_warnings": 0,
+        "failures": []
+      },
+      "pads": 32,
+      "nets": 8,
+      "parts": 4,
+      "layers": 2,
+      "area_cm2": 8.9036,
+      "ic_refs": 0,
+      "pads_per_cm2": 3.6,
+      "name": "Temperature Display",
+      "author": "Rob Janssen (2025)",
+      "level": "entry",
+      "zh": {
+        "title": "温湿度显示器",
+        "purpose": "连接 D1 mini、温湿度传感器与 OLED，显示环境读数。",
+        "reason": "模块之间共用 I²C，两层板上只需安排少量网络。"
+      },
+      "en": {
+        "title": "Temperature display",
+        "purpose": "Connects a D1 mini, a temperature and humidity sensor and an OLED readout.",
+        "reason": "A small set of nets links I²C modules on two layers."
+      },
+      "score": null
+    },
+    {
+      "id": "solar-sensor",
+      "url": "https://github.com/oresat/oresat-solar-simulator-hardware",
+      "commit": "a71b88f613243dfbcb8cef192e0b9b718e1a0136",
+      "pcb": "boards/sensor-board/sensor-board.kicad_pcb",
+      "license_path": "LICENSE.md",
+      "license": "CERN-OHL-S-2.0",
+      "files": {
+        "LICENSE.md": "253ad3f89603e728abfa60c36fbcaf8225cf55c1eab12725f19fb3d74d647f3a",
+        "boards/sensor-board/sensor-board.kicad_pcb": "449501dfda62678364ac2f4e1a4c5462e9d26f8e6d08b118766f1fc26929c71a",
+        "boards/sensor-board/sensor-board.kicad_pro": "5c3c841d6c549d906e82c32f26c5bf5f98e2579e2d4e8faf460d1d3030d9df13",
+        "boards/sensor-board/sensor-board.kicad_sch": "62604def9f5e3d4ef0989696d57919e9ae6d2e7640dd3ed503e350abc6bb6610"
+      },
+      "fab_tier": "fine",
+      "manifest_sha256": "09c076da29a3cf78c3fe765ff4d0df1f7dea5a97b7176a99160526377b35275d",
+      "stripped_sha256": "bbce086923d9547fce1a3289f8023776fde750579035e9558f374d043eb54ccc",
+      "opens": 29,
+      "oracle": {
+        "l1": "PASS",
+        "l2": "PASS",
+        "l3": "INDETERMINATE",
+        "l4": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+        "raw_drc": true,
+        "hard": true,
+        "errors": 0,
+        "opens": 0,
+        "parity_errors": 0,
+        "parity_warnings": 0,
+        "failures": []
+      },
+      "pads": 38,
+      "nets": 9,
+      "parts": 18,
+      "layers": 2,
+      "area_cm2": 13.2252,
+      "ic_refs": 1,
+      "pads_per_cm2": 2.9,
+      "name": "OreSat Solar Simulator",
+      "author": "OreSat / PSAS · Bendjy Faurestal, Adam Martinez, Cesar Ordaz-Coronel, Charles Nasser",
+      "level": "entry",
+      "zh": {
+        "title": "太阳光模拟器传感板",
+        "purpose": "放大光电二极管信号，将光照与温度信号送回控制器。",
+        "reason": "单个运放封装与两组接口分摊在较宽松的板面上。"
+      },
+      "en": {
+        "title": "Solar simulator sensor",
+        "purpose": "Amplifies the photodiode signal and returns light and temperature signals to the controller.",
+        "reason": "One amplifier package and two interfaces share a lightly populated board."
+      },
+      "score": null
+    },
+    {
+      "id": "vpp-maker",
+      "url": "https://github.com/DangerousPrototypes/BusPirate5-hardware",
+      "commit": "acb9cd667ce608e7eb560a663938787343b424c4",
+      "pcb": "adapter-vpp-maker-1REV6/vpp-maker-rev6-ian.kicad_pcb",
+      "license_path": "LICENSE.TXT",
+      "license": "MIT",
+      "files": {
+        "LICENSE.TXT": "a47cfd39863b7e241d1bfc1146d8ede0c3405ba0dbefddadb4a69c28fa5aa3c8",
+        "adapter-vpp-maker-1REV6/vpp-maker-rev6-ian.kicad_pcb": "eeb7b4589057eaf71a0b955e91835913ba966c58c6e6a5c227aaaceffeb976cc",
+        "adapter-vpp-maker-1REV6/vpp-maker-rev6-ian.kicad_pro": "0713ef4442049bfad8aa650859082e8f2e3d0ad902b6de2e759a62097e1156d8",
+        "adapter-vpp-maker-1REV6/vpp-maker-rev6-ian.kicad_sch": "2404d23697431afbec8c0f37d976159ab8092c6351beaf2363528eb71f237ce5"
+      },
+      "fab_tier": "economy",
+      "manifest_sha256": "6b5a4db5c74ea84edbbca25abd8d78ef4ca318afadc90fb383550d7d45c056e4",
+      "stripped_sha256": "980469a4e1e7ed73e956ad7f87cbc9c165aaf157d139b7f37ec876a5a2ae6131",
+      "opens": 53,
+      "oracle": {
+        "l1": "PASS",
+        "l2": "FAIL",
+        "l3": "INDETERMINATE",
+        "l4": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+        "raw_drc": false,
+        "hard": false,
+        "errors": 1,
+        "opens": 0,
+        "parity_errors": 0,
+        "parity_warnings": 4,
+        "failures": [
+          "L2_DRC_STARVED_THERMAL"
+        ]
+      },
+      "pads": 73,
+      "nets": 19,
+      "parts": 23,
+      "layers": 2,
+      "area_cm2": 9.6026,
+      "ic_refs": 0,
+      "pads_per_cm2": 7.6,
+      "name": "Bus Pirate VPP Maker",
+      "author": "Ian Lesnet, Where Labs LLC (2023)",
+      "level": "entry",
+      "zh": {
+        "title": "编程电压发生器",
+        "purpose": "为 Bus Pirate 生成可切换的编程电压并提供电压反馈。",
+        "reason": "分立器件较密，但网络少，主要处理局部连接。"
+      },
+      "en": {
+        "title": "Programming voltage generator",
+        "purpose": "Generates a switched programming voltage with feedback for Bus Pirate.",
+        "reason": "Discrete parts are close together, with relatively few nets to route locally."
+      },
+      "score": null
+    },
+    {
+      "id": "sop-flash",
+      "url": "https://github.com/DangerousPrototypes/BusPirate5-hardware",
+      "commit": "acb9cd667ce608e7eb560a663938787343b424c4",
+      "pcb": "adapter-flash-sop-1REV3/flash-sop-rev3.kicad_pcb",
+      "license_path": "LICENSE.TXT",
+      "license": "MIT",
+      "files": {
+        "LICENSE.TXT": "a47cfd39863b7e241d1bfc1146d8ede0c3405ba0dbefddadb4a69c28fa5aa3c8",
+        "adapter-flash-sop-1REV3/flash-sop-rev3.kicad_pcb": "2948278fc39a7a0c2d009595a55d0907988ce0885326ae7cdd924c85f6c2bf63",
+        "adapter-flash-sop-1REV3/flash-sop-rev3.kicad_pro": "347e6551a6ef18bfe0c3992e76719ab806b20af0dcd0001e8c88f4a88dce2dbf",
+        "adapter-flash-sop-1REV3/flash-sop-rev3.kicad_sch": "f93e0cbcea952f36aeccb34a747fff746d5c9e14c5749ff555697a515b83b2dc"
+      },
+      "fab_tier": "economy",
+      "manifest_sha256": "b716ab338a007a558aec250fc4b9e63fbad014d8ed614c7459df8fb923ebb9c6",
+      "stripped_sha256": "4e4320f53c0a1ae2d6999ad6facb74bcd1991f55b1d80c0ccaa498582b83ddf9",
+      "opens": 53,
+      "oracle": {
+        "l1": "PASS",
+        "l2": "PASS",
+        "l3": "INDETERMINATE",
+        "l4": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+        "raw_drc": true,
+        "hard": true,
+        "errors": 0,
+        "opens": 0,
+        "parity_errors": 0,
+        "parity_warnings": 0,
+        "failures": []
+      },
+      "pads": 86,
+      "nets": 13,
+      "parts": 10,
+      "layers": 2,
+      "area_cm2": 16.6716,
+      "ic_refs": 0,
+      "pads_per_cm2": 5.2,
+      "name": "Bus Pirate SOP Flash",
+      "author": "Ian Lesnet, Where Labs LLC (2023)",
+      "level": "intermediate",
+      "zh": {
+        "title": "SOP 闪存转接板",
+        "purpose": "通过开关和两组插座连接不同引脚数的 SOP 闪存。",
+        "reason": "两组长排焊盘间有多处分支，需要规划跨排通道。"
+      },
+      "en": {
+        "title": "SOP flash adapter",
+        "purpose": "Switches between sockets for SOP flash devices with different pin counts.",
+        "reason": "Branching nets must cross long rows of socket pads."
+      },
+      "score": null
+    },
+    {
+      "id": "pico-rgb",
+      "url": "https://github.com/bluekeyes/pico-12vrgb-hid-controller",
+      "commit": "925ff1833e14ab349132de19b9d01b77bfd11551",
+      "pcb": "hw/pcb/pico_12vrgb_controller.kicad_pcb",
+      "license_path": "LICENSE",
+      "license": "MIT",
+      "files": {
+        "LICENSE": "2a13f82adca8513c4eed22e6aca50c7854d613cc11a517cd1caaf0e0c688e79d",
+        "hw/pcb/pico_12vrgb_controller.kicad_pcb": "2e22ea43911ed43021dc3c1940338baa7ed2a8d748457d990d61e2a2f679584a",
+        "hw/pcb/pico_12vrgb_controller.kicad_pro": "769114f2054c51c8e58aaa4140fb53c0f4999b39598d331157f197e1c695728f",
+        "hw/pcb/pico_12vrgb_controller.kicad_sch": "4d6d9b42f2760fb780d8318f12f430c25ffd1b832edbe5a4a44889f9da0aa950"
+      },
+      "fab_tier": "economy",
+      "manifest_sha256": "39202686bfad8aad811ae21c29313fd1517f04a3b16225a163d89da13e457d05",
+      "stripped_sha256": "9df1b064c14fc245b487ca2f577b3ae3a43c48f8c8b132c9e935a402355e55f2",
+      "opens": 59,
+      "oracle": {
+        "l1": "PASS",
+        "l2": "FAIL",
+        "l3": "INDETERMINATE",
+        "l4": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+        "raw_drc": true,
+        "hard": false,
+        "errors": 0,
+        "opens": 0,
+        "parity_errors": 0,
+        "parity_warnings": 1,
+        "failures": [
+          "L2_FAB_DRILL_TO_COPPER"
+        ]
+      },
+      "pads": 163,
+      "nets": 47,
+      "parts": 20,
+      "layers": 2,
+      "area_cm2": 32.3915,
+      "ic_refs": 2,
+      "pads_per_cm2": 5.0,
+      "name": "Pico 12V RGB HID",
+      "author": "Billy Keyes (2022)",
+      "level": "intermediate",
+      "zh": {
+        "title": "四路灯带控制器",
+        "purpose": "用 USB HID 调节四路 12 V RGB 灯带或风扇灯效。",
+        "reason": "线网集中在 Pico 排针与多路驱动之间，仅有两层可走。"
+      },
+      "en": {
+        "title": "Four-channel RGB controller",
+        "purpose": "Drives four 12 V RGB strips or fan lights over USB HID.",
+        "reason": "Two layers carry a fan-out from Pico headers to several driver banks."
+      },
+      "score": null
+    },
+    {
+      "id": "uni-s3",
+      "url": "https://github.com/OatMealXXII/Uni-S3",
+      "commit": "4bbe655a51ab9c2d336c5ff727707d3277f2c0e9",
+      "pcb": "Universal_Controller.kicad_pcb",
+      "license_path": "LICENSE",
+      "license": "MIT",
+      "files": {
+        "LICENSE": "358f179e78681f16ed8391c08276c5a8f98c54c3f99d4d84b6d9dd370ddba585",
+        "Universal_Controller.kicad_pcb": "5142f9788c83779de7d6363867eba0ef338aa977787be278e3806e2494f3b55d",
+        "Universal_Controller.kicad_pro": "f2a0f52df31343cdba96e2434ad40186ca8f17928fc79cfe51262e3286167d6f",
+        "Universal_Controller.kicad_sch": "fac4bc7e7cfa59505520b9d126100fcb6513485a85ade3f304c614afa53c2c1f"
+      },
+      "fab_tier": "economy",
+      "manifest_sha256": "7acf87c3fc48e879c08496658941edb1e6e95e76f6b5f8ac75ecd3d5407e7d44",
+      "stripped_sha256": "277adbbd7abdba1d4be2d2730fd7c5482e86ac6de91cae5613d334b03eda2cd2",
+      "opens": 82,
+      "oracle": {
+        "l1": "PASS",
+        "l2": "FAIL",
+        "l3": "INDETERMINATE",
+        "l4": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+        "raw_drc": true,
+        "hard": false,
+        "errors": 0,
+        "opens": 0,
+        "parity_errors": 0,
+        "parity_warnings": 0,
+        "failures": [
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "pads": 167,
+      "nets": 25,
+      "parts": 31,
+      "layers": 2,
+      "area_cm2": 100.1,
+      "ic_refs": 3,
+      "pads_per_cm2": 1.7,
+      "name": "Uni-S3",
+      "author": "OatMealXXII (2026)",
+      "level": "intermediate",
+      "zh": {
+        "title": "通用控制器",
+        "purpose": "为 ESP32-S3 提供电源转换和外接传感器接口。",
+        "reason": "板面较疏，但三组模块与芯片需要跨板连接多个接口。"
+      },
+      "en": {
+        "title": "Universal controller",
+        "purpose": "Connects an ESP32-S3 to power converters and external sensors.",
+        "reason": "Low density leaves space, but the controller and converters serve widely spaced connectors."
+      },
+      "score": null
+    },
+    {
+      "id": "power-mon",
+      "url": "https://github.com/baldufal/power_mon",
+      "commit": "72027160f071bbdf29b05e50a5babdc8c2cc8cd6",
+      "pcb": "PowerMon.kicad_pcb",
+      "license_path": "LICENSE",
+      "license": "MIT",
+      "files": {
+        "LICENSE": "d7ece7e3317d12222fc2f7283337ec1db0bc8d95728a27f117131bed694704c6",
+        "PowerMon.kicad_pcb": "1f34679e4fe9d708c1f750c8dce99bd898387d2a8fb48924fad3316034790ca4",
+        "PowerMon.kicad_pro": "dfd0d84278430b1477a03de3a95d55a13ca7e50c9f26c5d93fb22ae8ce612aa4",
+        "PowerMon.kicad_sch": "64a624b0c93f9f79342ae6563bc29e0c282cf12a5a067b44ed61c68985eb2097",
+        "three_outputs.kicad_sch": "9be27906486971ec7ede1cf511b1b894b54311f55764652ebb41242d04204823",
+        "untitled.kicad_sch": "142bb0a42b08492d539a110a09260cfe27039495107f605b742020e387fb9088"
+      },
+      "fab_tier": "economy",
+      "manifest_sha256": "9fae1ac03c8649fe30ce822a46f9327c448ced7aaf7fd309f93d13b706127ee7",
+      "stripped_sha256": "3e3cbe7d3c24bf278fdf329af267ffead5ec7409f1df0a3477f6bc028e220d4f",
+      "opens": 159,
+      "oracle": {
+        "l1": "PASS",
+        "l2": "FAIL",
+        "l3": "INDETERMINATE",
+        "l4": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+        "raw_drc": true,
+        "hard": false,
+        "errors": 0,
+        "opens": 0,
+        "parity_errors": 0,
+        "parity_warnings": 0,
+        "failures": [
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "pads": 241,
+      "nets": 61,
+      "parts": 69,
+      "layers": 2,
+      "area_cm2": 118.86,
+      "ic_refs": 5,
+      "pads_per_cm2": 2.0,
+      "name": "PowerMon",
+      "author": "Falk Balduf (2025)",
+      "level": "challenge",
+      "zh": {
+        "title": "九路电源监控板",
+        "purpose": "逐路测量电流并控制九路供电输出。",
+        "reason": "板面宽松，但九组重复通道在两层上共享控制和测量总线。"
+      },
+      "en": {
+        "title": "Nine-channel power monitor",
+        "purpose": "Measures current and switches nine power outputs individually.",
+        "reason": "Nine repeated channels share control and measurement buses on two layers."
+      },
+      "score": null
+    },
+    {
+      "id": "drum-io",
+      "url": "https://github.com/ravinrabbid/DonCon2040",
+      "commit": "f6edcc2edcf1ff30bb5ebe515b26a70f7afb1d83",
+      "pcb": "pcb/DonConIO/DonConIO.kicad_pcb",
+      "license_path": "LICENSE",
+      "license": "MIT",
+      "files": {
+        "LICENSE": "0e3cb2445e4347c532abdfa2964bcb15ed934381838b2e4c5b85b0beefee360d",
+        "pcb/DonConIO/DonConIO.kicad_dru": "f7d67a8c4a85972676ef086a2df884ce8d1e92fed50be599e098d705ebbc6927",
+        "pcb/DonConIO/DonConIO.kicad_pcb": "bc678a0e93699cccbab409bd9f3cdfe42b558ac27ae266ca6691ae94e090b9c4",
+        "pcb/DonConIO/DonConIO.kicad_pro": "eb1a8c9ee3e76d379b5b69ab17efe63e448e256df29f6da11b63e9fe9fb1094f",
+        "pcb/DonConIO/DonConIO.kicad_sch": "19781c159afe0f2d0322d3a767a11cacbd49ac9fccd11686681849e50ca8d2dc"
+      },
+      "fab_tier": "economy",
+      "manifest_sha256": "6a9da70ab609aafaa64568c9797ae8b440ffdf79422029f2af3a1ec4817e3190",
+      "stripped_sha256": "9901c3c46f8d476af278bc1ae7f1d6756ba83333c2dc32d8cdb4dbcfb92f866d",
+      "opens": 208,
+      "oracle": {
+        "l1": "PASS",
+        "l2": "PASS",
+        "l3": "INDETERMINATE",
+        "l4": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+        "raw_drc": true,
+        "hard": true,
+        "errors": 0,
+        "opens": 0,
+        "parity_errors": 0,
+        "parity_warnings": 1,
+        "failures": []
+      },
+      "pads": 277,
+      "nets": 61,
+      "parts": 106,
+      "layers": 2,
+      "area_cm2": 76.6085,
+      "ic_refs": 7,
+      "pads_per_cm2": 3.6,
+      "name": "DonCon2040",
+      "author": "Frederik Walk (2025)",
+      "level": "challenge",
+      "zh": {
+        "title": "电子鼓采集板",
+        "purpose": "放大并数字化四路敲击信号，送至 RP2040 控制器。",
+        "reason": "两层板上有七个芯片位号，四路模拟前端要汇入同一组数字接口。"
+      },
+      "en": {
+        "title": "Drum input board",
+        "purpose": "Conditions four drum inputs and digitizes them for an RP2040 controller.",
+        "reason": "Seven ICs share two layers. Four analog channels converge on a single digital interface."
+      },
+      "score": null
+    },
+    {
+      "id": "pressure-control",
+      "url": "https://github.com/Mohamed-U3/Pressure-measuring-and-control-Board",
+      "commit": "d1047ca0ba1cc5696cd8727dd791a6300dbc592f",
+      "pcb": "ESP12E.kicad_pcb",
+      "license_path": "LICENSE",
+      "license": "MIT",
+      "files": {
+        "Automatic Load Switchover.kicad_sch": "028565c3574899008f822b3ad476cc90274313e31fb2337026fd7611fed14fdb",
+        "Battery Charger.kicad_sch": "9e7e6b76a5f0d6483537f47f06ff2f38042ed3473f5c7263e93c3af074bc974c",
+        "ESP12E.kicad_pcb": "f3d1939191afaceeea4ace5a46b64fb884d81bcb1b9ae5d4f6ba1bbb6adccbed",
+        "ESP12E.kicad_pro": "f71fe50c6e654b95942fbdda097aad91a76e4dbe92d046349848f20d402c2450",
+        "ESP12E.kicad_sch": "6843aa5c175d45e106699fd56e69931eec5c4e19fb8033355c4c17f1bf73ca3f",
+        "LICENSE": "fa86679ac2720191ef7a478da282bc34b44c08695231dcc77347b0e9bb456125",
+        "MOSFETs.kicad_sch": "e1f8bdd8317bb8adee4f012c0f7e003ab9e048b01129521df22c29774e3968e5"
+      },
+      "fab_tier": "economy",
+      "manifest_sha256": "5e38333c7bf9503d2e90216d3c946be54accff8ac89e4231b6a3a419c458b4c3",
+      "stripped_sha256": "c27284e8b6c1400aea659d48491733a0b8595d9e5f78f7dda343c904ebef9939",
+      "opens": 260,
+      "oracle": {
+        "l1": "PASS",
+        "l2": "FAIL",
+        "l3": "INDETERMINATE",
+        "l4": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+        "raw_drc": true,
+        "hard": false,
+        "errors": 0,
+        "opens": 0,
+        "parity_errors": 0,
+        "parity_warnings": 0,
+        "failures": [
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "pads": 388,
+      "nets": 84,
+      "parts": 129,
+      "layers": 2,
+      "area_cm2": 100.1,
+      "ic_refs": 16,
+      "pads_per_cm2": 3.9,
+      "name": "ESP-12 Pressure Control",
+      "author": "Mohamed Yousry Ragab (2025)",
+      "level": "challenge",
+      "zh": {
+        "title": "双路压力控制板",
+        "purpose": "采集两路压力信号并驱动电磁阀和电机。",
+        "reason": "双层板上要同时连接采样、电源切换、充电和多路驱动。"
+      },
+      "en": {
+        "title": "Dual pressure controller",
+        "purpose": "Reads two pressure channels and drives solenoid valves and a motor.",
+        "reason": "Two layers carry sensing, power switching, charging and multiple driver circuits."
+      },
+      "score": null
+    }
+  ]
+}

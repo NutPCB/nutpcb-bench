@@ -259,7 +259,7 @@ function dataPage(){
   <div class="panel"><div class="cap">${T('hoAdmitted')}</div><strong>${hoAdm!=null&&hoTot!=null?`${hoAdm} / ${hoTot}`:'—'}</strong><div class="hint">${T('hoScopeVal')}</div></div>
   <div class="panel"><div class="cap">${T('quickJump')}</div><div class="actions">${btn('enterChallenges','challenges.html','ghost')}${btn('view','leaderboard.html','ghost')}</div></div>
  </div>`;
- return pageHead()+quickStrip+(D.boards.length?viewer():T('noBoard','p'))+
+ return pageHead()+btn('rtTitle','challenges.html#routing-tasks')+quickStrip+(D.boards.length?viewer():T('noBoard','p'))+
  section('splitCompare',baselineSplit(),raw('D4c'),'baseline-compare')+
  humanOraclesSection()+
  section('funnel',T('funnelD','p')+`<div class="funnel">${table([T('dataset'),T('samplesLabel'),...keys.slice(1).map(k=>T(k))],fs.map(r=>[r.name,...keys.map(k=>metric(r[k],'dash'))]))}<div class="panel">${fs.map(r=>`<b class="mono">${r.name}</b>${keys.map(k=>{const pct=r.n?.value&&r[k]?.value!=null?100*r[k].value/r.n.value:null;return `<div class="row">${k==='n'?T('samplesLabel'):T(k)}${pct!=null?bar(real(pct)):''}${metric(r[k],'dash')}</div>`}).join('')}`).join('')}</div></div>`,raw('D1'))+

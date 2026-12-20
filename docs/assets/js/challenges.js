@@ -34,7 +34,7 @@ function challenges(){
  const quickCmd='.venv/bin/python scripts/04_signature_counterfactual_v030.py\n.venv/bin/python scripts/08_human_oracle_funnel.py';
  return `<div class="challenge-head">
   <div><p class="cap eyebrow">OpenPCB Bench / ${T('challenges')}</p>${T('challengeTitle','h1')}${T('challengesDesc','p','lead')}
-  <div class="scope-pills">${chip('routingActive','measured')}${chip('placementPlanned','pending')}</div></div>
+  <div class="scope-pills">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<a class="link" href="#routing-tasks">${T('rtTitle')} ↓</a></div></div>
   <a class="target panel" href="${target}">
    <span class="cap">135° · Naive</span>
    <strong>${metric(baseline?.joint_count,'ratio')}</strong>
@@ -73,6 +73,7 @@ function challenges(){
    <p class="fr-note">${T('frExplain')}</p>
   </div>
  </section>
+ ${routingBank(D.routingTasks)}
  <section class="grid three tracks" aria-label="${t('challenges')}">
  ${tracks.map(([key,url,action,state],i)=>`<article class="panel" id="${key}">
   <div class="row"><span class="cap">0${i+1} / ${['ROUTE','AUDIT','LABEL'][i]}</span>${chip(state,i?'pending':'measured')}</div>
@@ -84,4 +85,45 @@ function challenges(){
  </section>
  <div class="entry-panel panel"><div>${T('entryTitle','h2')}${T('entryGuide','p')}</div>
  ${btn('submissions',cfg.REPO_URL+'/blob/main/SUBMISSIONS.md','primary','ext')}</div>`
+}
+
+// Keep unscored, public routing tasks independent of all historical tracks.
+function routingBank(tasks){
+ const text=v=>typeof v==='string'&&v.trim()?esc(v):'—';
+ const count=(n,min=1)=>Number.isSafeInteger(n)&&n>=min?n:'—';
+ const gate=v=>v==='PASS'?T('rtPass'):v==='FAIL'?T('rtFail'):'—';
+ function card(task){
+  const local=task?.[lang], o=task?.oracle;
+  const validId=typeof task?.id==='string'&&/^[a-z0-9-]+$/.test(task.id);
+  const command=validId?'.venv/bin/python scripts/09_routing_tasks.py '+task.id:null;
+  const source=typeof task?.url==='string'&&/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(task.url)
+    &&typeof task.commit==='string'&&/^[a-f0-9]{40}$/.test(task.commit)?task.url+'/tree/'+task.commit:null;
+  const stats=['pads','nets','parts','layers'].map(k=>
+   `<div>${T('rt_'+k,'dt')}<dd>${count(task?.[k])}</dd></div>`).join('');
+  const density=task?.pads_per_cm2;
+  const fab=['economy','fine'].includes(task?.fab_tier)?task.fab_tier:'—';
+  return `<article class="panel rt-card">
+    <div class="row"><span class="cap">${text(task?.name)}</span><span class="rt-score">— / ${T('rtPending')}</span></div>
+    <h4>${text(local?.title)}</h4><p>${text(local?.purpose)}</p>
+    <dl>${stats}</dl>
+    <div class="rt-source">${source?`<a class="link" href="${source}">${esc(task.url.split('/')[3])} ${icon('ext')}</a>`:'—'} · ${text(task?.license)} · ${fab}</div>
+    <div class="rt-gates">${T('rtRef')} · L1 ${gate(o?.l1)} · L2 ${gate(o?.l2)}<br>
+    L3 ${o?.l3==='INDETERMINATE'?T('rtIndet'):'—'} · L4 ${o?.l4==='NOT_EXECUTED_IN_V0_SIM_ONLY'?T('rtSkip'):'—'}</div>
+    <details><summary>${T('rtWhy')}</summary>
+    <p>${Number.isFinite(density)&&density>0?density:'—'} ${T('rtDensity')} · ${T('rtIC')} ${count(task?.ic_refs,0)}</p>
+    <p>${text(local?.reason)}</p>
+    ${o?.l2==='FAIL'?`<code>${Array.isArray(o.failures)&&o.failures.length?o.failures.map(text).join(' · '):'—'}</code>`:''}
+    ${command?`<div class="terminal compact-term"><pre tabindex="0"><code>${esc(command)}</code></pre>${copy(command)}</div>`:'—'}
+    </details></article>`
+ }
+ const levels=['entry','intermediate','challenge'];
+ const unknown=(tasks||[]).filter(x=>!levels.includes(x?.level));
+ const tiers=levels.map(level=>{
+  const group=(tasks||[]).filter(x=>x?.level===level);
+  return `<h3>${T('rt_'+level)}</h3><div class="grid three">${group.map(card).join('')||'—'}</div>`
+ });
+ if(unknown.length)tiers.push(`<h3>—</h3><div class="grid three">${unknown.map(card).join('')}</div>`);
+ return `<section id="routing-tasks"><div class="row">${T('rtTitle','h2')}
+   ${btn('rtLedger',cfg.REPO_URL+'/blob/main/data/phase2/README.md','ghost','ext')}</div>
+   ${T('rtGuide','p','rt-guide')}${tiers.join('')}</section>`
 }

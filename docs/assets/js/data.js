@@ -701,6 +701,7 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
+    { ver: 'Routing', date: '2026-12-20', commit: 'main', key: 'cl_routing' },
     { ver: 'Web v0.3.4', date: '2026-12-20', commit: '62bae08', key: 'cl_6d4a3c6' },
     { ver: 'v0.3.3-web', date: '2026-12-20', commit: 'c54a545', key: 'cl_c54a545' },
     { ver: 'v0.3.3', date: '2026-12-20', commit: '5a1297c', key: 'cl_5a1297c' },
@@ -840,9 +841,14 @@ function loadBoards(){
 }
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
+  const catalog=page==='challenges'?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
   const needBoards=page==='data'||page==='leaderboard';
   const boards=needBoards?loadBoards().catch(()=>[]):[];
   D=adaptFromDataJson(await primary);
+  if(catalog){
+    const data=await catalog;
+    D.routingTasks=data?.schema==='routing-v1'&&Array.isArray(data.tasks)?data.tasks:[];
+  }
   if(needBoards){
     const rawBoards=await boards;
     if(page==='data')D.boards=syncBoards(D.raw,rawBoards);

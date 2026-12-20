@@ -450,3 +450,24 @@ body[data-page=challenges] .target strong{font-size:36px}
 .cl-list{margin:12px 0 0;padding-left:20px;color:var(--text-2);font-size:14px;line-height:1.75}
 .cl-list li{margin:4px 0}
 @media(max-width:960px){.workbench{grid-template-columns:1fr}.filter-sep{display:none}}
+
+/* Public routing inputs */
+#routing-tasks{scroll-margin-top:var(--nav);padding-block:40px}
+#routing-tasks .row{flex-wrap:wrap;gap:8px}
+#routing-tasks h3{font-size:18px;color:var(--copper-hi);margin:36px 0 14px}
+.rt-guide{max-width:var(--prose);margin-top:12px;color:var(--text-2)}
+.rt-card{display:flex;flex-direction:column;padding:clamp(16px,2vw,24px);min-width:0;overflow-wrap:anywhere}
+.rt-card h4{font-size:20px;line-height:1.3;margin:18px 0 6px}
+.rt-card p{font-size:14px;color:var(--text-2);line-height:1.65;margin:0 0 14px}
+.rt-card dl{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line-2);margin:auto 0 14px;padding:12px 0}
+.rt-card dt,.rt-score{font-size:12px;color:var(--text-2)}
+.rt-card dd{font:600 20px/1.5 var(--mono);margin:0}
+.rt-source,.rt-gates{font-size:13px;line-height:1.75}
+.rt-source{color:var(--text-2)}
+.rt-gates{margin:8px 0 14px}
+.rt-card summary{cursor:pointer;color:var(--green);font-size:14px}
+.rt-card details[open] summary{margin-bottom:12px}
+.rt-card details code{font:12px/1.6 var(--mono);overflow-wrap:anywhere}
+.rt-card .terminal{margin-top:12px}
+.rt-card .terminal pre{white-space:pre-wrap;word-break:break-word}
+@media(max-width:960px){#routing-tasks .grid{grid-template-columns:1fr}}

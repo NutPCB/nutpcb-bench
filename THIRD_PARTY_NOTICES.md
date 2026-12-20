@@ -23,3 +23,19 @@ In `v0.3.0`, the [human-engineered oracle catalog](data/human_oracles/sources.js
 - [islandcontroller/jtag-wire-adapter](https://github.com/islandcontroller/jtag-wire-adapter) (`4b26477537907ae5d50559cb28061297db2d99b9`, `pcb/jtag-wire-adapter.kicad_pcb`) — **CERN-OHL-P-2.0** (`economy` tier)
 
 No raw third-party source boards are redistributed in this repository; `scripts/08_human_oracle_funnel.py` fetches pinned upstream commits locally, verifies SHA-256 digests, and strips tracks/vias into solver inputs. See [reports/source_pilot.md](reports/source_pilot.md) and [reports/08_human_oracle_candidates.md](reports/08_human_oracle_candidates.md).
+
+## Phase-two public routing tasks
+
+The [catalog](docs/data/routing-tasks.json) lists the upstream file paths and SHA-256 digests. Only metadata, measurements and preparation code are published here. The local preparation command removes routing copper from a verified copy. Keep upstream notices and follow the linked license when sharing any derived hardware sources.
+
+| Task | Upstream version | Credit | Upstream license |
+|---|---|---|---|
+| temperature-display | [Temperature Display @ 70ea3d30b1](https://github.com/RobThree/TemperatureDisplay/tree/70ea3d30b1a6ac6d6aa7452c2dc07123e6bccd22) | Rob Janssen (2025) | [MIT](https://github.com/RobThree/TemperatureDisplay/blob/70ea3d30b1a6ac6d6aa7452c2dc07123e6bccd22/LICENSE) |
+| solar-sensor | [OreSat Solar Simulator @ a71b88f613](https://github.com/oresat/oresat-solar-simulator-hardware/tree/a71b88f613243dfbcb8cef192e0b9b718e1a0136) | OreSat / PSAS · Bendjy Faurestal, Adam Martinez, Cesar Ordaz-Coronel, Charles Nasser | [CERN-OHL-S-2.0](https://github.com/oresat/oresat-solar-simulator-hardware/blob/a71b88f613243dfbcb8cef192e0b9b718e1a0136/LICENSE.md) |
+| vpp-maker | [Bus Pirate VPP Maker @ acb9cd667c](https://github.com/DangerousPrototypes/BusPirate5-hardware/tree/acb9cd667ce608e7eb560a663938787343b424c4) | Ian Lesnet, Where Labs LLC (2023) | [MIT](https://github.com/DangerousPrototypes/BusPirate5-hardware/blob/acb9cd667ce608e7eb560a663938787343b424c4/LICENSE.TXT) |
+| sop-flash | [Bus Pirate SOP Flash @ acb9cd667c](https://github.com/DangerousPrototypes/BusPirate5-hardware/tree/acb9cd667ce608e7eb560a663938787343b424c4) | Ian Lesnet, Where Labs LLC (2023) | [MIT](https://github.com/DangerousPrototypes/BusPirate5-hardware/blob/acb9cd667ce608e7eb560a663938787343b424c4/LICENSE.TXT) |
+| pico-rgb | [Pico 12V RGB HID @ 925ff1833e](https://github.com/bluekeyes/pico-12vrgb-hid-controller/tree/925ff1833e14ab349132de19b9d01b77bfd11551) | Billy Keyes (2022) | [MIT](https://github.com/bluekeyes/pico-12vrgb-hid-controller/blob/925ff1833e14ab349132de19b9d01b77bfd11551/LICENSE) |
+| uni-s3 | [Uni-S3 @ 4bbe655a51](https://github.com/OatMealXXII/Uni-S3/tree/4bbe655a51ab9c2d336c5ff727707d3277f2c0e9) | OatMealXXII (2026) | [MIT](https://github.com/OatMealXXII/Uni-S3/blob/4bbe655a51ab9c2d336c5ff727707d3277f2c0e9/LICENSE) |
+| power-mon | [PowerMon @ 72027160f0](https://github.com/baldufal/power_mon/tree/72027160f071bbdf29b05e50a5babdc8c2cc8cd6) | Falk Balduf (2025) | [MIT](https://github.com/baldufal/power_mon/blob/72027160f071bbdf29b05e50a5babdc8c2cc8cd6/LICENSE) |
+| drum-io | [DonCon2040 @ f6edcc2edc](https://github.com/ravinrabbid/DonCon2040/tree/f6edcc2edcf1ff30bb5ebe515b26a70f7afb1d83) | Frederik Walk (2025) | [MIT](https://github.com/ravinrabbid/DonCon2040/blob/f6edcc2edcf1ff30bb5ebe515b26a70f7afb1d83/LICENSE) |
+| pressure-control | [ESP-12 Pressure Control @ d1047ca0ba](https://github.com/Mohamed-U3/Pressure-measuring-and-control-Board/tree/d1047ca0ba1cc5696cd8727dd791a6300dbc592f) | Mohamed Yousry Ragab (2025) | [MIT](https://github.com/Mohamed-U3/Pressure-measuring-and-control-Board/blob/d1047ca0ba1cc5696cd8727dd791a6300dbc592f/LICENSE) |

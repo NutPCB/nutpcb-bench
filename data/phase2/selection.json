@@ -1,0 +1,2438 @@
+{
+  "counts": {
+    "new_repositories": 82,
+    "new_with_pairs": 67,
+    "new_pairs": 79,
+    "strip_attempts": 78,
+    "from_new_repositories": 53,
+    "strip_and_parity_clean": 25,
+    "manifest_comparisons": 22,
+    "decisions": {
+      "strip_drc": 39,
+      "parity": 6,
+      "fixed_gate": 5,
+      "similar_flash_adapter": 2,
+      "admitted": 9,
+      "source_pilot_duplicate": 1,
+      "license_scope": 4,
+      "manifest_mismatch": 2,
+      "alternate_power_design_dangling_track": 1,
+      "external_controls_example_firmware": 1,
+      "incomplete": 8
+    }
+  },
+  "additional_repositories": [
+    {
+      "repo": "andrespineda/Speech_Enhancement_Ear_Bud_Hardware",
+      "commit": "1a8dd06f61a3c190666385ba1d3e4dff681ef565",
+      "pairs": [
+        "Apollo4_SE_Left_V3.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "OatMealXXII/Uni-S3",
+      "commit": "4bbe655a51ab9c2d336c5ff727707d3277f2c0e9",
+      "pairs": [
+        "Universal_Controller.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "nathanaelnoir/Output",
+      "commit": "639a5de0cca4d53c54f309a9c94c22353989f324",
+      "pairs": [
+        "kicad/output_pcb.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "kyleorman/TruVium",
+      "commit": "23788030b49b0d1248a436400b4b55372c367048",
+      "pairs": []
+    },
+    {
+      "repo": "danromero1/STM32-Demo-PCB",
+      "commit": "df3e16d0fdec7ab0521bdee0d15b0284cf3bb7f3",
+      "pairs": []
+    },
+    {
+      "repo": "truongduynhan/solar_station",
+      "commit": "0129ec3f851d2dfe2a1bc4caba545f4ff35ebad9",
+      "pairs": [
+        "solar_station.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "rohilsivan/STM32WB-Based-Hardware-Design",
+      "commit": "1fb8aae8038301dfd7b725ee1326261068e73ea7",
+      "pairs": []
+    },
+    {
+      "repo": "JLboosh/Tetris-Keyboard",
+      "commit": "29f833bdcddf9e55b2e09a3851bcf77aa3aa058d",
+      "pairs": [
+        "PCB/jackers.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "adrianperras/ESP32_DEVBOARD",
+      "commit": "13ca2deea9849ef9ad95b0b216732b87659cb929",
+      "pairs": [
+        "ESP32_DEVBOARD.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "MAATHES-THILAK-K/Arduino-SMD",
+      "commit": "af51e1e46c0d743e8513bf912c30369b4af26746",
+      "pairs": [
+        "ARDUNIO_ADV.kicad_pcb",
+        "BLUDIONO/ARDUNIO_ADV.kicad_pcb",
+        "OPENSOURCE_REMAKE/v3.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "Mughunthan/ULTRA-LOW-POWER-SMART-LOGGER",
+      "commit": "1eb1c9fef7577f88e920c907584585f52f7396b0",
+      "pairs": []
+    },
+    {
+      "repo": "Shadaab1904/STM32WB55CEU6-Bluetooth-Hardware-Design",
+      "commit": "6157afa60a4c435adcc4a98da0001f92d20a31c8",
+      "pairs": [
+        "STM32_Bluetooth.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "EnriqueERamirez/OpenTamagochiHardware",
+      "commit": "bbe17d7f8d715506d5821b8049cbcb2340476e0e",
+      "pairs": [
+        "OpenTamagochiHardware.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "coderPaddyS/keyboard",
+      "commit": "39a18bbdb6a3b57a4ea02ee00df9088404eb8a50",
+      "pairs": []
+    },
+    {
+      "repo": "asb03/bme290-final-project",
+      "commit": "c43f8cf006fd4c84b5e8ddaea2ad47108ac4a4fa",
+      "pairs": [
+        "circuit/circuit.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "AntoninPvr/F1Tenth_powerboard",
+      "commit": "28034d10a8da108734cc781953b0e222d9d57b6c",
+      "pairs": [
+        "power_board_f1tenth.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "nelsonalmeida2/LX-405-Flight-Controller",
+      "commit": "1ea7fe5f74e13c9f4f719fea0d417c2125a498a5",
+      "pairs": [
+        "Hardware/fligh controler.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "varunsaireddyv/modular-esp32-sensor-hub-",
+      "commit": "8036d93f6aead39be751c899b0855449b5c9234d",
+      "pairs": []
+    },
+    {
+      "repo": "jonas-petroff/asm1184e",
+      "commit": "9553f6d07523f250e43a38fcf20cdaeb28c6bfa9",
+      "pairs": [
+        "asm1184e.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "Supercookiegaming/Raspberry-Pi-Compute-Module-KiCad",
+      "commit": "d9882b3e5af32a0f8c7005a082cad9819bf7a5f3",
+      "pairs": []
+    },
+    {
+      "repo": "ffich/NiclaV_RS485_Carrier",
+      "commit": "d91233398a8eb35b32878cd00165aa9edfc6e239",
+      "pairs": [
+        "NiclaVCarrier/NiclaVCarrier.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "eigenlucy/micromppt",
+      "commit": "956e55ccb9fba8fd94d88e16c77bda826b92a456",
+      "pairs": [
+        "elec/layout/default/default.kicad_pcb",
+        "elec/layout/spv1040/spv1040.kicad_pcb",
+        "elec/layout/spv1040t/spv1040t.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "Protocentral/protocentral_sensything_hardware",
+      "commit": "e2878aabd8ee3822821a76956e176485c05cfb50",
+      "pairs": [
+        "hardware/SensythingCAP-v1-r2/pc_sensything_cap_v1_r2.kicad_pcb",
+        "hardware/SensythingOX-v1-r2/pc_sensything_ox_v1_r2.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "meerzafarnoohani/ESP32-S3_Cellular_GNSS_Tracker",
+      "commit": "5f66b9a88fa768b2af92b3dbff761b9e63ff3a68",
+      "pairs": [
+        "PCB_V1.0.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "wasimassad/lidar-distance-tool-pcb",
+      "commit": "30683fc6c830fa0ffcbd9cc2f368ab660c90d482",
+      "pairs": []
+    },
+    {
+      "repo": "houshakk39/ADAS_Camera_Emulator",
+      "commit": "2d9cf45522ed800c9ae4165341060e3ad360bcc0",
+      "pairs": [
+        "Hardware/KiCad/ADAS_Camera_Emulator/ADAS_Camera_Emulator.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "profetolocka/Outdoor-monitor",
+      "commit": "3e5dfc12c6b6763d968c0bd9cdd92d6f8bcf98d3",
+      "pairs": [
+        "KiCad/Monitor Atom.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "xiaolu1990/stm32f103-core-board",
+      "commit": "34432f9890155094173f5e8dea5cac09b051a779",
+      "pairs": [
+        "stm32f103-core-board.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "Mohamed-U3/Pressure-measuring-and-control-Board",
+      "commit": "d1047ca0ba1cc5696cd8727dd791a6300dbc592f",
+      "pairs": [
+        "ESP12E.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "RobThree/TemperatureDisplay",
+      "commit": "70ea3d30b1a6ac6d6aa7452c2dc07123e6bccd22",
+      "pairs": [
+        "pcb/Temperature Display.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "MartinCowen/countdown-timer-hardware",
+      "commit": "f77808c78df2c46884ab49a7dea6b8b2c0fc5ad5",
+      "pairs": [
+        "frontpanel_pcb/timer_frontpanel.kicad_pcb",
+        "timer_pcb/countdown_timer.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "baldufal/power_mon",
+      "commit": "72027160f071bbdf29b05e50a5babdc8c2cc8cd6",
+      "pairs": [
+        "PowerMon.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "StevenKourani/Handheld-Game",
+      "commit": "2f186c5ba86f1588b7135833a24970a8c4e4f2ce",
+      "pairs": [
+        "Kicad/Handheld.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "impatrq/rp2350-board",
+      "commit": "231488e5b0cbdb1f26b9a3c21a7d124ddbfb1d28",
+      "pairs": []
+    },
+    {
+      "repo": "monash-human-power/power-meter",
+      "commit": "247584fdab45a3d1e217a3c24eee7652e6b2d7ff",
+      "pairs": [
+        "power-meter-pcb/power-meter-pcb.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "YUKESH0620/MCB-Datalogger-with-memory-and-clock",
+      "commit": "66421e6d11cbbecd4eaa9db74a8701b6b72a6ff1",
+      "pairs": [
+        "Kicad_Files/MCU_Datalogger003_2Layer.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "eyr1n/PicomniRover",
+      "commit": "cc992a066d656829e2d7948def79a03700270a21",
+      "pairs": [
+        "KiCad/PicomniRover/PicomniRover.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "james-l-key/Esp32_patch_bay",
+      "commit": "03ece0c6aa28b2286faca2f37550750a99c58141",
+      "pairs": []
+    },
+    {
+      "repo": "3ym3ym/af_chain4dc_rx",
+      "commit": "296697f6a26572fd6f731943a421a6dc91edc59a",
+      "pairs": [
+        "KiCAD/aud_chain2.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "RetroStack/TRS-80-Model-I-Jap50-E1",
+      "commit": "d2bd5291af4a8cf342fcefc59bc5cee2572dc840",
+      "pairs": [
+        "KiCAD/TRS80_Model_I_Jap50_E1.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "Haxous742/KiCAD-CY8CPROTO-063-BLE_PSoC_6",
+      "commit": "a9fe46acb1604b4bc40c9ade63b80c9713e3ec23",
+      "pairs": [
+        "Project/Final.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "isol33t/viper",
+      "commit": "16b100b47766986bd82b443c0bfc94f2d5c2c3fd",
+      "pairs": [
+        "hardware/viper/viper.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "rolaca11/presence-sensor",
+      "commit": "7e47071c032a657139d1ed3d7836f99d95881728",
+      "pairs": [
+        "pcb/presence-sensor.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "evernost/minitel",
+      "commit": "eddd08e1e8e1675cfe12d16c869a3d2b4d500586",
+      "pairs": [
+        "hardware/minitel_interface_rev_2/minitel_interface_rev_2.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "jimbro1000/DragonATXProtoPIA",
+      "commit": "8f6255577312c883ee532b04a07c8dbf18e8fd83",
+      "pairs": [
+        "DragonATXProtoPIA.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "njh/kicad-ag7300",
+      "commit": "36c4aa534a7971ac9b071225e2096b3bb4e33513",
+      "pairs": [
+        "ag7300.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "DreaM117er/Probetab8",
+      "commit": "357b2e039a64b19aab55969a670d0ac39c8b8ab0",
+      "pairs": [
+        "pcb/Explorer-P.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "gurriiee/Smart-Distance-Aid",
+      "commit": "339965c7eabbaed0403256d423c0090f975b30aa",
+      "pairs": []
+    },
+    {
+      "repo": "jimbro1000/DragonATXProtoVDG",
+      "commit": "75c509e4b611a526c82be17530fa54741216d634",
+      "pairs": [
+        "DragonATXProtoVDG.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "brettski74/Emmett",
+      "commit": "7513552a0348344deaf903aad75a7ef3a82e0825",
+      "pairs": []
+    },
+    {
+      "repo": "mineiwik/coral-ir",
+      "commit": "5b9706b71d6b4227b32bfd8a0d84d6869455e1c4",
+      "pairs": [
+        "hw/coral-ir.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "jimbro1000/DragonATXProtoFPGAVDG",
+      "commit": "af12de89b1aea47e939d69c8ae57aaea998671cd",
+      "pairs": [
+        "DragonATXProtoVDG.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "Nosh-H/Advanced-Design-Challenge",
+      "commit": "a85cfbbbc17881130c402449a4f341bd112e295b",
+      "pairs": [
+        "electronics/AdvancedDesignChallenge/AdvancedDesignChallenge.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "mietzen/RP-Pico-Fan-Controller",
+      "commit": "6e9dc7d611fff496803aaf1f07e2d52260c44624",
+      "pairs": [
+        "kicad/RP2040_Fan_Controller.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "valletw/esp-atx-power",
+      "commit": "aa33f61b839b2c357b7aa94e3c55a752e198a9f3",
+      "pairs": [
+        "kicad/esp-atx-power.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "temonuv/dormouse",
+      "commit": "232db64bdd349c82838f28b850f2554ae41492e6",
+      "pairs": [
+        "hardware/mgm210l_sensor.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "ravinrabbid/DonCon2040",
+      "commit": "f6edcc2edcf1ff30bb5ebe515b26a70f7afb1d83",
+      "pairs": [
+        "pcb/DonConIO/DonConIO.kicad_pcb",
+        "pcb/DonConIOmini/DonConIOmini.kicad_pcb",
+        "pcb/DonConPad/DonConPad.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "finngineering/sincos_interpolator",
+      "commit": "52fcf9e048ec7c88921b739363b2da41bd0dff8d",
+      "pairs": [
+        "hardware/sincos_interpolator.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "RahmanMdSazzadur/energyline",
+      "commit": "f2faad89bb0c779781eed255588299bb0536bf57",
+      "pairs": [
+        "electrical/s3_interface/S3_interface.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "techn0man1ac/LumiTimeV2",
+      "commit": "38a95f5f3d5c718a52a2162fd57db3c4eebf0157",
+      "pairs": [
+        "LumiTimeV2/PCB/KiCad/LumiTimeV2.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "RCMgames/BSED",
+      "commit": "55183a21deea2a73e7dece1b4197a86ffe8dee94",
+      "pairs": [
+        "extras/hardware/ByteSizedEncoderDecoder.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "sbbxiii/The-Eagle",
+      "commit": "d29bb61a30862ed52cb070db1ed933eb32ea26da",
+      "pairs": [
+        "hardware/AeroHawk_FC.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "tobycm/raspberry-pi-power-hub",
+      "commit": "eadf16ea1abc010b072bb075355074f37dc29b32",
+      "pairs": [
+        "raspberry-pi-power-hub.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "akoerner-dev/ClearBell",
+      "commit": "4c0e736926ca31fc1610070279d5a8d8ab7bb30f",
+      "pairs": [
+        "archiv/V0.1/hardware/Ausseneinheit/ClearBell_Ausseneinheit.kicad_pcb",
+        "archiv/V0.1/hardware/Inneneinheit/ClearBell_Inneneinheit.kicad_pcb",
+        "hardware/Ausseneinheit/ClearBell_V0.2.kicad_pcb",
+        "hardware/Inneneinheit/ClearBell_V0.2_Innen.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "nakul-biovaco/ESP32-Custom-PCB",
+      "commit": "f60f9b78b39bf8ee15c84d98fed9dcd4178f02cf",
+      "pairs": [
+        "ESP32_Custom_DevBoard.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "EngMeesh/ESP32_IoT_Dev_Board",
+      "commit": "bbefff6621392bc7687a680555da12c2c483d757",
+      "pairs": [
+        "ESP32_IoT_Project.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "tobycm/skibidi-usb-c-hub",
+      "commit": "819d9cfaea9ac401aab6c65cea73a54f9b670b7c",
+      "pairs": [
+        "pcb/skibidi-usb-c-hub.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "mbtech-nl/majestouch-stm32",
+      "commit": "f16fce645b6f43236a25b98c4e60fb24f26c35f8",
+      "pairs": [
+        "kicad/majestouch_stm32.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "vamsiarya31/ESP32-S3-Zero",
+      "commit": "9018f63ff349e22aeb21da274b2233afd6442ea4",
+      "pairs": []
+    },
+    {
+      "repo": "ARYA-mgc/3phase-bldc-driver-pcb",
+      "commit": "ef8152564cc39176bd892e92dcd6302b7b152cc3",
+      "pairs": [
+        "rane.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "republicofmakers/HW-KICAD-MCU-STM32-External-ADC-DAC",
+      "commit": "ba8eaf21e43be88a12ed6ec01f71e368222f080c",
+      "pairs": [
+        "MixedSignalKicad/MixedSignalKicad.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "ravinrabbid/DanceCon2040",
+      "commit": "c18bb951bfc420d33c1651f3b343a2bef11b6a00",
+      "pairs": [
+        "pcb/DanceConIO/DanceConIO.kicad_pcb",
+        "pcb/LoadCellAdapter/LoadCellAdapter.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "lluisestape-upc/T8-Sequencer",
+      "commit": "2537f36e6dc5cc6d001b4a4cb941790e0150426e",
+      "pairs": [
+        "T8Sequencer.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "jay-waghmare/MachXO2-KiCad-Board",
+      "commit": "6368ab26e3d509ed0bec21eb6f8cf177a432b604",
+      "pairs": [
+        "MACHXO2_test.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "makeristic/Feather_STM32WB55",
+      "commit": "2044235176a85043b65ca1afd0d2bacbaf73df61",
+      "pairs": []
+    },
+    {
+      "repo": "RCMgames/RCM-Hardware-V4",
+      "commit": "834a5518eeaa8b00a0bcfdc0b4849f7fd8765d0d",
+      "pairs": [
+        "KICAD/RCMhardwareV4.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "EPSILON0-dev/RP2040-Breakout-Board",
+      "commit": "41f79c094de0aa41f793149ba0a23ab9ead1d70a",
+      "pairs": [
+        "RP2040.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "Felipegalind0/Open-Hardware-ESP32",
+      "commit": "8467a0cf18cc74d434bdab7ba91a0e46d1a896f1",
+      "pairs": []
+    },
+    {
+      "repo": "wb1016/NRFBlueSlime-Tracker-HW",
+      "commit": "96d0f36ddca612da621a68220d4e4d077cbf4c23",
+      "pairs": [
+        "NRFBlueSlime-Tracker.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "tobycm/skibidi-thinkbook-14-hub",
+      "commit": "e7a7f4e47c1316a82a260bfeb14a18fce2a8384a",
+      "pairs": [
+        "pcb/skibidi-thinkbook-14-hub.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "Sagaz0501/esp32-drone",
+      "commit": "e51d74a0bf280180221bf7041dd5c0201480cf44",
+      "pairs": [
+        "hardware/kicad/esp32_dron.kicad_pcb"
+      ]
+    },
+    {
+      "repo": "Viniciusom13/esp32-weather-station-pcb",
+      "commit": "c69adaf7a7dc99d723018278fdc531d4876ced92",
+      "pairs": [
+        "Estacao_ControleIrrigacao.kicad_pcb"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "url": "https://github.com/StuckAtPrototype/Racer",
+      "commit": "846dd3e61d09326e859afb4a6e73fecdc2f2f016",
+      "pcb": "hardware/thumbtroller/controller.kicad_pcb",
+      "pcb_sha256": "f0732a89ce1df8f713ac7ad28d84a1807482be466c2b67620ae372414c18570d",
+      "license_hint": "Apache-2.0",
+      "purpose": "遥控小车手持控制器",
+      "parts": 66,
+      "pads": 248,
+      "nets": 43,
+      "layers": 4,
+      "area_cm2": 21.5631,
+      "strip_errors": 3,
+      "strip_parity_errors": 5,
+      "opens": 171,
+      "drc_rules": [
+        "footprint_type_mismatch"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/nichlock/open-linear-scale",
+      "commit": "75f1d898985c8eaf2b26b704354cd299482d7caa",
+      "pcb": "hardware/sensor-pcb/sensor-pcb.kicad_pcb",
+      "pcb_sha256": "a240440b35c35623ca4f4eeea4a8ed96c2ebd3cefb61c585602e2bc3fc2bb9fb",
+      "license_hint": "CERN-OHL-P-2.0",
+      "purpose": "直线位移检测",
+      "parts": 69,
+      "pads": 240,
+      "nets": 38,
+      "layers": 4,
+      "area_cm2": 18.855,
+      "strip_errors": 1,
+      "strip_parity_errors": 0,
+      "opens": 140,
+      "drc_rules": [
+        "courtyards_overlap"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/sqfmi/watchy-hardware",
+      "commit": "5f147972aa2148d4971f3c41fc3ce39ff8c48131",
+      "pcb": "Watchy.kicad_pcb",
+      "pcb_sha256": "d7f8eb56613968aa061cd612a8679a034430fd9a1fcb08f83690b92c167db217",
+      "license_hint": "MIT",
+      "purpose": "电子纸手表",
+      "parts": 86,
+      "pads": 312,
+      "nets": 53,
+      "layers": 4,
+      "area_cm2": 15.6543,
+      "strip_errors": 209,
+      "strip_parity_errors": 3,
+      "opens": 192,
+      "drc_rules": [
+        "clearance",
+        "copper_edge_clearance",
+        "courtyards_overlap",
+        "footprint_type_mismatch",
+        "shorting_items",
+        "solder_mask_bridge"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/StuckAtPrototype/Racer",
+      "commit": "846dd3e61d09326e859afb4a6e73fecdc2f2f016",
+      "pcb": "hardware/racer/racer.kicad_pcb",
+      "pcb_sha256": "ad2878b6e06bdb6e53990bcfc0bf30c91e7bd89516b8328599d4ee54d61cc22c",
+      "license_hint": "Apache-2.0",
+      "purpose": "遥控小车主板",
+      "parts": 83,
+      "pads": 308,
+      "nets": 56,
+      "layers": 4,
+      "area_cm2": 18.073,
+      "strip_errors": 6,
+      "strip_parity_errors": 20,
+      "opens": 222,
+      "drc_rules": [
+        "footprint_type_mismatch"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/scottbez1/smartknob",
+      "commit": "4eb988399c3fda6ffd3006772856093dfe9adb86",
+      "pcb": "electronics/view_screen/view_screen.kicad_pcb",
+      "pcb_sha256": "2141457759af9a271b172c3415a43338b8cd83db7ccdf0a5f472c199c873acd9",
+      "license_hint": "Apache-2.0",
+      "purpose": "旋钮显示板",
+      "parts": 12,
+      "pads": 42,
+      "nets": 11,
+      "layers": 2,
+      "area_cm2": 12.3904,
+      "strip_errors": 0,
+      "strip_parity_errors": 3,
+      "opens": 30,
+      "drc_rules": [],
+      "decision": "parity"
+    },
+    {
+      "url": "https://github.com/scottbez1/smartknob",
+      "commit": "4eb988399c3fda6ffd3006772856093dfe9adb86",
+      "pcb": "electronics/view_base/view_base.kicad_pcb",
+      "pcb_sha256": "f3125f625109bdac5bfed122c082d2d29afbf12565b88aee99bd2f5a79091fd3",
+      "license_hint": "Apache-2.0",
+      "purpose": "触觉旋钮底板",
+      "parts": 107,
+      "pads": 334,
+      "nets": 57,
+      "layers": 2,
+      "area_cm2": 66.2596,
+      "strip_errors": 12,
+      "strip_parity_errors": 68,
+      "opens": 229,
+      "drc_rules": [
+        "footprint_type_mismatch"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/Edgeberry/Edgeberry-Baseboard",
+      "commit": "f88d9adabefffb9dd2a6909d15d14b1965cca943",
+      "pcb": "Edgeberry.kicad_pcb",
+      "pcb_sha256": "a5ad4e497b37c0b027028a11ba8ceb0f880df46fbe0e45d2a07bea10d0dc86f3",
+      "license_hint": "CERN-OHL-W-2.0",
+      "purpose": "边缘计算扩展底板",
+      "parts": 57,
+      "pads": 156,
+      "nets": 43,
+      "layers": 2,
+      "area_cm2": 121.8377,
+      "strip_errors": 1,
+      "strip_parity_errors": 6,
+      "opens": 97,
+      "drc_rules": [
+        "footprint_type_mismatch"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/tinyvision-ai-inc/upduino-v3.0",
+      "commit": "e2b944b45849d28b6c6c953b7a9a5667797935a0",
+      "pcb": "Board/v3.01/UPduino_v3.01.kicad_pcb",
+      "pcb_sha256": "413abacfa6eebaf07cb46c9769590c0b3e9dd53f07a66dd09323f54a71a7100f",
+      "license_hint": "MIT",
+      "purpose": "FPGA 开发板",
+      "parts": 113,
+      "pads": 405,
+      "nets": 86,
+      "layers": 4,
+      "area_cm2": 13.8185,
+      "strip_errors": 130,
+      "strip_parity_errors": 61,
+      "opens": 259,
+      "drc_rules": [
+        "clearance",
+        "courtyards_overlap",
+        "footprint_type_mismatch",
+        "shorting_items",
+        "solder_mask_bridge"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/DangerousPrototypes/BusPirate5-hardware",
+      "commit": "acb9cd667ce608e7eb560a663938787343b424c4",
+      "pcb": "adapter-sim-iccard-1REV3C/sim-rev3c.kicad_pcb",
+      "pcb_sha256": "9b0e6c36c0e6f527c8680886394eb7229d17701d4a08c541a36590c3d7af2a4b",
+      "license_hint": "MIT",
+      "purpose": "SIM 卡接口",
+      "parts": 12,
+      "pads": 94,
+      "nets": 15,
+      "layers": 2,
+      "area_cm2": 23.546,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 63,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [
+        "L1_OUTLINE_NOT_CLOSED"
+      ],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "FAIL",
+        "l2": "FAIL",
+        "failures": [
+          "L1_OUTLINE_NOT_CLOSED",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "decision": "fixed_gate"
+    },
+    {
+      "url": "https://github.com/DangerousPrototypes/BusPirate5-hardware",
+      "commit": "acb9cd667ce608e7eb560a663938787343b424c4",
+      "pcb": "adapter-flash-dip-1REV3/flash-zif-rev3.kicad_pcb",
+      "pcb_sha256": "1bdd9517a77f77533967d0407aa4c2e53a382e5287816bf02b3cc8878f3df7c0",
+      "license_hint": "MIT",
+      "purpose": "DIP 闪存适配板",
+      "parts": 8,
+      "pads": 60,
+      "nets": 13,
+      "layers": 2,
+      "area_cm2": 13.1983,
+      "strip_errors": 2,
+      "strip_parity_errors": 0,
+      "opens": 35,
+      "drc_rules": [
+        "courtyards_overlap"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/DangerousPrototypes/BusPirate5-hardware",
+      "commit": "acb9cd667ce608e7eb560a663938787343b424c4",
+      "pcb": "development/adapter-flash-sop-1REV4/flash-sop-rev4.kicad_pcb",
+      "pcb_sha256": "966695e2c9f0d36e2a210808ae01cc8f47ae908402545b50c3a6aaf05176f56e",
+      "license_hint": "MIT",
+      "purpose": "SOP 闪存适配板新版",
+      "parts": 10,
+      "pads": 86,
+      "nets": 13,
+      "layers": 2,
+      "area_cm2": 18.0399,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 53,
+      "drc_rules": [],
+      "decision": "similar_flash_adapter"
+    },
+    {
+      "url": "https://github.com/oresat/oresat-adcs-hardware",
+      "commit": "07febe977d3965adc3d9214d350480048879b9fa",
+      "pcb": "oresat-rw-board-rev7/control-stage/control-stage.kicad_pcb",
+      "pcb_sha256": "4ee7699cb5f097b25915166cb350447d466187d8047c69a3ad83e5ca737d0e26",
+      "license_hint": "CERN-OHL-S-2.0 (README, pending)",
+      "purpose": "反作用轮控制板",
+      "parts": 80,
+      "pads": 404,
+      "nets": 57,
+      "layers": 6,
+      "area_cm2": 14.6766,
+      "strip_errors": 21,
+      "strip_parity_errors": 0,
+      "opens": 279,
+      "drc_rules": [
+        "courtyards_overlap"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/bluekeyes/pico-12vrgb-hid-controller",
+      "commit": "925ff1833e14ab349132de19b9d01b77bfd11551",
+      "pcb": "hw/pcb/pico_12vrgb_controller.kicad_pcb",
+      "pcb_sha256": "2e22ea43911ed43021dc3c1940338baa7ed2a8d748457d990d61e2a2f679584a",
+      "license_hint": "MIT",
+      "purpose": "用 USB HID 调节四路 12 V RGB 灯带或风扇灯效。",
+      "parts": 20,
+      "pads": 163,
+      "nets": 47,
+      "layers": 2,
+      "area_cm2": 32.3915,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 59,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_FAB_DRILL_TO_COPPER"
+        ]
+      },
+      "task": "pico-rgb",
+      "decision": "admitted"
+    },
+    {
+      "url": "https://github.com/oresat/oresat-solar-simulator-hardware",
+      "commit": "a71b88f613243dfbcb8cef192e0b9b718e1a0136",
+      "pcb": "boards/sensor-board/sensor-board.kicad_pcb",
+      "pcb_sha256": "449501dfda62678364ac2f4e1a4c5462e9d26f8e6d08b118766f1fc26929c71a",
+      "license_hint": "CERN-OHL-S-2.0",
+      "purpose": "放大光电二极管信号，将光照与温度信号送回控制器。",
+      "parts": 18,
+      "pads": 38,
+      "nets": 9,
+      "layers": 2,
+      "area_cm2": 13.2252,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 29,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "fine",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "PASS",
+        "failures": []
+      },
+      "task": "solar-sensor",
+      "decision": "admitted"
+    },
+    {
+      "url": "https://github.com/oresat/oresat-adcs-hardware",
+      "commit": "07febe977d3965adc3d9214d350480048879b9fa",
+      "pcb": "oresat-rw-board-rev1-MCXN/control-stage/control-stage.kicad_pcb",
+      "pcb_sha256": "ba2b86714b3656a2c03cd9df682fa075a0d9bae895d783e5ff62d8f79c905aa0",
+      "license_hint": "CERN-OHL-S-2.0 (README, pending)",
+      "purpose": "反作用轮控制板",
+      "parts": 99,
+      "pads": 499,
+      "nets": 69,
+      "layers": 6,
+      "area_cm2": 14.6766,
+      "strip_errors": 4,
+      "strip_parity_errors": 0,
+      "opens": 328,
+      "drc_rules": [
+        "clearance"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/DangerousPrototypes/BusPirate5-hardware",
+      "commit": "acb9cd667ce608e7eb560a663938787343b424c4",
+      "pcb": "adapter-vpp-maker-1REV6/vpp-maker-rev6-ian.kicad_pcb",
+      "pcb_sha256": "eeb7b4589057eaf71a0b955e91835913ba966c58c6e6a5c227aaaceffeb976cc",
+      "license_hint": "MIT",
+      "purpose": "为 Bus Pirate 生成可切换的编程电压并提供电压反馈。",
+      "parts": 23,
+      "pads": 73,
+      "nets": 19,
+      "layers": 2,
+      "area_cm2": 9.6026,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 53,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 1,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_DRC_STARVED_THERMAL"
+        ]
+      },
+      "task": "vpp-maker",
+      "decision": "admitted"
+    },
+    {
+      "url": "https://github.com/DangerousPrototypes/BusPirate5-hardware",
+      "commit": "acb9cd667ce608e7eb560a663938787343b424c4",
+      "pcb": "adapter-flash-sop-1REV3/flash-sop-rev3.kicad_pcb",
+      "pcb_sha256": "2948278fc39a7a0c2d009595a55d0907988ce0885326ae7cdd924c85f6c2bf63",
+      "license_hint": "MIT",
+      "purpose": "通过开关和两组插座连接不同引脚数的 SOP 闪存。",
+      "parts": 10,
+      "pads": 86,
+      "nets": 13,
+      "layers": 2,
+      "area_cm2": 16.6716,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 53,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "PASS",
+        "failures": []
+      },
+      "task": "sop-flash",
+      "decision": "admitted"
+    },
+    {
+      "url": "https://github.com/DangerousPrototypes/BusPirate5-hardware",
+      "commit": "acb9cd667ce608e7eb560a663938787343b424c4",
+      "pcb": "adapter-flash-wson-1REV3/flash-wson-rev3.kicad_pcb",
+      "pcb_sha256": "5362c1b4a1555bcde6918b4fd3743a1dcc78f6e2d3b7a482546e772fa25950f8",
+      "license_hint": "MIT",
+      "purpose": "WSON 闪存适配板",
+      "parts": 10,
+      "pads": 66,
+      "nets": 13,
+      "layers": 2,
+      "area_cm2": 8.5541,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 37,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "PASS",
+        "failures": []
+      },
+      "decision": "similar_flash_adapter"
+    },
+    {
+      "url": "https://github.com/maxlab-io/tokay-lite-pcb",
+      "commit": "fd04d94a332d745ad4c09e4e2da0fbb61fde3218",
+      "pcb": "ai-camera-rev3.2/ai-camera-rev3.2.kicad_pcb",
+      "pcb_sha256": "1e9ad77c61e4521b4b120a4bf058182fb20daf0e9b43c7161dbe95213f867c15",
+      "license_hint": "CERN-OHL-P-2.0",
+      "purpose": "边缘视觉相机",
+      "parts": 178,
+      "pads": 524,
+      "nets": 84,
+      "layers": 4,
+      "area_cm2": 49.1401,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 375,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "excluded_calibration": {
+        "router": "2.6.0",
+        "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+        "timeout_s": 45,
+        "max_passes": 15,
+        "threads": 1,
+        "status": "TIMEOUT",
+        "route_seconds": 45.0,
+        "initial_opens": 375,
+        "opens": null,
+        "connected_fraction": null,
+        "raw_drc": null,
+        "hard": null,
+        "length_mm": null,
+        "vias": null
+      },
+      "decision": "source_pilot_duplicate"
+    },
+    {
+      "url": "https://github.com/oresat/oresat-adcs-hardware",
+      "commit": "07febe977d3965adc3d9214d350480048879b9fa",
+      "pcb": "mezzanine-breakout-board/mezzanine-breakout-board.kicad_pcb",
+      "pcb_sha256": "412b2ce6e230471affdb58ab58879a7c62ff0fd2c312befcce2a866bbf3e46e9",
+      "license_hint": "CERN-OHL-S-2.0 (README, pending)",
+      "purpose": "夹层连接器转接板",
+      "parts": 2,
+      "pads": 38,
+      "nets": 8,
+      "layers": 2,
+      "area_cm2": 2.6199,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 30,
+      "drc_rules": [],
+      "decision": "license_scope"
+    },
+    {
+      "url": "https://github.com/opulo-inc/lumenpnp",
+      "commit": "64cf68d5b7980f095ef11913065e7f45a1e3e447",
+      "pcb": "src/PCB/ftp/ftp.kicad_pcb",
+      "pcb_sha256": "77818159f9508bcbf09c5d3d45fbc654585f26679af353f9308027d3e344e453",
+      "license_hint": "CERN-OHL-W-2.0 (scope unresolved)",
+      "purpose": "贴片机功能测试板",
+      "parts": 90,
+      "pads": 169,
+      "nets": 42,
+      "layers": 2,
+      "area_cm2": 56.4001,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 120,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 1,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_DRC_ISOLATED_COPPER"
+        ]
+      },
+      "decision": "license_scope"
+    },
+    {
+      "url": "https://github.com/opulo-inc/lumenpnp",
+      "commit": "64cf68d5b7980f095ef11913065e7f45a1e3e447",
+      "pcb": "src/PCB/xy-limit/xy-limit.kicad_pcb",
+      "pcb_sha256": "fb4a093fe997db71da0151b68441de56bf6fdff6f962bfec4044aa2c7d2e2bf7",
+      "license_hint": "CERN-OHL-W-2.0 (scope unresolved)",
+      "purpose": "贴片机 XY 限位检测",
+      "parts": 5,
+      "pads": 12,
+      "nets": 4,
+      "layers": 2,
+      "area_cm2": 26.5225,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 8,
+      "drc_rules": [],
+      "decision": "license_scope"
+    },
+    {
+      "url": "https://github.com/opulo-inc/lumenpnp",
+      "commit": "64cf68d5b7980f095ef11913065e7f45a1e3e447",
+      "pcb": "src/PCB/mobo/mobo.kicad_pcb",
+      "pcb_sha256": "15f5f03ede22de79fd4db057af0d0afdf195f9bc60b6ae61b4d87d2a76d5aeda",
+      "license_hint": "CERN-OHL-W-2.0 (scope unresolved)",
+      "purpose": "贴片机主控",
+      "parts": 399,
+      "pads": 1167,
+      "nets": 206,
+      "layers": 4,
+      "area_cm2": 141.672,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 499,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [
+        "L2_FAB_MIN_ANNULAR_RING"
+      ],
+      "original": {
+        "errors": 1,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_DRC_STARVED_THERMAL",
+          "L2_FAB_MIN_ANNULAR_RING",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "decision": "license_scope"
+    },
+    {
+      "url": "https://github.com/OatMealXXII/Uni-S3",
+      "commit": "4bbe655a51ab9c2d336c5ff727707d3277f2c0e9",
+      "pcb": "Universal_Controller.kicad_pcb",
+      "pcb_sha256": "5142f9788c83779de7d6363867eba0ef338aa977787be278e3806e2494f3b55d",
+      "license_hint": "MIT",
+      "purpose": "为 ESP32-S3 提供电源转换和外接传感器接口。",
+      "parts": 31,
+      "pads": 167,
+      "nets": 25,
+      "layers": 2,
+      "area_cm2": 100.1,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 82,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "task": "uni-s3",
+      "decision": "admitted"
+    },
+    {
+      "url": "https://github.com/MAATHES-THILAK-K/Arduino-SMD",
+      "commit": "af51e1e46c0d743e8513bf912c30369b4af26746",
+      "pcb": "ARDUNIO_ADV.kicad_pcb",
+      "pcb_sha256": "19abd9c766d28ebcaa3ffe317b80c90d9e1236d4a4f9622d717539f1b8ddae1d",
+      "license_hint": "MIT",
+      "purpose": "Arduino兼容控制器",
+      "parts": 62,
+      "pads": 284,
+      "nets": 51,
+      "layers": 2,
+      "area_cm2": 55.7625,
+      "strip_errors": 10,
+      "strip_parity_errors": 16,
+      "opens": 150,
+      "drc_rules": [
+        "clearance",
+        "drill_out_of_range",
+        "solder_mask_bridge"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/nathanaelnoir/Output",
+      "commit": "639a5de0cca4d53c54f309a9c94c22353989f324",
+      "pcb": "kicad/output_pcb.kicad_pcb",
+      "pcb_sha256": "0ee462f61f6a38e6bb02b9b5946bab5c6e62c38d408258459f1d7db6f2b45d99",
+      "license_hint": "MIT",
+      "purpose": "音频放大与输出",
+      "parts": 125,
+      "pads": 428,
+      "nets": 100,
+      "layers": 2,
+      "area_cm2": 171.5554,
+      "strip_errors": 35,
+      "strip_parity_errors": 4,
+      "opens": 304,
+      "drc_rules": [
+        "courtyards_overlap"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/Shadaab1904/STM32WB55CEU6-Bluetooth-Hardware-Design",
+      "commit": "6157afa60a4c435adcc4a98da0001f92d20a31c8",
+      "pcb": "STM32_Bluetooth.kicad_pcb",
+      "pcb_sha256": "5f7de71948460d58671f1ffa5a141932efee15e3d738919a7eba0716f59f1337",
+      "license_hint": "MIT",
+      "purpose": "蓝牙控制板",
+      "parts": 45,
+      "pads": 226,
+      "nets": 29,
+      "layers": 4,
+      "area_cm2": 17.6548,
+      "strip_errors": 2,
+      "strip_parity_errors": 0,
+      "opens": 112,
+      "drc_rules": [
+        "lib_footprint_issues",
+        "missing_courtyard"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/adrianperras/ESP32_DEVBOARD",
+      "commit": "13ca2deea9849ef9ad95b0b216732b87659cb929",
+      "pcb": "ESP32_DEVBOARD.kicad_pcb",
+      "pcb_sha256": "caccc0b665d9b388df1328d4e9ac89fc8aee5770e5c948b61677a4eb34384d62",
+      "license_hint": "MIT",
+      "purpose": "ESP32开发板",
+      "parts": 0,
+      "pads": 0,
+      "nets": 0,
+      "layers": 6,
+      "area_cm2": null,
+      "strip_errors": 1,
+      "strip_parity_errors": 0,
+      "opens": 0,
+      "drc_rules": [
+        "invalid_outline"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/AntoninPvr/F1Tenth_powerboard",
+      "commit": "28034d10a8da108734cc781953b0e222d9d57b6c",
+      "pcb": "power_board_f1tenth.kicad_pcb",
+      "pcb_sha256": "16dcd2bba17870c53ffa20a120f203415b7ceffb050b1167fa29ade5d97e2980",
+      "license_hint": "MIT",
+      "purpose": "赛车电源分配",
+      "parts": 68,
+      "pads": 219,
+      "nets": 32,
+      "layers": 2,
+      "area_cm2": 44.3224,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 163,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [
+        "L2_FAB_SOLDER_MASK_SLIVER"
+      ],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_FAB_SOLDER_MASK_SLIVER",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "decision": "fixed_gate"
+    },
+    {
+      "url": "https://github.com/EnriqueERamirez/OpenTamagochiHardware",
+      "commit": "bbe17d7f8d715506d5821b8049cbcb2340476e0e",
+      "pcb": "OpenTamagochiHardware.kicad_pcb",
+      "pcb_sha256": "caccc0b665d9b388df1328d4e9ac89fc8aee5770e5c948b61677a4eb34384d62",
+      "license_hint": "MIT",
+      "purpose": "电子宠物控制板",
+      "parts": 0,
+      "pads": 0,
+      "nets": 0,
+      "layers": 6,
+      "area_cm2": null,
+      "strip_errors": 1,
+      "strip_parity_errors": 1,
+      "opens": 0,
+      "drc_rules": [
+        "invalid_outline"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/nelsonalmeida2/LX-405-Flight-Controller",
+      "commit": "1ea7fe5f74e13c9f4f719fea0d417c2125a498a5",
+      "pcb": "Hardware/fligh controler.kicad_pcb",
+      "pcb_sha256": "1bc4969aaa71fffd806c0ae7bc4c0ddc2e91e908b26b43c3c2807869f742785a",
+      "license_hint": "MIT",
+      "purpose": "飞控",
+      "parts": 115,
+      "pads": 361,
+      "nets": 70,
+      "layers": 2,
+      "area_cm2": 13.727,
+      "strip_errors": 46,
+      "strip_parity_errors": 62,
+      "opens": 241,
+      "drc_rules": [
+        "clearance",
+        "copper_edge_clearance"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/truongduynhan/solar_station",
+      "commit": "0129ec3f851d2dfe2a1bc4caba545f4ff35ebad9",
+      "pcb": "solar_station.kicad_pcb",
+      "pcb_sha256": "caccc0b665d9b388df1328d4e9ac89fc8aee5770e5c948b61677a4eb34384d62",
+      "license_hint": "MIT",
+      "purpose": "太阳能站控制",
+      "parts": 0,
+      "pads": 0,
+      "nets": 0,
+      "layers": 6,
+      "area_cm2": null,
+      "strip_errors": 1,
+      "strip_parity_errors": 0,
+      "opens": 0,
+      "drc_rules": [
+        "invalid_outline"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/JLboosh/Tetris-Keyboard",
+      "commit": "29f833bdcddf9e55b2e09a3851bcf77aa3aa058d",
+      "pcb": "PCB/jackers.kicad_pcb",
+      "pcb_sha256": "952dff491314fb09fa4a95709fc3c62f3ea1e73ea30dfbe93224f23d543a01d0",
+      "license_hint": "MIT",
+      "purpose": "键盘输入",
+      "parts": 12,
+      "pads": 81,
+      "nets": 15,
+      "layers": 2,
+      "area_cm2": 93.7703,
+      "strip_errors": 1,
+      "strip_parity_errors": 0,
+      "opens": 24,
+      "drc_rules": [
+        "footprint_type_mismatch"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/ffich/NiclaV_RS485_Carrier",
+      "commit": "d91233398a8eb35b32878cd00165aa9edfc6e239",
+      "pcb": "NiclaVCarrier/NiclaVCarrier.kicad_pcb",
+      "pcb_sha256": "2ac6125fd42bf8e09d1f673e808513f2f2a9d5092971086e24a195bddbc7cfa8",
+      "license_hint": "MIT",
+      "purpose": "RS485载板",
+      "parts": 59,
+      "pads": 155,
+      "nets": 25,
+      "layers": 4,
+      "area_cm2": 24.371,
+      "strip_errors": 5,
+      "strip_parity_errors": 3,
+      "opens": 72,
+      "drc_rules": [
+        "courtyards_overlap",
+        "footprint_type_mismatch"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/xiaolu1990/stm32f103-core-board",
+      "commit": "34432f9890155094173f5e8dea5cac09b051a779",
+      "pcb": "stm32f103-core-board.kicad_pcb",
+      "pcb_sha256": "673e571effa8e44cdefe423ea958d3bbc1b3feee1f2984e9a5fa85770af21ef6",
+      "license_hint": "MIT",
+      "purpose": "STM32核心板",
+      "parts": 40,
+      "pads": 239,
+      "nets": 49,
+      "layers": 4,
+      "area_cm2": 13.3955,
+      "strip_errors": 72,
+      "strip_parity_errors": 0,
+      "opens": 134,
+      "drc_rules": [
+        "copper_edge_clearance"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/meerzafarnoohani/ESP32-S3_Cellular_GNSS_Tracker",
+      "commit": "5f66b9a88fa768b2af92b3dbff761b9e63ff3a68",
+      "pcb": "PCB_V1.0.kicad_pcb",
+      "pcb_sha256": "73e1106e16c786f0c825d9964cc70b257f55342a46a1567605c87afd79756676",
+      "license_hint": "MIT",
+      "purpose": "蜂窝定位追踪器",
+      "parts": 127,
+      "pads": 473,
+      "nets": 85,
+      "layers": 2,
+      "area_cm2": 54.2613,
+      "strip_errors": 3,
+      "strip_parity_errors": 0,
+      "opens": 290,
+      "drc_rules": [
+        "clearance",
+        "footprint_type_mismatch",
+        "solder_mask_bridge"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/Protocentral/protocentral_sensything_hardware",
+      "commit": "e2878aabd8ee3822821a76956e176485c05cfb50",
+      "pcb": "hardware/SensythingOX-v1-r2/pc_sensything_ox_v1_r2.kicad_pcb",
+      "pcb_sha256": "48be973dca3df0bbb9dfb74d0d6845153c1823fbace8c21fabe1276463f60f1e",
+      "license_hint": "MIT file, CERN-OHL-P-2.0 README (unresolved)",
+      "purpose": "血氧采集板",
+      "parts": 79,
+      "pads": 344,
+      "nets": 56,
+      "layers": 2,
+      "area_cm2": 24.9367,
+      "strip_errors": 20,
+      "strip_parity_errors": 8,
+      "opens": 217,
+      "drc_rules": [
+        "courtyards_overlap",
+        "drill_out_of_range"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/baldufal/power_mon",
+      "commit": "72027160f071bbdf29b05e50a5babdc8c2cc8cd6",
+      "pcb": "PowerMon.kicad_pcb",
+      "pcb_sha256": "1f34679e4fe9d708c1f750c8dce99bd898387d2a8fb48924fad3316034790ca4",
+      "license_hint": "MIT",
+      "purpose": "逐路测量电流并控制九路供电输出。",
+      "parts": 69,
+      "pads": 241,
+      "nets": 61,
+      "layers": 2,
+      "area_cm2": 118.86,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 159,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "task": "power-mon",
+      "decision": "admitted"
+    },
+    {
+      "url": "https://github.com/Mohamed-U3/Pressure-measuring-and-control-Board",
+      "commit": "d1047ca0ba1cc5696cd8727dd791a6300dbc592f",
+      "pcb": "ESP12E.kicad_pcb",
+      "pcb_sha256": "f3d1939191afaceeea4ace5a46b64fb884d81bcb1b9ae5d4f6ba1bbb6adccbed",
+      "license_hint": "MIT",
+      "purpose": "采集两路压力信号并驱动电磁阀和电机。",
+      "parts": 129,
+      "pads": 388,
+      "nets": 84,
+      "layers": 2,
+      "area_cm2": 100.1,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 260,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "task": "pressure-control",
+      "decision": "admitted"
+    },
+    {
+      "url": "https://github.com/StevenKourani/Handheld-Game",
+      "commit": "2f186c5ba86f1588b7135833a24970a8c4e4f2ce",
+      "pcb": "Kicad/Handheld.kicad_pcb",
+      "pcb_sha256": "ab244210afd1ec8ebbdc714a7e9c3ca1841cd11dce99612e0fd3c66bc2c2b78f",
+      "license_hint": "MIT",
+      "purpose": "掌上游戏机",
+      "parts": 69,
+      "pads": 315,
+      "nets": 51,
+      "layers": 2,
+      "area_cm2": 118.8096,
+      "strip_errors": 0,
+      "strip_parity_errors": 1,
+      "opens": 193,
+      "drc_rules": [],
+      "decision": "parity"
+    },
+    {
+      "url": "https://github.com/monash-human-power/power-meter",
+      "commit": "247584fdab45a3d1e217a3c24eee7652e6b2d7ff",
+      "pcb": "power-meter-pcb/power-meter-pcb.kicad_pcb",
+      "pcb_sha256": "9dbc6e561057adfdae735e5495214377633b56fd32f17eb0093017213456d223",
+      "license_hint": "MIT",
+      "purpose": "功率计",
+      "parts": 64,
+      "pads": 289,
+      "nets": 56,
+      "layers": 4,
+      "area_cm2": 11.8823,
+      "strip_errors": 22,
+      "strip_parity_errors": 0,
+      "opens": 208,
+      "drc_rules": [
+        "courtyards_overlap",
+        "footprint_type_mismatch"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/YUKESH0620/MCB-Datalogger-with-memory-and-clock",
+      "commit": "66421e6d11cbbecd4eaa9db74a8701b6b72a6ff1",
+      "pcb": "Kicad_Files/MCU_Datalogger003_2Layer.kicad_pcb",
+      "pcb_sha256": "289ec3b22ca4c64ecc93b73a6e407eacb2b8a6e4f8ea6db4d426c1ce484fb4e1",
+      "license_hint": "MIT",
+      "purpose": "数据记录仪",
+      "parts": 30,
+      "pads": 117,
+      "nets": 26,
+      "layers": 2,
+      "area_cm2": 22.3938,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 78,
+      "drc_rules": [],
+      "manifest_exact_match": false,
+      "fab_tier": "economy",
+      "fixed_failures": [
+        "L2_FAB_SOLDER_MASK_SLIVER"
+      ],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_FAB_SOLDER_MASK_SLIVER",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "decision": "manifest_mismatch"
+    },
+    {
+      "url": "https://github.com/eigenlucy/micromppt",
+      "commit": "956e55ccb9fba8fd94d88e16c77bda826b92a456",
+      "pcb": "elec/layout/default/default.kicad_pcb",
+      "pcb_sha256": "108dd484ede004fcd060539f68e755312855a60ba02c8e852e072f175548747c",
+      "license_hint": "MIT",
+      "purpose": "太阳能最大功率跟踪",
+      "parts": 23,
+      "pads": 57,
+      "nets": 13,
+      "layers": 2,
+      "area_cm2": 3.3055,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 44,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 1,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_DRC_TRACK_DANGLING",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "decision": "alternate_power_design_dangling_track"
+    },
+    {
+      "url": "https://github.com/RobThree/TemperatureDisplay",
+      "commit": "70ea3d30b1a6ac6d6aa7452c2dc07123e6bccd22",
+      "pcb": "pcb/Temperature Display.kicad_pcb",
+      "pcb_sha256": "7db61bd84e7c174c7c37123e59622cf3596b557925adde06cf24a45abe8f9512",
+      "license_hint": "MIT",
+      "purpose": "连接 D1 mini、温湿度传感器与 OLED，显示环境读数。",
+      "parts": 4,
+      "pads": 32,
+      "nets": 8,
+      "layers": 2,
+      "area_cm2": 8.9036,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 16,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "PASS",
+        "failures": []
+      },
+      "task": "temperature-display",
+      "decision": "admitted"
+    },
+    {
+      "url": "https://github.com/profetolocka/Outdoor-monitor",
+      "commit": "3e5dfc12c6b6763d968c0bd9cdd92d6f8bcf98d3",
+      "pcb": "KiCad/Monitor Atom.kicad_pcb",
+      "pcb_sha256": "242d2e106cf612a664742a47695b319046850c284be9dcaf29fff1cdbdcf468f",
+      "license_hint": "MIT",
+      "purpose": "户外监测",
+      "parts": 12,
+      "pads": 26,
+      "nets": 5,
+      "layers": 2,
+      "area_cm2": 45.0191,
+      "strip_errors": 0,
+      "strip_parity_errors": 4,
+      "opens": 9,
+      "drc_rules": [],
+      "decision": "parity"
+    },
+    {
+      "url": "https://github.com/MartinCowen/countdown-timer-hardware",
+      "commit": "f77808c78df2c46884ab49a7dea6b8b2c0fc5ad5",
+      "pcb": "timer_pcb/countdown_timer.kicad_pcb",
+      "pcb_sha256": "bbb6c2f1e50cdc79d760a1f79bf1dbea30f2bc1077be1eb092c358314677cadc",
+      "license_hint": "MIT",
+      "purpose": "倒计时控制器",
+      "parts": 111,
+      "pads": 421,
+      "nets": 102,
+      "layers": 2,
+      "area_cm2": 222.9,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 286,
+      "drc_rules": [],
+      "manifest_exact_match": false,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_FAB_MIN_ANNULAR_RING",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "decision": "manifest_mismatch"
+    },
+    {
+      "url": "https://github.com/asb03/bme290-final-project",
+      "commit": "c43f8cf006fd4c84b5e8ddaea2ad47108ac4a4fa",
+      "pcb": "circuit/circuit.kicad_pcb",
+      "pcb_sha256": "5e192ea87f2ecd0c187caae6be7e3b456be0c4c78ee4a2082648b799600ba590",
+      "license_hint": "MIT",
+      "purpose": "可调闪灯",
+      "parts": 18,
+      "pads": 60,
+      "nets": 13,
+      "layers": 2,
+      "area_cm2": 31.0795,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 23,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "PASS",
+        "failures": []
+      },
+      "decision": "external_controls_example_firmware"
+    },
+    {
+      "url": "https://github.com/eyr1n/PicomniRover",
+      "commit": "cc992a066d656829e2d7948def79a03700270a21",
+      "pcb": "KiCad/PicomniRover/PicomniRover.kicad_pcb",
+      "pcb_sha256": "ea685852ebac4a15d3fd46b89418ed478446685fee25ae724409b330d0e7823b",
+      "license_hint": "MIT",
+      "purpose": "小车控制",
+      "parts": 17,
+      "pads": 75,
+      "nets": 9,
+      "layers": 2,
+      "area_cm2": 29.8063,
+      "strip_errors": 0,
+      "strip_parity_errors": 3,
+      "opens": 31,
+      "drc_rules": [],
+      "decision": "parity"
+    },
+    {
+      "url": "https://github.com/Haxous742/KiCAD-CY8CPROTO-063-BLE_PSoC_6",
+      "commit": "a9fe46acb1604b4bc40c9ade63b80c9713e3ec23",
+      "pcb": "Project/Final.kicad_pcb",
+      "pcb_sha256": "9840e69fca02458c1bbfcdb14166959fb95df2bb02820f3f0d49051044b1a66f",
+      "license_hint": "MIT",
+      "purpose": "蓝牙开发板",
+      "parts": 109,
+      "pads": 415,
+      "nets": 93,
+      "layers": 2,
+      "area_cm2": 27.5768,
+      "strip_errors": 132,
+      "strip_parity_errors": 170,
+      "opens": 287,
+      "drc_rules": [
+        "clearance",
+        "footprint_type_mismatch",
+        "solder_mask_bridge"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/jimbro1000/DragonATXProtoVDG",
+      "commit": "75c509e4b611a526c82be17530fa54741216d634",
+      "pcb": "DragonATXProtoVDG.kicad_pcb",
+      "pcb_sha256": "e8612c0d45c07ebe350065e606c491e8ab8173da6951788452ddef513f2233bd",
+      "license_hint": "MIT",
+      "purpose": "视频显示扩展",
+      "parts": 49,
+      "pads": 358,
+      "nets": 67,
+      "layers": 2,
+      "area_cm2": 124.7691,
+      "strip_errors": 0,
+      "strip_parity_errors": 22,
+      "opens": 182,
+      "drc_rules": [],
+      "decision": "parity"
+    },
+    {
+      "url": "https://github.com/DreaM117er/Probetab8",
+      "commit": "357b2e039a64b19aab55969a670d0ac39c8b8ab0",
+      "pcb": "pcb/Explorer-P.kicad_pcb",
+      "pcb_sha256": "07d2f93cbd197b5dc39bcdfc4a6063e4c29d7743bc8568a2d4d154082b724994",
+      "license_hint": "MIT",
+      "purpose": "迷你键盘",
+      "parts": 70,
+      "pads": 369,
+      "nets": 59,
+      "layers": 2,
+      "area_cm2": 79.0834,
+      "strip_errors": 8,
+      "strip_parity_errors": 0,
+      "opens": 205,
+      "drc_rules": [
+        "courtyards_overlap"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/jimbro1000/DragonATXProtoPIA",
+      "commit": "8f6255577312c883ee532b04a07c8dbf18e8fd83",
+      "pcb": "DragonATXProtoPIA.kicad_pcb",
+      "pcb_sha256": "4af4bf8c7351289944a2061d22ebb027ebd37d80c13641f4029ce9e57f0758c2",
+      "license_hint": "MIT",
+      "purpose": "外设接口扩展",
+      "parts": 67,
+      "pads": 512,
+      "nets": 112,
+      "layers": 2,
+      "area_cm2": 160.1455,
+      "strip_errors": 1,
+      "strip_parity_errors": 0,
+      "opens": 290,
+      "drc_rules": [
+        "footprint_type_mismatch"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/isol33t/viper",
+      "commit": "16b100b47766986bd82b443c0bfc94f2d5c2c3fd",
+      "pcb": "hardware/viper/viper.kicad_pcb",
+      "pcb_sha256": "601fcf216140b0e46e67c02a3c0bbe8fa3e5b7516011b0daea5d961adbc85faf",
+      "license_hint": "MIT",
+      "purpose": "键盘控制板",
+      "parts": 309,
+      "pads": 917,
+      "nets": 171,
+      "layers": 2,
+      "area_cm2": 272.1762,
+      "strip_errors": 163,
+      "strip_parity_errors": 0,
+      "opens": 478,
+      "drc_rules": [
+        "copper_edge_clearance",
+        "courtyards_overlap",
+        "hole_clearance",
+        "hole_to_hole",
+        "holes_co_located",
+        "solder_mask_bridge"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/Protocentral/protocentral_sensything_hardware",
+      "commit": "e2878aabd8ee3822821a76956e176485c05cfb50",
+      "pcb": "hardware/SensythingCAP-v1-r2/pc_sensything_cap_v1_r2.kicad_pcb",
+      "pcb_sha256": "a990fbdb66a27f0b890f289d27b0a67e38e35b30e0b2d6c296dbb9a1f3cf2c8c",
+      "license_hint": "MIT file, CERN-OHL-P-2.0 README (unresolved)",
+      "purpose": "电容感应采集板",
+      "parts": 58,
+      "pads": 255,
+      "nets": 45,
+      "layers": 2,
+      "area_cm2": 24.9367,
+      "strip_errors": 15,
+      "strip_parity_errors": 0,
+      "opens": 157,
+      "drc_rules": [
+        "courtyards_overlap",
+        "drill_out_of_range"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/MAATHES-THILAK-K/Arduino-SMD",
+      "commit": "af51e1e46c0d743e8513bf912c30369b4af26746",
+      "pcb": "OPENSOURCE_REMAKE/v3.kicad_pcb",
+      "pcb_sha256": "e0eff4314a745ff4c7187f597f833fcb47d3dcde6226d7c2b75fec3c2e5c90c3",
+      "license_hint": "MIT",
+      "purpose": "微控制器开发板",
+      "parts": 78,
+      "pads": 301,
+      "nets": 54,
+      "layers": 2,
+      "area_cm2": 41.4598,
+      "strip_errors": 25,
+      "strip_parity_errors": 32,
+      "opens": 180,
+      "drc_rules": [
+        "copper_edge_clearance",
+        "courtyards_overlap",
+        "footprint_type_mismatch",
+        "items_not_allowed"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/jonas-petroff/asm1184e",
+      "commit": "9553f6d07523f250e43a38fcf20cdaeb28c6bfa9",
+      "pcb": "asm1184e.kicad_pcb",
+      "pcb_sha256": "893b7b2cde12503505971fdf2b9a2079b14954ded278bfd16b0eca975fb5f1df",
+      "license_hint": "MIT",
+      "purpose": "PCIe扩展",
+      "parts": 115,
+      "pads": 992,
+      "nets": 89,
+      "layers": 4,
+      "area_cm2": 94.1941,
+      "strip_errors": 134,
+      "strip_parity_errors": 199,
+      "opens": 499,
+      "drc_rules": [
+        "footprint_type_mismatch",
+        "solder_mask_bridge"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/eez-open/modular-psu",
+      "commit": "c3d30a6210cdd23bfa65dfc6d33a673687253be2",
+      "pcb": "aux-ps/EDA files/KiCad/EEZ DIB AUX-PS.kicad_pcb",
+      "pcb_sha256": "225b19122f4008a47a2ada3e6f0570b7e4185a2fa2ee4988ceba75ddc2aa12e4",
+      "license_hint": "TAPR-OHL-1.0 (screen hint only)",
+      "purpose": "模块电源辅助供电",
+      "parts": 101,
+      "pads": 262,
+      "nets": 47,
+      "layers": 2,
+      "area_cm2": 138.5906,
+      "strip_errors": 16,
+      "strip_parity_errors": 0,
+      "opens": 193,
+      "drc_rules": [
+        "shorting_items",
+        "solder_mask_bridge"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/eez-open/modular-psu",
+      "commit": "c3d30a6210cdd23bfa65dfc6d33a673687253be2",
+      "pcb": "bp3c/EDA files/KiCad/EEZ DIB B3C.kicad_pcb",
+      "pcb_sha256": "225317a94348709adbcc0d94cf0870ad7defd9eb22be1ef9c9ae6b17a328b2d1",
+      "license_hint": "TAPR-OHL-1.0 (screen hint only)",
+      "purpose": "模块电源背板",
+      "parts": 68,
+      "pads": 331,
+      "nets": 70,
+      "layers": 2,
+      "area_cm2": 99.2001,
+      "strip_errors": 24,
+      "strip_parity_errors": 0,
+      "opens": 241,
+      "drc_rules": [
+        "shorting_items",
+        "solder_mask_bridge"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/jimbro1000/DragonATXProtoFPGAVDG",
+      "commit": "af12de89b1aea47e939d69c8ae57aaea998671cd",
+      "pcb": "DragonATXProtoVDG.kicad_pcb",
+      "pcb_sha256": "849314bb5b3aee22c15b938cbd08d341d9c00b4afcbd19d305dd8ac419db5f4f",
+      "license_hint": "MIT",
+      "purpose": "FPGA视频显示扩展",
+      "parts": 98,
+      "pads": 688,
+      "nets": 172,
+      "layers": 4,
+      "area_cm2": 153.1249,
+      "strip_errors": 2,
+      "strip_parity_errors": 0,
+      "opens": 382,
+      "drc_rules": [
+        "footprint_type_mismatch"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/RetroStack/TRS-80-Model-I-Jap50-E1",
+      "commit": "d2bd5291af4a8cf342fcefc59bc5cee2572dc840",
+      "pcb": "KiCAD/TRS80_Model_I_Jap50_E1.kicad_pcb",
+      "pcb_sha256": "b5c79b672fc3f06bff2de27119ff97506668c70b0c267de21312ccc73c2b6450",
+      "license_hint": "MIT",
+      "purpose": "复古计算机主板",
+      "parts": 253,
+      "pads": 1589,
+      "nets": 324,
+      "layers": 2,
+      "area_cm2": 749.4711,
+      "strip_errors": 0,
+      "strip_parity_errors": 5,
+      "opens": 499,
+      "drc_rules": [],
+      "decision": "parity"
+    },
+    {
+      "url": "https://github.com/ravinrabbid/DonCon2040",
+      "commit": "f6edcc2edcf1ff30bb5ebe515b26a70f7afb1d83",
+      "pcb": "pcb/DonConIOmini/DonConIOmini.kicad_pcb",
+      "pcb_sha256": "f525374da484a127120a4efe7094c1e0f6288216e0c34ea04bd147d966a1b94f",
+      "license_hint": "MIT",
+      "purpose": "电子鼓采集小板",
+      "parts": 96,
+      "pads": 285,
+      "nets": 57,
+      "layers": 2,
+      "area_cm2": 34.6781,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 184,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [
+        "L1_OUTLINE_NOT_CLOSED",
+        "L2_FAB_DRILL_TO_COPPER",
+        "L2_FAB_SOLDER_MASK_SLIVER"
+      ],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "FAIL",
+        "l2": "FAIL",
+        "failures": [
+          "L1_OUTLINE_NOT_CLOSED",
+          "L2_FAB_DRILL_TO_COPPER",
+          "L2_FAB_SOLDER_MASK_SLIVER",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "decision": "fixed_gate"
+    },
+    {
+      "url": "https://github.com/techn0man1ac/LumiTimeV2",
+      "commit": "38a95f5f3d5c718a52a2162fd57db3c4eebf0157",
+      "pcb": "LumiTimeV2/PCB/KiCad/LumiTimeV2.kicad_pcb",
+      "pcb_sha256": "227727694540d1cb181e63ae4b494e84e2cc0561c8c1c6460a1bf702f3501c9b",
+      "license_hint": "MIT",
+      "purpose": "LED腕表",
+      "parts": 60,
+      "pads": 201,
+      "nets": 50,
+      "layers": 2,
+      "area_cm2": 12.285,
+      "strip_errors": 12,
+      "strip_parity_errors": 1,
+      "opens": 91,
+      "drc_rules": [
+        "courtyards_overlap"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/ravinrabbid/DonCon2040",
+      "commit": "f6edcc2edcf1ff30bb5ebe515b26a70f7afb1d83",
+      "pcb": "pcb/DonConIO/DonConIO.kicad_pcb",
+      "pcb_sha256": "bc678a0e93699cccbab409bd9f3cdfe42b558ac27ae266ca6691ae94e090b9c4",
+      "license_hint": "MIT",
+      "purpose": "放大并数字化四路敲击信号，送至 RP2040 控制器。",
+      "parts": 106,
+      "pads": 277,
+      "nets": 61,
+      "layers": 2,
+      "area_cm2": 76.6085,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 208,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "PASS",
+        "failures": []
+      },
+      "task": "drum-io",
+      "decision": "admitted"
+    },
+    {
+      "url": "https://github.com/sbbxiii/The-Eagle",
+      "commit": "d29bb61a30862ed52cb070db1ed933eb32ea26da",
+      "pcb": "hardware/AeroHawk_FC.kicad_pcb",
+      "pcb_sha256": "9db28f414eaae5ef3f90fda42a3d3663f1f86a1904bb9faf2b9070266408a2a8",
+      "license_hint": "MIT",
+      "purpose": "飞控",
+      "parts": null,
+      "pads": null,
+      "nets": null,
+      "layers": null,
+      "area_cm2": null,
+      "strip_errors": null,
+      "strip_parity_errors": null,
+      "opens": null,
+      "drc_rules": null,
+      "decision": "incomplete"
+    },
+    {
+      "url": "https://github.com/valletw/esp-atx-power",
+      "commit": "aa33f61b839b2c357b7aa94e3c55a752e198a9f3",
+      "pcb": "kicad/esp-atx-power.kicad_pcb",
+      "pcb_sha256": "ff0d6ae46ad1edcfc08014e833c9067e9f13bdce53e386c58ab23c06081fbf35",
+      "license_hint": "MIT",
+      "purpose": "ATX电源控制",
+      "parts": 55,
+      "pads": 216,
+      "nets": 45,
+      "layers": 4,
+      "area_cm2": 19.4205,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 134,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [
+        "L2_FAB_DRILL_TO_COPPER"
+      ],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "failures": [
+          "L2_FAB_DRILL_TO_COPPER",
+          "L2_FAB_MIN_ANNULAR_RING",
+          "L2_FAB_MIN_TRACK",
+          "L2_FAB_TRACK_ANGLE"
+        ]
+      },
+      "decision": "fixed_gate"
+    },
+    {
+      "url": "https://github.com/akoerner-dev/ClearBell",
+      "commit": "4c0e736926ca31fc1610070279d5a8d8ab7bb30f",
+      "pcb": "hardware/Ausseneinheit/ClearBell_V0.2.kicad_pcb",
+      "pcb_sha256": "9132e7a4a62c2ff7255f0f620c052a0a8d5e680eb5b85de625c8c4bc38e71db7",
+      "license_hint": "MIT",
+      "purpose": "门铃室外单元",
+      "parts": null,
+      "pads": null,
+      "nets": null,
+      "layers": null,
+      "area_cm2": null,
+      "strip_errors": null,
+      "strip_parity_errors": null,
+      "opens": null,
+      "drc_rules": null,
+      "decision": "incomplete"
+    },
+    {
+      "url": "https://github.com/nakul-biovaco/ESP32-Custom-PCB",
+      "commit": "f60f9b78b39bf8ee15c84d98fed9dcd4178f02cf",
+      "pcb": "ESP32_Custom_DevBoard.kicad_pcb",
+      "pcb_sha256": "6fbdbdd6b01996f2ac5faec1a86705bde95dd402145c9afac22e02fa2241fdb6",
+      "license_hint": "MIT",
+      "purpose": "ESP32开发板",
+      "parts": null,
+      "pads": null,
+      "nets": null,
+      "layers": null,
+      "area_cm2": null,
+      "strip_errors": null,
+      "strip_parity_errors": null,
+      "opens": null,
+      "drc_rules": null,
+      "decision": "incomplete"
+    },
+    {
+      "url": "https://github.com/akoerner-dev/ClearBell",
+      "commit": "4c0e736926ca31fc1610070279d5a8d8ab7bb30f",
+      "pcb": "hardware/Inneneinheit/ClearBell_V0.2_Innen.kicad_pcb",
+      "pcb_sha256": "516be54c444a405da5c9220495b985cee863f9f920aa9ad91a867041b0272783",
+      "license_hint": "MIT",
+      "purpose": "门铃室内单元",
+      "parts": null,
+      "pads": null,
+      "nets": null,
+      "layers": null,
+      "area_cm2": null,
+      "strip_errors": null,
+      "strip_parity_errors": null,
+      "opens": null,
+      "drc_rules": null,
+      "decision": "incomplete"
+    },
+    {
+      "url": "https://github.com/EngMeesh/ESP32_IoT_Dev_Board",
+      "commit": "bbefff6621392bc7687a680555da12c2c483d757",
+      "pcb": "ESP32_IoT_Project.kicad_pcb",
+      "pcb_sha256": "da944e16ea076ce60dc81794a8b923422f7bcb85400fb0767fe36a0650f2fb4d",
+      "license_hint": "MIT",
+      "purpose": "物联网控制板",
+      "parts": null,
+      "pads": null,
+      "nets": null,
+      "layers": null,
+      "area_cm2": null,
+      "strip_errors": null,
+      "strip_parity_errors": null,
+      "opens": null,
+      "drc_rules": null,
+      "decision": "incomplete"
+    },
+    {
+      "url": "https://github.com/lluisestape-upc/T8-Sequencer",
+      "commit": "2537f36e6dc5cc6d001b4a4cb941790e0150426e",
+      "pcb": "T8Sequencer.kicad_pcb",
+      "pcb_sha256": "450181c9bcc5e687be4843d4c76f43d35ba6ac1ac4b82682257dfad7d29a411d",
+      "license_hint": "MIT",
+      "purpose": "音序器",
+      "parts": null,
+      "pads": null,
+      "nets": null,
+      "layers": null,
+      "area_cm2": null,
+      "strip_errors": null,
+      "strip_parity_errors": null,
+      "opens": null,
+      "drc_rules": null,
+      "decision": "incomplete"
+    },
+    {
+      "url": "https://github.com/tobycm/raspberry-pi-power-hub",
+      "commit": "eadf16ea1abc010b072bb075355074f37dc29b32",
+      "pcb": "raspberry-pi-power-hub.kicad_pcb",
+      "pcb_sha256": "2aba71990f8972890fa4fe3094439da817460baa46a11506b7c39347f7fc8440",
+      "license_hint": "MIT",
+      "purpose": "树莓派电源集线器",
+      "parts": 87,
+      "pads": 287,
+      "nets": 69,
+      "layers": 2,
+      "area_cm2": 10.563,
+      "strip_errors": 26,
+      "strip_parity_errors": 1,
+      "opens": 186,
+      "drc_rules": [
+        "annular_width",
+        "copper_edge_clearance",
+        "courtyards_overlap",
+        "footprint_type_mismatch",
+        "padstack"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/jay-waghmare/MachXO2-KiCad-Board",
+      "commit": "6368ab26e3d509ed0bec21eb6f8cf177a432b604",
+      "pcb": "MACHXO2_test.kicad_pcb",
+      "pcb_sha256": "0694e5561fbd875c9a1d9a4f040041fccfeb5a6641968ddbb622a29538f14ecf",
+      "license_hint": "MIT",
+      "purpose": "FPGA测试板",
+      "parts": null,
+      "pads": null,
+      "nets": null,
+      "layers": null,
+      "area_cm2": null,
+      "strip_errors": null,
+      "strip_parity_errors": null,
+      "opens": null,
+      "drc_rules": null,
+      "decision": "incomplete"
+    },
+    {
+      "url": "https://github.com/republicofmakers/HW-KICAD-MCU-STM32-External-ADC-DAC",
+      "commit": "ba8eaf21e43be88a12ed6ec01f71e368222f080c",
+      "pcb": "MixedSignalKicad/MixedSignalKicad.kicad_pcb",
+      "pcb_sha256": "0b20a27f4bc1c214f6f4bbd5eea44d807c725f8bbcbbef592546a8e26cb00cf8",
+      "license_hint": "MIT",
+      "purpose": "混合信号采集与输出",
+      "parts": 125,
+      "pads": 384,
+      "nets": 70,
+      "layers": 2,
+      "area_cm2": 44.1351,
+      "strip_errors": 4,
+      "strip_parity_errors": 0,
+      "opens": 249,
+      "drc_rules": [
+        "padstack"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/ravinrabbid/DanceCon2040",
+      "commit": "c18bb951bfc420d33c1651f3b343a2bef11b6a00",
+      "pcb": "pcb/DanceConIO/DanceConIO.kicad_pcb",
+      "pcb_sha256": "94f0fbd5eaa5a1537ac7c3f6206e183df52a5d2d136729e29c088f03a9ad1d8c",
+      "license_hint": "MIT",
+      "purpose": "跳舞毯采集板",
+      "parts": 106,
+      "pads": 372,
+      "nets": 72,
+      "layers": 2,
+      "area_cm2": 45.3638,
+      "strip_errors": 0,
+      "strip_parity_errors": 0,
+      "opens": 242,
+      "drc_rules": [],
+      "manifest_exact_match": true,
+      "fab_tier": "economy",
+      "fixed_failures": [
+        "L1_OUTLINE_NOT_CLOSED",
+        "L2_FAB_DRILL_TO_COPPER",
+        "L2_FAB_SOLDER_MASK_SLIVER"
+      ],
+      "original": {
+        "errors": 0,
+        "parity_errors": 0,
+        "opens": 0,
+        "l1": "FAIL",
+        "l2": "FAIL",
+        "failures": [
+          "L1_OUTLINE_NOT_CLOSED",
+          "L2_FAB_DRILL_TO_COPPER",
+          "L2_FAB_SOLDER_MASK_SLIVER"
+        ]
+      },
+      "decision": "fixed_gate"
+    },
+    {
+      "url": "https://github.com/Sagaz0501/esp32-drone",
+      "commit": "e51d74a0bf280180221bf7041dd5c0201480cf44",
+      "pcb": "hardware/kicad/esp32_dron.kicad_pcb",
+      "pcb_sha256": "d5ea2a30806fe7437875d34803d1cb2dc059f8d1a65249bd2834586830f222f9",
+      "license_hint": "MIT",
+      "purpose": "无人机控制",
+      "parts": null,
+      "pads": null,
+      "nets": null,
+      "layers": null,
+      "area_cm2": null,
+      "strip_errors": null,
+      "strip_parity_errors": null,
+      "opens": null,
+      "drc_rules": null,
+      "decision": "incomplete"
+    },
+    {
+      "url": "https://github.com/RCMgames/RCM-Hardware-V4",
+      "commit": "834a5518eeaa8b00a0bcfdc0b4849f7fd8765d0d",
+      "pcb": "KICAD/RCMhardwareV4.kicad_pcb",
+      "pcb_sha256": "a0c9a61c85eb806d054072bbb4bd4933eb48f4bf4070e40b4704ff88960b0c81",
+      "license_hint": "MIT",
+      "purpose": "遥控模型控制",
+      "parts": 39,
+      "pads": 223,
+      "nets": 51,
+      "layers": 2,
+      "area_cm2": 38.8367,
+      "strip_errors": 15,
+      "strip_parity_errors": 0,
+      "opens": 119,
+      "drc_rules": [
+        "courtyards_overlap"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/wb1016/NRFBlueSlime-Tracker-HW",
+      "commit": "96d0f36ddca612da621a68220d4e4d077cbf4c23",
+      "pcb": "NRFBlueSlime-Tracker.kicad_pcb",
+      "pcb_sha256": "a40a85f18f95a82815124026479641ba26c3387141eccd1c18657442a6acc01b",
+      "license_hint": "MIT",
+      "purpose": "运动追踪",
+      "parts": 69,
+      "pads": 290,
+      "nets": 48,
+      "layers": 4,
+      "area_cm2": null,
+      "strip_errors": 23,
+      "strip_parity_errors": 1,
+      "opens": 167,
+      "drc_rules": [
+        "clearance",
+        "invalid_outline"
+      ],
+      "decision": "strip_drc"
+    },
+    {
+      "url": "https://github.com/tobycm/skibidi-thinkbook-14-hub",
+      "commit": "e7a7f4e47c1316a82a260bfeb14a18fce2a8384a",
+      "pcb": "pcb/skibidi-thinkbook-14-hub.kicad_pcb",
+      "pcb_sha256": "076b1eeb61caeb9e474bb93a7f0d0a6205582db406704b638b1928f70a3a26bf",
+      "license_hint": "MIT",
+      "purpose": "笔记本扩展坞",
+      "parts": 121,
+      "pads": 467,
+      "nets": 102,
+      "layers": 4,
+      "area_cm2": 28.055,
+      "strip_errors": 13,
+      "strip_parity_errors": 2,
+      "opens": 326,
+      "drc_rules": [
+        "annular_width",
+        "courtyards_overlap",
+        "footprint_type_mismatch",
+        "padstack"
+      ],
+      "decision": "strip_drc"
+    }
+  ]
+}
