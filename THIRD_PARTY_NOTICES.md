@@ -1,6 +1,6 @@
 # Third-Party Notices & Provenance Ledger
 
-This repository (`openpcb-v0`) does **not** redistribute raw third-party PCB corpora (`data/samples/` and `data/router_ceiling_runs/` are excluded via `.gitignore`), third-party router binaries (`tools/freerouting/`), or third-party model weights.
+This repository (`NutPCB/nutpcb-bench`) does **not** redistribute raw third-party PCB corpora (`data/samples/` and `data/router_ceiling_runs/` are excluded via `.gitignore`), third-party router binaries (`tools/freerouting/`), or third-party model weights.
 
 Below is the provenance and license ledger for external tools and datasets referenced during local evaluation:
 

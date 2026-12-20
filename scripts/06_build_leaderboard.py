@@ -881,7 +881,7 @@ def main() -> None:
 
     print(
         f"Refreshed single-source leaderboard data -> {data_out} ({data_out.stat().st_size} bytes) "
-        f"for 6-page static site in {DOCS_DIR}"
+        f"for the {len(expected_pages)}-page NutPCB site in {DOCS_DIR}"
     )
 
 

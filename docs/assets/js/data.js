@@ -701,6 +701,7 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
+    { ver: 'NutPCB', date: '2026-12-20', commit: '25e331b091', key: 'cl_nutpcb' },
     { ver: 'Routing', date: '2026-12-20', commit: '6dff933', key: 'cl_routing' },
     { ver: 'Web v0.3.4', date: '2026-12-20', commit: '62bae08', key: 'cl_6d4a3c6' },
     { ver: 'v0.3.3-web', date: '2026-12-20', commit: 'c54a545', key: 'cl_c54a545' },
