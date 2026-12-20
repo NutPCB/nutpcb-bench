@@ -1,6 +1,6 @@
-# Deliverable 8: Human-Engineered Real-Board Oracles (`awesome-kicad-projects` Funnel)
+# Deliverable 8: Open-Source Human-Authored Real-Board Oracles (`awesome-kicad-projects` Funnel)
 
-- **Judge Version**: `electrical-judge-v0.3.2` (43-rule strict KiCad 9.0.9 DRC + `--schematic-parity` + `L1_DUPLICATE_REFDES` + `L1_PIN_INTEGRITY` + collinear-merged `L2_FAB_TRACK_ANGLE >= 135°`)
+- **Judge Version**: `electrical-judge-v0.3.3` (43-rule strict KiCad 9.0.9 DRC + `--schematic-parity` + `L1_DUPLICATE_REFDES` + `L1_PIN_INTEGRITY` + collinear-merged `L2_FAB_TRACK_ANGLE >= 135°`)
 - **Upstream Catalog**: [`way2pramil/awesome-kicad-projects`](https://github.com/way2pramil/awesome-kicad-projects)
 - **Redistribution Policy**: Third-party KiCad boards are **not** committed to git. Only pinned upstream URLs, commits, SHA-256 digests, licenses, and reproducible fetch+verify+strip tooling (`scripts/08_human_oracle_funnel.py`) are tracked.
 
@@ -15,10 +15,10 @@ To address the limitation of relying solely on synthetic/self-routed oracle refe
 5. **Unique refdes & pin-count integrity** (`L1_DUPLICATE_REFDES`, `L1_PIN_INTEGRITY`)
 6. **Zero `<135°` free straight-track bends** (`L2_FAB_TRACK_ANGLE`, collinear-merged) and clean `economy` or `fine` fab-tier envelope
 
-- **Result**: **`3/30` inspected boards** (`3/29` repos) pass every `electrical-judge-v0.3.2` gate cleanly as open-source human-authored Oracles; **`2/30`** are documented near-misses.
-- **Role in OpenPCB Bench**: Open-source human-authored real boards provide authentic topology, schematic parity, and production routing Oracles (stripped of tracks/vias via `strip_tracks_for_routing` to form solver inputs; headless verification does not substitute for physical hardware sign-off). The counterfactual physics suite (`CF0–CF4`) is retained alongside them to isolate controlled physical perturbations (`H`, plane split, current, edge rate) that cannot be independently varied on a single fixed real board.
+- **Result**: **`3/30` inspected boards** (`3/29` repos) pass all `electrical-judge-v0.3.3` **L1/L2 hard gates and `--schematic-parity` error checks** (note: **L3 electrical proxies are `INDETERMINATE`** without per-board electrical specs, **L4 hardware testing is not executed**, and `stack-chan` carries 6 non-blocking mechanical/graphical `extra_footprint` warnings); **`2/30`** are documented near-misses.
+- **Role in OpenPCB Bench**: Open-source human-authored real boards provide real component topology, schematic-parity-checked netlists, and human-authored reference layouts (stripped of tracks/vias via `strip_tracks_for_routing` to form solver inputs; headless DRC/parity checks do not certify commercial production readiness or physical hardware sign-off). The counterfactual physics suite (`CF0–CF4`) is retained alongside them to isolate controlled physical perturbations (`H`, plane split, current, edge rate) that cannot be independently varied on a single fixed real board.
 
-## 2. Admitted Human-Authored Oracles (`3/3` Clean under `v0.3.2`)
+## 2. Admitted Human-Authored Oracles (`3/3` L1/L2 Hard-Gate & Parity-Error Clean under `v0.3.3`)
 
 | ID | Upstream Repo & Pinned Commit | License | Layers | Footprints (ICs/Q) | Segs / Vias | Min Drill | Fab Tier | Strict DRC / Sch Parity / `<135°` |
 |---|---|---|---:|---:|---:|---:|---|---:|
@@ -31,7 +31,7 @@ To address the limitation of relying solely on synthetic/self-routed oracle refe
 | ID | Repo & Commit | License | Layers / FP | Strict DRC / `<135°` | Exclusion Reason |
 |---|---|---|---:|---:|---|
 | `pico-12vrgb-hid` | `bluekeyes/pico-12vrgb-hid-controller` @ `925ff18` | MIT | 2L / 20 (14 ICs/Q) | 0 / 0 | Single `L2_FAB_DRILL_TO_COPPER` (`0.1275 mm < 0.20 mm`) on un-netted mounting hole `REF**`. |
-| `tokay-lite` | `maxlab-io/tokay-lite-pcb` @ `fd04d94` | CERN-OHL-P-2.0 | 4L / 178 (22 ICs/Q) | 0 / 5 | High-complexity AI camera board (0 DRC errors, 0 parity errors) with 5 free `<135°` bends (`4×90°`, `1×acute`). |
+| `tokay-lite` | `maxlab-io/tokay-lite-pcb` @ `fd04d94` | CERN-OHL-P-2.0 | 4L / 178 (22 ICs/Q) | 0 / 5 | High-complexity AI camera board (0 strict DRC errors, 0 schematic parity errors) with 5 free `<135°` bends (`4×90°`, `1×acute`). |
 
 ## 4. Reproducible Preparation Command
 
@@ -39,4 +39,4 @@ To address the limitation of relying solely on synthetic/self-routed oracle refe
 python scripts/08_human_oracle_funnel.py
 ```
 
-This fetches the pinned commits into gitignored `data/samples/human_oracles_run/`, verifies every SHA-256 digest in [`data/human_oracles/sources.json`](../data/human_oracles/sources.json), rejects any unpinned `.kicad_dru`/`.kicad_pro`/`.kicad_sch` files in the cached input directory, validates each original human PCB as an Oracle under `electrical-judge-v0.3.2` (with `--schematic-parity`), and strips tracks/vias into solver inputs while asserting zero netlist parity drift.
+This fetches the pinned commits into gitignored `data/samples/human_oracles_run/`, verifies every SHA-256 digest in [`data/human_oracles/sources.json`](../data/human_oracles/sources.json), rejects any unpinned `.kicad_dru`/`.kicad_pro`/`.kicad_sch` files in the cached input directory, validates each original human PCB against L1/L2 hard gates and `--schematic-parity` under `electrical-judge-v0.3.3`, and strips tracks/vias into solver inputs while asserting zero netlist parity drift.

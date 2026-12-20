@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BENCH_VERSION = "openpcb-v0.3.2-preview"
-JUDGE_VERSION = "electrical-judge-v0.3.2"
+BENCH_VERSION = "openpcb-v0.3.3-preview"
+JUDGE_VERSION = "electrical-judge-v0.3.3"
 SCHEMA_VERSION = "openpcb-schema-v0.3"
 BOM_SNAPSHOT_VERSION = "frozen-bom-2026-12-19-v0.2.2"
 # Immutable SHA-256 digest pin for KiCad 9.0.9 (linux/amd64)
@@ -78,19 +78,26 @@ def assert_historical_ledger_immutable(
     *,
     alternative_hint: str = "Pass --output-json <new_path> to write results under the new judge version.",
 ) -> None:
-    """Fail closed if writing to `result_path` would overwrite a frozen ledger from an older judge version.
+    """Fail closed if writing to `result_path` could overwrite a frozen, malformed, or unreadable ledger.
 
     Historical score ledgers (e.g. v0.2.x results with appended v0.3.x re-evaluation flip records)
-    must never be silently overwritten by re-running legacy scripts under a newer JUDGE_VERSION.
+    must never be silently overwritten by re-running legacy scripts under a newer JUDGE_VERSION,
+    nor if an existing ledger file is corrupted, truncated, unreadable, or missing `judge_version`.
     """
-    if not result_path.is_file():
+    if not result_path.exists() and not result_path.is_symlink():
         return
     try:
         data = json.loads(result_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return
+    except (OSError, ValueError) as exc:
+        raise SystemExit(
+            f"Refusing to overwrite existing unreadable/corrupt ledger '{result_path.name}' "
+            f"(fail-closed under '{current_judge_version}': {exc}). {alternative_hint}"
+        ) from exc
     if not isinstance(data, dict):
-        return
+        raise SystemExit(
+            f"Refusing to overwrite existing non-object JSON ledger '{result_path.name}' "
+            f"(got {type(data).__name__}; fail-closed under '{current_judge_version}'). {alternative_hint}"
+        )
     recorded_judge = data.get("judge_version") or (
         data.get("reevaluation").get("judge_version") if isinstance(data.get("reevaluation"), dict) else None
     )

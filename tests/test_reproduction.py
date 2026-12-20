@@ -35,8 +35,9 @@ class RouterInputs(unittest.TestCase):
         audit = "01_data_funnel_audit.json"
         (self.root / audit).write_bytes((site.RESULTS_DIR / audit).read_bytes())
         self.saved = [self.root / f"02_router_ceiling.{ext}" for ext in ("json", "md")]
-        for path in self.saved:
-            path.write_text("previous run")
+        self.prev_json = json.dumps({"judge_version": d2.JUDGE_VERSION})
+        self.saved[0].write_text(self.prev_json)
+        self.saved[1].write_text("previous run")
         self.enterContext(patch.object(d2, "init_rsi_store"))
         self.enterContext(patch.object(d2, "register_task"))
         self.enterContext(patch.object(d2, "require_routers"))
@@ -52,8 +53,8 @@ class RouterInputs(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, reason):
             d2.main()
         self.route.assert_not_called()
-        for path in self.saved:
-            self.assertEqual(path.read_text(), "previous run")
+        self.assertEqual(self.saved[0].read_text(), self.prev_json)
+        self.assertEqual(self.saved[1].read_text(), "previous run")
 
     def test_no_samples(self):
         self.assert_stopped("9/9 inputs")

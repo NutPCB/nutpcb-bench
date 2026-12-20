@@ -1,6 +1,6 @@
 # Deliverable 3: Electrical Judge v0.3 Four-Layer Gate & Validation Report
 
-- **Judge Version**: `electrical-judge-v0.3.2` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`9.0.9`) | **Runtime**: 44.48 s
+- **Judge Version**: `electrical-judge-v0.3.3` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`9.0.9`) | **Runtime**: 45.43 s
 
 ## 1. Independently Reported Four-Layer Gate Architecture
 
@@ -30,7 +30,7 @@
 
 ## 3. Controlled Mutations & Adversarial Regressions (Incl. Net Deletion & 115-Segment Subdivision)
 
-- **Preset Mutations & Regressions Caught**: `16/16`; pure EFDP cases (hard gates pass, L3 catches physics violation): `8/8`.
+- **Preset Mutations & Regressions Caught**: `16/16`; pure EFDP cases (hard gates pass, L3 analytical proxy catches violation): `8/8`.
 
 | Case | Target Rule | Raw KiCad DRC | L1 Integrity | L2 Fab | L3 Electrical | EFDP | Triggered Rules |
 |---|---|---|---|---|---|---|---|

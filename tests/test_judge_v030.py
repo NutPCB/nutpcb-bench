@@ -236,12 +236,21 @@ class JudgeV030OfflineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             canonicalize_drc({"violations": []}, schematic_parity_checked=False)
 
-        # 2) Missing-field fail-closed: existing JSON ledger missing judge_version refuses overwrite
+        # 2) Missing-field & corrupt-ledger fail-closed: missing judge_version, corrupt JSON, empty, or non-dict JSON all refuse overwrite
         with tempfile.TemporaryDirectory() as td:
-            no_ver = Path(td) / "ledger.json"
-            no_ver.write_text(json.dumps({"aggregate": {"n": 5}}), encoding="utf-8")
-            with self.assertRaises(SystemExit):
-                assert_historical_ledger_immutable(no_ver, JUDGE_VERSION)
+            for fname, body in (
+                ("missing_ver.json", json.dumps({"aggregate": {"n": 5}})),
+                ("corrupt.json", "{corrupt_truncated_json"),
+                ("empty.json", ""),
+                ("list.json", json.dumps([1, 2, 3])),
+                ("scalar.json", json.dumps("previous run")),
+                ("null.json", "null"),
+            ):
+                p = Path(td) / fname
+                p.write_text(body, encoding="utf-8")
+                with self.assertRaises(SystemExit, msg=f"Ledger guard failed to reject {fname}"):
+                    assert_historical_ledger_immutable(p, JUDGE_VERSION)
+                self.assertEqual(p.read_text(encoding="utf-8"), body)
 
         # 3) Input cache rule pollution: unpinned .kicad_dru in D2 cache fails closed
         with tempfile.TemporaryDirectory() as td:

@@ -1,8 +1,8 @@
 {
-  "bench_version": "openpcb-v0.3.2-preview",
-  "judge_version": "electrical-judge-v0.3.2",
+  "bench_version": "openpcb-v0.3.3-preview",
+  "judge_version": "electrical-judge-v0.3.3",
   "kicad_version": "9.0.9",
-  "elapsed_s": 44.48,
+  "elapsed_s": 45.43,
   "summary": {
     "known_good_annotated_total": 4,
     "known_good_unannotated_interval_total": 1,
@@ -55,9 +55,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG1_4L_MixedSignal_Clean",
@@ -84,7 +84,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.142
+          "elapsed_s": 1.168
         },
         "fab_tier": {
           "tier": "economy",
@@ -299,9 +299,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG2_2L_Power_Clean",
@@ -328,7 +328,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.16
+          "elapsed_s": 1.176
         },
         "fab_tier": {
           "tier": "economy",
@@ -480,9 +480,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG3_4L_HighCurrent_2oz",
@@ -509,7 +509,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.171
+          "elapsed_s": 1.205
         },
         "fab_tier": {
           "tier": "economy",
@@ -724,9 +724,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG4_2L_HV_Isolated_Clean",
@@ -753,7 +753,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "668ede4d71ea6f7b",
-          "elapsed_s": 1.135
+          "elapsed_s": 1.12
         },
         "fab_tier": {
           "tier": "economy",
@@ -871,9 +871,9 @@
       "drc_unconn": 0,
       "false_positive": false,
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "KG5_Unannotated_2L_Interval",
@@ -900,7 +900,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.134
+          "elapsed_s": 1.122
         },
         "fab_tier": {
           "tier": "economy",
@@ -1012,9 +1012,9 @@
         "L2_DRC_UNCONNECTED"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT01_L1_Open_Net",
@@ -1041,7 +1041,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "3911b36017088f11",
-          "elapsed_s": 1.16
+          "elapsed_s": 1.196
         },
         "fab_tier": {
           "tier": "economy",
@@ -1304,9 +1304,9 @@
         "L2_DRC_TRACKS_CROSSING"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT02_L1_CrossNet_Short",
@@ -1333,7 +1333,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "969e5fbc78b6fa31",
-          "elapsed_s": 1.13
+          "elapsed_s": 1.261
         },
         "fab_tier": {
           "tier": "economy",
@@ -1576,9 +1576,9 @@
         "L1_EXCEEDS_MAX_LAYERS"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT03_L1_Exceeds_8Layers",
@@ -1605,7 +1605,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.141
+          "elapsed_s": 1.146
         },
         "fab_tier": {
           "tier": "economy",
@@ -1835,9 +1835,9 @@
         "E3_IMPEDANCE_MISMATCH"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT04_L2_Fab_MinTrack",
@@ -1864,7 +1864,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.148
+          "elapsed_s": 1.118
         },
         "fab_tier": {
           "tier": "economy",
@@ -2093,9 +2093,9 @@
         "E1_AMPACITY_IPC2221_PROXY"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT05_L3_Ampacity_EFDP",
@@ -2122,7 +2122,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.193
+          "elapsed_s": 1.147
         },
         "fab_tier": {
           "tier": "economy",
@@ -2343,9 +2343,9 @@
         "E1_IR_DROP"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT06_L3_IR_Drop_EFDP",
@@ -2372,7 +2372,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.128
+          "elapsed_s": 1.112
         },
         "fab_tier": {
           "tier": "economy",
@@ -2590,9 +2590,9 @@
         "E2_RETURN_PATH_SPLIT"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT07_L3_ReturnPath_Split_EFDP",
@@ -2619,7 +2619,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.152
+          "elapsed_s": 1.123
         },
         "fab_tier": {
           "tier": "economy",
@@ -2837,9 +2837,9 @@
         "E3_IMPEDANCE_MISMATCH"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT08_L3_Impedance_Mismatch_EFDP",
@@ -2866,7 +2866,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.137
+          "elapsed_s": 1.161
         },
         "fab_tier": {
           "tier": "economy",
@@ -3084,9 +3084,9 @@
         "E4_DECOUPLING_DISTANCE"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT09_L3_Decoupling_Far_EFDP",
@@ -3113,7 +3113,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "00282046bcf9f2bf",
-          "elapsed_s": 1.133
+          "elapsed_s": 1.185
         },
         "fab_tier": {
           "tier": "economy",
@@ -3331,9 +3331,9 @@
         "E5_HV_CLEARANCE_IPC2221"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT10_L3_HV_Clearance_EFDP",
@@ -3360,7 +3360,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "668ede4d71ea6f7b",
-          "elapsed_s": 1.155
+          "elapsed_s": 1.272
         },
         "fab_tier": {
           "tier": "economy",
@@ -3481,9 +3481,9 @@
         "E5_CROSSTALK_NEXT_PROXY"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT11_L3_Crosstalk_NEXT_EFDP",
@@ -3510,7 +3510,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.183
+          "elapsed_s": 1.146
         },
         "fab_tier": {
           "tier": "economy",
@@ -3731,9 +3731,9 @@
         "E5_CROSSTALK_NET_MISSING"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT12_ADV_NetDeletion_P0_2",
@@ -3760,7 +3760,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.14
+          "elapsed_s": 1.177
         },
         "fab_tier": {
           "tier": "economy",
@@ -4000,9 +4000,9 @@
         "E2_RETURN_PATH_SPLIT"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT13_ADV_SubdividedSplit_P0_3",
@@ -4029,7 +4029,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.258
+          "elapsed_s": 1.134
         },
         "fab_tier": {
           "tier": "economy",
@@ -4247,9 +4247,9 @@
         "L1_DUPLICATE_REFDES"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT14_ADV_DuplicateRefdes_v0_3",
@@ -4276,7 +4276,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "1a764922b583b6c3",
-          "elapsed_s": 1.197
+          "elapsed_s": 1.148
         },
         "fab_tier": {
           "tier": "economy",
@@ -4506,9 +4506,9 @@
         "L2_DRC_TRACK_DANGLING"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT15_ADV_SinglePinCap_v0_3",
@@ -4535,7 +4535,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "96f40abec796b518",
-          "elapsed_s": 1.138
+          "elapsed_s": 1.131
         },
         "fab_tier": {
           "tier": "economy",
@@ -4778,9 +4778,9 @@
         "L2_FAB_TRACK_ANGLE"
       ],
       "verdict": {
-        "bench_version": "openpcb-v0.3.2-preview",
+        "bench_version": "openpcb-v0.3.3-preview",
         "schema_version": "openpcb-schema-v0.3",
-        "judge_version": "electrical-judge-v0.3.2",
+        "judge_version": "electrical-judge-v0.3.3",
         "kicad_version": "9.0.9",
         "verification_status": "UNSEALED_PUBLIC_PREVIEW",
         "task_id": "MUT16_ADV_RightAngleTrace_v0_3",
@@ -4807,7 +4807,7 @@
           "schematic_parity_error_count": null,
           "schematic_parity_warning_count": null,
           "canonical_hash": "ec0da6d7b2740d88",
-          "elapsed_s": 1.141
+          "elapsed_s": 1.119
         },
         "fab_tier": {
           "tier": "economy",

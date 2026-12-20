@@ -1,7 +1,7 @@
 {
   "schema_version": "openpcb-human-oracles-v0.3.0",
   "source_catalog": "https://github.com/way2pramil/awesome-kicad-projects",
-  "judge_version": "electrical-judge-v0.3.2",
+  "judge_version": "electrical-judge-v0.3.3",
   "kicad_version": "9.0.9",
   "redistribution_policy": "Third-party KiCad boards are NOT redistributed in this repository. Use scripts/08_human_oracle_funnel.py to fetch pinned commits, verify SHA-256 checksums, validate the original human PCB as Oracle under electrical-judge-v0.3.0, and strip tracks/vias into solver inputs.",
   "screening_summary": {
@@ -34,7 +34,7 @@
         "schematics/m5-pantilt/m5-pantilt.kicad_sch": "72cccd079b5cb469848af41b3e0c77b667eeccf1b679ec667e37563d78ee7424",
         "schematics/m5-pantilt/m5-pantilt.kicad_pro": "406f9b8e68636973fb3dc9616d99227a1ef6101f4b254e4b38a5af7815f33f4b"
       },
-      "notes": "2-layer real robotics controller baseboard (M5Stack + servo/power/audio/MOSFETs); passes electrical-judge-v0.3.2 at economy tier with 0 strict DRC errors, 0 schematic parity errors (6 non-blocking mechanical/graphical extra_footprint warnings: Hole1-Hole4, LOGO, REF**), and 0 <135° bends."
+      "notes": "2-layer real robotics controller baseboard (M5Stack + servo/power/audio/MOSFETs); passes electrical-judge-v0.3.3 at economy tier with 0 strict DRC errors, 0 schematic parity errors (6 non-blocking mechanical/graphical extra_footprint warnings: Hole1-Hole4, LOGO, REF**), and 0 <135° bends."
     },
     {
       "id": "racer-sensors",
@@ -59,7 +59,7 @@
         "hardware/racer-sensors/sensors.kicad_sch": "8f801780efb0805a52e283f546139685a8fd044a6ad0f07c90550d2f968fec35",
         "hardware/racer-sensors/sensors.kicad_pro": "683ad761f1be99c86dccf473c503dc8652b841986b5e09d1053d0e78edd2861e"
       },
-      "notes": "4-layer real sensor module with 2 ICs and 10 mil (0.254 mm) vias; passes electrical-judge-v0.3.2 at fine tier with 0 strict DRC errors, 0 schematic parity errors, and 0 <135° bends."
+      "notes": "4-layer real sensor module with 2 ICs and 10 mil (0.254 mm) vias; passes electrical-judge-v0.3.3 at fine tier with 0 strict DRC errors, 0 schematic parity errors, and 0 <135° bends."
     },
     {
       "id": "jtag-wire-adapter",
@@ -84,7 +84,7 @@
         "pcb/jtag-wire-adapter.kicad_sch": "c62e50baa5c917eed61eb6ef84f7c8076d718bfa88d7745d914d9dbeb085efff",
         "pcb/jtag-wire-adapter.kicad_pro": "4afdf7a1210544e1f3d5bfd970bf55f9b44d908818ad9f206c4c28b966306af0"
       },
-      "notes": "2-layer smoke-test/entry-level real connector adapter; passes electrical-judge-v0.3.2 at economy tier with 0 strict DRC errors, 0 schematic parity errors, and 0 <135° bends."
+      "notes": "2-layer smoke-test/entry-level real connector adapter; passes electrical-judge-v0.3.3 at economy tier with 0 strict DRC errors, 0 schematic parity errors, and 0 <135° bends."
     }
   ],
   "near_miss_candidates": [

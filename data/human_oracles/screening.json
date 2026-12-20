@@ -1,7 +1,7 @@
 {
   "schema_version": "openpcb-human-oracle-screening-v0.3.0",
   "catalog": "https://github.com/way2pramil/awesome-kicad-projects",
-  "judge_version": "electrical-judge-v0.3.2",
+  "judge_version": "electrical-judge-v0.3.3",
   "repos_screened": 29,
   "boards_inspected": 30,
   "admitted_count": 3,

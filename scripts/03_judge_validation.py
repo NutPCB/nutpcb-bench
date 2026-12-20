@@ -476,7 +476,7 @@ def main(*, update_rsi: bool = False) -> None:
 
 ## 3. Controlled Mutations & Adversarial Regressions (Incl. Net Deletion & 115-Segment Subdivision)
 
-- **Preset Mutations & Regressions Caught**: `{detected}/{len(mut_cases)}`; pure EFDP cases (hard gates pass, L3 catches physics violation): `{efdp_confirmed_n}/{efdp_expected_n}`.
+- **Preset Mutations & Regressions Caught**: `{detected}/{len(mut_cases)}`; pure EFDP cases (hard gates pass, L3 analytical proxy catches violation): `{efdp_confirmed_n}/{efdp_expected_n}`.
 
 | Case | Target Rule | Raw KiCad DRC | L1 Integrity | L2 Fab | L3 Electrical | EFDP | Triggered Rules |
 |---|---|---|---|---|---|---|---|

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Human-Engineered Real-Board Oracle Funnel & Stripper (OpenPCB Bench v0.3.2).
+"""Human-Authored Real-Board Oracle Funnel & Stripper (OpenPCB Bench v0.3.3).
 
 Reproducibly fetches pinned human-authored KiCad projects from `awesome-kicad-projects`,
 verifies SHA-256 digests and rejects unpinned `.kicad_dru`/`.kicad_pro`/`.kicad_sch` rule-cache
-pollution, runs `electrical-judge-v0.3.2` (43-rule strict KiCad DRC + `--schematic-parity` +
-collinear-merged <135 deg track angle + unique refdes + pin integrity) on the original
+pollution, runs `electrical-judge-v0.3.3` L1/L2 hard gates + `--schematic-parity` (43-rule strict
+KiCad DRC + collinear-merged <135 deg track angle + unique refdes + pin integrity) on the original
 human-routed PCB as the Oracle, and strips tracks/vias into a clean unrouted task input
 with an immutable `ref-manifest-v0.2.2` reference manifest.
 
@@ -93,14 +93,14 @@ def fetch_and_verify_oracle(entry: dict[str, Any], dest_root: Path) -> Path:
 
 
 def prepare_oracle_task(entry: dict[str, Any], work_root: Path) -> dict[str, Any]:
-    """Verify original human PCB under Judge v0.3.2 (incl. --schematic-parity) and strip tracks/vias into solver input."""
+    """Verify original human PCB L1/L2 hard gates + --schematic-parity under Judge v0.3.3 and strip tracks/vias."""
     orig_pcb = fetch_and_verify_oracle(entry, work_root / "inputs")
     tier = entry["fab_tier"]
     manifest = extract_reference_manifest(orig_pcb)
     verdict = evaluate_board(
         orig_pcb,
         task_id=f"human_oracle::{entry['id']}",
-        task_version="task-v0.3.2",
+        task_version="task-v0.3.3",
         electrical_spec=None,
         reference_manifest=manifest,
         fab_tier=tier,
@@ -153,7 +153,7 @@ def prepare_oracle_task(entry: dict[str, Any], work_root: Path) -> dict[str, Any
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Fetch, verify (Judge v0.3.2 + schematic parity), and strip human-authored KiCad oracle tasks.")
+    parser = argparse.ArgumentParser(description="Fetch, verify (Judge v0.3.3 L1/L2 + schematic parity), and strip human-authored KiCad oracle tasks.")
     parser.add_argument("--work-dir", default=str(ROOT / "data" / "samples" / "human_oracles_run"))
     parser.add_argument("--only", nargs="*", help="Optional subset of oracle IDs to prepare")
     args = parser.parse_args()
