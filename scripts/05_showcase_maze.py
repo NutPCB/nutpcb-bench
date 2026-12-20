@@ -359,32 +359,46 @@ def render_maze_png(meta: dict[str, Any], out_png: Path) -> None:
     plt.close(fig)
 
 
-def main(*, output_json: Path | None = None) -> None:
-    target_json = Path(output_json).resolve() if output_json is not None else (RESULTS_DIR / "05_showcase_maze.json")
+def main(*, output_json: Path | None = None, work_dir: Path | None = None) -> None:
+    default_json = (RESULTS_DIR / "05_showcase_maze.json").resolve()
+    target_json = Path(output_json).resolve() if output_json is not None else default_json
+    is_redirected = (target_json != default_json)
     assert_historical_ledger_immutable(
         target_json,
         JUDGE_VERSION,
-        alternative_hint="Pass --output-json results/05_showcase_maze_v031.json to preserve the historical v0.2.x ledger.",
+        alternative_hint="Pass --output-json data/samples/repro_runs/05_showcase_maze.json to preserve the historical v0.2.x ledger and artifacts.",
     )
+    frozen_maze_dir = MAZE_DIR.resolve()
+    if work_dir is not None:
+        active_maze_dir = Path(work_dir).resolve()
+    elif is_redirected:
+        active_maze_dir = target_json.parent / f"{target_json.stem}_work"
+    else:
+        active_maze_dir = frozen_maze_dir
+    if is_redirected and (active_maze_dir == frozen_maze_dir or frozen_maze_dir in active_maze_dir.parents):
+        raise SystemExit(
+            f"Refusing to overwrite historical showcase directory '{frozen_maze_dir}' during redirected run. "
+            "Omit --work-dir or point it outside data/showcase_maze/."
+        )
     t0 = time.perf_counter()
-    MAZE_DIR.mkdir(parents=True, exist_ok=True)
+    active_maze_dir.mkdir(parents=True, exist_ok=True)
     target_json.parent.mkdir(parents=True, exist_ok=True)
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-
-    register_task({
-        "task_id": "showcase::maze_current_v0",
-        "task_version": "task-v0.1.0",
-        "track": "showcase_non_leaderboard",
-        "in_main_leaderboard": False,
-        "difficulty_tier": "Showcase",
-        "copper_layers": 2,
-        "has_electrical_spec": True,
-    })
+    if not is_redirected:
+        REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+        register_task({
+            "task_id": "showcase::maze_current_v0",
+            "task_version": "task-v0.1.0",
+            "track": "showcase_non_leaderboard",
+            "in_main_leaderboard": False,
+            "difficulty_tier": "Showcase",
+            "copper_layers": 2,
+            "has_electrical_spec": True,
+        })
 
     print("[1/4] Building Maze Current valid board + adversarial short/open mutants...")
-    valid_pcb, spec, meta = build_maze_pcb(MAZE_DIR / "maze_current_valid.kicad_pcb")
-    short_pcb, _, _ = build_maze_pcb(MAZE_DIR / "maze_current_shorted_mutant.kicad_pcb", inject_short=True)
-    open_pcb, _, _ = build_maze_pcb(MAZE_DIR / "maze_current_broken_mutant.kicad_pcb", inject_open=True)
+    valid_pcb, spec, meta = build_maze_pcb(active_maze_dir / "maze_current_valid.kicad_pcb")
+    short_pcb, _, _ = build_maze_pcb(active_maze_dir / "maze_current_shorted_mutant.kicad_pcb", inject_short=True)
+    open_pcb, _, _ = build_maze_pcb(active_maze_dir / "maze_current_broken_mutant.kicad_pcb", inject_open=True)
 
     print("[2/4] Verifying connectivity, short-circuit freedom, DRC & electrical physics...")
     v_valid = evaluate_board(valid_pcb, task_id="showcase::maze_valid", task_version="task-v0.1.0", electrical_spec=spec)
@@ -396,8 +410,8 @@ def main(*, output_json: Path | None = None) -> None:
     print(f"  Open mutant : L1={v_open['layers']['L1_integrity']} L2={v_open['layers']['L2_factory_drc']} rules={[f['rule_id'] for f in v_open['findings'] if f['status']=='FAIL']}")
 
     print("[3/4] Exporting fab-ready Gerbers, Excellon drill, zip package, and SVG...")
-    fab = export_gerbers_and_drill(valid_pcb, MAZE_DIR / "fab_output")
-    zip_path = MAZE_DIR / "maze_current_gerbers.zip"
+    fab = export_gerbers_and_drill(valid_pcb, active_maze_dir / "fab_output")
+    zip_path = active_maze_dir / "maze_current_gerbers.zip"
     if fab["ok"]:
         gdir = Path(fab["gerber_dir"])
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -407,7 +421,7 @@ def main(*, output_json: Path | None = None) -> None:
     print(f"  Fab export ok={fab['ok']}, {len(fab['files'])} files -> {zip_path.name}")
 
     print("[4/4] Rendering high-DPI showcase PNG...")
-    png_path = MAZE_DIR / "maze_current_preview.png"
+    png_path = active_maze_dir / "maze_current_preview.png"
     render_maze_png(meta, png_path)
 
     valid_fab_tier = (v_valid.get("fab_tier") or {}).get("tier", "economy")
@@ -475,7 +489,7 @@ def main(*, output_json: Path | None = None) -> None:
 - Vector & PNG previews: `data/showcase_maze/fab_output/maze_current_valid.svg`, `data/showcase_maze/maze_current_preview.png`
 - Frozen BOM snapshot estimate: `US${v_valid['cost_frozen_bom']['total_estimated_usd']:.2f}` (2L 80×80 mm standard fab, 3 priced components and 2 unpriced test points)
 """
-    if target_json == (RESULTS_DIR / "05_showcase_maze.json"):
+    if not is_redirected:
         (REPORTS_DIR / "05_showcase_maze.md").write_text(md, encoding="utf-8")
     print("\n=== Deliverable 5 Complete ===")
 
@@ -483,5 +497,9 @@ def main(*, output_json: Path | None = None) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-json", default=None, help="Output JSON path (required when JUDGE_VERSION differs from frozen results/05_showcase_maze.json).")
+    parser.add_argument("--work-dir", default=None, help="Isolated working directory for generated showcase boards/Gerbers (defaults next to --output-json when redirected).")
     ns = parser.parse_args()
-    main(output_json=Path(ns.output_json) if ns.output_json else None)
+    main(
+        output_json=Path(ns.output_json) if ns.output_json else None,
+        work_dir=Path(ns.work_dir) if ns.work_dir else None,
+    )

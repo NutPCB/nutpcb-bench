@@ -10,6 +10,7 @@ Fixes applied after independent audit of dbc2471:
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -21,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 
 from openpcb.board_builder import FootprintDef, PadDef, TrackDef, ViaDef, ZoneDef, build_kicad9_pcb
 from openpcb.judge import aggregate_meta_metrics, evaluate_board, extract_reference_manifest
+from openpcb.kicad_runner import _STRICT_KICAD_DRC_ERROR_RULES
 from openpcb.rsi import append_judge_audit, ingest_failure_case, init_rsi_store
 from openpcb.versions import BENCH_VERSION, JUDGE_VERSION, KICAD_VERSION_PIN
 
@@ -209,9 +211,10 @@ def build_hv_board(out_path: Path, hv_gap_mm: float = 3.0) -> tuple[Path, dict[s
     return out_path, spec
 
 
-def main() -> None:
+def main(*, update_rsi: bool = False) -> None:
     t0 = time.perf_counter()
-    init_rsi_store()
+    if update_rsi:
+        init_rsi_store()
     VAL_DIR.mkdir(parents=True, exist_ok=True)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -374,7 +377,7 @@ def main() -> None:
         })
         print(f"  {cid}: caught={caught} rawDRC={v['gates']['kicad_raw_drc_passed']} L1={v['gates']['l1_integrity_passed']} L2fab={v['gates']['l2_fab_rules_passed']} elec={v['electrical_passed']} EFDP={v['efdp_case']} rules={failed_rules}")
 
-        if v["efdp_case"]:
+        if update_rsi and v["efdp_case"]:
             ingest_failure_case(
                 task_id=f"judge_val::{cid}", task_version="task-v0.2.0", solver_id="synthetic_mutation_fixture",
                 track="judge_validation", failure_stage="L3_electrical",
@@ -391,22 +394,24 @@ def main() -> None:
     clopper_95_ub = round(1.0 - (0.05 ** (1.0 / max(1, annotated_kg_n))), 4) if annotated_fp == 0 else None
     mdr = round(detected / max(1, len(mut_cases)), 4)
 
-    append_judge_audit({
-        "action": "AUDIT_REMEDIATION_V0_3_VALIDATION",
-        "reviewer": "v0_3_0_hardening_regression",
-        "summary": (
-            f"Hardened Judge to {JUDGE_VERSION}: added L1_DUPLICATE_REFDES, L1_PIN_INTEGRITY, "
-            f"L2_FAB_TRACK_ANGLE (<135 deg free bends with arc/T-junction/pad-exit/via exemptions), "
-            f"and 42-rule strict KiCad DRC (--all-track-errors). "
-            f"Sanity suite: {annotated_fp}/{annotated_kg_n} annotated KG FP (95% Clopper-Pearson UB={clopper_95_ub}), "
-            f"1/1 unannotated interval, {detected}/{len(mut_cases)} mutations + adversarial regressions caught, "
-            f"EFDP {efdp_confirmed_n}/{efdp_expected_n}."
-        ),
-        "false_positive_rate_tested": fpr,
-        "clopper_pearson_95_ub_annotated_kg": clopper_95_ub,
-        "mutation_detection_rate_tested": mdr,
-        "efdp_confirmed_mutations": f"{efdp_confirmed_n}/{efdp_expected_n}",
-    })
+    if update_rsi:
+        append_judge_audit({
+            "action": "AUDIT_REMEDIATION_V0_3_VALIDATION",
+            "reviewer": "v0_3_hardening_regression",
+            "summary": (
+                f"Hardened Judge to {JUDGE_VERSION}: L1_DUPLICATE_REFDES (incl. numbered REF1), "
+                f"L1_PIN_INTEGRITY (>=2 pins for R/C/L/FB/D/LED/F/U/IC, >=3 for Q), "
+                f"collinear-merged L2_FAB_TRACK_ANGLE (<135 deg free bends with arc/T-junction/pad-exit/via exemptions), "
+                f"and {len(_STRICT_KICAD_DRC_ERROR_RULES)}-rule strict KiCad DRC (--all-track-errors). "
+                f"Sanity suite: {annotated_fp}/{annotated_kg_n} annotated KG FP (95% Clopper-Pearson UB={clopper_95_ub}), "
+                f"1/1 unannotated interval, {detected}/{len(mut_cases)} mutations + adversarial regressions caught, "
+                f"EFDP {efdp_confirmed_n}/{efdp_expected_n}."
+            ),
+            "false_positive_rate_tested": fpr,
+            "clopper_pearson_95_ub_annotated_kg": clopper_95_ub,
+            "mutation_detection_rate_tested": mdr,
+            "efdp_confirmed_mutations": f"{efdp_confirmed_n}/{efdp_expected_n}",
+        })
 
     out = {
         "bench_version": BENCH_VERSION,
@@ -442,15 +447,16 @@ def main() -> None:
         for r in mut_results
     )
 
+    strict_n = len(_STRICT_KICAD_DRC_ERROR_RULES)
     md = f"""# Deliverable 3: Electrical Judge v0.3 Four-Layer Gate & Validation Report
 
 - **Judge Version**: `{JUDGE_VERSION}` | **KiCad Pin**: `kicad/kicad@sha256:e638b79b...` (`{KICAD_VERSION_PIN}`) | **Runtime**: {out['elapsed_s']} s
 
 ## 1. Independently Reported Four-Layer Gate Architecture
 
-1. **Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**: Pure containerized `kicad-cli pcb drc --all-track-errors` with 42 strict copper/DFM/topology rules promoted to `error` (unlinks any pre-existing output JSON before execution and enforces `returncode == 0` to prevent stale-report reuse).
-2. **L1 Integrity & Topology Hard Check (`l1_integrity_passed`)**: Immutable reference netlist/footprint/pad/outline/keepout/courtyard parity (`L1_REF_NETLIST_TAMPERED`, `L1_OUTLINE_TAMPERED`, `L1_COURTYARD_TAMPERED`), unique reference designators (`L1_DUPLICATE_REFDES`), electrical pin-count integrity (`L1_PIN_INTEGRITY`), `≤ 8` copper-layer cap, true closed `Edge.Cuts` loop check, independent Shapely cross-net short detection, NetworkX connectivity graph, and frozen BOM snapshot cost model (including 2 oz surcharge).
-3. **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: Parameterized by `fab_tier` (`economy`: `≥ 0.30 mm` drill, `≥ 0.127 mm` track, `≥ 0.125 mm` annular ring, `≥ 0.20 mm` drill-to-copper, `≥ 0.075 mm` mask sliver; `fine`: `≥ 0.25 mm` drill) plus trace bend angle check (`L2_FAB_TRACK_ANGLE`: rejects `< 135°` free bends with `1.0°` tolerance while exempting arcs, T-junctions, pad exits, and layer-change vias), reported independently from raw KiCad DRC.
+1. **Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`)**: Pure containerized `kicad-cli pcb drc --all-track-errors` with {strict_n} strict copper/DFM/topology rules promoted to `error` (plus optional `--schematic-parity`, reporting `null` when unchecked; unlinks any pre-existing output JSON before execution and enforces `returncode == 0` to prevent stale-report reuse).
+2. **L1 Integrity & Topology Hard Check (`l1_integrity_passed`)**: Immutable reference netlist/footprint/pad/outline/keepout/courtyard parity (`L1_REF_NETLIST_TAMPERED`, `L1_OUTLINE_TAMPERED`, `L1_COURTYARD_TAMPERED`), unique reference designators (`L1_DUPLICATE_REFDES`, including numbered `REF1` while ignoring graphical placeholders), electrical pin-count integrity (`L1_PIN_INTEGRITY`: `≥ 2` pins for `R/C/L/FB/D/LED/F/U/IC` and `≥ 3` for `Q`), `≤ 8` copper-layer cap, true closed `Edge.Cuts` loop check, independent Shapely cross-net short detection, NetworkX connectivity graph, and frozen BOM snapshot cost model (including 2 oz surcharge).
+3. **L2 Fab Capability Envelope (`l2_fab_rules_passed`)**: Parameterized by `fab_tier` (`economy`: `≥ 0.30 mm` drill, `≥ 0.127 mm` track, `≥ 0.125 mm` annular ring, `≥ 0.20 mm` drill-to-copper, `≥ 0.075 mm` mask sliver; `fine`: `≥ 0.25 mm` drill) plus collinear-merged trace bend angle check (`L2_FAB_TRACK_ANGLE`: merges collinear/overlapping straight segments per `(net, layer)` before checking `< 135°` free bends with `1.0°` tolerance while exempting arcs, genuine T-junctions, pad exits, and layer-change vias), reported independently from raw KiCad DRC.
 4. **L3 Electrical Physics Proxy Checks (`l3_electrical_proxy`)**: Strictly fail-closed when any spec-declared net is missing or unrouted (`E*_NET_MISSING`):
    - `E1_AMPACITY_IPC2221_PROXY` (IPC-2221 proxy formula) & `E1_IR_DROP` (KCL nodal-conductance matrix solver handling parallel branches)
    - `E2_RETURN_PATH_SPLIT` (`unary_union` merged trace geometry subtracted against actual filled copper plane polygons — invariant to arbitrary segment subdivision)
@@ -481,4 +487,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--update-rsi", action="store_true", help="Also append synthetic audit/failure entries to tracked rsi/ files.")
+    main(update_rsi=parser.parse_args().update_rsi)

@@ -1,8 +1,8 @@
 {
-  "generated_at_utc": "2026-12-19T16:59:26.311836+00:00",
+  "generated_at_utc": "2026-12-20T01:41:24.753986+00:00",
   "meta": {
-    "bench_version": "openpcb-v0.3.1-preview",
-    "judge_version": "electrical-judge-v0.3.1",
+    "bench_version": "openpcb-v0.3.2-preview",
+    "judge_version": "electrical-judge-v0.3.2",
     "schema_version": "openpcb-schema-v0.3",
     "bom_snapshot_version": "frozen-bom-2026-12-19-v0.2.2",
     "default_fab_tier": "economy",
@@ -37,9 +37,9 @@
         "fab_tier": "economy"
       },
       "d3_judge_validation": {
-        "collected_bench_version": "openpcb-v0.3.1-preview",
-        "collected_judge_version": "electrical-judge-v0.3.1",
-        "reevaluated_judge_version": "electrical-judge-v0.3.1",
+        "collected_bench_version": "openpcb-v0.3.2-preview",
+        "collected_judge_version": "electrical-judge-v0.3.2",
+        "reevaluated_judge_version": "electrical-judge-v0.3.2",
         "fab_tier": "economy"
       },
       "d4_signature_counterfactual": {
@@ -273,7 +273,7 @@
       "mean_latency_s": 4.071,
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": ".venv/bin/python scripts/02_router_ceiling.py --fetch-inputs"
+      "repro_cmd": ".venv/bin/python scripts/02_router_ceiling.py --fetch-inputs --output-json data/samples/repro_runs/02_router_ceiling.json"
     },
     {
       "solver": "kicad-tools kct v0.30.0 (negotiated)",
@@ -297,7 +297,7 @@
       "mean_latency_s": 21.802,
       "api_tokens_used": 0,
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": ".venv/bin/python scripts/02_router_ceiling.py --fetch-inputs"
+      "repro_cmd": ".venv/bin/python scripts/02_router_ceiling.py --fetch-inputs --output-json data/samples/repro_runs/02_router_ceiling.json"
     }
   ],
   "leaderboard_signature": [
@@ -322,7 +322,7 @@
       "api_cost_offpeak_usd": 0.0,
       "api_cost_display": "0 ($0)",
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py"
+      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual_v030.py"
     },
     {
       "solver": "Freerouting CLI v2.6.0 (Geometry-Only)",
@@ -345,7 +345,7 @@
       "api_cost_offpeak_usd": 0.0,
       "api_cost_display": "0 ($0)",
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py"
+      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual_v030.py"
     },
     {
       "solver": "PCBRouteAgent + DeepSeek (deepseek-flash, non-thinking)",
@@ -393,7 +393,7 @@
       "api_cost_offpeak_usd": 0.0,
       "api_cost_display": "0 ($0)",
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py"
+      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual_v030.py"
     },
     {
       "solver": "kicad-tools kct v0.30.0 (Geometry-Only)",
@@ -413,7 +413,7 @@
       "api_cost_offpeak_usd": 0.0,
       "api_cost_display": "0 ($0)",
       "verification": "UNSEALED (Local Container Repro)",
-      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual.py"
+      "repro_cmd": ".venv/bin/python scripts/04_signature_counterfactual_v030.py"
     }
   ],
   "canonical_boards": [
@@ -1867,7 +1867,7 @@
   "human_oracles": {
     "schema_version": "openpcb-human-oracles-v0.3.0",
     "source_catalog": "https://github.com/way2pramil/awesome-kicad-projects",
-    "judge_version": "electrical-judge-v0.3.1",
+    "judge_version": "electrical-judge-v0.3.2",
     "kicad_version": "9.0.9",
     "redistribution_policy": "Third-party KiCad boards are NOT redistributed in this repository. Use scripts/08_human_oracle_funnel.py to fetch pinned commits, verify SHA-256 checksums, validate the original human PCB as Oracle under electrical-judge-v0.3.0, and strip tracks/vias into solver inputs.",
     "screening_summary": {
@@ -1900,7 +1900,7 @@
           "schematics/m5-pantilt/m5-pantilt.kicad_sch": "72cccd079b5cb469848af41b3e0c77b667eeccf1b679ec667e37563d78ee7424",
           "schematics/m5-pantilt/m5-pantilt.kicad_pro": "406f9b8e68636973fb3dc9616d99227a1ef6101f4b254e4b38a5af7815f33f4b"
         },
-        "notes": "2-layer real robotics controller baseboard (M5Stack + servo/power/audio/MOSFETs); passes electrical-judge-v0.3.1 at economy tier with 0 strict DRC errors, 0 schematic parity errors (6 non-blocking mechanical/graphical extra_footprint warnings: Hole1-Hole4, LOGO, REF**), and 0 <135° bends."
+        "notes": "2-layer real robotics controller baseboard (M5Stack + servo/power/audio/MOSFETs); passes electrical-judge-v0.3.2 at economy tier with 0 strict DRC errors, 0 schematic parity errors (6 non-blocking mechanical/graphical extra_footprint warnings: Hole1-Hole4, LOGO, REF**), and 0 <135° bends."
       },
       {
         "id": "racer-sensors",
@@ -1925,7 +1925,7 @@
           "hardware/racer-sensors/sensors.kicad_sch": "8f801780efb0805a52e283f546139685a8fd044a6ad0f07c90550d2f968fec35",
           "hardware/racer-sensors/sensors.kicad_pro": "683ad761f1be99c86dccf473c503dc8652b841986b5e09d1053d0e78edd2861e"
         },
-        "notes": "4-layer real sensor module with 2 ICs and 10 mil (0.254 mm) vias; passes electrical-judge-v0.3.0 at fine tier with 0 strict DRC errors, 0 schematic parity errors, and 0 <135° bends."
+        "notes": "4-layer real sensor module with 2 ICs and 10 mil (0.254 mm) vias; passes electrical-judge-v0.3.2 at fine tier with 0 strict DRC errors, 0 schematic parity errors, and 0 <135° bends."
       },
       {
         "id": "jtag-wire-adapter",
@@ -1950,7 +1950,7 @@
           "pcb/jtag-wire-adapter.kicad_sch": "c62e50baa5c917eed61eb6ef84f7c8076d718bfa88d7745d914d9dbeb085efff",
           "pcb/jtag-wire-adapter.kicad_pro": "4afdf7a1210544e1f3d5bfd970bf55f9b44d908818ad9f206c4c28b966306af0"
         },
-        "notes": "2-layer smoke-test/entry-level real connector adapter; passes electrical-judge-v0.3.0 at economy tier with 0 strict DRC errors, 0 schematic parity errors, and 0 <135° bends."
+        "notes": "2-layer smoke-test/entry-level real connector adapter; passes electrical-judge-v0.3.2 at economy tier with 0 strict DRC errors, 0 schematic parity errors, and 0 <135° bends."
       }
     ],
     "near_miss_candidates": [
@@ -3336,26 +3336,26 @@
       "json": "results/03_judge_validation.json"
     },
     {
-      "deliverable": "D4: Signature Track (Counterfactual Physics — Historical v0.2.2)",
-      "script": "scripts/04_signature_counterfactual.py",
+      "deliverable": "D4: Signature Track (Counterfactual Physics — Historical v0.2.2 Frozen)",
+      "script": "scripts/04_signature_counterfactual.py --output-json data/samples/repro_runs/04_sig.json",
       "report": "reports/04_signature_track.md",
       "json": "results/04_signature_counterfactual.json"
     },
     {
-      "deliverable": "D4-v0.3: Clean 135° Counterfactual Physics Baseline (v0.3.0)",
+      "deliverable": "D4-v0.3: Clean 135° Counterfactual Physics Baseline (v0.3.x)",
       "script": "scripts/04_signature_counterfactual_v030.py",
-      "report": "README.md (Judge v0.3.0 section)",
+      "report": "README.md (Judge v0.3 section)",
       "json": "results/04_signature_counterfactual_v030.json"
     },
     {
       "deliverable": "D4b: LLM Agent Pilot (PCBRouteAgent + deepseek-flash)",
-      "script": "Isolated PCBRouteAgent Docker + OpenPCB Judge",
+      "script": "Isolated PCBRouteAgent Docker + OpenPCB Judge (3 routed PCBs committed)",
       "report": "README.md (LLM Agent Pilot section)",
       "json": "results/04b_llm_agent_deepseek.json"
     },
     {
       "deliverable": "D5: Showcase Track (Maze Current PCB)",
-      "script": "scripts/05_showcase_maze.py",
+      "script": "scripts/05_showcase_maze.py --output-json data/samples/repro_runs/05_maze.json",
       "report": "reports/05_showcase_maze.md",
       "json": "results/05_showcase_maze.json"
     },

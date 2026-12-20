@@ -49,18 +49,27 @@ def canonicalize_drc(drc_json: dict[str, Any], *, schematic_parity_checked: bool
     def norm_list(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
         out = []
         for e in entries:
+            if not isinstance(e, dict) or not isinstance(e.get("type"), str) or not isinstance(e.get("severity"), str):
+                raise ValueError("malformed DRC entry (missing string 'type' or 'severity')")
             out.append({
-                "type": e.get("type", ""),
-                "severity": e.get("severity", ""),
-                "description": e.get("description", ""),
-                "items": norm_items(e.get("items", [])),
+                "type": e["type"],
+                "severity": e["severity"],
+                "description": str(e.get("description", "")),
+                "items": norm_items(e.get("items", []) if isinstance(e.get("items"), list) else []),
             })
         return sorted(out, key=lambda x: (x["severity"], x["type"], x["description"], json.dumps(x["items"])))
 
-    violations = norm_list(drc_json.get("violations", []))
-    unconnected = norm_list(drc_json.get("unconnected_items", []))
-    raw_sp = drc_json.get("schematic_parity")
-    schematic_parity = norm_list(raw_sp if isinstance(raw_sp, list) else []) if schematic_parity_checked else None
+    if not isinstance(drc_json.get("violations"), list) or not isinstance(drc_json.get("unconnected_items"), list):
+        raise ValueError("missing required 'violations' or 'unconnected_items' arrays in DRC JSON")
+    violations = norm_list(drc_json["violations"])
+    unconnected = norm_list(drc_json["unconnected_items"])
+    if schematic_parity_checked:
+        raw_sp = drc_json.get("schematic_parity")
+        if not isinstance(raw_sp, list):
+            raise ValueError("missing required 'schematic_parity' array in DRC JSON when schematic_parity=True")
+        schematic_parity = norm_list(raw_sp)
+    else:
+        schematic_parity = None
     sp_errors = [v for v in schematic_parity if v["severity"] == "error"] if schematic_parity is not None else None
     sp_warnings = [v for v in schematic_parity if v["severity"] == "warning"] if schematic_parity is not None else None
     errors = [v for v in violations if v["severity"] == "error"]
@@ -304,8 +313,9 @@ def run_kicad_drc(
             }
         try:
             raw = json.loads(pending.read_text(encoding="utf-8"))
-            if not all(isinstance(raw.get(key), list) for key in ("violations", "unconnected_items")):
-                raise ValueError("missing violations or unconnected_items arrays")
+            req_keys = ("violations", "unconnected_items", "schematic_parity") if schematic_parity else ("violations", "unconnected_items")
+            if not isinstance(raw, dict) or not all(isinstance(raw.get(key), list) for key in req_keys):
+                raise ValueError(f"missing required DRC JSON arrays: {req_keys}")
             canon = canonicalize_drc(raw, schematic_parity_checked=schematic_parity)
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             return {

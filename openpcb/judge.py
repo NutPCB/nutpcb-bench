@@ -1866,7 +1866,9 @@ def evaluate_board(
             findings.append(AttributionFinding("L2_RAW_DRC", f"L2_DRC_{err['type'].upper()}", "FAIL", "*", err["type"], 0, "errors", err["description"]))
         if drc["unconnected_count"] > 0:
             findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_UNCONNECTED", "FAIL", "*", drc["unconnected_count"], 0, "unconnected", f"KiCad DRC reported {drc['unconnected_count']} unconnected items."))
-        if schematic_parity and (drc.get("schematic_parity_error_count") or 0) > 0:
+        if schematic_parity and (not drc.get("schematic_parity_checked") or drc.get("schematic_parity_error_count") is None):
+            findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_SCHEMATIC_PARITY_MISSING", "FAIL", "*", "missing", 0, "errors", "KiCad DRC --schematic-parity was requested but parity output was missing (fail-closed)."))
+        elif schematic_parity and (drc.get("schematic_parity_error_count") or 0) > 0:
             findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_SCHEMATIC_PARITY", "FAIL", "*", drc["schematic_parity_error_count"], 0, "errors", f"KiCad DRC --schematic-parity reported {drc['schematic_parity_error_count']} parity error(s)."))
 
     # --- L2b: Parameterized Fab Capability Envelope (reported independently from Raw KiCad DRC!) ---

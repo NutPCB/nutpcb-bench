@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 
 from openpcb.board_builder import FootprintDef, PadDef, TrackDef, ViaDef, ZoneDef, build_kicad9_pcb
 from openpcb.judge import aggregate_meta_metrics, evaluate_board, extract_reference_manifest
-from openpcb.kicad_runner import strip_tracks_for_routing
+from openpcb.kicad_runner import _STRICT_KICAD_DRC_ERROR_RULES, strip_tracks_for_routing
 from openpcb.routers import require_routers, run_freerouting, run_kct_router
 from openpcb.versions import (
     BENCH_VERSION,
@@ -285,6 +285,8 @@ def main() -> None:
         print(f"  [Physics Oracle ] hard={v_oracle['drc_passed']} Elec={v_oracle['electrical_passed']} Joint={v_oracle['joint_passed']} EFDP={v_oracle['efdp_case']} fail={[f['rule_id'] for f in v_oracle['findings'] if f['status']=='FAIL']}")
 
         unrouted = sdir / f"{sid}_unrouted.kicad_pcb"
+        for ext in (".kicad_dru", ".kicad_pro"):
+            unrouted.with_suffix(ext).unlink(missing_ok=True)
         st = strip_tracks_for_routing(naive_pcb, unrouted)
         if not st["ok"]:
             raise RuntimeError(f"strip_tracks_for_routing failed for {sid}: {st.get('stderr')}")
@@ -345,8 +347,8 @@ def main() -> None:
         "task_version": "task-v0.3.0",
         "elapsed_s": round(time.perf_counter() - t0, 2),
         "notes": (
-            "Clean 135°-chamfered counterfactual baseline under electrical-judge-v0.3.0 "
-            "(strict 42-rule KiCad DRC + L1 refdes/pin integrity + L2 >=135° trace bend gate). "
+            f"Clean 135°-chamfered counterfactual baseline under {JUDGE_VERSION} "
+            f"(strict {len(_STRICT_KICAD_DRC_ERROR_RULES)}-rule KiCad DRC + L1 refdes/pin integrity + collinear-merged L2 >=135° trace bend gate). "
             "Historical v0.2.2 results remain preserved verbatim in results/04_signature_counterfactual.json."
         ),
         "solvers": agg,

@@ -199,21 +199,36 @@ def make_immutable_spec(
 
 def main(*, output_json: Path | None = None, work_dir: Path | None = None) -> None:
     require_routers()
-    target_json = Path(output_json).resolve() if output_json is not None else (RESULTS_DIR / "04_signature_counterfactual.json")
+    default_json = (RESULTS_DIR / "04_signature_counterfactual.json").resolve()
+    target_json = Path(output_json).resolve() if output_json is not None else default_json
+    is_redirected = (target_json != default_json)
     assert_historical_ledger_immutable(
         target_json,
         JUDGE_VERSION,
         alternative_hint=(
             "Run scripts/04_signature_counterfactual_v030.py for the clean 135° v0.3.x baseline, "
-            "or pass --output-json <path> --work-dir <dir> to preserve historical v0.2.2 artifacts."
+            "or pass --output-json data/samples/repro_runs/04_signature_counterfactual.json to preserve historical v0.2.2 artifacts."
         ),
     )
-    active_sig_dir = Path(work_dir).resolve() if work_dir is not None else SIG_DIR
+    frozen_sig_dir = SIG_DIR.resolve()
+    if work_dir is not None:
+        active_sig_dir = Path(work_dir).resolve()
+    elif is_redirected:
+        active_sig_dir = target_json.parent / f"{target_json.stem}_work"
+    else:
+        active_sig_dir = frozen_sig_dir
+    if is_redirected and (active_sig_dir == frozen_sig_dir or frozen_sig_dir in active_sig_dir.parents):
+        raise SystemExit(
+            f"Refusing to overwrite historical board directory '{frozen_sig_dir}' during redirected run. "
+            "Omit --work-dir or point it outside data/signature_counterfactual/."
+        )
     t0 = time.perf_counter()
-    init_rsi_store()
+    if not is_redirected:
+        init_rsi_store()
     active_sig_dir.mkdir(parents=True, exist_ok=True)
     target_json.parent.mkdir(parents=True, exist_ok=True)
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    if not is_redirected:
+        REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
     # Identical base naive routing parameters across ALL 5 scenarios
     NAIVE_BASE = dict(pwr_width=0.60, clk_width=0.38, sig_gap_mm=0.25, reroute_around_split=False)
@@ -279,11 +294,12 @@ def main(*, output_json: Path | None = None, work_dir: Path | None = None) -> No
         spec_path.write_text(json.dumps(spec, indent=2), encoding="utf-8")
 
         print(f"\n=== Counterfactual Scenario: {sid} ===")
-        register_task({
-            "task_id": f"sig_cf::{sid}", "task_version": "task-v0.2.0",
-            "track": "signature_counterfactual_physics", "difficulty_tier": "T2_Medium_Physics",
-            "copper_layers": 4, "perturbation": sc["perturbation"], "has_electrical_spec": True,
-        })
+        if not is_redirected:
+            register_task({
+                "task_id": f"sig_cf::{sid}", "task_version": "task-v0.2.0",
+                "track": "signature_counterfactual_physics", "difficulty_tier": "T2_Medium_Physics",
+                "copper_layers": 4, "perturbation": sc["perturbation"], "has_electrical_spec": True,
+            })
 
         # 1. Build Naive & extract IMMUTABLE reference manifest (enforces P0-2 netlist parity!)
         naive_pcb = build_cf_board(sdir / f"{sid}_naive.kicad_pcb", **sc["naive_geom"])
@@ -302,6 +318,8 @@ def main(*, output_json: Path | None = None, work_dir: Path | None = None) -> No
 
         # 3. Traditional Geometry-Only Autorouters (Freerouting v2.6.0 & kct v0.30.0) — EXACT SAME `spec` & `ref_manifest`!
         unrouted = sdir / f"{sid}_unrouted.kicad_pcb"
+        for ext in (".kicad_dru", ".kicad_pro"):
+            unrouted.with_suffix(ext).unlink(missing_ok=True)
         st = strip_tracks_for_routing(naive_pcb, unrouted)
         if not st["ok"]:
             raise RuntimeError(f"strip_tracks_for_routing failed for {sid} (rc={st.get('returncode')}): {st.get('stderr')}")
@@ -327,7 +345,7 @@ def main(*, output_json: Path | None = None, work_dir: Path | None = None) -> No
             (f"freerouting_{FREEROUTING_VERSION}", v_fr, str(fr_run.get("routed_pcb") or unrouted)),
             (f"kct_{KCT_VERSION}", v_kct, str(kct_run.get("routed_pcb") or unrouted)),
         ]:
-            if vv.get("efdp_case"):
+            if not is_redirected and vv.get("efdp_case"):
                 fail_rules = [f["rule_id"] for f in vv.get("findings", []) if f["status"] == "FAIL"]
                 ingest_failure_case(
                     task_id=f"sig_cf::{sid}", task_version="task-v0.2.0", solver_id=sname,
@@ -433,7 +451,7 @@ def main(*, output_json: Path | None = None, work_dir: Path | None = None) -> No
 |---|---|---|---|---|---|
 {sc_rows}
 """
-    if target_json == (RESULTS_DIR / "04_signature_counterfactual.json"):
+    if not is_redirected:
         (REPORTS_DIR / "04_signature_track.md").write_text(md, encoding="utf-8")
     print("\n=== Deliverable 4 (v0.2 Fair & Causal) Complete ===")
     print(json.dumps(agg, indent=2))

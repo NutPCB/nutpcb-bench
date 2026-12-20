@@ -130,13 +130,18 @@ def compute_main_leaderboard_score_flips(
     return flips
 
 
-def main(*, fetch_inputs: bool = False, output_json: Path | None = None) -> None:
+def main(*, fetch_inputs: bool = False, output_json: Path | None = None, work_dir: Path | None = None) -> None:
     t0 = time.perf_counter()
-    target_json = Path(output_json).resolve() if output_json is not None else (RESULTS_DIR / "02_router_ceiling.json")
+    default_json = (RESULTS_DIR / "02_router_ceiling.json").resolve()
+    target_json = Path(output_json).resolve() if output_json is not None else default_json
+    is_redirected = (target_json != default_json)
     assert_historical_ledger_immutable(
         target_json,
         JUDGE_VERSION,
-        alternative_hint="Pass --output-json results/02_router_ceiling_v031.json to preserve the historical v0.2.x ledger.",
+        alternative_hint="Pass --output-json data/samples/repro_runs/02_router_ceiling.json to preserve the historical v0.2.x ledger.",
+    )
+    active_work_dir = Path(work_dir).resolve() if work_dir is not None else (
+        target_json.parent / f"{target_json.stem}_work" if is_redirected else WORK_DIR
     )
     audit_path = RESULTS_DIR / "01_data_funnel_audit.json"
     if not audit_path.is_file():
@@ -148,10 +153,12 @@ def main(*, fetch_inputs: bool = False, output_json: Path | None = None) -> None
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     require_routers()
-    init_rsi_store()
-    WORK_DIR.mkdir(parents=True, exist_ok=True)
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    if not is_redirected:
+        init_rsi_store()
+    active_work_dir.mkdir(parents=True, exist_ok=True)
+    target_json.parent.mkdir(parents=True, exist_ok=True)
+    if not is_redirected:
+        REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
     print(f"Selected {len(boards)} stratified boards for Traditional Router Baseline (60 s budget):")
     for b in boards:
@@ -163,21 +170,25 @@ def main(*, fetch_inputs: bool = False, output_json: Path | None = None) -> None
 
     for b in boards:
         tid = b["task_id"]
-        bdir = WORK_DIR / tid
+        bdir = active_work_dir / tid
         bdir.mkdir(parents=True, exist_ok=True)
         orig_pcb = ROOT / b["orig_pcb_path"]
         unrouted_pcb = bdir / f"{tid}_unrouted.kicad_pcb"
+        # Clean stale sibling rules/projects next to stripped input to prevent cache pollution
+        for ext in (".kicad_dru", ".kicad_pro"):
+            unrouted_pcb.with_suffix(ext).unlink(missing_ok=True)
 
-        register_task({
-            "task_id": tid,
-            "task_version": b["task_version"],
-            "track": "canonical_baseline_router_ceiling",
-            "source": b["source"],
-            "difficulty_tier": b["tier"],
-            "copper_layers": b["copper_layers"],
-            "routable_net_count": b["routable_net_count"],
-            "has_electrical_spec": b["electrical_spec"] is not None,
-        })
+        if not is_redirected:
+            register_task({
+                "task_id": tid,
+                "task_version": b["task_version"],
+                "track": "canonical_baseline_router_ceiling",
+                "source": b["source"],
+                "difficulty_tier": b["tier"],
+                "copper_layers": b["copper_layers"],
+                "routable_net_count": b["routable_net_count"],
+                "has_electrical_spec": b["electrical_spec"] is not None,
+            })
 
         print(f"\n=== Board: {tid} ({b['tier']}, {b['copper_layers']}L, {b['routable_net_count']} nets) ===")
         st = strip_tracks_for_routing(orig_pcb, unrouted_pcb)
@@ -203,7 +214,7 @@ def main(*, fetch_inputs: bool = False, output_json: Path | None = None) -> None
             fr_verdicts.append(fr_verdict)
         print(f"     Freerouting: status={fr_res['status']} clean={fr_res.get('drc_clean')} err={fr_res.get('drc_errors')} unconn={fr_res.get('drc_unconnected')} time={fr_res.get('route_elapsed_s')}s")
 
-        if not fr_verdict["drc_passed"]:
+        if not is_redirected and not fr_verdict["drc_passed"]:
             ingest_failure_case(
                 task_id=tid, task_version=b["task_version"], solver_id=f"freerouting_{FREEROUTING_VERSION}",
                 track="router_ceiling", failure_stage=failure_stage(fr_res["status"]),
@@ -231,7 +242,7 @@ def main(*, fetch_inputs: bool = False, output_json: Path | None = None) -> None
             kct_verdicts.append(kct_verdict)
         print(f"     kct: status={kct_res['status']} clean={kct_res.get('drc_clean')} err={kct_res.get('drc_errors')} unconn={kct_res.get('drc_unconnected')} time={kct_res.get('route_elapsed_s')}s")
 
-        if not kct_verdict["drc_passed"]:
+        if not is_redirected and not kct_verdict["drc_passed"]:
             ingest_failure_case(
                 task_id=tid, task_version=b["task_version"], solver_id=f"kct_{KCT_VERSION}",
                 track="router_ceiling", failure_stage=failure_stage(kct_res["status"]),
@@ -387,7 +398,7 @@ D2 requires every board in [the pinned pilot](../data/router_inputs_v0.json). Mi
         report = Path(staging) / "02_router_ceiling.md"
         results.write_text(payload, encoding="utf-8")
         report.write_text(md, encoding="utf-8")
-        if target_json == (RESULTS_DIR / "02_router_ceiling.json"):
+        if not is_redirected:
             report.replace(REPORTS_DIR / report.name)
         results.replace(target_json)
     print("\n=== Deliverable 2 Complete ===")
@@ -400,5 +411,11 @@ if __name__ == "__main__":
                         help="Download missing third-party boards and verify their SHA-256 before routing.")
     parser.add_argument("--output-json", default=None,
                         help="Output JSON path (required when current JUDGE_VERSION differs from frozen results/02_router_ceiling.json).")
+    parser.add_argument("--work-dir", default=None,
+                        help="Isolated working directory for stripped/routed boards (defaults next to --output-json when redirected).")
     ns = parser.parse_args()
-    main(fetch_inputs=ns.fetch_inputs, output_json=Path(ns.output_json) if ns.output_json else None)
+    main(
+        fetch_inputs=ns.fetch_inputs,
+        output_json=Path(ns.output_json) if ns.output_json else None,
+        work_dir=Path(ns.work_dir) if ns.work_dir else None,
+    )

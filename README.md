@@ -1,4 +1,4 @@
-# OpenPCB Bench v0.3.1 — Physics-Grounded PCB Benchmark Prototype
+# OpenPCB Bench v0.3.2 — Physics-Grounded PCB Benchmark Prototype
 
 > **UNSEALED PREVIEW · 1 LLM AGENT PILOT (SMALL-SAMPLE)** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and fixture results (traditional autorouters, synthetic + human-engineered real-board oracles, plus 1 preliminary LLM routing agent pilot: `PCBRouteAgent + deepseek-flash`, `$0.031` off-peak; no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
 >
@@ -10,21 +10,21 @@
 
 ## Core Pilot Numbers (Small-Sample & Fixture Preview)
 
-> **Judge Version Governance (`v0.2.2` → `v0.3.1`)**: Hardening the judge to `electrical-judge-v0.3.1` (42-rule strict KiCad DRC `--all-track-errors`, collinear-merged `L2_FAB_TRACK_ANGLE < 135°`, `L1_DUPLICATE_REFDES` incl. numbered `REF1`, `L1_PIN_INTEGRITY` allowing 2-pin `U`/`IC` components) never silently overwrites historical `v0.2.2` scores (guarded fail-closed by `assert_historical_ledger_immutable`). All scores are reported as **fractions with sample sizes** (`k/n`), with historical `v0.2.2` results preserved verbatim alongside explicit `v0.3.x` re-evaluation flips below.
+> **Judge Version Governance (`v0.2.2` → `v0.3.2`)**: Hardening the judge to `electrical-judge-v0.3.2` (43-rule strict KiCad DRC `--all-track-errors`, collinear-merged `L2_FAB_TRACK_ANGLE < 135°`, `L1_DUPLICATE_REFDES` incl. numbered `REF1`, `L1_PIN_INTEGRITY` allowing 2-pin `U`/`IC` components) never silently overwrites historical `v0.2.2` scores (guarded fail-closed by `assert_historical_ledger_immutable`). All scores are reported as **fractions with sample sizes** (`k/n`), with historical `v0.2.2` results preserved verbatim alongside explicit `v0.3.x` re-evaluation flips below.
 
 | Track / Evaluation | Sample, Budget & Fab Tier | Key Measured Result (`k/n`) | Scope Caveat |
 |---|---|---|---|
-| **Signature Track — Historical `v0.2.2`** (D4) | 1 base 4L board × 5 immutable `1.0 oz` variants (`CF0–CF4`, **`economy`**) | `v0.2.2` Joint: **Oracle `5/5`** (`0/5` EFDP) · **Freerouting v2.6.0 `2/5`** (`3/5` EFDP) · **PCBRouteAgent + `deepseek-flash` `1/5`** (`2/3` EFDP, `$0.031`) · **Naive `1/5`** (`4/5` EFDP) · **`kct` v0.30.0 `0/5`** | Historical boards contain `<135°` bends; under `v0.3.0` re-eval all drop to `0/5` Joint (see flip table below) |
-| **Signature Track — Clean 135° `v0.3.0`** (D4-v0.3) | Same 5 immutable `1.0 oz` variants with 135°-chamfered reference geometry (`economy`) | `v0.3.0` Joint: **Physics Oracle `5/5`** (`0/5` EFDP) · **Naive `1/5`** (`4/5` EFDP) · **Freerouting v2.6.0 `0/5`** (`L2_FAB_TRACK_ANGLE` on `5/5`, EFDP `N/A 0/0`) · **`kct` v0.30.0 `0/5`** | Isolates electrical physics cleanly under `v0.3.0`; `CF3`/`CF4` pure single-variable, `CF1`/`CF2` compound |
-| **Human-Engineered Real-Board Oracles** (D8) | `29` repos / `30` boards screened from `awesome-kicad-projects` (`v0.3.0`) | **`3/30` admitted** (`stack-chan` 2L `economy`, `racer-sensors` 4L `fine`, `jtag-wire-adapter` 2L `economy`; `0` strict DRC err, `0` sch parity err, `0` `<135°` bends) + `2/30` near-misses | Real engineer-verified Oracles (tracks stripped for solver inputs); pinned by commit + SHA-256, not redistributed in git |
-| **Traditional Router Baseline (60 s Budget)** (D2) | `n=9` stratified boards, **60 s timeout**, **`economy`** (`≥0.30 mm` drill) | **Freerouting v2.6.0**: `7/9` 0-unconnected (`4.07 s` mean), `2/9` DRC-clean, Joint `[0/9, 2/9]` (`0` flips under `v0.3.0`) · **`kct` v0.30.0**: `1/9` 0-unconnected, `0/9` DRC-clean (`2` timeouts) | Fixed 60 s budget baseline only; not a global autorouter upper bound |
-| **Electrical Judge Sanity & Regressions** (D3) | `n=4` annotated known-good + `n=1` unannotated + `n=16` mutations (`economy`, `v0.3.0`) | `0/4` annotated FP (95% Clopper-Pearson UB `52.7%`) · `1/1` unannotated `INDETERMINATE` · **`16/16`** mutations & adversarial regressions caught (**`8/8`** pure EFDP) | Logic sanity check, not statistical proof of FPR `< 5%` |
+| **Signature Track — Historical `v0.2.2`** (D4) | 1 base 4L board × 5 immutable `1.0 oz` variants (`CF0–CF4`, **`economy`**) | `v0.2.2` Joint: **Oracle `5/5`** (`0/5` EFDP) · **Freerouting v2.6.0 `2/5`** (`3/5` EFDP) · **PCBRouteAgent + `deepseek-flash` `1/5`** (`2/3` EFDP, `$0.031`) · **Naive `1/5`** (`4/5` EFDP) · **`kct` v0.30.0 `0/5`** | Historical boards contain `<135°` bends; under `v0.3.x` re-eval all drop to `0/5` Joint (see flip table below); all 3 DeepSeek routed boards committed for offline re-audit |
+| **Signature Track — Clean 135° `v0.3.x`** (D4-v0.3) | Same 5 immutable `1.0 oz` variants with 135°-chamfered reference geometry (`economy`) | `v0.3.2` Joint: **Physics Oracle `5/5`** (`0/5` EFDP) · **Naive `1/5`** (`4/5` EFDP) · **Freerouting v2.6.0 `0/5`** (`L2_FAB_TRACK_ANGLE` on `5/5`, EFDP `N/A 0/0`) · **`kct` v0.30.0 `0/5`** | Isolates electrical physics cleanly under `v0.3.2`; `CF3`/`CF4` pure single-variable, `CF1`/`CF2` compound |
+| **Human-Authored Real-Board Oracles** (D8) | `29` repos / `30` boards screened from `awesome-kicad-projects` (`v0.3.2`) | **`3/30` admitted** (`stack-chan` 2L `economy`, `racer-sensors` 4L `fine`, `jtag-wire-adapter` 2L `economy`; `0` strict DRC errors, `0` schematic parity errors [`stack-chan`: 6 non-blocking mechanical/logo `extra_footprint` warnings], `0` `<135°` bends) + `2/30` near-misses | Open-source human-authored KiCad boards verified headlessly under `v0.3.2` (tracks stripped for solver inputs); pinned by commit + SHA-256, not redistributed in git |
+| **Traditional Router Baseline (60 s Budget)** (D2) | `n=9` stratified boards, **60 s timeout**, **`economy`** (`≥0.30 mm` drill) | **Freerouting v2.6.0**: `7/9` 0-unconnected (`4.07 s` mean), `2/9` DRC-clean, Joint `[0/9, 2/9]` (`0` flips under `v0.3.x`) · **`kct` v0.30.0**: `1/9` 0-unconnected, `0/9` DRC-clean (`2` timeouts) | Fixed 60 s budget baseline only; not a global autorouter upper bound |
+| **Electrical Judge Sanity & Regressions** (D3) | `n=4` annotated known-good + `n=1` unannotated + `n=16` mutations (`economy`, `v0.3.2`) | `0/4` annotated FP (95% Clopper-Pearson UB `52.7%`) · `1/1` unannotated `INDETERMINATE` · **`16/16`** mutations & adversarial regressions caught (**`8/8`** pure EFDP) | Logic sanity check, not statistical proof of FPR `< 5%` |
 | **Data Funnel Audit** (D1) | `open-schematics` (`n=36`) · `PCBench/PCBWorld` (`n=24`: 18 `processed`, 6 `raw`) | Raw ref DRC-clean: `2/36` (`open-schematics`) / `5/24` (`PCBench`); DSN-ready: `18/36` / `22/24` | Raw datasets require curation & per-board license verification |
 | **Showcase Track (Non-Leaderboard)** (D5) | `80 × 80 mm` 2L Maze Current PCB (`economy`) | `0` DRC errors, `0` unconnected (`39` warnings), `2.54 mm` `J1` pitch, short/open mutants caught, 20-file Gerber/drill zip | Outreach prototype; pending physical fabrication & bench test |
 
-### Historical `v0.2.2` → `v0.3.0` Re-Evaluation Flip Ledger (No Silent Overwrites)
+### Historical `v0.2.2` → `v0.3.x` Re-Evaluation Flip Ledger (No Silent Overwrites)
 
-Re-evaluating every historical `v0.2.2` board unmodified under `electrical-judge-v0.3.0` reveals exact score flips caused by strict 42-rule KiCad DRC and the `<135°` bend gate (full per-board records preserved inside `results/02_router_ceiling.json`, `results/04_signature_counterfactual.json`, and `results/04b_llm_agent_deepseek.json`):
+Re-evaluating every historical `v0.2.2` board unmodified under `electrical-judge-v0.3.x` reveals exact score flips caused by strict 43-rule KiCad DRC and the collinear-merged `<135°` bend gate (full per-board records preserved inside `results/02_router_ceiling.json`, `results/04_signature_counterfactual.json`, and `results/04b_llm_agent_deepseek.json`):
 
 | Suite / Solver (Historical Unmodified Boards) | `v0.2.2` Hard Gates | `v0.3.0` Hard Gates | `v0.2.2` Joint | `v0.3.0` Joint | `v0.2.2` EFDP | `v0.3.0` EFDP | Primary Flip Cause under `v0.3.0` |
 |---|---:|---:|---:|---:|---:|---:|---|
@@ -76,7 +76,8 @@ Requires Docker with `linux/amd64` support:
 docker pull --platform linux/amd64 kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729
 .venv/bin/python tests/test_determinism_and_redlines.py
 .venv/bin/python scripts/03_judge_validation.py
-.venv/bin/python scripts/05_showcase_maze.py
+.venv/bin/python scripts/08_human_oracle_funnel.py
+.venv/bin/python scripts/05_showcase_maze.py --output-json data/samples/repro_runs/05_showcase_maze.json
 ```
 
 ### 3. Traditional Router Baselines (SHA-256 Verified Freerouting v2.6.0 + `kct` v0.30.0)
@@ -86,10 +87,12 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 ```bash
 .venv/bin/python -m openpcb.routers --fetch-freerouting
 .venv/bin/python -m openpcb.routers --verify-freerouting
-.venv/bin/python scripts/04_signature_counterfactual.py
-.venv/bin/python scripts/02_router_ceiling.py --fetch-inputs
+.venv/bin/python scripts/04_signature_counterfactual_v030.py
+.venv/bin/python scripts/02_router_ceiling.py --fetch-inputs --output-json data/samples/repro_runs/02_router_ceiling.json
 .venv/bin/python scripts/06_build_leaderboard.py
 ```
+
+- **Historical Ledger Immutability**: Legacy `v0.2.x` result ledgers (`results/02_router_ceiling.json`, `results/04_signature_counterfactual.json`, `results/05_showcase_maze.json`) and their board/report/RSI directories are guarded fail-closed under `electrical-judge-v0.3.2`. Passing `--output-json` writes isolated artifacts into gitignored `data/samples/repro_runs/` without modifying historical files or `rsi/`.
 
 - Pinned Freerouting CLI v2.6.0 archive and extracted binary SHA-256 checksums for all 5 platforms (`linux-arm64`, `linux-x64`, `macos-arm64`, `macos-x64`, `windows-x64`) live in [openpcb/versions.py](openpcb/versions.py) and are enforced fail-closed by `verify_freerouting_binary()`.
 - D2 uses the committed D1 snapshot and [nine SHA-256 pinned inputs](data/router_inputs_v0.json). Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before using `--fetch-inputs`; omit `--fetch-inputs` to use local files only.
@@ -102,12 +105,12 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 | Deliverable | Report / Artifact | Raw Results JSON | Reproducible Script |
 |---|---|---|---|
 | D1: Data Funnel Audit | [reports/01_data_funnel_audit.md](reports/01_data_funnel_audit.md) | [results/01_data_funnel_audit.json](results/01_data_funnel_audit.json) | `scripts/01_data_funnel_audit.py` |
-| D2: Traditional Router Baseline (60 s Budget) | [reports/02_router_ceiling.md](reports/02_router_ceiling.md) | [results/02_router_ceiling.json](results/02_router_ceiling.json) | `scripts/02_router_ceiling.py` |
+| D2: Traditional Router Baseline (60 s Budget) | [reports/02_router_ceiling.md](reports/02_router_ceiling.md) | [results/02_router_ceiling.json](results/02_router_ceiling.json) | `scripts/02_router_ceiling.py --fetch-inputs --output-json data/samples/repro_runs/02_router_ceiling.json` |
 | D3: Electrical Judge v0.3 | [reports/03_electrical_judge_v0.md](reports/03_electrical_judge_v0.md) | [results/03_judge_validation.json](results/03_judge_validation.json) | `scripts/03_judge_validation.py` |
-| D4: Signature Track (Historical v0.2.2 + v0.3.0 Flip Ledger) | [reports/04_signature_track.md](reports/04_signature_track.md) | [results/04_signature_counterfactual.json](results/04_signature_counterfactual.json) | `scripts/04_signature_counterfactual.py` |
-| D4-v0.3: Clean 135° Counterfactual Physics Baseline (v0.3.0) | README Flip Ledger & Table above | [results/04_signature_counterfactual_v030.json](results/04_signature_counterfactual_v030.json) | `scripts/04_signature_counterfactual_v030.py` |
-| D4b: LLM Agent Pilot (`PCBRouteAgent + deepseek-flash`) | README section above | [results/04b_llm_agent_deepseek.json](results/04b_llm_agent_deepseek.json) | Isolated PCBRouteAgent Docker + OpenPCB Judge |
-| D5: Showcase Track (Maze Current PCB) | [reports/05_showcase_maze.md](reports/05_showcase_maze.md) · [Gerber ZIP](data/showcase_maze/maze_current_gerbers.zip) | [results/05_showcase_maze.json](results/05_showcase_maze.json) | `scripts/05_showcase_maze.py` |
+| D4: Signature Track (Historical v0.2.2 Frozen + v0.3.x Flip Ledger) | [reports/04_signature_track.md](reports/04_signature_track.md) | [results/04_signature_counterfactual.json](results/04_signature_counterfactual.json) | `scripts/04_signature_counterfactual.py --output-json data/samples/repro_runs/04_sig.json` |
+| D4-v0.3: Clean 135° Counterfactual Physics Baseline (v0.3.x) | README Flip Ledger & Table above | [results/04_signature_counterfactual_v030.json](results/04_signature_counterfactual_v030.json) | `scripts/04_signature_counterfactual_v030.py` |
+| D4b: LLM Agent Pilot (`PCBRouteAgent + deepseek-flash`) | README section above | [results/04b_llm_agent_deepseek.json](results/04b_llm_agent_deepseek.json) | Isolated PCBRouteAgent Docker + OpenPCB Judge (3 routed PCBs committed) |
+| D5: Showcase Track (Maze Current PCB) | [reports/05_showcase_maze.md](reports/05_showcase_maze.md) · [Gerber ZIP](data/showcase_maze/maze_current_gerbers.zip) | [results/05_showcase_maze.json](results/05_showcase_maze.json) | `scripts/05_showcase_maze.py --output-json data/samples/repro_runs/05_showcase_maze.json` |
 | D6: Static Leaderboard Preview | [docs/index.html](docs/index.html) | [docs/data.json](docs/data.json) | `scripts/06_build_leaderboard.py` |
 | D7: Executive Feasibility Summary | [reports/07_executive_summary.md](reports/07_executive_summary.md) | — | — |
 | D8: Human-Engineered Real-Board Oracles (`awesome-kicad-projects`) | [reports/08_human_oracle_candidates.md](reports/08_human_oracle_candidates.md) | [data/human_oracles/sources.json](data/human_oracles/sources.json) · [screening.json](data/human_oracles/screening.json) | `scripts/08_human_oracle_funnel.py` |
@@ -116,11 +119,11 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 
 ## Evaluation Architecture, Hard Gates & Formal EFDP Definition
 
-### Four-Layer Independently Reported Judge (`electrical-judge-v0.3.1`)
+### Four-Layer Independently Reported Judge (`electrical-judge-v0.3.2`)
 
 - **L1 Integrity & Anti-Cheat Hard Gate (`l1_integrity_passed`)**:
   - KiCad 9.0.9 load success, `≤ 8` copper-layer cap, closed `Edge.Cuts` loop, independent Shapely cross-net short detection, and NetworkX pad-connectivity graph.
-  - **Component Reference & Pin-Count Integrity (`v0.3.1`)**:
+  - **Component Reference & Pin-Count Integrity (`v0.3.2`)**:
     - Unique component reference designators (`L1_DUPLICATE_REFDES`: rejects duplicate `U1`, `R1`, `C1`, `REF1`, etc., ignoring only KiCad placeholder/graphical tokens `REF`/`REF**`/`G***`/`LOGO*`/`#*`/`FID*`)
     - Electrical pin-count integrity (`L1_PIN_INTEGRITY`: enforces `≥ 2` distinct electrical pins for `R/C/L/FB/D/LED/F/U/IC` — permitting legitimate 2-pin `U` modules — and `≥ 3` pins for transistors `Q`)
   - **Immutable Reference Parity** (verified against versioned `ref-manifest-v0.2.2`; legacy/incomplete manifests fail closed with `L1_REF_MANIFEST_INCOMPLETE`):
@@ -130,8 +133,8 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
     - Mounting-hole position, NPTH attribute, and full 2D round/slot drill geometry lock (`L1_MOUNTING_HOLE_TAMPERED`)
     - Footprint courtyard (`F.CrtYd` / `B.CrtYd`) lock (`L1_COURTYARD_TAMPERED`)
 - **L2 Raw KiCad 9.0.9 DRC (`kicad_raw_drc_passed`) & Fab Capability Envelope (`l2_fab_rules_passed`)** (reported separately):
-  - **Strict Raw KiCad DRC (`v0.3.1`)**: pinned containerized `kicad-cli pcb drc --all-track-errors` (plus `--schematic-parity` in D8 human-oracle verification; unchecked parity always reports `null`, never `0`) with 42 copper/mechanical/DFM/topology `rule_severities` promoted to `error` (excluding headless external library warnings `lib_footprint_*` and cosmetic silk/text warnings), stale-output deletion, and unique temporary report paths (`error_count == 0` and `unconnected_count == 0`). When `fab_tier="fine"` is selected, KiCad DRC automatically stages a tier-synced temporary `.kicad_pro` while preserving any task `.kicad_dru` and explicit project constraints; solver-generated `*_kct.kicad_dru` files are stripped prior to independent DRC.
-  - **L2 Fab Envelope (Parameterized by Fab Tier + Collinear-Merged `≥ 135°` Bend Gate)**: independent geometric checks against rule-relaxation tampering (`L2_FAB_MIN_TRACK`, `L2_FAB_MIN_DRILL`, `L2_FAB_MIN_ANNULAR_RING`, `L2_FAB_DRILL_TO_COPPER` with rotated pad/slot geometry and self-object exclusion, `L2_FAB_SOLDER_MASK_SLIVER` with rotated pads) plus **`L2_FAB_TRACK_ANGLE`** (`v0.3.1`: merges collinear/overlapping/contiguous straight segments per `(net, layer)` BEFORE vertex & angle analysis so collinear subdivision/duplication cannot bypass the check; rejects straight-track free interior bends `< 135°` with `1.0°` tolerance → `< 134.0°`, while explicitly exempting curved arcs `PCB_ARC`, genuine T-junctions `≥ 3` distinct directions, pad exits, and layer-change vias; same-layer via hubs still flag acute `< 89.0°` acid traps). `evaluate_board(..., fab_tier=...)` looks up limits and surcharge from `fab_tiers` in [data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json) (default: **`economy`**) and refuses loosening overrides below the billed tier:
+  - **Strict Raw KiCad DRC (`v0.3.2`)**: pinned containerized `kicad-cli pcb drc --all-track-errors` (plus `--schematic-parity` in D8 human-oracle verification; missing `schematic_parity` array fails closed when requested, and unchecked parity always reports `null`, never `0`) with 43 copper/mechanical/DFM/topology `rule_severities` promoted to `error` (excluding headless external library warnings `lib_footprint_*` and cosmetic silk/text warnings), stale-output deletion, and unique temporary report paths (`error_count == 0` and `unconnected_count == 0`). When `fab_tier="fine"` is selected, KiCad DRC automatically stages a tier-synced temporary `.kicad_pro` while preserving any task `.kicad_dru` and explicit project constraints; solver-generated `*_kct.kicad_dru` files are stripped prior to independent DRC, and unpinned `.kicad_dru`/`.kicad_pro` files in cached input directories are rejected fail-closed.
+  - **L2 Fab Envelope (Parameterized by Fab Tier + Collinear-Merged `≥ 135°` Bend Gate)**: independent geometric checks against rule-relaxation tampering (`L2_FAB_MIN_TRACK`, `L2_FAB_MIN_DRILL`, `L2_FAB_MIN_ANNULAR_RING`, `L2_FAB_DRILL_TO_COPPER` with rotated pad/slot geometry and self-object exclusion, `L2_FAB_SOLDER_MASK_SLIVER` with rotated pads) plus **`L2_FAB_TRACK_ANGLE`** (`v0.3.2`: merges collinear/overlapping/contiguous straight segments per `(net, layer)` BEFORE vertex & angle analysis so collinear subdivision/duplication cannot bypass the check; rejects straight-track free interior bends `< 135°` with `1.0°` tolerance → `< 134.0°`, while explicitly exempting curved arcs `PCB_ARC`, genuine T-junctions `≥ 3` distinct directions, pad exits, and layer-change vias; same-layer via hubs still flag acute `< 89.0°` acid traps). `evaluate_board(..., fab_tier=...)` looks up limits and surcharge from `fab_tiers` in [data/frozen_bom_snapshot_v0.json](data/frozen_bom_snapshot_v0.json) (default: **`economy`**) and refuses loosening overrides below the billed tier:
 
 | Fab Tier | Min Drill | Min Track | Min Annular Ring | Min Drill-to-Copper | Min Mask Web | Illustrative Tier Surcharge | Qualitative Cost / Yield Tradeoff |
 |---|---:|---:|---:|---:|---:|---:|---|

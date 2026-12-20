@@ -1,6 +1,6 @@
 # Deliverable 8: Human-Engineered Real-Board Oracles (`awesome-kicad-projects` Funnel)
 
-- **Judge Version**: `electrical-judge-v0.3.1` (42-rule strict KiCad 9.0.9 DRC + `--schematic-parity` + `L1_DUPLICATE_REFDES` + `L1_PIN_INTEGRITY` + collinear-merged `L2_FAB_TRACK_ANGLE >= 135°`)
+- **Judge Version**: `electrical-judge-v0.3.2` (43-rule strict KiCad 9.0.9 DRC + `--schematic-parity` + `L1_DUPLICATE_REFDES` + `L1_PIN_INTEGRITY` + collinear-merged `L2_FAB_TRACK_ANGLE >= 135°`)
 - **Upstream Catalog**: [`way2pramil/awesome-kicad-projects`](https://github.com/way2pramil/awesome-kicad-projects)
 - **Redistribution Policy**: Third-party KiCad boards are **not** committed to git. Only pinned upstream URLs, commits, SHA-256 digests, licenses, and reproducible fetch+verify+strip tooling (`scripts/08_human_oracle_funnel.py`) are tracked.
 
@@ -10,15 +10,15 @@ To address the limitation of relying solely on synthetic/self-routed oracle refe
 
 1. **Permissive open-source license** (MIT, Apache-2.0, BSD, CERN-OHL-P-2.0 — excluding copyleft GPL/CC-BY-SA, unlicensed `NONE`, and custom licenses)
 2. **Native KiCad `.kicad_pcb` + `.kicad_sch` pair** (loads headlessly in pinned KiCad 9.0.9)
-3. **Zero schematic parity errors** (`kicad-cli pcb drc --schematic-parity`)
-4. **Zero strict 42-rule KiCad 9.0.9 DRC errors** and **0 unconnected nets**
+3. **Zero schematic parity `error`s** (`kicad-cli pcb drc --schematic-parity`: `missing_footprint`, `net_conflict`, `duplicate_footprints`, `footprint_type_mismatch`; non-blocking mechanical/graphical `extra_footprint` warnings such as PCB-only mounting holes or silkscreen logos are transparently recorded)
+4. **Zero strict 43-rule KiCad 9.0.9 DRC errors** and **0 unconnected nets**
 5. **Unique refdes & pin-count integrity** (`L1_DUPLICATE_REFDES`, `L1_PIN_INTEGRITY`)
-6. **Zero `<135°` free straight-track bends** (`L2_FAB_TRACK_ANGLE`) and clean `economy` or `fine` fab-tier envelope
+6. **Zero `<135°` free straight-track bends** (`L2_FAB_TRACK_ANGLE`, collinear-merged) and clean `economy` or `fine` fab-tier envelope
 
-- **Result**: **`3/30` inspected boards** (`3/29` repos) pass every `electrical-judge-v0.3.0` gate cleanly as human-engineered Oracles; **`2/30`** are documented near-misses.
-- **Role in OpenPCB Bench**: Human-engineered real boards provide authentic topology, schematic parity, and production routing Oracles (stripped of tracks/vias via `strip_tracks_for_routing` to form solver inputs). The counterfactual physics suite (`CF0–CF4`) is retained alongside them to isolate controlled physical perturbations (`H`, plane split, current, edge rate) that cannot be independently varied on a single fixed real board.
+- **Result**: **`3/30` inspected boards** (`3/29` repos) pass every `electrical-judge-v0.3.2` gate cleanly as open-source human-authored Oracles; **`2/30`** are documented near-misses.
+- **Role in OpenPCB Bench**: Open-source human-authored real boards provide authentic topology, schematic parity, and production routing Oracles (stripped of tracks/vias via `strip_tracks_for_routing` to form solver inputs; headless verification does not substitute for physical hardware sign-off). The counterfactual physics suite (`CF0–CF4`) is retained alongside them to isolate controlled physical perturbations (`H`, plane split, current, edge rate) that cannot be independently varied on a single fixed real board.
 
-## 2. Admitted Human-Engineered Oracles (`3/3` Clean under `v0.3.0`)
+## 2. Admitted Human-Authored Oracles (`3/3` Clean under `v0.3.2`)
 
 | ID | Upstream Repo & Pinned Commit | License | Layers | Footprints (ICs/Q) | Segs / Vias | Min Drill | Fab Tier | Strict DRC / Sch Parity / `<135°` |
 |---|---|---|---:|---:|---:|---:|---|---:|
@@ -39,4 +39,4 @@ To address the limitation of relying solely on synthetic/self-routed oracle refe
 python scripts/08_human_oracle_funnel.py
 ```
 
-This fetches the pinned commits into gitignored `data/samples/human_oracles_run/`, verifies every SHA-256 digest in [`data/human_oracles/sources.json`](../data/human_oracles/sources.json), validates each original human PCB as an Oracle under `electrical-judge-v0.3.0`, and strips tracks/vias into solver inputs while asserting zero netlist parity drift.
+This fetches the pinned commits into gitignored `data/samples/human_oracles_run/`, verifies every SHA-256 digest in [`data/human_oracles/sources.json`](../data/human_oracles/sources.json), rejects any unpinned `.kicad_dru`/`.kicad_pro`/`.kicad_sch` files in the cached input directory, validates each original human PCB as an Oracle under `electrical-judge-v0.3.2` (with `--schematic-parity`), and strips tracks/vias into solver inputs while asserting zero netlist parity drift.

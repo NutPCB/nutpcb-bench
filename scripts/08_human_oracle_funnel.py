@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Human-Engineered Real-Board Oracle Funnel & Stripper (OpenPCB Bench v0.3.0).
+"""Human-Engineered Real-Board Oracle Funnel & Stripper (OpenPCB Bench v0.3.2).
 
-Reproducibly fetches pinned human-engineered KiCad projects from `awesome-kicad-projects`,
-verifies SHA-256 digests, runs `electrical-judge-v0.3.0` (strict 42-rule KiCad DRC +
-<135 deg track angle + unique refdes + pin integrity + schematic parity) on the original
+Reproducibly fetches pinned human-authored KiCad projects from `awesome-kicad-projects`,
+verifies SHA-256 digests and rejects unpinned `.kicad_dru`/`.kicad_pro`/`.kicad_sch` rule-cache
+pollution, runs `electrical-judge-v0.3.2` (43-rule strict KiCad DRC + `--schematic-parity` +
+collinear-merged <135 deg track angle + unique refdes + pin integrity) on the original
 human-routed PCB as the Oracle, and strips tracks/vias into a clean unrouted task input
 with an immutable `ref-manifest-v0.2.2` reference manifest.
 
@@ -36,38 +37,70 @@ def _sha256(path: Path) -> str:
 
 
 def fetch_and_verify_oracle(entry: dict[str, Any], dest_root: Path) -> Path:
-    """Shallow-fetch pinned upstream commit and verify SHA-256 of every required file."""
+    """Shallow-fetch pinned upstream commit, verify SHA-256s, and reject unpinned rule/project cache pollution."""
+    commit = str(entry.get("commit") or "").strip()
+    pcb_rel = str(entry.get("pcb_relpath") or "").strip()
+    sch_rel = str(entry.get("sch_relpath") or "").strip()
+    files_sha = entry.get("files_sha256")
+    if len(commit) != 40 or not pcb_rel or not sch_rel or not isinstance(files_sha, dict):
+        raise ValueError(f"Malformed oracle entry '{entry.get('id')}': missing commit, pcb_relpath, sch_relpath, or files_sha256")
+    if pcb_rel not in files_sha or sch_rel not in files_sha:
+        raise ValueError(f"Oracle entry '{entry.get('id')}' must pin SHA-256 for both pcb_relpath and sch_relpath")
+
     repo_dir = dest_root / entry["id"]
     if not repo_dir.exists():
         repo_dir.mkdir(parents=True, exist_ok=True)
         subprocess.run(["git", "init"], cwd=repo_dir, check=True, capture_output=True)
         subprocess.run(["git", "remote", "add", "origin", entry["repo_url"]], cwd=repo_dir, check=True, capture_output=True)
         subprocess.run(
-            ["git", "fetch", "--depth", "1", "origin", entry["commit"]],
+            ["git", "fetch", "--depth", "1", "origin", commit],
             cwd=repo_dir, check=True, capture_output=True, text=True,
         )
         subprocess.run(["git", "checkout", "FETCH_HEAD"], cwd=repo_dir, check=True, capture_output=True)
+    else:
+        head_proc = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo_dir, check=True, capture_output=True, text=True)
+        if head_proc.stdout.strip() != commit:
+            raise ValueError(
+                f"Cached repo '{entry['id']}' is at commit {head_proc.stdout.strip()}, expected pinned {commit}"
+            )
 
-    for rel, expected_sha in entry["files_sha256"].items():
+    pinned_rel_norm: set[str] = set()
+    for rel, expected_sha in files_sha.items():
+        if not isinstance(expected_sha, str) or len(expected_sha) != 64:
+            raise ValueError(f"Invalid SHA-256 digest for {entry['id']}/{rel}")
         fpath = repo_dir / rel
         if not fpath.is_file():
             raise FileNotFoundError(f"Missing pinned file {rel} in {entry['id']}")
         actual_sha = _sha256(fpath)
         if actual_sha != expected_sha:
             raise ValueError(f"SHA-256 mismatch for {entry['id']}/{rel}: expected {expected_sha}, got {actual_sha}")
+        pinned_rel_norm.add(fpath.resolve().relative_to(repo_dir.resolve()).as_posix())
 
-    return repo_dir / entry["pcb_relpath"]
+    pcb_path = repo_dir / pcb_rel
+    # Reject ANY unpinned .kicad_dru / .kicad_pro / .kicad_sch in the board directory (anti-cache-pollution)
+    for ext in (".kicad_dru", ".kicad_pro", ".kicad_sch"):
+        for cand in sorted(pcb_path.parent.glob(f"*{ext}")):
+            if not cand.is_file():
+                continue
+            cand_rel = cand.resolve().relative_to(repo_dir.resolve()).as_posix()
+            if cand_rel not in pinned_rel_norm:
+                raise ValueError(
+                    f"Unpinned rule/project/schematic file '{cand_rel}' found in cached input dir for '{entry['id']}' "
+                    f"(input cache rule pollution rejected fail-closed)."
+                )
+
+    return pcb_path
 
 
 def prepare_oracle_task(entry: dict[str, Any], work_root: Path) -> dict[str, Any]:
-    """Verify original human PCB under Judge v0.3.0 and strip tracks/vias into solver input."""
+    """Verify original human PCB under Judge v0.3.2 (incl. --schematic-parity) and strip tracks/vias into solver input."""
     orig_pcb = fetch_and_verify_oracle(entry, work_root / "inputs")
     tier = entry["fab_tier"]
     manifest = extract_reference_manifest(orig_pcb)
     verdict = evaluate_board(
         orig_pcb,
         task_id=f"human_oracle::{entry['id']}",
-        task_version="task-v0.3.1",
+        task_version="task-v0.3.2",
         electrical_spec=None,
         reference_manifest=manifest,
         fab_tier=tier,
@@ -86,9 +119,10 @@ def prepare_oracle_task(entry: dict[str, Any], work_root: Path) -> dict[str, Any
     task_dir = work_root / "tasks" / entry["id"]
     task_dir.mkdir(parents=True, exist_ok=True)
     unrouted_pcb = task_dir / f"{entry['id']}_unrouted.kicad_pcb"
-    # Clean stale sibling project/schematic/rule files before copying from verified upstream source
-    for ext in (".kicad_pro", ".kicad_sch", ".kicad_dru"):
-        (task_dir / f"{entry['id']}_unrouted{ext}").unlink(missing_ok=True)
+    # Clean stale sibling project/schematic/rule files before copying verified files only
+    for pattern in ("*.kicad_pro", "*.kicad_sch", "*.kicad_dru"):
+        for stale in task_dir.glob(pattern):
+            stale.unlink(missing_ok=True)
     st = strip_tracks_for_routing(orig_pcb, unrouted_pcb)
     if not st["ok"]:
         raise RuntimeError(f"strip_tracks_for_routing failed for {entry['id']}: {st['stderr']}")
@@ -119,7 +153,7 @@ def prepare_oracle_task(entry: dict[str, Any], work_root: Path) -> dict[str, Any
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Fetch, verify (Judge v0.3.0), and strip human-engineered KiCad oracle tasks.")
+    parser = argparse.ArgumentParser(description="Fetch, verify (Judge v0.3.2 + schematic parity), and strip human-authored KiCad oracle tasks.")
     parser.add_argument("--work-dir", default=str(ROOT / "data" / "samples" / "human_oracles_run"))
     parser.add_argument("--only", nargs="*", help="Optional subset of oracle IDs to prepare")
     args = parser.parse_args()

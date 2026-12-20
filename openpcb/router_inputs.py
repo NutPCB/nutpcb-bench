@@ -57,6 +57,11 @@ def prepare_inputs(root: Path, *, fetch: bool = False) -> None:
                 raise ValueError("missing input")
             if hashlib.sha256(path.read_bytes()).hexdigest() != pin["sha256"]:
                 raise ValueError("SHA-256 mismatch (existing file left untouched)")
+            # Prevent input-cache rule pollution: reject unpinned sibling .kicad_dru/.kicad_pro files
+            for ext in (".kicad_dru", ".kicad_pro"):
+                sib = path.with_suffix(ext)
+                if sib.exists():
+                    raise ValueError(f"unexpected unpinned rule/project file '{sib.name}' in input cache (rule pollution)")
         except (OSError, ValueError, IndexError, KeyError, TypeError, requests.RequestException) as exc:
             problems.append(f"{pin['path']}: {exc}")
     if problems:

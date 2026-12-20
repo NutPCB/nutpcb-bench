@@ -218,6 +218,84 @@ class JudgeV030OfflineTests(unittest.TestCase):
                 self.assertIsNone(r.get("schematic_parity_errors"), f"Unexecuted schematic parity recorded as non-null for {r['repo']}")
                 self.assertFalse(r.get("schematic_parity_checked"))
 
+    def test_v032_cache_pollution_missing_fields_and_historical_isolation(self) -> None:
+        import json
+        import subprocess
+        from importlib import import_module
+        from unittest.mock import patch
+
+        from openpcb import router_inputs
+
+        d8 = import_module("scripts.08_human_oracle_funnel")
+        d4 = import_module("scripts.04_signature_counterfactual")
+        d5 = import_module("scripts.05_showcase_maze")
+
+        # 1) Missing-field fail-closed: missing schematic_parity array when checked=True raises ValueError
+        with self.assertRaises(ValueError):
+            canonicalize_drc({"violations": [], "unconnected_items": []}, schematic_parity_checked=True)
+        with self.assertRaises(ValueError):
+            canonicalize_drc({"violations": []}, schematic_parity_checked=False)
+
+        # 2) Missing-field fail-closed: existing JSON ledger missing judge_version refuses overwrite
+        with tempfile.TemporaryDirectory() as td:
+            no_ver = Path(td) / "ledger.json"
+            no_ver.write_text(json.dumps({"aggregate": {"n": 5}}), encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                assert_historical_ledger_immutable(no_ver, JUDGE_VERSION)
+
+        # 3) Input cache rule pollution: unpinned .kicad_dru in D2 cache fails closed
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            import hashlib
+            pin_path = tdp / "board.kicad_pcb"
+            pin_path.write_bytes(b"clean_board")
+            (tdp / "board.kicad_dru").write_text('(version 1)\n(rule "inject" (constraint clearance (min 0.01mm)))\n', encoding="utf-8")
+            fake_pin = [{"task_id": "t1", "path": "board.kicad_pcb", "sha256": hashlib.sha256(b"clean_board").hexdigest()}]
+            with patch.object(router_inputs, "PINS", fake_pin):
+                with self.assertRaisesRegex(ValueError, "rule pollution"):
+                    router_inputs.prepare_inputs(tdp, fetch=False)
+
+        # 4) Input cache rule pollution: unpinned .kicad_dru in D8 cached git repo fails closed
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            import hashlib
+            rdir = tdp / "demo_oracle"
+            rdir.mkdir()
+            subprocess.run(["git", "init"], cwd=rdir, check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=rdir, check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=rdir, check=True, capture_output=True)
+            (rdir / "b.kicad_pcb").write_text("(kicad_pcb)", encoding="utf-8")
+            (rdir / "b.kicad_sch").write_text("(kicad_sch)", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=rdir, check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "init"], cwd=rdir, check=True, capture_output=True)
+            commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=rdir, text=True).strip()
+            entry = {
+                "id": "demo_oracle",
+                "repo_url": "https://example.invalid/demo.git",
+                "commit": commit,
+                "pcb_relpath": "b.kicad_pcb",
+                "sch_relpath": "b.kicad_sch",
+                "files_sha256": {
+                    "b.kicad_pcb": hashlib.sha256((rdir / "b.kicad_pcb").read_bytes()).hexdigest(),
+                    "b.kicad_sch": hashlib.sha256((rdir / "b.kicad_sch").read_bytes()).hexdigest(),
+                },
+            }
+            # Clean cache passes
+            self.assertEqual(d8.fetch_and_verify_oracle(entry, tdp), rdir / "b.kicad_pcb")
+            # Injecting an unpinned .kicad_dru fails closed
+            (rdir / "b.kicad_dru").write_text("(version 1)\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "rule pollution"):
+                d8.fetch_and_verify_oracle(entry, tdp)
+
+        # 5) Historical directory isolation: redirected D4/D5 refuse --work-dir inside frozen historical dirs
+        with tempfile.TemporaryDirectory() as td:
+            out_j = Path(td) / "redirected.json"
+            with self.assertRaisesRegex(SystemExit, "historical showcase directory"):
+                d5.main(output_json=out_j, work_dir=ROOT / "data" / "showcase_maze")
+            with patch.object(d4, "require_routers"):
+                with self.assertRaisesRegex(SystemExit, "historical board directory"):
+                    d4.main(output_json=out_j, work_dir=ROOT / "data" / "signature_counterfactual")
+
 
 class JudgeV030LiveKiCadTests(unittest.TestCase):
     def _base_fps(self) -> list[FootprintDef]:

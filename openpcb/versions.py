@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BENCH_VERSION = "openpcb-v0.3.1-preview"
-JUDGE_VERSION = "electrical-judge-v0.3.1"
+BENCH_VERSION = "openpcb-v0.3.2-preview"
+JUDGE_VERSION = "electrical-judge-v0.3.2"
 SCHEMA_VERSION = "openpcb-schema-v0.3"
 BOM_SNAPSHOT_VERSION = "frozen-bom-2026-12-19-v0.2.2"
 # Immutable SHA-256 digest pin for KiCad 9.0.9 (linux/amd64)
@@ -91,8 +91,15 @@ def assert_historical_ledger_immutable(
         return
     if not isinstance(data, dict):
         return
-    recorded_judge = data.get("judge_version")
-    if recorded_judge and str(recorded_judge) != str(current_judge_version):
+    recorded_judge = data.get("judge_version") or (
+        data.get("reevaluation").get("judge_version") if isinstance(data.get("reevaluation"), dict) else None
+    )
+    if not recorded_judge or not isinstance(recorded_judge, str) or not recorded_judge.strip():
+        raise SystemExit(
+            f"Refusing to overwrite existing JSON ledger '{result_path.name}' with missing/empty 'judge_version' "
+            f"(fail-closed under '{current_judge_version}'). {alternative_hint}"
+        )
+    if str(recorded_judge) != str(current_judge_version):
         raise SystemExit(
             f"Refusing to overwrite immutable historical ledger '{result_path.name}' "
             f"(recorded under '{recorded_judge}', current judge is '{current_judge_version}'). "

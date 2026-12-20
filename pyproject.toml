@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openpcb-v0"
-version = "0.3.1"
+version = "0.3.2"
 description = "OpenPCB Bench v0: Physics-grounded PCB design benchmark feasibility harness (unsealed preview)."
 readme = "README.md"
 license = { file = "LICENSE" }
