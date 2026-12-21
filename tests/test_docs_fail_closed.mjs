@@ -30,6 +30,7 @@ const APP_JS = readDoc('docs/assets/js/app.js');
 
 const RAW_DATA = JSON.parse(readDoc('docs/data.json'));
 const RAW_BOARDS = JSON.parse(readDoc('docs/data/boards.json'));
+const RAW_RT = JSON.parse(readDoc('docs/data/routing-tasks.json'));
 
 function loadAdapterRuntime() {
   const ctx = {
@@ -800,6 +801,65 @@ test('Zero internal jargon, personal attributions, /Users/ paths, or hardcoded s
   const zh = JSON.parse(ZH_JS.split('=').slice(1).join('=').trim().replace(/;$/, ''));
   const en = JSON.parse(EN_JS.split('=').slice(1).join('=').trim().replace(/;$/, ''));
   assert.deepEqual(Object.keys(zh).sort(), Object.keys(en).sort());
+});
+
+// 14. S1 season board: D2 comparison scope, hard-gate DRC source, open-agent model group, in-house label, D4c footnote
+test('S1 board: D2 baseline comparison, hard-gate DRC, open agents split in LLM view, in-house tag, D4c footnote', () => {
+  const setup = (mutate) => {
+    const ui = loadRenderRuntime('zh', 'leaderboard');
+    const raw = clone(RAW_DATA);
+    if (mutate) mutate(raw);
+    const site = ui.adaptFromDataJson(raw);
+    ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
+    site.routingTasks = clone(RAW_RT.tasks);
+    ui.__setD(site);
+    return ui;
+  };
+  {
+    const ui = setup();
+    const html = ui.leaderboard();
+    assert.ok(html.includes('D2 规范基线'), 'D2 rows must be labelled as the D2 canonical baseline');
+    assert.ok(!/三档题（9 板）|三档题 9 板/.test(html), 'The earlier D2 9 boards must not be labelled as the three-tier bank');
+    assert.ok(html.includes('S1 三档'), 'Open three-tier entries must be labelled S1 three-tier');
+    assert.ok(html.includes('D4c'), 'Footnote must explain D4c');
+    assert.ok(html.includes('hard_gate_pass_count'), 'Footnote must name the hard-gate DRC field');
+    assert.ok(html.includes('s1-ih'), 'In-house entries must carry the in-house tag');
+    const rows = vm.runInContext('s1BuildRows()', ui);
+    const fr = rows.find(r => r.id === 'freerouting' && r.cohort === 'D2');
+    assert.equal(fr.drc.pass, 2); assert.equal(fr.drc.n, 9);
+    assert.equal(fr.status, 'compare'); assert.equal(fr.rank, undefined);
+    assert.ok(rows.every(r => r.cohort !== 'D4c'), 'D4c rows must not be merged into the S1 comparison table');
+    const pending = rows.filter(r => r.status === 'pending');
+    assert.ok(pending.length >= 2 && pending.every(r => r.cohort === 'S1'), 'Open entries belong to the S1 three-tier cohort');
+    assert.equal(ui.__warnings.length, 0);
+  }
+  // Hard-gate source, not drc_clean_count: editing hard_gate_pass_count must move the S1 cell; invalid values fail closed.
+  {
+    const ui = setup(raw => { raw.leaderboard_canonical[0].hard_gate_pass_count = 1; });
+    const fr = vm.runInContext('s1BuildRows()', ui).find(r => r.id === 'freerouting' && r.cohort === 'D2');
+    assert.equal(fr.drc.pass, 1, 'S1 DRC must read hard_gate_pass_count rather than drc_clean_count');
+    const ui2 = setup(raw => { raw.leaderboard_canonical[0].hard_gate_pass_count = 12; });
+    const fr2 = vm.runInContext('s1BuildRows()', ui2).find(r => r.id === 'freerouting' && r.cohort === 'D2');
+    assert.equal(fr2.drc, null, 'Out-of-range hard-gate count must fail closed');
+    const ui3 = setup(raw => { delete raw.leaderboard_canonical[0].hard_gate_pass_count; });
+    const fr3 = vm.runInContext('s1BuildRows()', ui3).find(r => r.id === 'freerouting' && r.cohort === 'D2');
+    assert.equal(fr3.drc, null, 'Missing hard-gate count must fail closed');
+  }
+  // LLM view: open agents form their own group and are never folded into DeepSeek or the no-model group.
+  {
+    const ui = setup();
+    vm.runInContext('s1Mode="model"', ui);
+    const html = ui.leaderboard();
+    const groups = vm.runInContext('s1Groups(s1BuildRows())', ui);
+    const open = groups.find(g => g.key === '__pending__');
+    assert.ok(open && open.rows.length === 2 && open.rows.every(r => r.status === 'pending'), 'Open agents need a dedicated group');
+    assert.ok(html.includes('待打榜 Agent'), 'Open-agent group title must render in the LLM view');
+    const deepseek = groups.find(g => g.key === 'v:deepseek');
+    assert.ok(deepseek && deepseek.rows.every(r => r.status !== 'pending'), 'Open agents must not be folded into the DeepSeek group');
+    const nomodel = groups.find(g => g.key === '__nomodel__');
+    assert.ok(nomodel && nomodel.rows.every(r => r.status !== 'pending'), 'Open agents must not be folded into the no-model group');
+    assert.ok(html.includes('s1-ih'), 'LLM view must still label in-house entries');
+  }
 });
 
 console.log(`\nALL ${passed} DOCS FAIL-CLOSED, 594-CASE MATRIX & HYGIENE TESTS PASSED!`);

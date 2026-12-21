@@ -163,13 +163,15 @@ function home(){
 }
 function heroBelow(){
  const fr=D.leaderboard.tracks.canonical.rows.find(x=>x.solver_id==='freerouting')||null;
- const drcM=fr?.drc_clean;
- const drcOk=Boolean(drcM&&!drcM.placeholder&&drcM.value!=null&&Number.isInteger(drcM.n)&&drcM.n>0&&drcM.value<=drcM.n);
- const drcStrong=drcOk?`<span class="num">${drcM.value}/${drcM.n}</span> <small class="muted">${s1Pct(drcM.value/drcM.n)}</small>`:'<span class="num">—</span>';
+ const frN=fr&&fr.n_boards&&!fr.n_boards.placeholder?fr.n_boards.value:null;
+ const hg=s1HardGate('freerouting');
+ // DRC pass is the full hard gate; require its board count to equal the adapted canonical count.
+ const drc=hg&&Number.isInteger(frN)&&hg.n===frN?hg:null;
+ const drcStrong=drc?`<span class="num">${drc.pass}/${drc.n}</span> <small class="muted">${s1Pct(drc.rate)}</small>`:'<span class="num">—</span>';
  const timeM=fr?.mean_route_time_s,tokM=fr?.api_tokens;
- const timeOk=drcOk&&timeM&&!timeM.placeholder&&timeM.value!=null;
- const tokOk=drcOk&&tokM&&!tokM.placeholder&&tokM.value!=null;
- const frSub=`${esc(t('freerouting'))} · ${T('s1CohortD2')} ${drcOk?drcM.n:'—'} ${esc(t('s1BoardsUnit'))}`;
+ const timeOk=Boolean(drc&&timeM&&!timeM.placeholder&&timeM.value!=null);
+ const tokOk=Boolean(drc&&tokM&&!tokM.placeholder&&tokM.value!=null);
+ const frSub=`${esc(t('freerouting'))} · ${T('s1CohortD2')} ${drc?drc.n:'—'} ${esc(t('s1BoardsUnit'))}`;
  const r=D.efdp.per_solver.find(x=>x.track==='D4b'&&x.solver_id==='pcbroute');
  const rate=r?metric(r.rate,'ratio'):'<span class="num">—</span>';
  return `<section class="hero-below" aria-label="${esc(t('heroBelowLabel'))}" data-i18n-attr="aria-label:heroBelowLabel">

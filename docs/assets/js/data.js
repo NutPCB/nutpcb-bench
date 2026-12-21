@@ -138,6 +138,19 @@ function s1Pct(rate) {
   const p = Math.round(rate * 1000) / 10;
   return (Number.isInteger(p) ? p : p.toFixed(1)) + '%';
 }
+// S1 DRC pass = full hard gate: L1 connectivity + raw KiCad DRC + L2 fabrication envelope.
+// D2 canonical rows expose this as hard_gate_pass_count in the raw snapshot; validate the
+// count against its own tasks_n (and callers cross-check the adapted board count) so a
+// missing or inconsistent value fails closed to null instead of silently using drc_clean_count.
+function s1HardGate(id) {
+  if (!id || typeof D === 'undefined' || !D || !D.raw) return null;
+  const list = Array.isArray(D.raw.leaderboard_canonical) ? D.raw.leaderboard_canonical : [];
+  const rec = list.find(r => matchCanonSolverId(r && r.solver) === id);
+  if (!rec) return null;
+  const n = rec.tasks_n, h = rec.hard_gate_pass_count;
+  if (!Number.isInteger(n) || n <= 0 || !Number.isInteger(h) || h < 0 || h > n) return null;
+  return { pass: h, n, rate: h / n };
+}
 function s1Vendor(model) {
   if (typeof model !== 'string' || !model.trim()) return null;
   const hit = S1_VENDORS.find(v => v.re.test(model));
@@ -749,7 +762,8 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
-    { ver: 'Web', date: '2026-12-21', commit: '9e6601b6f1', key: 'cl_s1_board' },
+    { ver: 'Web', date: '2026-12-21', commit: 'PENDING_HOLD', key: 'cl_s1_hold_fix' },
+    { ver: 'Web', date: '2026-12-21', commit: 'fb619ef328', key: 'cl_s1_board' },
     { ver: 'Web', date: '2026-12-21', commit: '9a856d2e96', key: 'cl_tour_fixes' },
     { ver: 'Web', date: '2026-12-21', commit: '8f8275ad8f', key: 'cl_p2_polish' },
     { ver: 'Web', date: '2026-12-21', commit: 'e96fc46b69', key: 'cl_hide_history' },
@@ -899,7 +913,7 @@ function loadBoards(){
 }
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
-  const usesCatalog=page==='index'||page==='challenges'||page==='data';
+  const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard';
   const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
   const needBoards=page==='leaderboard';
   const boards=needBoards?loadBoards().catch(()=>[]):[];
