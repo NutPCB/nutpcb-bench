@@ -764,6 +764,7 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
+    { ver: 'Web', date: '2026-12-21', commit: '798d76d5c4', key: 'cl_round2' },
     { ver: 'Web', date: '2026-12-21', commit: 'ea720c83f1', key: 'cl_s1_hold_fix' },
     { ver: 'Web', date: '2026-12-21', commit: 'fb619ef328', key: 'cl_s1_board' },
     { ver: 'Web', date: '2026-12-21', commit: '9a856d2e96', key: 'cl_tour_fixes' },
