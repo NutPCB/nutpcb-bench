@@ -38,8 +38,11 @@ function head(){
  <p class="boundary">${T('footBoundary')}</p>
  <small class="versions">${esc(typeof m.bench_version==='string'&&m.bench_version?m.bench_version.replace(/^openpcb-/i,'NutPCB '):'—')} · ${esc(m.judge_version||'—')} · KiCad ${esc(m.kicad_version||'—')} · Freerouting ${esc(D.repro.toolchain[1]?.version||'—')} · kct ${esc(D.repro.toolchain[2]?.version||'—')} · ${T('pastJudge')} ${esc(D.raw?.llm_agent_pilot?.judge_version||'—')} · build ${esc(m.build_date||'—')}</small></div>`
 }
-function pageHead(extra=''){
- return `<div class="pagehead" data-fx="calm"><p class="cap eyebrow">${page==='efdp'?T('auditCap'):'NutPCB &nbsp; / &nbsp; '+T(page)}</p><div class="row">${T(page==='solvers'?'solversH':page,'h1')}${extra}</div>${T(page+'Desc','p','lead')}</div>`
+function pageHead(extra='',ov={}){
+ const eyebrow=ov.eyebrow??(page==='efdp'?T('auditCap'):'NutPCB &nbsp; / &nbsp; '+T(page));
+ const h1=ov.h1??T(page==='solvers'?'solversH':page,'h1');
+ const lead=ov.desc??T(page+'Desc','p','lead');
+ return `<div class="pagehead" data-fx="calm"><p class="cap eyebrow">${eyebrow}</p><div class="row">${h1}${extra}</div>${lead}</div>`
 }
 function formula(){
  return `<div class="panel formula" data-fx="calm"><p class="cap">Electrical Failure rate after DRC Pass</p><div class="equation"><b>EFDP</b> ∈ [ N<sub>efdp</sub> / N<sub>hard</sub>, (N<sub>efdp</sub> + N<sub>indet</sub>) / N<sub>hard</sub> ]</div>
@@ -159,14 +162,20 @@ function home(){
  </div>${heroArt()}</div></section>${heroBelow()}`
 }
 function heroBelow(){
+ const fr=D.leaderboard.tracks.canonical.rows.find(x=>x.solver_id==='freerouting')||null;
+ const drcM=fr?.drc_clean;
+ const drcOk=Boolean(drcM&&!drcM.placeholder&&drcM.value!=null&&Number.isInteger(drcM.n)&&drcM.n>0&&drcM.value<=drcM.n);
+ const drcStrong=drcOk?`<span class="num">${drcM.value}/${drcM.n}</span> <small class="muted">${s1Pct(drcM.value/drcM.n)}</small>`:'<span class="num">—</span>';
+ const timeM=fr?.mean_route_time_s,tokM=fr?.api_tokens;
+ const timeOk=drcOk&&timeM&&!timeM.placeholder&&timeM.value!=null;
+ const tokOk=drcOk&&tokM&&!tokM.placeholder&&tokM.value!=null;
+ const frSub=`${esc(t('freerouting'))} · ${T('s1CohortD2')} ${drcOk?drcM.n:'—'} ${esc(t('s1BoardsUnit'))}`;
  const r=D.efdp.per_solver.find(x=>x.track==='D4b'&&x.solver_id==='pcbroute');
  const rate=r?metric(r.rate,'ratio'):'<span class="num">—</span>';
- const tasks=Array.isArray(D.routingTasks)?D.routingTasks:[];
- const tiers=new Set(tasks.map(x=>x?.level).filter(v=>['entry','intermediate','challenge'].includes(v))).size;
  return `<section class="hero-below" aria-label="${esc(t('heroBelowLabel'))}" data-i18n-attr="aria-label:heroBelowLabel">
- <a class="panel ev-card" href="efdp.html#cases"><div class="cap">EFDP · DRC ✓ → ELECTRICAL ✕</div><strong>${T('auditLabel')} ${rate}</strong>${pilotCaption()}<p>${T('heroEv1Desc')}</p></a>
- <a class="panel ev-card" href="challenges.html#routing-tasks"><div class="cap">${T('rtTitle')}</div><strong>${tasks.length||'—'} ${T('heroTasksUnit')} · ${tiers||'—'} ${T('heroTiersUnit')} · ${T('rtPending')}</strong><p>${T('heroEv2Desc')}</p></a>
- <a class="panel ev-card" href="reproduce.html"><div class="cap">${T('judge')}</div><strong class="mono">${esc(D.meta.judge_version||'—')}</strong><p>${T('heroEv3Desc')}</p></a>
+ <a class="panel ev-card" href="leaderboard.html#s1"><div class="cap"><span class="chip measured">${esc(t('s1Badge'))}</span> ${T('s1MetricDrc')}</div><strong>${drcStrong}</strong><small class="ev-sub">${frSub}</small><p>${T('heroEv1Desc')}</p></a>
+ <a class="panel ev-card" href="leaderboard.html#s1"><div class="cap"><span class="chip measured">${esc(t('s1Badge'))}</span> ${T('s1MetricTime')} · ${T('s1MetricToken')}</div><strong>${timeOk?metric(timeM):'<span class="num">—</span>'} · ${tokOk?metric(tokM)+' '+esc(t('s1TokUnit')):'<span class="num">—</span>'}</strong><small class="ev-sub">${frSub}</small><p>${T('heroEv2Desc')}</p></a>
+ <a class="panel ev-card s2" href="efdp.html#cases"><div class="cap"><span class="chip reference">${esc(t('s2Badge'))}</span> ${T('s2HeroCap')}</div><strong>${T('auditLabel')} ${rate}</strong>${pilotCaption()}<p>${T('heroEv3Desc')}</p></a>
  </section>`
 }
 let solverTagFilter='';
@@ -313,7 +322,15 @@ function changelogPage(){
  return pageHead()+`<section class="cl-timeline">${list}</section>`;
 }
 function target(){
- if(page==='leaderboard'){updateRanks();return}
+ if(page==='leaderboard'){
+  updateRanks();
+  const key=location.hash.slice(1);
+  if(key){
+   const el=document.getElementById(['canonical','clean','counterfactual'].includes(key)?'detail':key);
+   if(el&&typeof el.scrollIntoView==='function')el.scrollIntoView();
+  }
+  return
+ }
  const anchor=document.getElementById(location.hash.slice(1));if(anchor)anchor.scrollIntoView()
 }
 function render(){

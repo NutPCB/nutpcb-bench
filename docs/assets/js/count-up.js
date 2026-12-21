@@ -18,7 +18,8 @@ function metric(m,opt=''){
   const precision=money?(v>0&&v<1?3:2):sec?Number.isInteger(v)?0:2:pct?Number.isInteger(v)?0:2:Math.min(3,(String(v).split('.')[1]||'').length);
   return num(v,precision)
  };
- return `<span class="num">${money?'$':''}${range?'['+part(m.lo)+', '+part(m.hi)+']':part(m.value)}${pct?'%':sec?' s':opt==='ratio'&&m.n!=null?'/'+m.n:''}</span>`
+ const tokenGrouped=m.unit==='tokens'&&!range&&Number.isInteger(m.value)?String(m.value).replace(/\B(?=(\d{3})+(?!\d))/g,','):null;
+ return `<span class="num">${money?'$':''}${range?'['+part(m.lo)+', '+part(m.hi)+']':(tokenGrouped!=null?tokenGrouped:part(m.value))}${pct?'%':sec?' s':opt==='ratio'&&m.n!=null?'/'+m.n:''}</span>`
 }
 function bar(m,c=''){
  return m.placeholder||lower(m)==null?'':`<span class="bar ${c}" data-low="${lower(m)}" data-high="${upper(m)}"><i></i></span>`

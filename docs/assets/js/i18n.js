@@ -28,7 +28,7 @@ function langURL(href){
 function localizeLinks(){$$('a[href]').forEach(a=>{const h=a.getAttribute('href');const n=langURL(h);if(n!==h)a.setAttribute('href',n)})}
 function translate(){
  document.documentElement.lang=lang==='zh'?'zh-CN':'en';
- document.title=t(page==='index'?'motto':page)+(lang==='zh'?' · NutPCB · 板栗':' · NutPCB');
+ document.title=t(page==='index'?'motto':page==='leaderboard'?'leaderboardH':page)+(lang==='zh'?' · NutPCB · 板栗':' · NutPCB');
  $('meta[property="og:title"]').content=document.title;
  for(const m of $$('meta[name="description"],meta[property="og:description"]'))m.content=t(page+'Desc');
  $$('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));

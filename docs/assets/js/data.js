@@ -107,6 +107,54 @@ function matchSigSolverId(s) {
   return null;
 }
 
+// S1 season identities: GitHub handle (avatar) and LLM model/vendor (logo) per entry.
+// Metadata only; scoring numbers always come from the adapted data snapshot.
+const S1_ENTRIES = {
+  freerouting: { github: 'freerouting', display: 'Freerouting' },
+  kct_negotiated: { github: '2AMLogic', display: '2AM Logic · kicad-tools' },
+  physics_oracle: { github: 'NutPCB', display: 'NutPCB', inHouse: true },
+  naive_unadapted: { github: 'NutPCB', display: 'NutPCB', inHouse: true },
+  pcbroute: { github: 'chip-ai-agent', display: 'chip-ai-agent · PCBRouteAgent', model: 'deepseek-flash', inHouse: true },
+  multi_agent_split: { github: null, display: null }
+};
+const S1_LOCAL_AVATARS = { freerouting: 'freerouting', '2amlogic': '2amlogic', 'chip-ai-agent': 'chip-ai-agent', nutpcb: 'nutpcb' };
+const S1_VENDORS = [
+  { id: 'deepseek', name: 'DeepSeek', re: /deepseek/i, logo: 'assets/img/vendors/deepseek.svg', mark: 'D', color: '#5786FE' },
+  { id: 'anthropic', name: 'Anthropic', re: /claude|anthropic/i, logo: 'assets/img/vendors/anthropic.svg', mark: 'A', color: '#D97757' },
+  { id: 'google', name: 'Google', re: /gemini|gemma|google/i, logo: 'assets/img/vendors/googlegemini.svg', mark: 'G', color: '#8E75B2' },
+  { id: 'qwen', name: 'Alibaba Qwen', re: /qwen|tongyi|通义/i, logo: 'assets/img/vendors/qwen.svg', mark: 'Q', color: '#615CED' },
+  { id: 'moonshot', name: 'Moonshot AI', re: /moonshot|kimi/i, logo: 'assets/img/vendors/moonshotai.svg', mark: 'K', color: '#E6F1EA' },
+  { id: 'meta', name: 'Meta', re: /llama|meta/i, logo: 'assets/img/vendors/meta.svg', mark: 'M', color: '#0866FF' },
+  { id: 'mistral', name: 'Mistral AI', re: /mistral|mixtral/i, logo: 'assets/img/vendors/mistralai.svg', mark: 'M', color: '#FA520F' },
+  { id: 'bytedance', name: 'ByteDance', re: /doubao|bytedance|seed/i, logo: 'assets/img/vendors/bytedance.svg', mark: 'B', color: '#7BA7FF' },
+  { id: 'baidu', name: 'Baidu', re: /ernie|wenxin|文心/i, logo: 'assets/img/vendors/baidu.svg', mark: 'B', color: '#4C6FFF' },
+  { id: 'huggingface', name: 'Hugging Face', re: /hugging\s*face|huggingface/i, logo: 'assets/img/vendors/huggingface.svg', mark: 'H', color: '#FFD21E' },
+  { id: 'openai', name: 'OpenAI', re: /openai|chatgpt|gpt|^o[1-9]/i, logo: null, mark: 'AI', color: '#10A37F' },
+  { id: 'xai', name: 'xAI', re: /grok|xai/i, logo: null, mark: 'x', color: '#E6F1EA' },
+  { id: 'zhipu', name: 'Zhipu AI', re: /zhipu|glm|智谱/i, logo: null, mark: 'Z', color: '#6C8CFF' }
+];
+function s1Pct(rate) {
+  if (!isNum(rate)) return '—';
+  const p = Math.round(rate * 1000) / 10;
+  return (Number.isInteger(p) ? p : p.toFixed(1)) + '%';
+}
+function s1Vendor(model) {
+  if (typeof model !== 'string' || !model.trim()) return null;
+  const hit = S1_VENDORS.find(v => v.re.test(model));
+  if (hit) return hit;
+  const name = model.trim();
+  return { id: 'other', name, logo: null, mark: name.slice(0, 1).toUpperCase(), color: '#9FB3A9', generic: true };
+}
+function s1Identity(id) {
+  const base = (id && S1_ENTRIES[id]) || {};
+  let model = base.model || null;
+  if (id === 'pcbroute' && typeof D !== 'undefined' && D && D.raw) {
+    const rawModel = D.raw.llm_agent_pilot && D.raw.llm_agent_pilot.solver && D.raw.llm_agent_pilot.solver.model;
+    if (typeof rawModel === 'string' && rawModel.trim()) model = rawModel.trim();
+  }
+  return { github: base.github || null, display: base.display || null, model, vendor: s1Vendor(model), inHouse: Boolean(base.inHouse) };
+}
+
 function adaptFromDataJson(raw) {
   const metaRaw = raw.meta || {};
   const llm = raw.llm_agent_pilot || null;
@@ -701,6 +749,7 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
+    { ver: 'Web', date: '2026-12-21', commit: 'PENDING_S1', key: 'cl_s1_board' },
     { ver: 'Web', date: '2026-12-21', commit: '9a856d2e96', key: 'cl_tour_fixes' },
     { ver: 'Web', date: '2026-12-21', commit: '8f8275ad8f', key: 'cl_p2_polish' },
     { ver: 'Web', date: '2026-12-21', commit: 'e96fc46b69', key: 'cl_hide_history' },

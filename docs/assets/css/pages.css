@@ -554,3 +554,76 @@ body[data-page=challenges] :is(.challenge-head>*,.workbench,#routing-tasks,.trac
  #ranked .score{min-width:0}
  #ranked .tableWrap{max-width:100%;overflow-x:hidden}
 }
+
+/* S1 season board: dual ordering by contestant avatar or LLM vendor logo. */
+.s1-board{margin-top:4px}
+.s1-toggle{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel)}
+.s1-toggle button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:48px;padding:6px 14px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text-2);text-align:left;line-height:1.3;cursor:pointer;transition:border-color var(--hover),color var(--hover)}
+.s1-toggle button b{font-weight:560;font-size:14px;color:var(--text-1)}
+.s1-toggle button small{font-size:11px;color:var(--text-3);letter-spacing:.02em}
+.s1-toggle button:hover{border-color:var(--line-2)}
+.s1-toggle button[aria-pressed=true]{border-color:var(--line-hot);background:#0a1b14}
+.s1-toggle button[aria-pressed=true] b{color:var(--green)}
+.s1-toggle button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.s1-metrics{margin:0 0 20px}
+.s1-metric{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.s1-metric .s1-mc-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.s1-metric .s1-mc-top b{font-size:15px;font-weight:560}
+.s1-metric p{margin:0;font-size:12.5px;line-height:1.6}
+.s1-metric.s2{border-color:#5c4526}
+.s1-metric.s2:hover{border-color:var(--copper);box-shadow:0 0 24px var(--copper-glow)}
+.s1-metric .s1-more{margin-top:auto;padding-top:6px;display:inline-flex;align-items:center;gap:4px;color:var(--copper-hi);font-size:12px}
+.s1-metric .s1-more .icon{width:13px}
+.s1-tableWrap{max-height:none;max-width:100%;overflow-x:auto}
+.s1-table{white-space:normal;min-width:0}
+.s1-table td,.s1-table th{padding:12px 10px;font-size:13px;vertical-align:middle;line-height:1.45}
+.s1-table thead th{font-size:12px;letter-spacing:.02em}
+.s1-table tbody th{position:static;background:transparent}
+.s1-table tbody tr.s1-group th{position:static;background:#0d1518;border-bottom:1px solid var(--line-2);padding:10px 12px;text-align:left}
+.s1-table tbody tr.s1-group:hover>*{background:#0d1518}
+.s1-table th:nth-child(1),.s1-table td:nth-child(1){width:88px}
+.s1-table th:nth-child(3),.s1-table td:nth-child(3){width:136px}
+.s1-table th:nth-child(4),.s1-table td:nth-child(4){width:130px}
+.s1-table th:nth-child(5),.s1-table td:nth-child(5){width:150px}
+.s1-table th:nth-child(6),.s1-table td:nth-child(6){width:158px}
+.s1-ghead{display:flex;align-items:center;gap:12px;min-width:0}
+.s1-ava{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:#0f1c20;border:1px solid var(--line-2);color:var(--text-2);font:600 13px var(--mono)}
+.s1-ava img{width:100%;height:100%;object-fit:cover;display:block}
+.s1-vlogo{width:34px;height:34px;border-radius:8px;flex:none;display:grid;place-items:center;background:#0f1c20;border:1px solid var(--line-2);padding:5px}
+.s1-vlogo img{width:100%;height:100%;object-fit:contain;display:block}
+.s1-gname{display:flex;flex-direction:column;line-height:1.35;min-width:0}
+.s1-gname b{font-weight:560;font-size:14px;color:var(--text-1);overflow-wrap:anywhere}
+.s1-gname small{font-size:12px;color:var(--text-3);overflow-wrap:anywhere}
+.s1-gmeta{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-3);white-space:nowrap}
+.s1-rank{font:600 15px var(--mono);color:var(--green)}
+.s1-entry b{font-weight:560;font-size:13.5px}
+.s1-cohort{font-size:12px;color:var(--text-2);line-height:1.5;white-space:nowrap}
+.s1-drc{display:flex;flex-direction:column;gap:2px;min-width:82px}
+.s1-drc b{font:600 14px var(--mono)}
+.s1-drc small{font-size:11.5px}
+.s1-drc .bar{margin:5px 0 0;min-width:72px}
+.s1-time .num,.s1-tok .num{display:block;font:600 14px var(--mono)}
+.s1-time small,.s1-tok small{display:block;font-size:11.5px;color:var(--text-3);line-height:1.4;margin-top:2px}
+.chip.pilot{color:var(--info)}
+.s1-note{margin:14px 0 0;font-size:12.5px;line-height:1.7;color:var(--text-3);max-width:940px}
+.s1-detail-head{margin-top:64px}
+.s1-detail-note{margin:-4px 0 18px;max-width:900px;line-height:1.6}
+.s1-board .s1-metric p{color:var(--text-2)}
+/* S1 mobile cards */
+.s1-mcards .s1-mgroup{margin:0 0 18px}
+.s1-mcards .s1-ghead{padding:8px 2px 4px}
+.s1-card{margin:10px 0;padding:14px}
+.s1-card .row{align-items:flex-start;gap:8px;justify-content:space-between}
+.s1-card .s1-cohort{text-align:right}
+.s1-card .s1-crow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line-1);font-size:13px}
+.s1-card .s1-crow>span:first-child{color:var(--text-2);flex:none}
+.s1-card .s1-crow>span:last-child{text-align:right;min-width:0}
+.s1-card .s1-crow .s1-drc,.s1-card .s1-crow .s1-time,.s1-card .s1-crow .s1-tok{align-items:flex-end}
+.s1-card .s1-crow .s1-drc .bar{display:none}
+.s1-card .s1-crow .num{display:inline-block}
+.s1-card .s1-crow small{text-align:right}
+.ev-card .ev-sub{font-size:11.5px;color:var(--text-3);line-height:1.5}
+.ev-card .cap .chip{font-size:10px;padding:1px 5px;margin-right:4px;letter-spacing:.04em}
+.ev-card.s2 .cap{color:var(--copper-hi)}
+@media(max-width:960px){.s1-toggle button{padding:6px 12px}}
+@media(max-width:640px){.s1-toggle{width:100%}.s1-toggle button{flex:1;min-height:52px}}

@@ -1,5 +1,8 @@
 'use strict';
 const filters={cats:new Set(),tags:new Set(),tier:'',query:'',sort:0,dir:1};
+// S1 season board: 'human' groups by GitHub contestant (avatar), 'model' groups by LLM vendor (logo).
+let s1Mode='human';
+const S1_MODES=['human','model'];
 function solver(id){return id?D.solvers.find(r=>r.id===id):null}
 function hasJointScore(r){
  const m=r?.joint_pass;
@@ -56,7 +59,9 @@ function fmtTime(r){
 }
 function leaderboard(){
  const order=['canonical','clean','counterfactual'].filter(k=>Object.hasOwn(D.leaderboard.tracks,k));
- return pageHead(btn('unranked','efdp.html'))+`<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span><span id="metaSamples">${T('samplesLabel')} ${metric(D.meta.n_boards)}</span> · ${T('judge')} <span class="mono">${esc(D.meta.judge_version||'—')}</span> · ${T('unrankedNote')}</span><span>${T('cap')} ≤ ${D.meta.layer_cap??'—'} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
+ return pageHead(s1Toggle(),{eyebrow:T('s1Eyebrow'),h1:T('leaderboardH','h1'),desc:T('s1Desc','p','lead')})+s1Board()+
+ `<div class="row subhead s1-detail-head" id="detail"><h2>${T('detailTitle')}</h2></div>${T('detailS2Note','p','muted s1-detail-note')}`+
+ `<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span><span id="metaSamples">${T('samplesLabel')} ${metric(D.meta.n_boards)}</span> · ${T('judge')} <span class="mono">${esc(D.meta.judge_version||'—')}</span> · ${T('unrankedNote')}</span><span>${T('cap')} ≤ ${D.meta.layer_cap??'—'} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
  <div class="tabs">${order.map(k=>`<a href="#${k}">${T(k)}</a>`).join('')}</div>
  <div class="filters">
   ${cats.map(k=>`<button data-cat="${k}" class="${k}" aria-pressed="${filters.cats.has(k)}">${T(k)}</button>`).join('')}
@@ -67,6 +72,164 @@ function leaderboard(){
  </div>
  <div id="ranked" data-fx="calm" aria-live="polite"></div>
  <div class="notes">${T('tierHelp','p')}${T('costNote','p')+T('pns','p')}</div>`
+}
+// ---- S1 season board: DRC pass -> elapsed time -> token cost, dual ordering ----------
+function s1DrcOf(r){
+ const m=r?.drc_clean,n=r?.n_boards?.value;
+ if(!m||m.placeholder||m.value==null||!Number.isInteger(n)||n<=0)return null;
+ if(!Number.isInteger(m.value)||m.value<0||m.value>n)return null;
+ return {pass:m.value,n,rate:m.value/n};
+}
+function s1Num(m){return m&&!m.placeholder&&isNum(m.value)?m.value:null}
+function s1BuildRows(){
+ const rows=[];
+ for(const r of (D.leaderboard.tracks.canonical?.rows||[])){
+  if(!r.solver_id||r.degraded)continue;
+  const pending=Boolean(r.joint_pass?.placeholder||r.drc_clean?.placeholder||r.mean_route_time_s?.placeholder||r.api_tokens?.placeholder);
+  const tokens=pending?null:s1Num(r.api_tokens);
+  const time=pending?null:s1Num(r.mean_route_time_s);
+  rows.push({
+   id:r.solver_id,ident:s1Identity(r.solver_id),cohort:'D2',
+   n:r.n_boards?.placeholder||r.n_boards?.value==null?null:r.n_boards.value,
+   status:pending?'pending':'main',
+   drc:pending?null:s1DrcOf(r),time,tokens,
+   cost:tokens===0?0:(pending?null:s1Num(r.api_cost_usd)),
+   timeSplit:pending?null:(r.time_split||null)
+  });
+ }
+ for(const r of (D.leaderboard.tracks.counterfactual?.rows||[])){
+  if(!r.solver_id||r.degraded)continue;
+  const reference=r.verification==='reference';
+  const tokens=s1Num(r.api_tokens);
+  rows.push({
+   id:r.solver_id,ident:s1Identity(r.solver_id),cohort:r.solver_id==='pcbroute'?'D4b':'D4',
+   n:r.n_boards?.placeholder||r.n_boards?.value==null?null:r.n_boards.value,
+   status:reference?'reference':'pilot',
+   drc:s1DrcOf(r),time:s1Num(r.mean_route_time_s),tokens,
+   cost:tokens===0?0:s1Num(r.api_cost_usd),
+   timeSplit:r.time_split||null
+  });
+ }
+ // Only measured 9-board bank rows with valid DRC data take an S1 main-board rank (fail-closed otherwise).
+ const main=rows.filter(r=>r.cohort==='D2'&&r.status==='main'&&r.drc);
+ main.sort(s1Compare);
+ main.forEach((r,i)=>{r.rank=i+1});
+ return rows;
+}
+function s1Compare(a,b){
+ const ar=a.drc?a.drc.rate:-1,br=b.drc?b.drc.rate:-1;
+ if(br!==ar)return br-ar;
+ const at=a.time==null?Infinity:a.time,bt=b.time==null?Infinity:b.time;
+ if(at!==bt)return at-bt;
+ const ak=a.tokens==null?Infinity:a.tokens,bk=b.tokens==null?Infinity:b.tokens;
+ return ak-bk;
+}
+function s1OrderKey(r){
+ if(r.rank!=null)return [0,r.rank];
+ if(r.status==='pilot')return [1,-(r.drc?r.drc.rate:-1),r.time==null?Infinity:r.time,r.tokens==null?Infinity:r.tokens];
+ if(r.status==='reference')return [2,-(r.drc?r.drc.rate:-1)];
+ return [3,0];
+}
+function s1CmpKey(a,b){
+ for(let i=0;i<Math.max(a.length,b.length);i++){
+  const x=a[i]??-Infinity,y=b[i]??-Infinity;
+  if(x!==y)return x-y;
+ }
+ return 0;
+}
+function s1Groups(rows){
+ const map=new Map();
+ for(const r of rows){
+  const key=s1Mode==='model'
+   ?(r.ident.vendor?'v:'+r.ident.vendor.id:'__nomodel__')
+   :(r.ident.github?'g:'+String(r.ident.github).toLowerCase():'__unassigned__');
+  if(!map.has(key))map.set(key,{key,rows:[]});
+  map.get(key).rows.push(r);
+ }
+ const groups=Array.from(map.values());
+ for(const g of groups){
+  g.rows.sort((a,b)=>s1CmpKey(s1OrderKey(a),s1OrderKey(b)));
+  g.sortKey=s1OrderKey(g.rows[0]);
+ }
+ groups.sort((a,b)=>s1CmpKey(a.sortKey,b.sortKey));
+ return groups;
+}
+function s1GroupMeta(g){
+ const id=g.rows[0].ident;
+ if(s1Mode==='model'){
+  if(id.vendor){
+   const v=id.vendor;
+   return {name:v.name,sub:id.model||'',logo:v.logo||null,mark:v.mark||null};
+  }
+  return {name:t('s1NoModel'),sub:t('s1NoModelSub'),logo:null,mark:null};
+ }
+ if(id.github){
+  const a=S1_LOCAL_AVATARS[String(id.github).toLowerCase()];
+  const name=id.display||id.github;
+  return {name,sub:'@'+id.github,avatar:a?'assets/img/avatars/'+a+'.png':null,mark:String(name).slice(0,1).toUpperCase(),inHouse:Boolean(id.inHouse)};
+ }
+ return {name:t('s1NoContestant'),sub:t('s1UnassignedSub'),avatar:null,mark:null};
+}
+function s1GroupHead(g){
+ const m=s1GroupMeta(g);
+ const face=m.avatar?`<span class="s1-ava"><img src="${esc(m.avatar)}" width="34" height="34" alt="" loading="lazy"></span>`
+  :m.logo?`<span class="s1-vlogo"><img src="${esc(m.logo)}" width="24" height="24" alt="" loading="lazy"></span>`
+  :`<span class="s1-ava" aria-hidden="true">${esc(m.mark||'·')}</span>`;
+ const tag=m.inHouse?`<span class="chip reference">${esc(t('s1InHouse'))}</span>`:'';
+ const count=`<span>${g.rows.length} ${esc(t(g.rows.length===1?'s1EntryOne':'s1EntriesUnit'))}</span>`;
+ return `<div class="s1-ghead">${face}<div class="s1-gname"><b>${esc(m.name)}</b><small>${esc(m.sub||'—')}</small></div><span class="s1-gmeta">${tag}${count}</span></div>`;
+}
+function s1TimeSub(r){
+ const ts=r.timeSplit;
+ if(!ts||ts.all_n==null||ts.fail_n==null)return '';
+ return `<small class="muted">${esc(t('s1TimeSub').replace('{all}',ts.all_n).replace('{fail}',ts.fail_n))}</small>`;
+}
+function s1Cells(r){
+ const rank=r.rank!=null?`<b class="s1-rank">${r.rank}</b>`
+  :r.status==='pending'?`<span class="chip pending">${esc(t('s1Pending'))}</span>`
+  :r.status==='reference'?chip('reference')
+  :`<span class="chip pilot">${esc(t('s1Pilot'))}</span>`;
+ const entry=`<div class="s1-entry"><b>${esc(t(r.id))}</b></div>`;
+ const n=r.n!=null?r.n:'—';
+ const cohort=`<div class="s1-cohort"><b class="mono">${esc(r.cohort)}</b> · ${r.n!=null?`${n} ${esc(t(r.cohort==='D2'?'s1BoardsUnit':'s1VariantsUnit'))}`:'—'}</div>`;
+ const drc=r.drc
+  ?`<div class="s1-drc"><b>${r.drc.pass}/${r.drc.n}</b><small class="muted">${s1Pct(r.drc.rate)}</small>${bar(real(Math.round(r.drc.rate*1000)/10))}</div>`
+  :'<span class="num">—</span>';
+ const time=r.time!=null?`<div class="s1-time">${metric(mSec(r.time))}${s1TimeSub(r)}</div>`:'<span class="num">—</span>';
+ const tokSub=r.cost!=null&&r.cost>0?`<small class="muted">${metric(mUsd(r.cost))} ${esc(t('offpeak'))}</small>`
+  :r.tokens===0?`<small class="muted">${esc(t('s1LocalRun'))}</small>`:'';
+ const tok=r.tokens!=null?`<div class="s1-tok">${metric(mTok(r.tokens))}${tokSub}</div>`:'<span class="num">—</span>';
+ return {rank,entry,cohort,drc,time,tok};
+}
+function s1BoardHtml(){
+ const groups=s1Groups(s1BuildRows());
+ const head=['s1Rank','s1Entry','s1CohortCol','drc','time','s1MetricToken'].map(k=>`<th scope="col">${esc(t(k))}</th>`).join('');
+ const body=groups.map(g=>{
+  const gh=`<tr class="s1-group"><th colspan="6" scope="rowgroup">${s1GroupHead(g)}</th></tr>`;
+  return gh+g.rows.map(r=>{
+   const c=s1Cells(r);
+   return `<tr><th scope="row">${c.rank}</th><td>${c.entry}</td><td>${c.cohort}</td><td>${c.drc}</td><td>${c.time}</td><td>${c.tok}</td></tr>`;
+  }).join('');
+ }).join('');
+ const cards=groups.map(g=>`<div class="s1-mgroup">${s1GroupHead(g)}${g.rows.map(r=>{
+  const c=s1Cells(r);
+  return `<article class="panel rankcard s1-card"><div class="row"><span>${c.rank} · ${esc(t(r.id))}</span>${c.cohort}</div><div class="s1-crow"><span>${esc(t('drc'))}</span>${c.drc}</div><div class="s1-crow"><span>${esc(t('time'))}</span>${c.time}</div><div class="s1-crow"><span>${esc(t('s1MetricToken'))}</span>${c.tok}</div></article>`;
+ }).join('')}</div>`).join('');
+ return `<div class="tableWrap s1-tableWrap desktopRanks"><table class="s1-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><div class="mobileRanks s1-mcards">${cards}</div>`;
+}
+function s1Toggle(){
+ const modeBtn=m=>`<button type="button" data-s1-mode="${m}" aria-pressed="${s1Mode===m}"><b>${esc(t('s1Mode'+(m==='human'?'Human':'Model')))}</b><small>${esc(t('s1Mode'+(m==='human'?'Human':'Model')+'Sub'))}</small></button>`;
+ return `<div class="s1-toggle" role="group" ${label('s1ModeLabel')}>${modeBtn('human')}${modeBtn('model')}</div>`;
+}
+function s1Board(){
+ const metricCard=(badge,title,desc)=>`<div class="panel s1-metric"><div class="s1-mc-top"><span class="chip ${badge==='s2Badge'?'reference':'measured'}">${esc(t(badge))}</span><b>${esc(t(title))}</b></div><p class="muted">${esc(t(desc))}</p></div>`;
+ const cards=metricCard('s1Badge','s1MetricDrc','s1MetricDrcD')+metricCard('s1Badge','s1MetricTime','s1MetricTimeD')+metricCard('s1Badge','s1MetricToken','s1MetricTokenD')
+  +`<a class="panel s1-metric s2" href="efdp.html"><div class="s1-mc-top"><span class="chip reference">${esc(t('s2Badge'))}</span><b>${esc(t('s1S2Title'))}</b></div><p class="muted">${esc(t('s1MetricS2D'))}</p><small class="s1-more">${esc(t('s1S2More'))}${icon('arrow')}</small></a>`;
+ return `<section class="s1-board" id="s1" data-fx="calm" aria-label="${esc(t('s1Board'))}" data-i18n-attr="aria-label:s1Board">
+ <div class="grid four s1-metrics">${cards}</div>
+ <div id="s1Board">${s1BoardHtml()}</div>
+ ${T('s1Note','p','s1-note')}
+ </section>`;
 }
 function matches(r){
  const s=solver(r.solver_id),q=filters.query.toLowerCase().trim();
@@ -211,6 +374,16 @@ function updateRanks(){
  enhance($('#ranked'));
 }
 function initRanks(){
+ $$('[data-s1-mode]').forEach(b=>b.onclick=()=>{
+  const m=b.dataset.s1Mode;
+  if(!S1_MODES.includes(m)||m===s1Mode)return;
+  s1Mode=m;
+  $$('[data-s1-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.s1Mode===s1Mode)));
+  const host=$('#s1Board');
+  if(host){host.innerHTML=s1BoardHtml();enhance(host)}
+  const cur=$('[data-s1-mode="'+s1Mode+'"]');
+  if(cur&&typeof cur.focus==='function')cur.focus({preventScroll:true});
+ });
  $('#query').oninput=e=>{filters.query=e.target.value;updateRanks()};
  $('#tiers').onchange=e=>{filters.tier=e.target.value;updateRanks()};
  $('.filters').onclick=e=>{
