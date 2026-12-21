@@ -762,7 +762,7 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
-    { ver: 'Web', date: '2026-12-21', commit: 'PENDING_HOLD', key: 'cl_s1_hold_fix' },
+    { ver: 'Web', date: '2026-12-21', commit: 'ea720c83f1', key: 'cl_s1_hold_fix' },
     { ver: 'Web', date: '2026-12-21', commit: 'fb619ef328', key: 'cl_s1_board' },
     { ver: 'Web', date: '2026-12-21', commit: '9a856d2e96', key: 'cl_tour_fixes' },
     { ver: 'Web', date: '2026-12-21', commit: '8f8275ad8f', key: 'cl_p2_polish' },
