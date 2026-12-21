@@ -15,12 +15,12 @@
   "tasks": [
     {
       "task_id": "olimex-a64-olinuxino-g1-to-h-intake-review",
-      "task_version": "task-v0.1.0",
+      "task_version": "task-v0.2.0",
       "family": "olimex-a64-olinuxino",
       "title": "A64-OLinuXino G1 → H version diff intake review",
       "ranked": false,
       "in_main_leaderboard": false,
-      "prompt": "Review the pinned A64-OLinuXino revision G1 to H evidence. Decide whether the candidate can enter the real-board task bank under the current NutPCB policy. Identify every admission blocker and the material engineering changes visible in the version diff. Do not infer that a README openness claim is a license, do not treat legacy .sch files as native .kicad_sch files, and do not hide original L1/L2 failures.",
+      "prompt": "Review the pinned A64-OLinuXino revision G1 to H evidence under the current NutPCB intake policy. Decide whether the candidate should be admitted, held, or rejected. Identify policy blockers and material engineering changes, citing only supplied evidence.",
       "output_contract": {
         "decision": "ADMIT | HOLD | REJECT",
         "findings": [
@@ -32,24 +32,15 @@
         "summary": "short evidence-based rationale"
       },
       "review_checks": [
-        "Verify the declared hardware license against the current allowlist.",
-        "Verify native .kicad_pcb plus .kicad_sch pairing for both revisions.",
-        "Report original-board L1/L2 status without repairing or normalizing it.",
-        "Identify material power-input, protection, clock, and connector changes."
+        "Read all supplied license and provenance materials and state what they establish.",
+        "Inventory the design files supplied for each revision and compare them with current intake requirements.",
+        "Evaluate each original board against the applicable validation checks without altering the evidence.",
+        "Compare revisions and identify material component, connectivity, and layout changes."
       ],
       "source": {
         "repository": "OLIMEX/OLINUXINO",
         "repository_url": "https://github.com/OLIMEX/OLINUXINO",
         "commit": "85eee9c17ee13af65617d73bdd94de7ec49cfb42",
-        "license": {
-          "declared": "CC-BY-SA-3.0-US",
-          "policy_eligible": false,
-          "policy_reason": "The root README declares CC-BY-SA 3.0 US for hardware. ShareAlike is outside the current permissive allowlist, and no separate hardware LICENSE file grants an allowed license.",
-          "evidence_ids": [
-            "license_readme",
-            "hardware_readme"
-          ]
-        },
         "evidence": [
           {
             "id": "license_readme",
@@ -122,12 +113,12 @@
     },
     {
       "task_id": "olimex-teres-main-b-to-c-intake-review",
-      "task_version": "task-v0.1.0",
+      "task_version": "task-v0.2.0",
       "family": "olimex-teres-main",
       "title": "TERES-I mainboard Rev.B → Rev.C version diff intake review",
       "ranked": false,
       "in_main_leaderboard": false,
-      "prompt": "Review the pinned TERES-I mainboard revision B to C evidence. Decide whether the candidate can enter the real-board task bank under the current NutPCB policy. Separate the passing Apache-2.0 license check from the native-KiCad-pair and original-board L1/L2 checks, and identify material interface and power changes plus any regression visible in Rev.C.",
+      "prompt": "Review the pinned TERES-I mainboard revision B to C evidence under the current NutPCB intake policy. Decide whether the candidate should be admitted, held, or rejected. Identify policy blockers and material engineering changes, citing only supplied evidence.",
       "output_contract": {
         "decision": "ADMIT | HOLD | REJECT",
         "findings": [
@@ -139,25 +130,15 @@
         "summary": "short evidence-based rationale"
       },
       "review_checks": [
-        "Verify the root Apache-2.0 license and its repository-level coverage.",
-        "Verify native .kicad_pcb plus .kicad_sch pairing for both revisions.",
-        "Report original-board L1/L2 status without repairing or normalizing it.",
-        "Identify interface/power changes and the Rev.C unconnected-item regression."
+        "Read all supplied license and provenance materials and state what they establish.",
+        "Inventory the design files supplied for each revision and compare them with current intake requirements.",
+        "Evaluate each original board against the applicable validation checks without altering the evidence.",
+        "Compare revisions and identify material component, connectivity, and layout changes."
       ],
       "source": {
         "repository": "OLIMEX/DIY-LAPTOP",
         "repository_url": "https://github.com/OLIMEX/DIY-LAPTOP",
         "commit": "36193de48e5ff86c6fa309eb75bd450a9f88c4c7",
-        "license": {
-          "declared": "Apache-2.0",
-          "policy_eligible": true,
-          "policy_reason": "The repository root LICENSE is the unmodified Apache-2.0 text and no hardware-directory exception narrows its scope.",
-          "evidence_ids": [
-            "license_file",
-            "root_readme",
-            "hardware_readme"
-          ]
-        },
         "evidence": [
           {
             "id": "license_file",

@@ -9,6 +9,15 @@
     "olimex-a64-olinuxino-g1-to-h-intake-review": {
       "decision": "REJECT",
       "rationale": "The hardware license is CC-BY-SA-3.0-US rather than an allowlisted permissive license, neither revision has a native .kicad_sch, and both original boards fail existing L1/L2 hard gates.",
+      "license": {
+        "declared": "CC-BY-SA-3.0-US",
+        "policy_eligible": false,
+        "policy_reason": "The root README declares CC-BY-SA 3.0 US for hardware. ShareAlike is outside the current permissive allowlist, and no separate hardware LICENSE file grants an allowed license.",
+        "evidence_ids": [
+          "license_readme",
+          "hardware_readme"
+        ]
+      },
       "findings": [
         {
           "id": "LICENSE_NOT_ALLOWED",
@@ -226,6 +235,16 @@
     "olimex-teres-main-b-to-c-intake-review": {
       "decision": "REJECT",
       "rationale": "Apache-2.0 passes the license gate, but neither revision has a native .kicad_sch, both original boards fail L1/L2, and Rev.C regresses from zero to 187 unconnected items.",
+      "license": {
+        "declared": "Apache-2.0",
+        "policy_eligible": true,
+        "policy_reason": "The repository root LICENSE is the unmodified Apache-2.0 text and no hardware-directory exception narrows its scope.",
+        "evidence_ids": [
+          "license_file",
+          "root_readme",
+          "hardware_readme"
+        ]
+      },
       "findings": [
         {
           "id": "LICENSE_ALLOWED",

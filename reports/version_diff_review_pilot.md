@@ -70,7 +70,7 @@ No electrical specification was supplied. L3 therefore remains `INDETERMINATE`; 
 
 ## Pilot mechanics
 
-Public inputs live in `data/version_diff_review/tasks.json`; the withheld oracle and measurements live in `data/version_diff_review/oracle.json`. Each task asks for `ADMIT`, `HOLD`, or `REJECT`, structured finding IDs, and evidence IDs.
+Public task inputs live in `data/version_diff_review/tasks.json`. The reference oracle and measurements are committed in `data/version_diff_review/oracle.json` for reproducible local validation and scoring, but are not included in materialized review packets (`oracle_included=false`). They are **not access-controlled or hidden from repository readers**; any solver deployment that requires answer confidentiality must define separate access controls. Each task asks for `ADMIT`, `HOLD`, or `REJECT`, structured finding IDs, and evidence IDs.
 
 The deterministic scorer awards:
 

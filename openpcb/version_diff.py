@@ -112,15 +112,8 @@ def validate_bank(bank: dict[str, Any], oracle: dict[str, Any]) -> None:
             raise ValueError(f"{where}.source.repository is required")
         if not _COMMIT_RE.fullmatch(source.get("commit", "")):
             raise ValueError(f"{where}.source.commit must be a full 40-hex commit")
-        license_info = source.get("license")
-        if not isinstance(license_info, dict):
-            raise ValueError(f"{where}.source.license is required")
-        if not isinstance(license_info.get("declared"), str) or not license_info["declared"]:
-            raise ValueError(f"{where}.source.license.declared is required")
-        if not isinstance(license_info.get("policy_eligible"), bool):
-            raise ValueError(f"{where}.source.license.policy_eligible must be boolean")
-        if license_info["policy_eligible"] and license_info["declared"] not in ALLOWED_LICENSES:
-            raise ValueError(f"{where} declares a non-allowlisted license as policy-eligible")
+        if "license" in source:
+            raise ValueError(f"{where}.source must not contain license assessments; keep them in the oracle")
         evidence = source.get("evidence")
         if not isinstance(evidence, list) or not evidence:
             raise ValueError(f"{where}.source.evidence must contain pinned evidence files")
@@ -190,6 +183,26 @@ def validate_bank(bank: dict[str, Any], oracle: dict[str, Any]) -> None:
     for task_id, expected in expected_tasks.items():
         if not isinstance(expected, dict) or expected.get("decision") not in ALLOWED_DECISIONS:
             raise ValueError(f"{task_id}: invalid expected decision")
+        license_info = expected.get("license")
+        if not isinstance(license_info, dict):
+            raise ValueError(f"{task_id}: oracle license assessment is required")
+        if not isinstance(license_info.get("declared"), str) or not license_info["declared"]:
+            raise ValueError(f"{task_id}: oracle license declaration is required")
+        if not isinstance(license_info.get("policy_eligible"), bool):
+            raise ValueError(f"{task_id}: oracle license policy_eligible must be boolean")
+        if not isinstance(license_info.get("policy_reason"), str) or not license_info["policy_reason"].strip():
+            raise ValueError(f"{task_id}: oracle license policy_reason is required")
+        if license_info["policy_eligible"] and license_info["declared"] not in ALLOWED_LICENSES:
+            raise ValueError(f"{task_id} declares a non-allowlisted license as policy-eligible")
+        license_evidence = license_info.get("evidence_ids")
+        if (
+            not isinstance(license_evidence, list)
+            or not license_evidence
+            or not all(isinstance(item, str) and item for item in license_evidence)
+            or len(license_evidence) != len(set(license_evidence))
+            or not set(license_evidence) <= evidence_by_task[task_id]
+        ):
+            raise ValueError(f"{task_id}: oracle license evidence_ids must be unique known evidence ids")
         findings = expected.get("findings")
         if not isinstance(findings, list) or not findings:
             raise ValueError(f"{task_id}: expected findings must be non-empty")

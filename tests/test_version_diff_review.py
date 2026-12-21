@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from hashlib import sha256
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -60,12 +61,15 @@ class VersionDiffBankTests(unittest.TestCase):
         by_id = {task["task_id"]: task for task in self.bank["tasks"]}
         olinuxino = by_id["olimex-a64-olinuxino-g1-to-h-intake-review"]
         teres = by_id["olimex-teres-main-b-to-c-intake-review"]
-        self.assertEqual(olinuxino["source"]["license"]["declared"], "CC-BY-SA-3.0-US")
-        self.assertIs(olinuxino["source"]["license"]["policy_eligible"], False)
-        self.assertEqual(teres["source"]["license"]["declared"], "Apache-2.0")
-        self.assertIs(teres["source"]["license"]["policy_eligible"], True)
+        expected_olinuxino = self.oracle["tasks"][olinuxino["task_id"]]
+        expected_teres = self.oracle["tasks"][teres["task_id"]]
+        self.assertEqual(expected_olinuxino["license"]["declared"], "CC-BY-SA-3.0-US")
+        self.assertIs(expected_olinuxino["license"]["policy_eligible"], False)
+        self.assertEqual(expected_teres["license"]["declared"], "Apache-2.0")
+        self.assertIs(expected_teres["license"]["policy_eligible"], True)
         for task in (olinuxino, teres):
             expected = self.oracle["tasks"][task["task_id"]]
+            self.assertNotIn("license", task["source"])
             self.assertEqual(expected["decision"], "REJECT")
             self.assertEqual(expected["file_inventory"]["native_kicad_schematic_count"], 0)
             self.assertIs(expected["file_inventory"]["native_pair_complete"], False)
@@ -105,12 +109,27 @@ class VersionDiffBankTests(unittest.TestCase):
         bank["tasks"][1]["family"] = bank["tasks"][0]["family"]
         with self.assertRaisesRegex(ValueError, "Duplicate independent family"):
             validate_bank(bank, self.oracle)
-        bank = deepcopy(self.bank)
-        bank["tasks"][0]["source"]["license"] = {
-            "declared": "CC-BY-SA-3.0-US",
-            "policy_eligible": True,
-        }
+        oracle = deepcopy(self.oracle)
+        oracle["tasks"]["olimex-a64-olinuxino-g1-to-h-intake-review"]["license"]["policy_eligible"] = True
         with self.assertRaisesRegex(ValueError, "non-allowlisted"):
+            validate_bank(self.bank, oracle)
+
+    def test_public_tasks_do_not_leak_license_assessments_or_answer_spoilers(self):
+        public_text = json.dumps(self.bank, ensure_ascii=False)
+        for forbidden in ("CC-BY-SA-3.0-US", "Apache-2.0", "policy_eligible", "policy_reason"):
+            self.assertNotIn(forbidden, public_text)
+        for task in self.bank["tasks"]:
+            self.assertNotIn("license", task["source"])
+            prompt_checks = " ".join([task["prompt"], *task["review_checks"]]).lower()
+            for forbidden in ("passing", "legacy", "regression", "187", "zero .kicad_sch"):
+                self.assertNotIn(forbidden, prompt_checks)
+
+    def test_public_source_license_assessment_is_rejected(self):
+        bank = deepcopy(self.bank)
+        bank["tasks"][0]["source"]["license"] = deepcopy(
+            self.oracle["tasks"][bank["tasks"][0]["task_id"]]["license"]
+        )
+        with self.assertRaisesRegex(ValueError, "keep them in the oracle"):
             validate_bank(bank, self.oracle)
 
     def test_oracle_must_cover_exactly_the_public_tasks(self):
