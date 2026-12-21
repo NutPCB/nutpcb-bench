@@ -49,6 +49,7 @@ header [data-tip]:after{top:100%!important;bottom:auto!important}
 .bar i{width:var(--high);opacity:.32}
 .bar.copper:after{position:absolute;content:'';height:9px;width:2px;top:-2px;left:var(--low);background:var(--bc)}
 .tableWrap{overflow:auto;padding:0;max-height:72vh;scrollbar-width:thin;scrollbar-color:#344941 var(--bg-1)}
+@media(max-width:720px),(pointer:coarse){.tableWrap{max-height:none}}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;white-space:nowrap;text-align:left}
 td,th{padding:15px 14px;border-bottom:1px solid var(--line-2);font-weight:400}
 th{font-weight:560;font-size:14px}
