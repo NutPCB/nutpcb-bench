@@ -8,7 +8,7 @@ This MIT License applies to the original Python code, scripts, reports, static
 leaderboard assets, and self-authored KiCad validation/counterfactual/showcase
 fixtures created in this repository. External tools and third-party datasets
 referenced by the audit scripts are governed by their respective licenses; see
-THIRD_PARTY_NOTICES.md.
+the provenance and license ledger below.
 
 Below is the provenance and license ledger for external tools and datasets referenced during local evaluation:
 

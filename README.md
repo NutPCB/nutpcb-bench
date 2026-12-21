@@ -60,7 +60,7 @@ Re-evaluating the historical `v0.2.2` D2, D4, and D4b boards unmodified under `e
 
 ## Quick Start
 
-Run from the repository root using Python 3.12 and `uv`. Offline unit tests and the static preview site require neither Docker nor Freerouting.
+Run from the repository root using Python 3.12 and `uv` (or a standard-library venv if you do not have `uv` — see the note after the first command block). Offline unit tests and the static preview site require neither Docker nor Freerouting.
 
 ### 1. Setup & Offline Checks
 
@@ -70,6 +70,14 @@ uv pip install --python .venv/bin/python -r requirements.lock.txt
 uv pip install --python .venv/bin/python --no-deps -e .
 .venv/bin/python -m unittest discover -s tests -p 'test_reproduction.py'
 .venv/bin/python scripts/06_build_leaderboard.py
+```
+
+No `uv`? The standard-library venv works as a drop-in for the three setup lines (verified on Python 3.13.12); every later command already calls `.venv/bin/python`, so nothing else changes:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.lock.txt
+.venv/bin/python -m pip install --no-deps -e .
 ```
 
 ### 2. Live Judge & Regression Suite (Pinned KiCad 9.0.9 Container)
