@@ -1,0 +1,65 @@
+{
+  "schema": "s1-tiers-v1",
+  "cohort": "D2 canonical baseline",
+  "source": "results/02_router_ceiling.json",
+  "judge": "electrical-judge-v0.3.0",
+  "difficulties": [
+    {
+      "id": "entry",
+      "tier": "T1_Simple",
+      "n": 4
+    },
+    {
+      "id": "intermediate",
+      "tier": "T2_Medium",
+      "n": 3
+    },
+    {
+      "id": "challenge",
+      "tier": "T3_Hard",
+      "n": 2
+    }
+  ],
+  "rows": {
+    "freerouting": {
+      "entry": {
+        "n": 4,
+        "pass": 2,
+        "mean_route_time_s": 5.153,
+        "tokens": 0
+      },
+      "intermediate": {
+        "n": 3,
+        "pass": 0,
+        "mean_route_time_s": 3.107,
+        "tokens": 0
+      },
+      "challenge": {
+        "n": 2,
+        "pass": 0,
+        "mean_route_time_s": 3.354,
+        "tokens": 0
+      }
+    },
+    "kct_negotiated": {
+      "entry": {
+        "n": 4,
+        "pass": 0,
+        "mean_route_time_s": 18.043,
+        "tokens": 0
+      },
+      "intermediate": {
+        "n": 3,
+        "pass": 0,
+        "mean_route_time_s": 13.964,
+        "tokens": 0
+      },
+      "challenge": {
+        "n": 2,
+        "pass": 0,
+        "mean_route_time_s": 41.077,
+        "tokens": 0
+      }
+    }
+  }
+}

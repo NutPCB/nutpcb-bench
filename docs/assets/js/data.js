@@ -720,18 +720,20 @@ function adaptFromDataJson(raw) {
     shorts: mCount(0)
   };
 
+  const reproSteps = [
+    { command: `docker pull --platform linux/amd64 ${metaRaw.kicad_image || 'kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729'}`, placeholder: false },
+    { command: 'uv venv --python 3.12 .venv\nuv pip install --python .venv/bin/python -r requirements.lock.txt\nuv pip install --python .venv/bin/python --no-deps -e .\n.venv/bin/python -c "from pathlib import Path; from openpcb.router_inputs import prepare_inputs; prepare_inputs(Path.cwd(), fetch=True)"', placeholder: false },
+    { command: '.venv/bin/python -m openpcb.routers --fetch-freerouting\n.venv/bin/python -m openpcb.routers --verify-freerouting\n.venv/bin/python scripts/03_judge_validation.py\n.venv/bin/python scripts/04_signature_counterfactual_v030.py\n.venv/bin/python scripts/08_human_oracle_funnel.py\n.venv/bin/python scripts/02_router_ceiling.py --fetch-inputs --output-json data/samples/repro_runs/02_router_ceiling.json', placeholder: false },
+    { command: '.venv/bin/python -m unittest tests/test_reproduction.py tests/test_source_pilot.py tests/test_judge_v030.py -v\n.venv/bin/python tests/test_determinism_and_redlines.py', placeholder: false }
+  ];
+  reproSteps.forEach(s => { s.commandWin = s.command.replace(/\.venv\/bin\/python/g, '.venv\\Scripts\\python.exe'); });
   const repro = {
     toolchain: [
       { name: 'KiCad', version: kicadVer, note: 'tool1' },
       { name: 'Freerouting CLI', version: frVer, note: 'tool2' },
       { name: 'kct', version: kctVer, note: 'tool3' }
     ],
-    steps: [
-      { command: `docker pull --platform linux/amd64 ${metaRaw.kicad_image || 'kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729'}`, placeholder: false },
-      { command: 'uv venv --python 3.12 .venv\nuv pip install --python .venv/bin/python -r requirements.lock.txt\nuv pip install --python .venv/bin/python --no-deps -e .\n.venv/bin/python -c "from pathlib import Path; from openpcb.router_inputs import prepare_inputs; prepare_inputs(Path.cwd(), fetch=True)"', placeholder: false },
-      { command: '.venv/bin/python -m openpcb.routers --fetch-freerouting\n.venv/bin/python -m openpcb.routers --verify-freerouting\n.venv/bin/python scripts/03_judge_validation.py\n.venv/bin/python scripts/04_signature_counterfactual_v030.py\n.venv/bin/python scripts/08_human_oracle_funnel.py\n.venv/bin/python scripts/02_router_ceiling.py --fetch-inputs --output-json data/samples/repro_runs/02_router_ceiling.json', placeholder: false },
-      { command: '.venv/bin/python -m unittest tests/test_reproduction.py tests/test_source_pilot.py tests/test_judge_v030.py -v\n.venv/bin/python tests/test_determinism_and_redlines.py', placeholder: false }
-    ],
+    steps: reproSteps,
     deliverables: (raw.reproducibility_index || []).map(item => {
       const key = String(item.deliverable || '').split(':')[0].trim();
       const id = key === 'D4-v0.3' ? 'D4c' : key;
@@ -917,6 +919,7 @@ async function loadSite() {
   const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
   const needBoards=page==='leaderboard';
   const boards=needBoards?loadBoards().catch(()=>[]):[];
+  const tiers=needBoards?fetchJson('./data/s1-tiers.json').catch(()=>null):null;
   D=adaptFromDataJson(await primary);
   if(catalog){
     const data=await catalog;
@@ -927,6 +930,8 @@ async function loadSite() {
   if(needBoards){
     const rawBoards=await boards;
     if(page==='leaderboard')enrichLeaderboardFromBoards(D,rawBoards);
+    const rawTiers=await tiers;
+    D.s1Tiers=rawTiers&&rawTiers.schema==='s1-tiers-v1'&&Array.isArray(rawTiers.difficulties)&&rawTiers.rows&&typeof rawTiers.rows==='object'?rawTiers:null;
   }
   document.dispatchEvent(new CustomEvent('opb:data-ready',{detail:D}));
 }

@@ -505,7 +505,7 @@ body[data-page=challenges] .target strong{font-size:36px}
 body[data-page=index] main,body[data-page=challenges] main{z-index:auto}
 body[data-page=index] #fx,body[data-page=challenges] #fx{z-index:1}
 body[data-page=index] :is(.hero-board,.hero-below,footer){position:relative;z-index:2}
-body[data-page=challenges] :is(.challenge-head>*,.workbench,#routing-tasks,.tracks,.entry-panel,footer){position:relative;z-index:2}
+body[data-page=challenges] :is(.challenge-head>*,.workbench,#routing-tasks,.glossary,.tracks,.entry-panel,footer){position:relative;z-index:2}
 /* Second-screen EFDP evidence band on the home page */
 .hero-below{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0 0 12px}
 .ev-card{display:flex;flex-direction:column;gap:6px;padding:16px 18px;min-width:0}
@@ -633,3 +633,92 @@ body[data-page=challenges] :is(.challenge-head>*,.workbench,#routing-tasks,.trac
 .ev-card.s2 .cap{color:var(--copper-hi)}
 @media(max-width:960px){.s1-toggle button{padding:6px 12px}}
 @media(max-width:640px){.s1-toggle{width:100%}.s1-toggle button{flex:1;min-height:52px}}
+
+/* S1 multi-board view switcher (metric boards + difficulty boards) */
+.s1-viewbar{display:flex;flex-wrap:wrap;gap:10px 14px;margin:0 0 10px}
+.s1-vgroup{display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;padding:4px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);min-width:0}
+.s1-vgroup>.cap{align-self:center;padding:0 8px;font-size:11px;color:var(--text-3)}
+.s1-vbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:48px;padding:6px 12px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text-2);text-align:left;line-height:1.3;cursor:pointer;transition:border-color var(--hover),color var(--hover);min-width:0}
+.s1-vbtn b{font-weight:560;font-size:13.5px;color:var(--text-1);white-space:nowrap}
+.s1-vbtn small{font-size:10.5px;color:var(--text-3);letter-spacing:.02em;white-space:normal}
+.s1-vbtn:hover{border-color:var(--line-2)}
+.s1-vbtn[aria-pressed=true]{border-color:var(--line-hot);background:#0a1b14}
+.s1-vbtn[aria-pressed=true] b{color:var(--green)}
+.s1-vbtn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.s1-viewdesc{margin:0 0 16px;font-size:12.5px;line-height:1.65;color:var(--text-2);max-width:940px}
+@media(max-width:640px){
+ .s1-viewbar{gap:8px}
+ .s1-vgroup{width:100%}
+ .s1-vbtn{flex:1 1 calc(50% - 4px)}
+ .s1-vbtn b{white-space:normal}
+}
+/* Task-bank shelf: PCB render, categories and search (challenges + data pages) */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.rt-shelf{margin:18px 0 8px;padding:14px 16px;border:1px solid var(--line-2);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;gap:10px;min-width:0}
+.rt-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-width:0}
+.rt-search{position:relative;flex:1 1 240px;min-width:0;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--line-2);border-radius:8px;background:#060b0a;color:var(--text-3)}
+.rt-search .icon{width:16px;height:16px;flex:none}
+.rt-search input{flex:1;min-width:0;width:100%;height:40px;border:0;background:transparent;color:var(--text-1);font:13px var(--mono);outline:none}
+.rt-search:focus-within{border-color:var(--green)}
+.rt-count{font:12px var(--mono);color:var(--text-2);white-space:nowrap}
+.rt-filters{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.rt-catbtn{min-height:36px;padding:0 12px;border:1px solid var(--line-2);border-radius:999px;background:var(--bg-1);color:var(--text-2);font-size:12.5px;line-height:1.2;cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left;transition:border-color var(--hover),color var(--hover)}
+.rt-catbtn:hover{border-color:var(--green-dim);color:var(--text-1)}
+.rt-catbtn[aria-pressed=true]{color:var(--green);border-color:var(--line-hot);background:#0a1b14}
+.rt-catbtn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.rt-empty{margin:2px 0 0;font-size:13px;color:var(--text-2)}
+.rt-group h3{font-size:18px;color:var(--copper-hi);margin:28px 0 14px}
+.rt-head{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rt-tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0}
+.rt-cat{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid var(--line-2);border-radius:999px;font:11.5px var(--mono);color:var(--text-2);background:#08130e;max-width:100%}
+.rt-cat.lvl{color:var(--green);border-color:var(--line-hot)}
+.rt-cat.fab{color:var(--copper-hi);border-color:#604026}
+.rt-thumb{width:100%;aspect-ratio:4/3;margin:0 0 14px;border:1px solid var(--line-2);border-radius:8px;background:#07120d;overflow:hidden;display:grid;place-items:center}
+.rt-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.rt-thumb.noimg::after{content:'PCB';font:600 13px var(--mono);letter-spacing:.14em;color:var(--text-3)}
+.rt-card h4{margin-top:4px}
+.rt-card dl{margin-top:0}
+/* On-site glossary (L1-L4, structural reference, Naive, S1/S2 boundary) */
+.glossary{scroll-margin-top:var(--nav);padding-block:40px 8px}
+.glossary .row{margin-bottom:8px}
+.glossary h2{font-size:clamp(20px,2.2vw,26px)}
+.gl-grid{margin-top:16px}
+.gl-card{padding:16px 18px;min-width:0}
+.gl-card h3{font-size:15px;color:var(--copper-hi);margin:0 0 6px;line-height:1.4}
+.gl-card p{margin:0;font-size:13px;line-height:1.65;color:var(--text-2);max-width:none}
+.gl-link{display:inline-block;margin-left:4px;min-height:0}
+/* Reproduction platform switch (Linux/macOS vs Windows) */
+.plat-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:18px 0 8px}
+.plat-toggle{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);max-width:100%}
+.plat-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:48px;padding:6px 14px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text-2);text-align:left;line-height:1.3;cursor:pointer;min-width:0}
+.plat-btn b{font-weight:560;font-size:14px;color:var(--text-1)}
+.plat-btn small{font-size:11px;color:var(--text-3);letter-spacing:.02em}
+.plat-btn:hover{border-color:var(--line-2)}
+.plat-btn[aria-pressed=true]{border-color:var(--line-hot);background:#0a1b14}
+.plat-btn[aria-pressed=true] b{color:var(--green)}
+.plat-btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.plat-note{margin:0 0 6px;font-size:12.5px;line-height:1.65;color:var(--text-3);max-width:900px}
+@media(max-width:640px){.plat-toggle{width:100%}.plat-btn{flex:1;min-height:52px}}
+/* Data page bank: PCB thumbnails + shelf */
+.bank-group h3{font-size:17px;color:var(--copper-hi);margin:26px 0 10px}
+.bank-board{display:flex;align-items:center;gap:10px;min-width:0}
+.bank-board-txt{min-width:0;overflow-wrap:anywhere}
+.bank-thumb{width:88px;flex:none;aspect-ratio:4/3;border:1px solid var(--line-2);border-radius:6px;background:#07120d;overflow:hidden;display:grid;place-items:center}
+.bank-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.bank-thumb.noimg::after{content:'PCB';font:600 10px var(--mono);letter-spacing:.1em;color:var(--text-3)}
+.bankTable th:nth-child(1),.bankTable td:nth-child(1){width:26%}
+.bankTable th:nth-child(2),.bankTable td:nth-child(2){width:14%}
+.bankTable th:nth-child(3),.bankTable td:nth-child(3){width:22%}
+.bankTable th:nth-child(4),.bankTable td:nth-child(4){width:13%}
+.bankTable th:nth-child(5),.bankTable td:nth-child(5){width:25%}
+@media(max-width:720px){
+ .bankTable .bank-board{gap:12px}
+ .bank-thumb{width:96px}
+ .rt-shelf{padding:12px}
+ .rt-catbtn{min-height:44px}
+}
+/* Solvers page: diagrams removed, text + roster only */
+.solverIntro{padding:4px 0}
+@media(max-width:640px){
+ .rt-search input{height:44px}
+}

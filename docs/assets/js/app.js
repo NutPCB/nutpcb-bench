@@ -34,9 +34,10 @@ function head(){
  ${cfg.REPO_URL?`<a class="repo" href="${cfg.REPO_URL}" target="_blank" rel="noopener noreferrer" ${label('repo')} data-tip="GitHub"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.08c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.58 1.2 3.2.92.1-.71.38-1.2.69-1.48-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.6 10.6 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.22 2.63.11 2.91a4.3 4.3 0 0 1 1.13 2.95c0 4.23-2.57 5.16-5.02 5.43.4.34.74 1.01.74 2.04v3.05c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>`:''}
  <button id="burger" aria-controls="nav" aria-expanded="false" ${label('menu')}>${icon('menu')}</button></div></div>`;
  const m=D.meta;
+ const kicadMin=typeof m.kicad_version==='string'&&/^\d+\.\d+/.test(m.kicad_version)?m.kicad_version.match(/^\d+\.\d+/)[0]:null;
  $('footer').innerHTML=`<div class="wrap"><div class="footgrid"><div><a class="brand" href="index.html">NutPCB</a> <small class="former">formerly OpenPCB Bench</small>${T('motto','p')}<a class="link" href="${cfg.REPO_URL}/blob/main/SUBMISSIONS.md" target="_blank" rel="noopener noreferrer">${T('submissions')}${icon('ext')}</a></div><nav>${nav()}</nav><div>${T('footerGuide','p')}${btn('challenges','challenges.html')}</div></div>
  <p class="boundary">${T('footBoundary')}</p>
- <small class="versions">${esc(typeof m.bench_version==='string'&&m.bench_version?m.bench_version.replace(/^openpcb-/i,'NutPCB '):'—')} · ${esc(m.judge_version||'—')} · KiCad ${esc(m.kicad_version||'—')} · Freerouting ${esc(D.repro.toolchain[1]?.version||'—')} · kct ${esc(D.repro.toolchain[2]?.version||'—')} · ${T('pastJudge')} ${esc(D.raw?.llm_agent_pilot?.judge_version||'—')} · build ${esc(m.build_date||'—')}</small></div>`
+ <small class="versions">${esc(typeof m.bench_version==='string'&&m.bench_version?m.bench_version.replace(/^openpcb-/i,'NutPCB '):'—')} · ${esc(m.judge_version||'—')} · KiCad ≥ ${esc(kicadMin||'—')} · Freerouting ${esc(D.repro.toolchain[1]?.version||'—')} · kct ${esc(D.repro.toolchain[2]?.version||'—')} · ${T('pastJudge')} ${esc(D.raw?.llm_agent_pilot?.judge_version||'—')} · build ${esc(m.build_date||'—')}</small></div>`
 }
 function pageHead(extra='',ov={}){
  const eyebrow=ov.eyebrow??(page==='efdp'?T('auditCap'):'NutPCB &nbsp; / &nbsp; '+T(page));
@@ -70,74 +71,6 @@ function flow(keys,loop=false){
  ${loop?`<path d="M324 65V35L306 17H54L36 35V65M28 55L36 65L44 55" stroke="#d98a4e" fill="none"/>`:`<g transform="translate(224 7) scale(1.4)" fill="none" stroke="#9fb3a9" stroke-width="1.6"><path d="${icons.cloud}"/></g>`}
  <path d="M${w/keys.length/2} ${y}H${w-w/keys.length/2}" stroke="#2b5942"/><path d="M${w/keys.length/2} ${y}H${w-w/keys.length/2}" class="moving"/>
  ${keys.map((k,i)=>`<g transform="translate(${w/keys.length*(i+.5)} ${y})"><circle r="10" fill="#07120d" stroke="#39ff88"/><circle r="4" fill="#d98a4e"/><text y="36" fill="#e6f1ea" font-size="${loop?12:16}" text-anchor="middle" data-i18n="${k}">${t(k)}</text></g>`).join('')}</svg>`
-}
-// Concept animation 1: Two responsive cards (stacks cleanly on mobile with readable >=12px text).
-function auctionDiagram(){
- return `<div class="concept-pair">
-  <svg class="concept-svg flow" role="img" viewBox="0 0 320 212">
-   <title>${t('splitVizTitle')}</title><desc>${t('auctionDesc')}</desc>
-   <rect x="4" y="4" width="312" height="204" rx="10" fill="#08130e" stroke="#284237"/>
-   <text x="18" y="30" fill="#9fb3a9" font-size="14" font-family="monospace">${esc(t('splitVizTitle'))}</text>
-   <rect x="18" y="46" width="128" height="58" rx="6" fill="#0d2219" stroke="#39ff88" stroke-opacity=".55"/>
-   <text x="82" y="72" fill="#e6f1ea" font-size="14" text-anchor="middle">Agent A</text>
-   <text x="82" y="93" fill="#9fb3a9" font-size="12" text-anchor="middle">${esc(t('splitZoneA'))}</text>
-   <rect x="174" y="46" width="128" height="58" rx="6" fill="#18150f" stroke="#d98a4e" stroke-opacity=".6"/>
-   <text x="238" y="72" fill="#e6f1ea" font-size="14" text-anchor="middle">Agent B</text>
-   <text x="238" y="93" fill="#9fb3a9" font-size="12" text-anchor="middle">${esc(t('splitZoneB'))}</text>
-   <line x1="160" y1="44" x2="160" y2="196" stroke="#5b7267" stroke-dasharray="4 4"/>
-   <path d="M52 104V146L74 168H126" fill="none" stroke="#39ff88" stroke-width="2.4"/>
-   <path d="M268 104V146L246 168H194" fill="none" stroke="#d98a4e" stroke-width="2.4"/>
-   <rect x="122" y="150" width="76" height="34" rx="6" fill="#2c1216" stroke="#ff5b6b"/>
-   <text x="160" y="172" fill="#ff949e" font-size="12.5" font-family="monospace" text-anchor="middle">${esc(t('splitStall'))}</text>
-  </svg>
-  <svg class="concept-svg flow" role="img" viewBox="0 0 320 212">
-   <title>${t('auctionVizTitle')}</title><desc>${t('auctionDesc')}</desc>
-   <rect x="4" y="4" width="312" height="204" rx="10" fill="#08130e" stroke="#604026"/>
-   <text x="18" y="30" fill="#f0b27a" font-size="14" font-family="monospace">${esc(t('auctionVizTitle'))}</text>
-   <rect x="16" y="46" width="100" height="50" rx="6" fill="#0d2219" stroke="#39ff88"/>
-   <text x="66" y="68" fill="#e6f1ea" font-size="13.5" text-anchor="middle">Agent A</text>
-   <text x="66" y="87" fill="#39ff88" font-size="13" font-family="monospace" text-anchor="middle">BID 28¢</text>
-   <rect x="204" y="46" width="100" height="50" rx="6" fill="#18150f" stroke="#d98a4e"/>
-   <text x="254" y="68" fill="#e6f1ea" font-size="13.5" text-anchor="middle">Agent B</text>
-   <text x="254" y="87" fill="#f0b27a" font-size="13" font-family="monospace" text-anchor="middle">BID 12¢</text>
-   <path d="M116 71H130" stroke="#39ff88" stroke-width="2.4" class="bid-win"/>
-   <path d="M204 71H190" stroke="#d98a4e" stroke-width="2" stroke-dasharray="3 3"/>
-   <rect x="130" y="50" width="60" height="42" rx="6" fill="#10291e" stroke="#39ff88" class="pulse"/>
-   <text x="160" y="68" fill="#39ff88" font-size="12" font-family="monospace" text-anchor="middle">CH#1</text>
-   <text x="160" y="84" fill="#e6f1ea" font-size="11.5" font-family="monospace" text-anchor="middle">WIN: A</text>
-   <path d="M66 96V122L82 138H288" fill="none" stroke="#39ff88" stroke-width="3" class="moving"/>
-   <path d="M254 96V160L236 178H32" fill="none" stroke="#d98a4e" stroke-width="2.2" stroke-dasharray="5 3"/>
-   <circle cx="82" cy="138" r="4" fill="#07120d" stroke="#39ff88" stroke-width="2"/>
-   <circle cx="236" cy="178" r="4" fill="#07120d" stroke="#d98a4e" stroke-width="2"/>
-   <text x="174" y="130" fill="#9deab9" font-size="12" font-family="monospace" text-anchor="middle">${esc(t('auctionPrimary'))}</text>
-   <text x="148" y="196" fill="#f0b27a" font-size="12" font-family="monospace" text-anchor="middle">${esc(t('auctionDetour'))}</text>
-  </svg>
- </div>`
-}
-// Concept animation 2: Compact 320-wide Pit-Stop Self-Modification (RSI) so mobile renders >=11px text with zero clipping.
-function pitstopDiagram(){
- return `<svg class="concept-svg pit-svg flow" role="img" viewBox="0 0 320 228">
-  <title>${t('pitTitle')}</title><desc>${t('pitDesc')}</desc>
-  <rect x="4" y="4" width="312" height="220" rx="10" fill="#08130e" stroke="#284237"/>
-  <text x="16" y="26" fill="#9fb3a9" font-size="12.5" font-family="monospace">${esc(t('pitTrackLabel'))}</text>
-  <path d="M18 62H302" fill="none" stroke="#2b5942" stroke-width="4"/>
-  <path d="M18 62H302" fill="none" stroke="#39ff88" stroke-width="2.5" class="moving"/>
-  <circle cx="38" cy="62" r="8.5" fill="#07120d" stroke="#39ff88" stroke-width="2"/>
-  <text x="38" y="46" fill="#e6f1ea" font-size="12.5" text-anchor="middle">${esc(t('pitRun'))}</text>
-  <circle cx="102" cy="62" r="8.5" fill="#2c1216" stroke="#ff5b6b" stroke-width="2"/>
-  <text x="102" y="46" fill="#ff949e" font-size="12.5" font-family="monospace" text-anchor="middle">FAIL</text>
-  <path d="M102 71L122 114H222L242 71" fill="none" stroke="#f0b27a" stroke-width="2.6"/>
-  <path d="M102 71L122 114H222L242 71" fill="none" stroke="#ffd296" stroke-width="2.2" class="moving"/>
-  <rect x="86" y="92" width="172" height="50" rx="8" fill="#1b150d" stroke="#d98a4e" stroke-dasharray="5 3"/>
-  <text x="172" y="113" fill="#f0b27a" font-size="13" font-weight="600" font-family="monospace" text-anchor="middle">${esc(t('pitBay'))}</text>
-  <text x="172" y="132" fill="#d9cfc4" font-size="12" text-anchor="middle">${esc(t('pitAction'))}</text>
-  <path d="M172 142V162" fill="none" stroke="#8ab89f" stroke-width="1.6" stroke-dasharray="3 3"/>
-  <rect x="66" y="162" width="212" height="48" rx="6" fill="#0e1e18" stroke="#538a6d"/>
-  <text x="172" y="182" fill="#88ffc1" font-size="12.5" font-family="monospace" text-anchor="middle">AUDIT LOG</text>
-  <text x="172" y="200" fill="#9fb3a9" font-size="12" font-family="monospace" text-anchor="middle">time · diff · sha256</text>
-  <circle cx="282" cy="62" r="9.5" fill="#0b281b" stroke="#39ff88" stroke-width="2.2" class="pulse"/>
-  <text x="282" y="46" fill="#39ff88" font-size="12.5" font-family="monospace" text-anchor="middle">PASS</text>
- </svg>`
 }
 function localStrip(compact=false){
  return section('localFirst',`<div class="panel local ${compact?'compact':''}"><div class="grid">${['lock','folder','cloud','safe'].map((k,i)=>`<div>${icon(k)}${T('local'+i,'h3')}${T('local'+i+'D','p')}</div>`).join('')}</div>${compact?'':flow(['files','container','result'])}</div>`)
@@ -188,10 +121,9 @@ function solvers(){
   const list=D.solvers.filter(r=>r.category===k&&matchTag(r));
   if(solverTagFilter&&!list.length)return '';
   const badge=i===0?chip('baselineOnly','reference'):chip('agentMain','measured');
-  const visual=i===2?`<div class="diagramCard wide-diag">${T('auctionTitle','h3')}${auctionDiagram()}<p class="muted">${T('paperHoldNote')}</p></div>`:`<div class="diagramCard">${T('loop','h3')}${flow(['input','decision','route','judge','feedback'],true)}</div>`;
   const rosterHtml=list.length?`<div class="roster">${list.map(r=>`<div class="row"><div class="roster-name">${T(r.name_key,'b')}<small class="muted">${T(r.subtrack)}</small></div>${chip(r.status)}${(r.tags||[]).map(tg=>`<span class="tag-pill">#${esc(t('tag_'+tg))}</span>`).join('')}${r.links.map(p=>link(p,T(r.id==='pcbroute'?'agentSource':'script'))).join('')}</div>`).join('')}</div>`:`<p class="muted">${T('none')}</p>`;
-  return section(k,`<div class="grid ${i===2?'two':'three'} solverBlock"><div>${trackIcon(k)+badge+T(k+'D','p')}</div>${visual}
-  ${i===2?'':`<dl class="panel">${[['limits',i===1?`${T('limitAgent')} ${metric(D.solvers.find(s=>s.id==='pcbroute')?.budget?.tokens)} · ${T('override')} ${metric(D.meta.executor_calls)}`:`D2 ${metric(D.meta.budget_s)} · D4 ${metric(D.meta.cf_budget_s)} · 0 tokens`],['tools',T(i?'toolAgent':'toolBase')],['ban',T('banD')],['state',chip(i===1?'pilot':'measured')]].map(([h,v])=>T(h,'dt')+'<dd>'+v+'</dd>').join('')}</dl>`}</div>
+  const facts=i===2?'':`<dl class="panel">${[['limits',i===1?`${T('limitAgent')} ${metric(D.solvers.find(s=>s.id==='pcbroute')?.budget?.tokens)} · ${T('override')} ${metric(D.meta.executor_calls)}`:`D2 ${metric(D.meta.budget_s)} · D4 ${metric(D.meta.cf_budget_s)} · 0 tokens`],['tools',T(i?'toolAgent':'toolBase')],['ban',T('banD')],['state',chip(i===1?'pilot':'measured')]].map(([h,v])=>T(h,'dt')+'<dd>'+v+'</dd>').join('')}</dl>`;
+  return section(k,`<div class="${i===2?'solverIntro':'grid two solverBlock'}"><div>${trackIcon(k)+badge+T(k+'D','p')}</div>${facts}</div>
   ${rosterHtml}
   ${i===1?`<div class="panel callout-note">${pilotCaption()}${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls · ${raw('D4b')}<p>${T('zeroViaExplain')}</p></div>`:''}`,'',anchors[i],k);
  }).join('');
@@ -200,7 +132,7 @@ function solvers(){
   <div class="panel">${trackIcon('rsi')}<div class="row"><h3>#${T('tag_rsi')}</h3>${chip('tagOnly','reference')}</div>${T('rsiTagDesc','p')}</div>
   <div class="panel">${trackIcon('byo')}<div class="row"><h3>#${T('tag_byo')}</h3>${chip('tagOnly','reference')}</div>${T('byoTagDesc','p')}</div>
  </div>
- <div class="panel pit-panel"><h3>${T('pitTitle')}</h3>${pitstopDiagram()}<p class="muted">${T('paperHoldNote')}</p></div>
+ <div class="panel callout-note"><p>${T('paperHoldNote')}</p></div>
  <div class="panel trail"><div class="cap">AUDIT LOG · RSI INTERFACE v0</div>${T('auditLog','h3')+T('trace','p')+T('history','p')}<ol>${D.funnel.rsi_records.map(r=>`<li><span class="mono">${r.date} · ${r.stage}</span> ${link('rsi/failure_pool.jsonl',esc(r.case_id))}<p class="mono">${esc(r.original_label)}</p>${r.current_status==='PENDING_HUMAN_REVIEW'?T('candidate'):esc(r.current_status)}</li>`).join('')}</ol></div>`,'','tags');
  return pageHead()+`<div class="solver-filter-bar"><span class="cap">${T('filterByTag')}</span>${tagBtns}</div>`+sections+tagSection+section('join',`<div class="grid three steps">${[1,2,3].map(i=>`<div class="panel">${i===3?btn('join3','reproduce.html#check'):T('join'+i)}</div>`).join('')}</div>`)
 }
@@ -277,40 +209,97 @@ function audit(){
 function bankPanel(tasks){
  const list=Array.isArray(tasks)?tasks:[];
  const levels=['entry','intermediate','challenge'];
+ const fabTiers=['economy','fine'];
  const txt=v=>typeof v==='string'&&v.trim()?esc(v):'—';
  const count=v=>Number.isSafeInteger(v)&&v>=1?v:'—';
  const gate=v=>v==='PASS'?T('rtPass'):v==='FAIL'?T('rtFail'):'—';
+ const levelOf=t=>levels.includes(t?.level)?t.level:null;
+ const fabOf=t=>fabTiers.includes(t?.fab_tier)?t.fab_tier:null;
  const head=()=>[T('rtBoard'),T('rtSpec'),T('rtChecks'),T('rtScore'),T('rtSource')];
- const row=t=>{
-  const loc=t?.[lang]||{},o=t?.oracle||{};
-  const repo=typeof t?.url==='string'&&/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(t.url)?t.url.split('/').slice(3).join('/'):null;
-  const src=repo&&typeof t.commit==='string'&&/^[a-f0-9]{40}$/.test(t.commit)?`<a class="link" href="${t.url}/tree/${t.commit}" target="_blank" rel="noopener noreferrer">${esc(repo)} @ ${esc(t.commit.slice(0,10))}</a>`:'—';
-  return [
-   `<b>${txt(loc.title)}</b><small class="mono muted">${txt(t?.name)}</small>`,
-   `${count(t?.layers)}L · ${count(t?.pads)} ${T('rt_pads')} · ${count(t?.nets)} ${T('rt_nets')} · ${count(t?.parts)} ${T('rt_parts')}`,
+ const row=task=>{
+  const loc=task?.[lang]||{},o=task?.oracle||{};
+  const idOk=typeof task?.id==='string'&&/^[a-z0-9-]+$/.test(task.id);
+  const title=typeof loc.title==='string'&&loc.title.trim()?loc.title:null;
+  const thumb=idOk?`<span class="bank-thumb"><img src="assets/img/tasks/${esc(task.id)}.webp" alt="${esc(t('rtImageAlt').replace('{name}',title||task.id))}" width="120" height="90" decoding="async"></span>`:'';
+  const repo=typeof task?.url==='string'&&/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(task.url)?task.url.split('/').slice(3).join('/'):null;
+  const src=repo&&typeof task.commit==='string'&&/^[a-f0-9]{40}$/.test(task.commit)?`<a class="link" href="${task.url}/tree/${task.commit}" target="_blank" rel="noopener noreferrer">${esc(repo)} @ ${esc(task.commit.slice(0,10))}</a>`:'—';
+  const cells=[
+   `<div class="bank-board">${thumb}<div class="bank-board-txt"><b>${txt(loc.title)}</b><small class="mono muted">${txt(task?.name)}</small></div></div>`,
+   `${count(task?.layers)}L · ${count(task?.pads)} ${T('rt_pads')} · ${count(task?.nets)} ${T('rt_nets')} · ${count(task?.parts)} ${T('rt_parts')}`,
    `<span>L1 ${gate(o.l1)} · L2 ${gate(o.l2)}</span><span>L3 ${o.l3==='INDETERMINATE'?T('rtIndet'):'—'} · L4 ${o.l4==='NOT_EXECUTED_IN_V0_SIM_ONLY'?T('rtSkip'):'—'}</span>`,
    `— / ${T('rtPending')}`,
-   `${src}<small class="mono muted">${txt(t?.license)}</small>`
+   `${src}<small class="mono muted">${txt(task?.license)}</small>`
   ];
+  const level=levelOf(task),fab=fabOf(task);
+  const hay=[task?.name,title,task?.author,task?.license,task?.id].filter(v=>typeof v==='string'&&v.trim()).join(' ').toLowerCase();
+  return {attrs:` data-rt-item="1" data-rt-level="${level||''}" data-rt-fab="${fab||''}" data-rt-search="${esc(hay)}"`,cells};
  };
+ const tableHtml=rows=>`<div class="tableWrap bankTable" data-fx="calm" tabindex="0"><table><thead><tr>${head().map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(({attrs,cells})=>'<tr'+attrs+'>'+cells.map((v,i)=>i?'<td>'+v+'</td>':'<th scope="row">'+v+'</th>').join('')+'</tr>').join('')}</tbody></table></div>`;
+ const presentLevels=levels.filter(lv=>list.some(t=>levelOf(t)===lv));
+ const presentFabs=fabTiers.filter(f=>list.some(t=>fabOf(t)===f));
+ const cats=[...presentLevels.map(lv=>({k:'lvl:'+lv,label:t('rt_'+lv)})),...presentFabs.map(f=>({k:'fab:'+f,label:t(f)}))];
+ const shelf=list.length?`<div class="rt-shelf">
+   <div class="rt-tools">
+    <label class="rt-search">${icon('search')}<span class="sr-only">${esc(t('rtSearchLabel'))}</span><input class="rt-q" type="search" placeholder="${esc(t('rtSearch'))}" aria-label="${esc(t('rtSearchLabel'))}" autocomplete="off" spellcheck="false"></label>
+    <span class="rt-count" aria-live="polite">${list.length} ${esc(t('rtCountUnit'))}</span>
+   </div>
+   <div class="rt-filters" role="group" ${label('rtShelfLabel')}>
+    <button type="button" class="rt-catbtn" data-rt-cat="all" aria-pressed="true">${esc(t('rtShelfAll'))}</button>
+    ${cats.map(c=>`<button type="button" class="rt-catbtn" data-rt-cat="${esc(c.k)}" aria-pressed="false">${esc(c.label)}</button>`).join('')}
+   </div>
+   <p class="rt-empty" hidden>${esc(t('rtShelfEmpty'))}</p>
+  </div>`:'';
  const groups=levels.map(level=>{
-  const group=list.filter(t=>t?.level===level);
-  return `<h3>${T('rt_'+level)}</h3>${group.length?table(head(),group.map(row),'bankTable'):'<p class="muted">—</p>'}`;
+  const group=list.filter(t=>levelOf(t)===level);
+  if(!group.length)return '';
+  return `<div class="bank-group" data-rt-group="${level}"><h3 data-i18n="rt_${level}">${esc(t('rt_'+level))}</h3>${tableHtml(group.map(row))}</div>`;
  }).join('');
- const unknown=list.filter(t=>!levels.includes(t?.level));
- const rest=unknown.length?`<h3>—</h3>${table(head(),unknown.map(row),'bankTable')}`:'';
+ const unknown=list.filter(t=>!levelOf(t));
+ const rest=unknown.length?`<div class="bank-group" data-rt-group="__other__"><h3>—</h3>${tableHtml(unknown.map(row))}</div>`:'';
  return `<section class="bank-panel" id="bank">
   <div class="sectHead"><h2>${T('bankTitle')}</h2><span class="chip reference">${T('rtPending')}</span></div>
   <p>${T('bankDesc')}</p>
-  ${list.length?groups+rest:`<p class="muted">${T('bankEmpty')}</p>`}
+  ${list.length?shelf+groups+rest:`<p class="muted">${T('bankEmpty')}</p>`}
  </section>`;
 }
 function dataPage(){
  // Historical results stay internal; the public data page shows only the current task bank.
  return pageHead()+`<div class="data-panel" id="data-current">${bankPanel(D.routingTasks)}</div>`;
 }
+let reproPlatform='posix';
+const REPRO_PLATFORMS=['posix','win'];
+function reproCmd(s){
+ return reproPlatform==='win'&&typeof s?.commandWin==='string'&&s.commandWin?s.commandWin:(typeof s?.command==='string'?s.command:'');
+}
+function reproPlatformSwitch(){
+ const btn=(p,lk,sk)=>`<button type="button" class="plat-btn" data-plat="${p}" aria-pressed="${reproPlatform===p}"><b>${esc(t(lk))}</b><small>${esc(t(sk))}</small></button>`;
+ return `<div class="plat-bar"><span class="cap">${esc(t('platLabel'))}</span><div class="plat-toggle" role="group" ${label('platLabel')}>${btn('posix','platPosix','platPosixSub')}${btn('win','platWin','platWinSub')}</div></div><p class="plat-note">${esc(t('platNote'))}</p>`;
+}
+function initRepro(){
+ const steps=D.repro?.steps||[];
+ const btns=$$('[data-plat]');
+ if(!btns.length)return;
+ const apply=()=>{
+  btns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.plat===reproPlatform)));
+  $$('.timeline li').forEach((li,i)=>{
+   const s=steps[i];if(!s)return;
+   const cmd=reproCmd(s);
+   const code=li.querySelector('code');if(code)code.textContent=cmd;
+   const cp=li.querySelector('.copy');if(cp)cp.dataset.copy=cmd;
+  });
+ };
+ btns.forEach(b=>b.addEventListener('click',()=>{
+  const p=b.dataset.plat;
+  if(!REPRO_PLATFORMS.includes(p)||p===reproPlatform)return;
+  reproPlatform=p;apply();
+  const cur=$('[data-plat="'+reproPlatform+'"]');
+  if(cur&&typeof cur.focus==='function')cur.focus({preventScroll:true});
+ }));
+ apply();
+}
 function reproduce(){
- return pageHead()+`<section class="timeline" data-fx="calm">${T('setup','p')}<ol>${D.repro.steps.map((s,i)=>`<li>${T('step'+i,'h3')}${i===1?T('fetchNote','p'):''}<div class="terminal"><pre tabindex="0"><code>${esc(s.command)}</code></pre>${copy(s.command)}</div></li>`).join('')}</ol></section>`+
+ const steps=D.repro.steps||[];
+ return pageHead()+`<section class="timeline" data-fx="calm">${T('setup','p')}${reproPlatformSwitch()}<ol>${steps.map((s,i)=>`<li>${T('step'+i,'h3')}${i===1?T('fetchNote','p'):''}<div class="terminal"><pre tabindex="0"><code>${esc(reproCmd(s))}</code></pre>${copy(reproCmd(s))}</div></li>`).join('')}</ol></section>`+
  section('toolchain',`<div class="grid three cards">${D.repro.toolchain.map(r=>`<div class="panel"><h3>${r.name}</h3>${T(r.note,'p')}</div>`).join('')}</div>`+T('pns','p')+T('pilotRepro','p'))+
  section('delivery',table(['delivery','script','report','source'].map(k=>T(k)),D.repro.deliverables.map(d=>[(d.id==='D4c'?'D4-v0.3':d.id)+' · '+T(d.title_key),link(d.script,T('script')),link(d.report,T('report')),link(d.raw_json,'JSON')])) )+
  section('validator',`<div class="drop panel" id="drop">${icon('folder')+T('drop','h3')}<input type="file" hidden accept=".json,application/json" id="pick"><button class="btn primary" id="choose">${T('choose')}</button>${T('schema','p')}<p class="drop-priv">${T('private')}</p></div><div id="checked" aria-live="polite"></div>`,'','check')+localStrip()
@@ -335,11 +324,45 @@ function target(){
  }
  const anchor=document.getElementById(location.hash.slice(1));if(anchor)anchor.scrollIntoView()
 }
+function initShelf(){
+ const shelf=$('.rt-shelf');if(!shelf)return;
+ const q=shelf.querySelector('.rt-q');
+ const count=shelf.querySelector('.rt-count');
+ const empty=shelf.querySelector('.rt-empty');
+ const btns=$$('[data-rt-cat]');
+ const items=$$('[data-rt-item]');
+ const groups=$$('[data-rt-group]');
+ let cat='all';
+ const apply=()=>{
+  const term=(q?.value||'').trim().toLowerCase();
+  let shown=0;
+  items.forEach(el=>{
+   const okCat=cat==='all'||(cat.startsWith('lvl:')?el.dataset.rtLevel===cat.slice(4):cat.startsWith('fab:')?el.dataset.rtFab===cat.slice(4):false);
+   const okQ=!term||String(el.dataset.rtSearch||'').includes(term);
+   const ok=okCat&&okQ;
+   el.hidden=!ok;
+   if(ok)shown++;
+  });
+  groups.forEach(g=>{g.hidden=!Array.from(g.querySelectorAll('[data-rt-item]')).some(el=>!el.hidden)});
+  if(count)count.textContent=shown+' '+t('rtCountUnit');
+  if(empty)empty.hidden=shown>0;
+ };
+ if(q)q.addEventListener('input',apply);
+ btns.forEach(b=>b.addEventListener('click',()=>{
+  const v=b.dataset.rtCat;
+  if(!v||(v!=='all'&&!v.startsWith('lvl:')&&!v.startsWith('fab:')))return;
+  cat=v;
+  btns.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.rtCat===cat)));
+  apply();
+ }));
+ apply();
+}
 function render(){
  observer?.disconnect();document.body.classList.remove('open');$('main').inert=$('footer').inert=false;head();
  $('main').innerHTML=`<div class="wrap bodyWrap">${degraded?'<div class="banner">'+chip('ph')+T('offline')+'</div>':''}${({index:home,leaderboard:()=>leaderboard(),solvers,efdp:audit,data:dataPage,challenges:()=>challenges(),reproduce,changelog:changelogPage})[page]()}</div>`;
  if(page==='leaderboard')initRanks();
- if(page==='reproduce')initCheck();
+ if(page==='reproduce'){initCheck();initRepro()}
+ if(page==='challenges'||page==='data')initShelf();
  $$('.drawing path').forEach((p,i)=>p.style.setProperty('--order',(i*.12).toFixed(2)+'s'));
  translate();enhance();progress();observeArt();
 }
@@ -434,10 +457,10 @@ function startEffects(){
 document.addEventListener('visibilitychange',()=>document.body.classList.toggle('paused',document.hidden));
 document.addEventListener('error',e=>{
  const img=e.target;
- if(!img||img.tagName!=='IMG'||!img.classList?.contains('hero-render'))return;
- img.hidden=true;
- const fb=img.parentElement?.querySelector('.hero-fallback');
- if(fb)fb.hidden=false;
+ if(!img||img.tagName!=='IMG')return;
+ if(img.classList?.contains('hero-render')){img.hidden=true;const fb=img.parentElement?.querySelector('.hero-fallback');if(fb)fb.hidden=false;return}
+ const wrap=img.parentElement;
+ if(wrap&&(wrap.classList?.contains('rt-thumb')||wrap.classList?.contains('bank-thumb'))){img.remove();wrap.classList.add('noimg')}
 },true);
 function staticFallback(){
  const hd=$('header');
