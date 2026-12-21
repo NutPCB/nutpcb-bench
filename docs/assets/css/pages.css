@@ -286,6 +286,7 @@ summary{padding:18px 24px}details p{padding:0 24px 12px}
 body:not(.effects) :is(.drawing path,.lit,.pulse,.break,.moving,.badge i,.signal b){animation:none}
 .instrument:not(.in-view) *,.flow:not(.in-view) *{animation-play-state:paused}
 #preview{line-height:1.7;max-height:calc(100dvh - var(--nav) - 25px);overflow-y:auto;overflow-x:hidden}
+#preview:before,#preview:after{inset:0}
 .tableWrap{max-width:var(--tables)}
 .maze img{width:100%;height:auto}
 .case-art{display:block;width:100%;aspect-ratio:1.6;background:var(--bg-0);margin-bottom:16px}
