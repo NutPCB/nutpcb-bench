@@ -56,7 +56,7 @@ function fmtTime(r){
 }
 function leaderboard(){
  const order=['canonical','clean','counterfactual'].filter(k=>Object.hasOwn(D.leaderboard.tracks,k));
- return pageHead(btn('unranked','efdp.html'))+`<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span>${T('cap')} ≤ ${D.meta.layer_cap??'—'} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
+ return pageHead(btn('unranked','efdp.html'))+`<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span>${T('samplesLabel')} ${metric(D.meta.n_boards)} · ${T('judge')} <span class="mono">${esc(D.meta.judge_version||'—')}</span> · ${T('unrankedNote')}</span><span>${T('cap')} ≤ ${D.meta.layer_cap??'—'} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
  <div class="tabs">${order.map(k=>`<a href="#${k}">${T(k)}</a>`).join('')}</div>
  <div class="filters">
   ${cats.map(k=>`<button data-cat="${k}" class="${k}" aria-pressed="${filters.cats.has(k)}">${T(k)}</button>`).join('')}
@@ -142,8 +142,10 @@ function counter(clean){
   const empty=!m||m.placeholder||m.value==null;
   const tip=m?.failed_rules?.length?` title="${esc(m.failed_rules.join(', '))}"`:'';
   const rawJson=delivery(r.repro_ref)?.raw_json;
-  const href=r.repro_ref!=='D4'?(rawJson?cfg.REPO_URL+'/blob/'+D.meta.commit+'/'+rawJson:'#'):`data.html#board=${v.id}-${r.solver_id}`;
-  return `<a href="${href}"${externalAttrs(href)} class="heat"${tip} data-heat="${empty?'transparent':m.value===0?'#ff4d5e2e':m.value===100?'#39ff882e':'hsla('+(m.value<=50?m.value*.8:40+(m.value-50)*2)+',90%,55%,.18)'}">${empty?'—':(m.value===100?'✓ ':m.value===0?'✕ ':'')+T(m.value?'pass':'fail')}</a>`
+  const href=rawJson?cfg.REPO_URL+'/blob/'+D.meta.commit+'/'+rawJson:null;
+  const heat=`class="heat"${tip} data-heat="${empty?'transparent':m.value===0?'#ff4d5e2e':m.value===100?'#39ff882e':'hsla('+(m.value<=50?m.value*.8:40+(m.value-50)*2)+',90%,55%,.18)'}"`;
+  const label=empty?'—':(m.value===100?'✓ ':m.value===0?'✕ ':'')+T(m.value?'pass':'fail');
+  return href?`<a href="${href}"${externalAttrs(href)} ${heat}>${label}</a>`:`<span ${heat}>${label}</span>`
  };
  const th=r=>!r.solver_id||r.degraded?'<b>—</b>':(r.repro_ref==='D4b'?T('pilot')+' · DeepSeek':T(r.solver_id)+(r.verification==='reference'?' '+chip('reference'):''));
  const vtitle=v=>{

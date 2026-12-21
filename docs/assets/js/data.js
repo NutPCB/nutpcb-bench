@@ -701,6 +701,7 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
+    { ver: 'Web', date: '2026-12-21', commit: 'main', key: 'cl_hide_history' },
     { ver: 'Web', date: '2026-12-21', commit: '6f5d857055', key: 'cl_hero_align' },
     { ver: 'NutPCB', date: '2026-12-20', commit: '25e331b091', key: 'cl_nutpcb' },
     { ver: 'Routing', date: '2026-12-20', commit: '6dff933', key: 'cl_routing' },
@@ -845,7 +846,7 @@ async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
   const usesCatalog=page==='index'||page==='challenges'||page==='data';
   const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
-  const needBoards=page==='data'||page==='leaderboard';
+  const needBoards=page==='leaderboard';
   const boards=needBoards?loadBoards().catch(()=>[]):[];
   D=adaptFromDataJson(await primary);
   if(catalog){
@@ -856,7 +857,6 @@ async function loadSite() {
   }
   if(needBoards){
     const rawBoards=await boards;
-    if(page==='data')D.boards=syncBoards(D.raw,rawBoards);
     if(page==='leaderboard')enrichLeaderboardFromBoards(D,rawBoards);
   }
   document.dispatchEvent(new CustomEvent('opb:data-ready',{detail:D}));
