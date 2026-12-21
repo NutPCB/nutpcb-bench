@@ -701,6 +701,7 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
+    { ver: 'Web', date: '2026-12-21', commit: '9a856d2e96', key: 'cl_tour_fixes' },
     { ver: 'Web', date: '2026-12-21', commit: '8f8275ad8f', key: 'cl_p2_polish' },
     { ver: 'Web', date: '2026-12-21', commit: 'e96fc46b69', key: 'cl_hide_history' },
     { ver: 'Web', date: '2026-12-21', commit: '6f5d857055', key: 'cl_hero_align' },
@@ -718,6 +719,10 @@ function adaptFromDataJson(raw) {
     { ver: 'v0.2.1', date: '2026-12-18', commit: '0024ede', key: 'cl_0024ede' },
     { ver: 'v0.1.0', date: '2026-12-18', commit: 'dbc2471', key: 'cl_dbc2471' }
   ];
+
+  // Site build date: the newer of the data snapshot and the latest published site change.
+  const siteDate=changelog.map(x=>x.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort().pop();
+  if(siteDate&&siteDate>String(meta.build_date||''))meta.build_date=siteDate;
 
   return { meta, solvers, leaderboard, variants, comparison, human_oracles, efdp, boards: [], funnel, showcase, repro, changelog, raw };
 }
