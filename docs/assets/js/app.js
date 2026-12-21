@@ -35,6 +35,7 @@ function head(){
  <button id="burger" aria-controls="nav" aria-expanded="false" ${label('menu')}>${icon('menu')}</button></div></div>`;
  const m=D.meta;
  $('footer').innerHTML=`<div class="wrap"><div class="footgrid"><div><a class="brand" href="index.html">NutPCB</a> <small class="former">formerly OpenPCB Bench</small>${T('motto','p')}<a class="link" href="${cfg.REPO_URL}/blob/main/SUBMISSIONS.md" target="_blank" rel="noopener noreferrer">${T('submissions')}${icon('ext')}</a></div><nav>${nav()}</nav><div>${T('footerGuide','p')}${btn('challenges','challenges.html')}</div></div>
+ <p class="boundary">${T('footBoundary')}</p>
  <small class="versions">${esc(typeof m.bench_version==='string'&&m.bench_version?m.bench_version.replace(/^openpcb-/i,'NutPCB '):'—')} · ${esc(m.judge_version||'—')} · KiCad ${esc(m.kicad_version||'—')} · Freerouting ${esc(D.repro.toolchain[1]?.version||'—')} · kct ${esc(D.repro.toolchain[2]?.version||'—')} · ${T('pastJudge')} ${esc(D.raw?.llm_agent_pilot?.judge_version||'—')} · build ${esc(m.build_date||'—')}</small></div>`
 }
 function pageHead(extra=''){
@@ -258,8 +259,8 @@ function audit(){
  section('antiGaming',`<p>${T('antiGamingD')}</p><div class="grid three cards">${[1,2,3].map(i=>`<div class="panel"><div class="cap">0${i} / AUDIT GUARD</div>${T('ag'+i,'h3')+T('ag'+i+'D','p')}</div>`).join('')}</div>`,'','anti-gaming')+
  section('perSolver',`<p>${T('wilsonNote')}</p>`+stages.map(stage=>`<div class="row subhead"><h3>${stage==='D4c'?'D4-v0.3':stage} · ${T(stage==='D4c'?'clean':stage==='D4'?'counterfactual':stage==='D4b'?'pilot':'canonical')}</h3>${raw(stage)}</div>`+(stage==='D4b'?pilotCaption()+`<p class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} API calls</p>`:'')+table(['solver','hardCount','badCount','unknown','auditLabel','wilsonCol'].map(k=>T(k)),a.per_solver.filter(r=>r.track===stage).map(r=>{const hasR=Boolean(r.rate&&(r.rate.value!=null||r.rate.lo!=null));return [(r.solver_id?T(r.solver_id):'<b>—</b>')+(stage==='D4b'&&hasR?` <small class="muted">(${T('pilotEfdpBadge')})</small>`:''),metric(r.hard_gates_passed,'dash'),metric(r.efdp_failures,'dash'),metric(r.indeterminate,'dash'),metric(r.rate)+(r.rate?bar(r.rate,'copper'):''),fmtWilson(r)];}))).join('')+`<div class="panel callout-note"><b>${T('frExplainH')}</b><p>${T('frExplain')}</p><b>${T('zeroViaH')}</b><p>${T('zeroViaExplain')}</p></div>`,'','rates')+
  section('checks',`<div class="grid three cards checks">${a.judge_checks.map(r=>countCard(r.key,r.passed,r.total,r.key==='fixture'&&a.clopper_ub_pct!=null?`Clopper-Pearson 95% UB ≤ ${a.clopper_ub_pct}%`:'')).join('')}</div>`,raw('D3'))+
- section('wall',T('location','p')+`<div class="grid three cards cases">${a.cases.map(r=>`<a class="panel" href="data.html#board=${r.board_id}"><span class="case-art" data-geometry="${r.board_id}"></span><div class="row"><b>${r.case_id}</b>${chip(r.gate_status)}</div><p>${r.track_stage} · ${r.root_cause_key?T(r.root_cause_key):'—'}</p></a>`).join('')}</div>`,'','cases')+
- section('caseTable',table(['Case ID',...['stage','efdp','root','gate'].map(k=>T(k))],a.cases.map(r=>[`<a href="data.html#board=${r.board_id}">${r.case_id}</a>`,r.track_stage,chip(r.efdp),r.root_cause_key?T(r.root_cause_key):'—',chip(r.gate_status)])),raw('D4'))+
+ section('wall',T('location','p')+`<div class="grid three cards cases">${a.cases.map(r=>`<div class="panel"><span class="case-art" data-geometry="${r.board_id}"></span><div class="row"><b>${esc(r.case_id)}</b>${chip(r.gate_status)}</div><p>${r.track_stage} · ${r.root_cause_key?T(r.root_cause_key):'—'}</p></div>`).join('')}</div>`,'','cases')+
+ section('caseTable',table(['Case ID',...['stage','efdp','root','gate'].map(k=>T(k))],a.cases.map(r=>[`<span class="mono">${esc(r.case_id)}</span>`,r.track_stage,chip(r.efdp),r.root_cause_key?T(r.root_cause_key):'—',chip(r.gate_status)])),raw('D4'))+
  section('method',`<div data-fx="calm">${[1,2,3].map(i=>`<details class="panel"><summary>${T('method'+i)}</summary>${T('method'+i+'D','p')}</details>`).join('')}</div>`)
 }
 function bankPanel(tasks){
@@ -293,30 +294,9 @@ function bankPanel(tasks){
   ${list.length?groups+rest:`<p class="muted">${T('bankEmpty')}</p>`}
  </section>`;
 }
-function historyBanner(){
- return `<div class="panel history-banner"><div class="row"><span class="chip reference">${T('histChip')}</span><span class="cap">${T('segHistory')}</span></div><p>${T('histNote')}</p></div>`;
-}
 function dataPage(){
- const keys=['n','kicad_load','dsn_ready','ref_drc_clean','netlist_ge_08'],fs=D.funnel.datasets,m=D.showcase;
- const hoAdm=D.human_oracles?.admitted?.length,hoTot=D.human_oracles?.screening?.boards_inspected?.value;
- const quickStrip=`<div class="grid four cards data-spec-strip">
-  <div class="panel"><div class="cap">${T('paramScope')}</div><strong>${T('routingOnlyShort')}</strong><div class="hint">${T('placementPlanned')}</div></div>
-  <div class="panel"><div class="cap">${T('parent')} · ${T('variant')}</div><strong>4L · 62×44 mm</strong><div class="hint">${metric(D.meta.n_variants)} ${T('variant')} · ${T('economy')}</div></div>
-  <div class="panel"><div class="cap">${T('hoAdmitted')}</div><strong>${hoAdm!=null&&hoTot!=null?`${hoAdm} / ${hoTot}`:'—'}</strong><div class="hint">${T('hoScopeVal')}</div></div>
-  <div class="panel"><div class="cap">${T('quickJump')}</div><div class="actions">${btn('enterChallenges','challenges.html','ghost')}${btn('view','leaderboard.html','ghost')}</div></div>
- </div>`;
- const seg=`<div class="data-seg" role="group" aria-label="${esc(t('segLabel'))}" data-i18n-attr="aria-label:segLabel">
-  <button type="button" data-data-view="current" aria-pressed="true">${T('segCurrent')}</button>
-  <button type="button" data-data-view="history" aria-pressed="false">${T('segHistory')}</button>
- </div>`;
- const current=`<div class="data-panel" id="data-current">${bankPanel(D.routingTasks)}</div>`;
- const history=`<div class="data-panel" id="data-history" hidden>${historyBanner()}${quickStrip}${D.boards.length?viewer():T('noBoard','p')}
- ${section('splitCompare',baselineSplit(),raw('D4c'),'baseline-compare')}
- ${humanOraclesSection()}
- ${section('funnel',T('funnelD','p')+`<div class="funnel">${table([T('dataset'),T('samplesLabel'),...keys.slice(1).map(k=>T(k))],fs.map(r=>[r.name,...keys.map(k=>metric(r[k],'dash'))]))}<div class="panel">${fs.map(r=>`<b class="mono">${r.name}</b>${keys.map(k=>{const pct=r.n?.value&&r[k]?.value!=null?100*r[k].value/r.n.value:null;return `<div class="row">${k==='n'?T('samplesLabel'):T(k)}${pct!=null?bar(real(pct)):''}${metric(r[k],'dash')}</div>`}).join('')}`).join('')}</div></div>`,raw('D1'))}
- ${section('maze',`<div class="grid two maze"><picture><source type="image/webp" srcset="assets/img/maze.webp"><img width="1440" height="1440" loading="lazy" decoding="async" fetchpriority="low" src="${m.image}" alt="${t('maze')}" data-i18n-attr="alt:maze"></picture><div>${chip('show','reference')}<h3 class="mono">${m.size_mm?m.size_mm.join(' × ')+' mm':'—'} · ${m.layers}L FR4</h3>${T('mazeD','p')+chip(m.status)+T('road','p')+raw('D5')}</div></div>`)}
- ${localStrip(true)}</div>`;
- return pageHead()+seg+current+history;
+ // Historical results stay internal; the public data page shows only the current task bank.
+ return pageHead()+`<div class="data-panel" id="data-current">${bankPanel(D.routingTasks)}</div>`;
 }
 function reproduce(){
  return pageHead()+`<section class="timeline" data-fx="calm">${T('setup','p')}<ol>${D.repro.steps.map((s,i)=>`<li>${T('step'+i,'h3')}${i===1?T('fetchNote','p'):''}<div class="terminal"><pre tabindex="0"><code>${esc(s.command)}</code></pre>${copy(s.command)}</div></li>`).join('')}</ol></section>`+
@@ -334,18 +314,12 @@ function changelogPage(){
 }
 function target(){
  if(page==='leaderboard'){updateRanks();return}
- if(page==='data'&&D.boards.length&&location.hash.startsWith('#board=')){dataTab('history');if(selected!==location.hash.slice(7))selectBoard(location.hash.slice(7));$('#viewer').scrollIntoView();return}
  const anchor=document.getElementById(location.hash.slice(1));if(anchor)anchor.scrollIntoView()
 }
 function render(){
  observer?.disconnect();document.body.classList.remove('open');$('main').inert=$('footer').inert=false;head();
  $('main').innerHTML=`<div class="wrap bodyWrap">${degraded?'<div class="banner">'+chip('ph')+T('offline')+'</div>':''}${({index:home,leaderboard:()=>leaderboard(),solvers,efdp:audit,data:dataPage,challenges:()=>challenges(),reproduce,changelog:changelogPage})[page]()}</div>`;
  if(page==='leaderboard')initRanks();
- if(page==='data'){
-  viewerStarted=false;
-  const wantHistory=(location.hash.startsWith('#board=')&&D.boards.length>0)||dataView==='history';
-  dataTab(wantHistory?'history':'current',false);
- }
  if(page==='reproduce')initCheck();
  $$('.drawing path').forEach((p,i)=>p.style.setProperty('--order',(i*.12).toFixed(2)+'s'));
  translate();enhance();progress();observeArt();
@@ -379,7 +353,6 @@ document.addEventListener('click',e=>{
  if(b?.dataset.lang)setLang(b.dataset.lang);
  if(b?.dataset.copy)copyText(b);
  if(b?.dataset.solverTag!==undefined){solverTagFilter=b.dataset.solverTag;render();$$('section,.cards>.panel').forEach(x=>x.classList.add('shown'))}
- if(b?.dataset.dataView){dataTab(b.dataset.dataView)}
  const tt=e.target.closest('[data-tip]');
  $$('.tipOn').forEach(x=>x.classList.remove('tipOn'));if(tt){tt.classList.add('tipOn');setTimeout(()=>tt.classList.remove('tipOn'),1600)}
 });
@@ -434,15 +407,6 @@ function progress(){
  document.documentElement.style.setProperty('--progress',100*y+'%')
 }
 addEventListener('scroll',progress,{passive:true});
-let viewerStarted=false,dataView='current';
-function dataTab(which,remember=true){
- const on=which==='history';
- if(remember)dataView=on?'history':'current';
- $$('[data-data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dataView===(on?'history':'current'))));
- const cur=$('#data-current'),hist=$('#data-history');
- if(cur)cur.hidden=on;if(hist)hist.hidden=!on;
- if(on&&D.boards.length&&!viewerStarted){viewerStarted=true;initViewer()}
-}
 function startEffects(){
  pcbBackground();
  if(page==='index'||page==='challenges')cursorFX();
@@ -456,6 +420,11 @@ document.addEventListener('error',e=>{
  const fb=img.parentElement?.querySelector('.hero-fallback');
  if(fb)fb.hidden=false;
 },true);
+function staticFallback(){
+ const hd=$('header');
+ if(hd)hd.innerHTML=`<div class="wrap top">${brand()}<nav id="nav">${nav()}</nav></div>`;
+ return `<div class="wrap bodyWrap"><section class="panel static-fallback"><p class="cap eyebrow">NutPCB · 板栗</p><h1>${T('fallbackTitle')}</h1><p>${T('fallbackLead')}</p><div class="actions"><a class="btn ghost" href="challenges.html">${T('challenges')}${icon('arrow')}</a><a class="btn ghost" href="leaderboard.html">${T('leaderboard')}${icon('arrow')}</a><a class="btn ghost" href="data.html">${T('data')}${icon('arrow')}</a>${cfg.REPO_URL?`<a class="btn ghost" href="${cfg.REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub${icon('ext')}</a>`:''}</div><p class="muted">${T('offline')}</p></section></div>`;
+}
 loadSite().then(()=>{
  render();
  requestAnimationFrame(()=>{
@@ -463,4 +432,9 @@ loadSite().then(()=>{
   if(window.requestIdleCallback)requestIdleCallback(startEffects,{timeout:850});
   else setTimeout(startEffects,50)
  })
-}).catch(err=>{console.error(err);if($('.loading'))$('.loading').textContent=t('offline')});
+}).catch(err=>{
+ console.warn('NutPCB data unavailable',err?.message||err);
+ const main=$('main');
+ if(main)main.innerHTML=staticFallback();
+ translate();
+});
