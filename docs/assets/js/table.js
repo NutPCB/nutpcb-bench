@@ -105,6 +105,11 @@ function s1TierMeta(diff){
  const d=td.difficulties.find(x=>x.id===diff);
  return d?{id:d.id,tier:d.tier,n:d.n}:null;
 }
+// Internal tier ids map to natural difficulty names in the UI.
+function s1TierName(tier){
+ const map={T1_Simple:'s1BoardEntry',T2_Medium:'s1BoardIntermediate',T3_Hard:'s1BoardChallenge'};
+ return tier&&map[tier]?t(map[tier]):'—';
+}
 function s1TierCell(diff,solverId){
  const td=s1TierData(),meta=s1TierMeta(diff);
  if(!td||!meta||typeof solverId!=='string')return null;
@@ -258,9 +263,9 @@ function s1Cells(r,cmpRank){
  const entry=`<div class="s1-entry"><b>${esc(t(r.id))}</b>${ih}</div>`;
  const title=`${rank} · ${esc(t(r.id))}${ih}`;
  let cl,cs;
- if(r.cohort==='D2'){cl=t('s1CohortD2');cs=r.diff?`${r.n!=null?r.n:'—'} ${t('s1BoardsUnit')} · ${r.metaTier||'—'}`:`${r.n!=null?r.n:'—'} ${t('s1BoardsUnit')}`;}
+ if(r.cohort==='D2'){cl=t('s1CohortD2');cs=r.diff?`${r.n!=null?r.n:'—'} ${t('s1BoardsUnit')} · ${s1TierName(r.metaTier)}`:`${r.n!=null?r.n:'—'} ${t('s1BoardsUnit')}`;}
  else if(r.cohort==='S1'){cl=t('s1CohortS1');cs=r.n!=null?`${r.n} ${t('heroTasksUnit')}${!r.diff&&r.tiers?` · ${r.tiers} ${t('heroTiersUnit')}`:''}`:'—';}
- else{cl=r.cohort;cs=`${r.n!=null?r.n:'—'} ${t('s1VariantsUnit')}`;}
+ else{cl=r.cohort==='D4b'?t('pilot'):r.cohort==='D4'?t('counterfactual'):String(r.cohort==null?'':r.cohort);cs=`${r.n!=null?r.n:'—'} ${t('s1VariantsUnit')}`;}
  const cohort=`<div class="s1-cohort"><b>${esc(cl)}</b><small class="muted">${esc(cs)}</small></div>`;
  const drc=r.drc
   ?`<div class="s1-drc"><b>${r.drc.pass}/${r.drc.n}</b><small class="muted">${s1Pct(r.drc.rate)}</small>${bar(real(Math.round(r.drc.rate*1000)/10))}</div>`
@@ -316,7 +321,7 @@ function s1ViewDesc(view=s1BoardView){
   const meta=s1TierMeta(v),rt=s1RoutingTasks();
   return t('s1DiffNote')
    .replace('{name}',s1ViewLabel(v))
-   .replace('{tier}',meta?meta.tier:'—')
+   .replace('{tier}',meta?s1TierName(meta.tier):'—')
    .replace('{n}',meta?String(meta.n):'—')
    .replace('{s1n}',rt.counts&&rt.counts[v]!=null?String(rt.counts[v]):'—');
  }
@@ -451,7 +456,7 @@ function counter(clean){
   const href=rawJson?`${cfg.REPO_URL}/blob/${D.meta.commit}/${rawJson}`:'#';
   const d4bEf=r.repro_ref==='D4b'?D.efdp.per_solver.find(x=>x.track==='D4b'&&x.solver_id===r.solver_id):null;
   const hasD4bEf=Boolean(d4bEf?.rate&&(d4bEf.rate.value!=null||d4bEf.rate.lo!=null));
-  return `<a class="panel" href="${href}" target="_blank" rel="noopener noreferrer"><div>${th(r)}</div><strong>${metric(r.joint_count,'ratio')}</strong>${score(r)}${clean&&r.hard_gates?`<small class="muted">${T('hardCount')} ${metric(r.hard_gates,'ratio')} · EFDP ${metric(r.efdp_rate)}</small>`:''}${r.repro_ref==='D4b'?`<small class="muted">${metric(D.meta.api_tokens_spent)} tokens · ${metric(D.meta.api_cost_offpeak_usd)} · EFDP ${metric(d4bEf?.rate)}${hasD4bEf?` (${T('pilotEfdpBadge')})`:''}</small>`:''}</a>`;
+  return `<a class="panel" href="${href}" target="_blank" rel="noopener noreferrer"><div>${th(r)}</div><strong>${metric(r.joint_count,'ratio')}</strong>${score(r)}${clean&&r.hard_gates?`<small class="muted">${T('hardCount')} ${metric(r.hard_gates,'ratio')} · EFDP ${metric(r.efdp_rate)}</small>`:''}${r.repro_ref==='D4b'?`<small class="muted">${metric(D.meta.api_tokens_spent)} ${esc(t('s1TokUnit'))} · ${metric(D.meta.api_cost_offpeak_usd)} · EFDP ${metric(d4bEf?.rate)}${hasD4bEf?` (${T('pilotEfdpBadge')})`:''}</small>`:''}</a>`;
  };
  return header+
   `<div class="grid four cards summaries${clean?' clean':''}">${rs.map(cardHtml).join('')}</div>`+
@@ -478,7 +483,7 @@ function updateRanks(){
  const cf=tab!=='canonical';
  $$('.tabs a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+tab?'page':'false'));
  if($('#metaSamples'))$('#metaSamples').innerHTML=sampleSummary(tab);
- $('#budgetLabel').textContent=cf?'D4':'D2';$('#budget').innerHTML=metric(D.meta[cf?'cf_budget_s':'budget_s']);
+ $('#budgetLabel').textContent=cf?t('counterfactual'):t('canonical');$('#budget').innerHTML=metric(D.meta[cf?'cf_budget_s':'budget_s']);
  $('#ranked').innerHTML=cf?counter(tab==='clean'):canonical();
  $$('[data-sort]').forEach(x=>{if(+x.dataset.sort===filters.sort)x.parentElement.setAttribute('aria-sort',filters.dir===1?'ascending':'descending')});
  enhance($('#ranked'));

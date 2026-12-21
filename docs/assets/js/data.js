@@ -764,26 +764,11 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
-    { ver: 'Web', date: '2026-12-21', commit: '798d76d5c4', key: 'cl_round2' },
-    { ver: 'Web', date: '2026-12-21', commit: 'ea720c83f1', key: 'cl_s1_hold_fix' },
-    { ver: 'Web', date: '2026-12-21', commit: 'fb619ef328', key: 'cl_s1_board' },
-    { ver: 'Web', date: '2026-12-21', commit: '9a856d2e96', key: 'cl_tour_fixes' },
-    { ver: 'Web', date: '2026-12-21', commit: '8f8275ad8f', key: 'cl_p2_polish' },
-    { ver: 'Web', date: '2026-12-21', commit: 'e96fc46b69', key: 'cl_hide_history' },
-    { ver: 'Web', date: '2026-12-21', commit: '6f5d857055', key: 'cl_hero_align' },
-    { ver: 'NutPCB', date: '2026-12-20', commit: '25e331b091', key: 'cl_nutpcb' },
-    { ver: 'Routing', date: '2026-12-20', commit: '6dff933', key: 'cl_routing' },
-    { ver: 'Web v0.3.4', date: '2026-12-20', commit: '62bae08', key: 'cl_6d4a3c6' },
-    { ver: 'v0.3.3-web', date: '2026-12-20', commit: 'c54a545', key: 'cl_c54a545' },
-    { ver: 'v0.3.3', date: '2026-12-20', commit: '5a1297c', key: 'cl_5a1297c' },
-    { ver: 'v0.3.2', date: '2026-12-20', commit: '04cb07b', key: 'cl_04cb07b' },
-    { ver: 'v0.3.1', date: '2026-12-20', commit: 'b2b1c20', key: 'cl_b2b1c20' },
-    { ver: 'v0.3.0-web', date: '2026-12-20', commit: '27a3636', key: 'cl_27a3636' },
-    { ver: 'v0.3.0', date: '2026-12-19', commit: '44f06aa', key: 'cl_44f06aa' },
-    { ver: 'v0.2.2+LLM', date: '2026-12-19', commit: '22d70d5', key: 'cl_22d70d5' },
-    { ver: 'v0.2.2', date: '2026-12-19', commit: '0ae8309', key: 'cl_0ae8309' },
-    { ver: 'v0.2.1', date: '2026-12-18', commit: '0024ede', key: 'cl_0024ede' },
-    { ver: 'v0.1.0', date: '2026-12-18', commit: 'dbc2471', key: 'cl_dbc2471' }
+    { ver: 'clVerS1', titleKey: 'clTitleS1', date: '2026-12-21', commit: '798d76d', key: 'cl_s1' },
+    { ver: 'clVerBrand', titleKey: 'clTitleBrand', date: '2026-12-20', commit: '25e331b', key: 'cl_brand' },
+    { ver: 'clVerBank', titleKey: 'clTitleBank', date: '2026-12-20', commit: '6dff933', key: 'cl_bank' },
+    { ver: 'clVerV03', titleKey: 'clTitleV03', date: '2026-12-20', commit: '5a1297c', key: 'cl_v03' },
+    { ver: 'clVerV01', titleKey: 'clTitleV01', date: '2026-12-19', commit: '0024ede', key: 'cl_v01' }
   ];
 
   // Site build date: the newer of the data snapshot and the latest published site change.

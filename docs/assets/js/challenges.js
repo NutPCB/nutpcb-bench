@@ -44,19 +44,19 @@ function challenges(){
  </div>
  <section class="workbench grid two" aria-label="${t('challengeBoard')}">
   <div class="panel spec-card">
-   <div class="row"><span class="cap">01 / SPEC</span>${chip('routingActive','measured')}</div>
+   <div class="row"><span class="cap">${esc(t('capSpec'))}</span>${chip('routingActive','measured')}</div>
    ${T('taskParams','h2')}
    <dl class="param-list">
     ${[
      ['paramScope',T('paramScopeV')],
      ['paramBoard',`4L FR4 · 62 × 44 mm · ${metric(D.meta.n_variants)} ${T('variant')} + ${D.human_oracles?.admitted?D.human_oracles.admitted.length:'—'} ${T('hoAdmitted')} (${T('hoScopeShort')})`],
      ['paramGates',`${T('paramGatesV')} <a class="link gl-link" href="#glossary">${esc(t('paramGlossary'))}</a>`],
-     ['paramBudget',`D4 ${metric(D.meta.cf_budget_s)} · D2 ${metric(D.meta.budget_s)} · ${T('cap')} ≤ ${D.meta.layer_cap??'—'}`],
+     ['paramBudget',`${esc(t('counterfactual'))} ${metric(D.meta.cf_budget_s)} · ${esc(t('canonical'))} ${metric(D.meta.budget_s)} · ${T('cap')} ≤ ${D.meta.layer_cap??'—'}`],
      ['paramTier',T('tierHelp')]
     ].map(([k,v])=>T(k,'dt')+'<dd>'+v+'</dd>').join('')}
    </dl>
    <div class="quick-steps">
-    <span class="cap">02 / QUICK START</span>
+    <span class="cap">${esc(t('capQuick'))}</span>
     <ol>
      <li>${T('qs1')}</li>
      <li>${T('qs2')}</li>
@@ -67,7 +67,7 @@ function challenges(){
    </div>
   </div>
   <div class="panel board-snap">
-   <div class="row"><span class="cap">03 / LIVE BASELINE · 135° v0.3.x</span>${btn('allRanks',target,'ghost')}</div>
+   <div class="row"><span class="cap">${esc(t('capLive'))}</span>${btn('allRanks',target,'ghost')}</div>
    ${T('clean','h2')}
    ${table([T('solver'),T('rawDrc'),T('hardShort'),T('joint'),T('failureReason')],cleanRows,'miniTable')}
    <p class="fr-note">${T('frExplain')}</p>
@@ -77,7 +77,7 @@ function challenges(){
  ${glossary()}
  <section class="grid three tracks" aria-label="${t('challenges')}">
  ${tracks.map(([key,url,action,state],i)=>`<article class="panel" id="${key}">
-  <div class="row"><span class="cap">0${i+1} / ${['ROUTE','AUDIT','LABEL'][i]}</span>${chip(state,i?'pending':'measured')}</div>
+  <div class="row"><span class="cap">${esc(t(['capTrackRoute','capTrackAudit','capTrackLabel'][i]))}</span>${chip(state,i?'pending':'measured')}</div>
   <div class="circuit">${challengeArt(i)}</div>
   ${T(key,'h2')}${T(key+'Task','p')}
   <div class="track-rule">${T('rules','b')}${T(key+'Rules','p')}</div>
