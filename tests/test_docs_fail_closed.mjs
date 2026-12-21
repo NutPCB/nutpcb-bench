@@ -862,4 +862,163 @@ test('S1 board: D2 baseline comparison, hard-gate DRC, open agents split in LLM 
   }
 });
 
+
+// 15. S1 multi-board: metric boards re-rank the same submissions; difficulty boards split D2 from results/02_router_ceiling.json and fail closed.
+test('S1 multi-board: metric + difficulty views, re-ranking, fail-closed tier data, source parity', () => {
+  const TIERS = JSON.parse(readDoc('docs/data/s1-tiers.json'));
+  const RC = JSON.parse(readDoc('results/02_router_ceiling.json'));
+  const TIER_MAP = { entry: 'T1_Simple', intermediate: 'T2_Medium', challenge: 'T3_Hard' };
+  assert.equal(TIERS.schema, 's1-tiers-v1');
+  assert.equal(TIERS.judge, RC.v0_3_0_reevaluation.judge_version);
+  for (const [diff, tier] of Object.entries(TIER_MAP)) {
+    const d = TIERS.difficulties.find(x => x.id === diff);
+    assert.ok(d && d.tier === tier, `difficulty ${diff} must map to ${tier}`);
+    const boards = RC.per_board.filter(b => b.board.tier === tier);
+    assert.equal(d.n, boards.length);
+    for (const rid of ['freerouting', 'kct_negotiated']) {
+      const rows = boards;
+      const pass = rows.filter(b => b[rid].drc_clean === true).length;
+      const mean = rows.reduce((a, b) => a + b[rid].route_elapsed_s, 0) / rows.length;
+      const doc = TIERS.rows[rid][diff];
+      assert.equal(doc.n, rows.length);
+      assert.equal(doc.pass, pass);
+      assert.equal(doc.mean_route_time_s, Math.round(mean * 1000) / 1000);
+      assert.equal(doc.tokens, 0);
+    }
+  }
+  const setup = (tierMut) => {
+    const ui = loadRenderRuntime('zh', 'leaderboard');
+    const site = ui.adaptFromDataJson(clone(RAW_DATA));
+    ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
+    site.routingTasks = clone(RAW_RT.tasks);
+    site.s1Tiers = clone(TIERS);
+    if (tierMut) tierMut(site);
+    ui.__setD(site);
+    return ui;
+  };
+  // Default view: overall ordering, 7 view buttons, glossary link, multi-board note.
+  {
+    const ui = setup();
+    const html = ui.leaderboard();
+    for (const v of ['overall', 'drc', 'time', 'token', 'entry', 'intermediate', 'challenge']) {
+      assert.ok(html.includes(`data-s1-view="${v}"`), `view button ${v} must render`);
+    }
+    assert.ok(html.includes('id="s1ViewDesc"'), 'view description must render');
+    assert.ok(html.includes('challenges.html#glossary'), 'leaderboard must link to on-site definitions');
+    assert.ok(html.includes(ui.t('s1MultiNote')), 'multi-board note must render');
+    assert.ok(html.includes(ui.t('s1SortOverall')));
+    const descEntry = vm.runInContext('s1ViewDesc("entry")', ui);
+    assert.ok(descEntry.includes('T1_Simple') && descEntry.includes('4') && descEntry.includes('3'), 'difficulty description must state tier, D2 boards and S1 task count');
+    assert.equal(vm.runInContext('s1TierData()', ui) !== null, true);
+    assert.equal(ui.__warnings.length, 0);
+  }
+  // Difficulty rows: D2 only + pending S1, per-tier numbers, no D4/D4b pilots.
+  {
+    const ui = setup();
+    const rows = vm.runInContext('s1BuildRows("entry")', ui);
+    assert.ok(rows.every(r => r.cohort === 'D2' || r.cohort === 'S1'), 'difficulty boards only include D2 + S1 rows');
+    assert.ok(rows.every(r => r.cohort !== 'D4' && r.cohort !== 'D4b'), 'D4 / D4b pilots have no difficulty split');
+    const fr = rows.find(r => r.id === 'freerouting');
+    assert.equal(fr.diff, 'entry'); assert.equal(fr.metaTier, 'T1_Simple'); assert.equal(fr.n, 4);
+    assert.equal(fr.drc.pass, 2); assert.equal(fr.drc.n, 4); assert.equal(fr.time, 5.153);
+    const kct = rows.find(r => r.id === 'kct_negotiated');
+    assert.equal(kct.drc.pass, 0); assert.equal(kct.drc.n, 4); assert.equal(kct.time, 18.043);
+    const pending = rows.filter(r => r.status === 'pending');
+    assert.ok(pending.length >= 2 && pending.every(r => r.cohort === 'S1' && r.n === 3), 'pending S1 entries show the tier task count');
+    const mid = vm.runInContext('s1BuildRows("intermediate")', ui).find(r => r.id === 'freerouting');
+    assert.equal(mid.drc.n, 3); assert.equal(mid.time, 3.107);
+    const hard = vm.runInContext('s1BuildRows("challenge")', ui).find(r => r.id === 'kct_negotiated');
+    assert.equal(hard.drc.n, 2); assert.equal(hard.time, 41.077);
+    assert.ok(!vm.runInContext('s1BoardHtml("entry")', ui).includes('D4'), 'difficulty view must not render D4 rows');
+  }
+  // Metric boards re-rank the same rows (speed board puts a faster but lower-DRC solver first; token board follows tokens).
+  {
+    const ui = setup(site => {
+      const kct = site.leaderboard.tracks.canonical.rows.find(r => r.solver_id === 'kct_negotiated');
+      kct.mean_route_time_s = { value: 1, lo: null, hi: null, n: null, unit: 'seconds', placeholder: false };
+      const fr = site.leaderboard.tracks.canonical.rows.find(r => r.solver_id === 'freerouting');
+      fr.api_tokens = { value: 500, lo: null, hi: null, n: null, unit: 'tokens', placeholder: false };
+    });
+    const firstOf = view => vm.runInContext(`s1Groups(s1BuildRows(${JSON.stringify(view)}),${JSON.stringify(view)})[0].rows[0].id`, ui);
+    assert.equal(firstOf('overall'), 'freerouting');
+    assert.equal(firstOf('drc'), 'freerouting');
+    assert.equal(firstOf('time'), 'kct_negotiated');
+    assert.equal(firstOf('token'), 'kct_negotiated');
+    const timeHtml = vm.runInContext('s1BoardHtml("time")', ui);
+    assert.ok(timeHtml.indexOf(ui.t('kct_negotiated')) < timeHtml.indexOf(ui.t('freerouting')), 'speed board must list the faster solver first');
+    const drcHtml = vm.runInContext('s1BoardHtml("drc")', ui);
+    assert.ok(drcHtml.indexOf(ui.t('freerouting')) < drcHtml.indexOf(ui.t('kct_negotiated')), 'DRC board must list the higher pass rate first');
+    assert.ok(timeHtml.includes(ui.t('s1CompareShort') + ' #1'), 'comparison rows carry their per-board rank');
+  }
+  // Fail-closed tier data: missing / malformed / tampered data never fabricates a rate or leaks an invalid count.
+  {
+    const cell = ui => vm.runInContext('s1TierCell("entry","freerouting")', ui);
+    assert.equal(cell(setup(site => { site.s1Tiers = null; })), null);
+    assert.equal(cell(setup(site => { site.s1Tiers.schema = 's1-tiers-v0'; })), null);
+    assert.equal(cell(setup(site => { site.s1Tiers.difficulties[0].tier = 'T9'; })), null);
+    assert.equal(cell(setup(site => { site.s1Tiers.difficulties.pop(); })), null);
+    assert.equal(cell(setup(site => { site.s1Tiers.difficulties.push(clone(TIERS.difficulties[0])); })), null);
+    assert.equal(cell(setup(site => { site.s1Tiers.rows = []; })), null);
+    assert.equal(cell(setup(site => { site.s1Tiers.rows.freerouting.entry.pass = 5; })), null);
+    assert.equal(cell(setup(site => { site.s1Tiers.rows.freerouting.entry.n = 3; })), null);
+    assert.equal(cell(setup(site => { site.s1Tiers.rows.freerouting.entry.mean_route_time_s = -1; })), null);
+    assert.equal(cell(setup(site => { site.s1Tiers.rows.freerouting.entry.tokens = -5; })), null);
+    assert.equal(cell(setup(site => { delete site.s1Tiers.rows.freerouting; })), null);
+    const ui = setup(site => { site.s1Tiers.rows.freerouting.entry.pass = 5; });
+    const fr = vm.runInContext('s1BuildRows("entry")', ui).find(r => r.id === 'freerouting');
+    assert.equal(fr.drc, null); assert.equal(fr.time, null); assert.equal(fr.tokens, null);
+    const html = vm.runInContext('s1BoardHtml("entry")', ui);
+    assert.ok(!html.includes('5/4'), 'invalid pass count must never render as a fraction');
+    assert.ok(ui.leaderboard().length > 0);
+    assert.equal(ui.__warnings.length, 0);
+  }
+});
+
+// 16. Task shelf (PCB render, categories, search), glossary, solvers diagram removal, reproduce platforms, KiCad display.
+test('Task shelf, glossary, solvers cleanup, reproduce platforms, KiCad >= 9.0 display', () => {
+  const ui = loadRenderRuntime('zh', 'challenges');
+  const site = ui.adaptFromDataJson(clone(RAW_DATA));
+  site.routingTasks = clone(RAW_RT.tasks);
+  ui.__setD(site);
+  const bank = ui.routingBank(clone(RAW_RT.tasks));
+  for (const task of RAW_RT.tasks) {
+    assert.ok(bank.includes(`assets/img/tasks/${task.id}.webp`), `card ${task.id} must render its PCB render`);
+  }
+  assert.ok(bank.includes('class="rt-shelf"'), 'shelf toolbar must render');
+  assert.ok(bank.includes('data-rt-cat="lvl:entry"') && bank.includes('data-rt-cat="lvl:challenge"'), 'difficulty categories must render');
+  assert.ok(bank.includes('data-rt-cat="fab:economy"') && bank.includes('data-rt-cat="fab:fine"'), 'fab-tier categories must render');
+  assert.ok(bank.includes('data-rt-search="'), 'cards must carry search text');
+  const noId = ui.routingBank([{ ...clone(RAW_RT.tasks[0]), id: null }]);
+  assert.ok(!noId.includes('assets/img/tasks/'), 'invalid id must not emit an image path');
+  assert.ok(!noId.includes('rt-thumb'), 'invalid id must not emit a thumbnail wrapper');
+  assert.ok(!noId.includes('undefined') && !noId.includes('null'), 'missing fields must render —, never undefined/null');
+  const gl = ui.glossary();
+  assert.ok(gl.includes('id="glossary"'), 'glossary anchor must exist');
+  for (const k of ['glL1', 'glL2', 'glL3', 'glL4', 'glOracle', 'glNaive', 'glS1']) {
+    assert.ok(gl.includes(ui.t(k)), `glossary must define ${k}`);
+  }
+  const ch = ui.challenges();
+  assert.ok(ch.includes('id="glossary"'), 'challenges page must include the glossary');
+  assert.ok(ch.includes('href="#glossary"'), 'spec card must link to the glossary');
+  assert.equal(vm.runInContext('typeof auctionDiagram', ui), 'undefined', 'multi-agent auction diagram must be removed');
+  assert.equal(vm.runInContext('typeof pitstopDiagram', ui), 'undefined', 'RSI pit-stop diagram must be removed');
+  const sv = ui.solvers();
+  assert.ok(!sv.includes('concept-pair') && !sv.includes('pit-svg') && !sv.includes('diagramCard'), 'solvers page must not render concept diagrams');
+  assert.ok(sv.includes(ui.t('paperHoldNote')), 'multi-agent paper note stays as text');
+  assert.ok(sv.includes('roster'), 'solver rosters must remain');
+  const rp = ui.reproduce();
+  assert.ok(rp.includes('data-plat="posix"') && rp.includes('data-plat="win"'), 'platform switch must render');
+  assert.ok(rp.includes('.venv/bin/python'), 'POSIX commands are the default');
+  assert.ok(rp.includes(ui.t('platNote')));
+  vm.runInContext('reproPlatform="win"', ui);
+  const rw = ui.reproduce();
+  assert.ok(rw.includes('.venv\\Scripts\\python.exe'), 'Windows commands must use Scripts\\\\python.exe');
+  assert.ok(!rw.includes('.venv/bin/python'), 'Windows view must not mix POSIX commands');
+  const shared = { innerHTML: '', setAttribute() {}, focus() {}, hidden: false, querySelector() { return null; } };
+  ui.document.querySelector = () => shared;
+  ui.head();
+  assert.ok(shared.innerHTML.includes('KiCad ≥ 9.0'), 'footer must state KiCad >= 9.0');
+  assert.ok(!shared.innerHTML.includes('9.0.9'), 'footer must not pin 9.0.9');
+});
+
 console.log(`\nALL ${passed} DOCS FAIL-CLOSED, 594-CASE MATRIX & HYGIENE TESTS PASSED!`);

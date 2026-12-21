@@ -34,7 +34,7 @@ function challenges(){
  const quickCmd='.venv/bin/python scripts/04_signature_counterfactual_v030.py\n.venv/bin/python scripts/08_human_oracle_funnel.py';
  return `<div class="challenge-head">
   <div><p class="cap eyebrow">NutPCB / ${T('challenges')}</p>${T('challengeTitle','h1')}${T('challengesDesc','p','lead')}
-  <div class="scope-pills">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<a class="link" href="#routing-tasks">${T('rtTitle')} ↓</a></div></div>
+  <div class="scope-pills">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<a class="link" href="#routing-tasks">${T('rtTitle')} ↓</a><a class="link" href="#glossary">${T('glossaryLink')} ↓</a></div></div>
   <a class="target panel" href="${target}">
    <span class="cap">135° · Naive</span>
    <strong>${metric(baseline?.joint_count,'ratio')}</strong>
@@ -50,7 +50,7 @@ function challenges(){
     ${[
      ['paramScope',T('paramScopeV')],
      ['paramBoard',`4L FR4 · 62 × 44 mm · ${metric(D.meta.n_variants)} ${T('variant')} + ${D.human_oracles?.admitted?D.human_oracles.admitted.length:'—'} ${T('hoAdmitted')} (${T('hoScopeShort')})`],
-     ['paramGates',T('paramGatesV')],
+     ['paramGates',`${T('paramGatesV')} <a class="link gl-link" href="#glossary">${esc(t('paramGlossary'))}</a>`],
      ['paramBudget',`D4 ${metric(D.meta.cf_budget_s)} · D2 ${metric(D.meta.budget_s)} · ${T('cap')} ≤ ${D.meta.layer_cap??'—'}`],
      ['paramTier',T('tierHelp')]
     ].map(([k,v])=>T(k,'dt')+'<dd>'+v+'</dd>').join('')}
@@ -74,6 +74,7 @@ function challenges(){
   </div>
  </section>
  ${routingBank(D.routingTasks)}
+ ${glossary()}
  <section class="grid three tracks" aria-label="${t('challenges')}">
  ${tracks.map(([key,url,action,state],i)=>`<article class="panel" id="${key}">
   <div class="row"><span class="cap">0${i+1} / ${['ROUTE','AUDIT','LABEL'][i]}</span>${chip(state,i?'pending':'measured')}</div>
@@ -88,25 +89,44 @@ function challenges(){
 }
 
 // Keep unscored, public routing tasks independent of all historical tracks.
+// Shelf layout: PCB render, difficulty / fab-tier categories and client-side search.
 function routingBank(tasks){
+ const list=Array.isArray(tasks)?tasks:[];
  const text=v=>typeof v==='string'&&v.trim()?esc(v):'—';
  const count=(n,min=1)=>Number.isSafeInteger(n)&&n>=min?n:'—';
  const gate=v=>v==='PASS'?T('rtPass'):v==='FAIL'?T('rtFail'):'—';
+ const levels=['entry','intermediate','challenge'];
+ const fabTiers=['economy','fine'];
+ const validId=t=>typeof t?.id==='string'&&/^[a-z0-9-]+$/.test(t.id);
+ const levelOf=t=>levels.includes(t?.level)?t.level:null;
+ const fabOf=t=>fabTiers.includes(t?.fab_tier)?t.fab_tier:null;
  function card(task){
   const local=task?.[lang], o=task?.oracle;
-  const validId=typeof task?.id==='string'&&/^[a-z0-9-]+$/.test(task.id);
-  const command=validId?'.venv/bin/python scripts/09_routing_tasks.py '+task.id:null;
+  const idOk=validId(task);
+  const level=levelOf(task), fabTier=fabOf(task);
+  const title=typeof local?.title==='string'&&local.title.trim()?local.title:null;
+  const alt=esc(t('rtImageAlt').replace('{name}',title||(idOk?task.id:'')));
+  const img=idOk?`<div class="rt-thumb"><img src="assets/img/tasks/${esc(task.id)}.webp" alt="${alt}" width="360" height="270" decoding="async"></div>`:'';
+  const command=idOk?'.venv/bin/python scripts/09_routing_tasks.py '+task.id:null;
   const source=typeof task?.url==='string'&&/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(task.url)
     &&typeof task.commit==='string'&&/^[a-f0-9]{40}$/.test(task.commit)?task.url+'/tree/'+task.commit:null;
   const stats=['pads','nets','parts','layers'].map(k=>
    `<div>${T('rt_'+k,'dt')}<dd>${count(task?.[k])}</dd></div>`).join('');
   const density=task?.pads_per_cm2;
-  const fab=['economy','fine'].includes(task?.fab_tier)?T(task.fab_tier):'—';
-  return `<article class="panel rt-card">
+  const fab=fabTier?T(fabTier):'—';
+  const layers=count(task?.layers,1);
+  const hay=[task?.name,title,task?.author,task?.license,task?.id,typeof local?.purpose==='string'?local.purpose:null]
+   .filter(v=>typeof v==='string'&&v.trim()).join(' ').toLowerCase();
+  const tags=`${level?`<span class="rt-cat lvl" data-i18n="rt_${level}">${esc(t('rt_'+level))}</span>`:''}${fabTier?`<span class="rt-cat fab" data-i18n="${fabTier}">${esc(t(fabTier))}</span>`:''}${layers!=='—'?`<span class="rt-cat">${esc(layers)}L</span>`:''}`;
+  return `<article class="panel rt-card" data-rt-item="1" data-rt-level="${level||''}" data-rt-fab="${fabTier||''}" data-rt-search="${esc(hay)}">
+    ${img}
+    <div class="rt-head">
     <div class="row"><span class="cap">${text(task?.name)}</span><span class="rt-score">— / ${T('rtPending')}</span></div>
-    <h4>${text(local?.title)}</h4><p>${text(local?.purpose)}</p>
+    <h4>${text(local?.title)}</h4>
+    ${tags?`<div class="rt-tags">${tags}</div>`:''}</div>
+    <p>${text(local?.purpose)}</p>
     <dl>${stats}</dl>
-    <div class="rt-source">${source?`<a class="link" href="${source}" target="_blank" rel="noopener noreferrer">${esc(task.url.split('/')[3])} ${icon('ext')}</a>`:'—'} · ${text(task?.license)} · ${fab}</div>
+    <div class="rt-source">${source?`<a class="link" href="${source}" target="_blank" rel="noopener noreferrer">${esc(task.url.split('/')[3])} ${icon('ext')}</a>`:'—'} · ${text(task?.author)} · ${text(task?.license)} · ${fab}</div>
     <div class="rt-gates">${T('rtRef')} · L1 ${gate(o?.l1)} · L2 ${gate(o?.l2)}<br>
     L3 ${o?.l3==='INDETERMINATE'?T('rtIndet'):'—'} · L4 ${o?.l4==='NOT_EXECUTED_IN_V0_SIM_ONLY'?T('rtSkip'):'—'}</div>
     <details><summary>${T('rtWhy')}</summary>
@@ -116,14 +136,37 @@ function routingBank(tasks){
     ${command?`<div class="terminal compact-term"><pre tabindex="0"><code>${esc(command)}</code></pre>${copy(command)}</div>`:'—'}
     </details></article>`
  }
- const levels=['entry','intermediate','challenge'];
- const unknown=(tasks||[]).filter(x=>!levels.includes(x?.level));
- const tiers=levels.map(level=>{
-  const group=(tasks||[]).filter(x=>x?.level===level);
-  return `<h3>${T('rt_'+level)}</h3><div class="grid three">${group.map(card).join('')||'—'}</div>`
- });
- if(unknown.length)tiers.push(`<h3>—</h3><div class="grid three">${unknown.map(card).join('')}</div>`);
+ const presentLevels=levels.filter(lv=>list.some(x=>levelOf(x)===lv));
+ const presentFabs=fabTiers.filter(f=>list.some(x=>fabOf(x)===f));
+ const cats=[...presentLevels.map(lv=>({k:'lvl:'+lv,label:t('rt_'+lv)})),...presentFabs.map(f=>({k:'fab:'+f,label:t(f)}))];
+ const shelf=list.length?`<div class="rt-shelf">
+   <div class="rt-tools">
+    <label class="rt-search">${icon('search')}<span class="sr-only">${esc(t('rtSearchLabel'))}</span><input class="rt-q" type="search" placeholder="${esc(t('rtSearch'))}" aria-label="${esc(t('rtSearchLabel'))}" autocomplete="off" spellcheck="false"></label>
+    <span class="rt-count" aria-live="polite">${list.length} ${esc(t('rtCountUnit'))}</span>
+   </div>
+   <div class="rt-filters" role="group" ${label('rtShelfLabel')}>
+    <button type="button" class="rt-catbtn" data-rt-cat="all" aria-pressed="true">${esc(t('rtShelfAll'))}</button>
+    ${cats.map(c=>`<button type="button" class="rt-catbtn" data-rt-cat="${esc(c.k)}" aria-pressed="false">${esc(c.label)}</button>`).join('')}
+   </div>
+   <p class="rt-empty" hidden>${esc(t('rtShelfEmpty'))}</p>
+  </div>`:'';
+ const groups=levels.map(level=>{
+  const group=list.filter(x=>levelOf(x)===level);
+  if(!group.length)return '';
+  return `<div class="rt-group" data-rt-group="${level}"><h3 data-i18n="rt_${level}">${esc(t('rt_'+level))}</h3><div class="grid three rt-grid">${group.map(card).join('')}</div></div>`;
+ }).join('');
+ const unknown=list.filter(x=>!levelOf(x));
+ const rest=unknown.length?`<div class="rt-group" data-rt-group="__other__"><h3>—</h3><div class="grid three rt-grid">${unknown.map(card).join('')}</div></div>`:'';
  return `<section id="routing-tasks"><div class="row">${T('rtTitle','h2')}
    ${btn('rtLedger',cfg.REPO_URL+'/blob/main/data/phase2/README.md','ghost','ext')}</div>
-   ${T('rtGuide','p','rt-guide')}${tiers.join('')}</section>`
+   ${T('rtGuide','p','rt-guide')}${shelf}${groups}${rest}</section>`
+}
+// On-site definitions for L1-L4, L1/L2 structural reference, Naive and the S1/S2 boundary.
+function glossary(){
+ const items=[['glL1','glL1D'],['glL2','glL2D'],['glL3','glL3D'],['glL4','glL4D'],['glOracle','glOracleD'],['glNaive','glNaiveD'],['glS1','glS1D']];
+ return `<section class="glossary" id="glossary" aria-label="${esc(t('glossaryTitle'))}">
+  <div class="row">${T('glossaryTitle','h2')}</div>
+  <p class="rt-guide">${esc(t('glossaryLead'))}</p>
+  <div class="grid three gl-grid">${items.map(([h,d])=>`<article class="panel gl-card"><h3 data-i18n="${h}">${esc(t(h))}</h3><p data-i18n="${d}">${esc(t(d))}</p></article>`).join('')}</div>
+ </section>`
 }

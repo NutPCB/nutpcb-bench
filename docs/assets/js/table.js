@@ -3,6 +3,11 @@ const filters={cats:new Set(),tags:new Set(),tier:'',query:'',sort:0,dir:1};
 // S1 season board: 'human' groups by GitHub contestant (avatar), 'model' groups by LLM vendor (logo).
 let s1Mode='human';
 const S1_MODES=['human','model'];
+// S1 multi-board: the same submissions are re-ranked across metric boards and difficulty boards.
+let s1BoardView='overall';
+const S1_DIFF_TIERS={entry:'T1_Simple',intermediate:'T2_Medium',challenge:'T3_Hard'};
+const S1_DIFF_IDS=['entry','intermediate','challenge'];
+const S1_VIEWS=['overall','drc','time','token',...S1_DIFF_IDS];
 function solver(id){return id?D.solvers.find(r=>r.id===id):null}
 function hasJointScore(r){
  const m=r?.joint_pass;
@@ -71,7 +76,7 @@ function leaderboard(){
   <input id="query" type="search" placeholder="${t('search')}" data-i18n-attr="placeholder:search" aria-label="${t('search')}" value="${esc(filters.query)}"><button id="reset">${T('reset')}</button>
  </div>
  <div id="ranked" data-fx="calm" aria-live="polite"></div>
- <div class="notes">${T('tierHelp','p')}${T('costNote','p')+T('pns','p')}</div>`
+ <div class="notes">${T('tierHelp','p')}${T('costNote','p')+T('pns','p')}<p><a class="link" href="challenges.html#glossary">${T('rtGlossaryLink')}</a></p></div>`
 }
 // ---- S1 season board: S1 three-tier bank (open) + D2 canonical comparison, DRC -> time -> token ----
 function s1DrcOf(m,n){
@@ -81,21 +86,66 @@ function s1DrcOf(m,n){
  return {pass:m.value,n,rate:m.value/n};
 }
 function s1Num(m){return m&&!m.placeholder&&isNum(m.value)?m.value:null}
+// Per-difficulty D2 breakdown (derived from results/02_router_ceiling.json, served as docs/data/s1-tiers.json).
+// Every lookup is fail-closed: malformed schema, mismatched board counts or out-of-range values yield null.
+function s1TierData(){
+ const td=D.s1Tiers;
+ if(!td||typeof td!=='object'||td.schema!=='s1-tiers-v1'||!Array.isArray(td.difficulties)||!td.rows||typeof td.rows!=='object'||Array.isArray(td.rows))return null;
+ const seen=new Set();
+ for(const d of td.difficulties){
+  if(!d||typeof d!=='object'||!S1_DIFF_IDS.includes(d.id)||d.tier!==S1_DIFF_TIERS[d.id]||!Number.isInteger(d.n)||d.n<=0||seen.has(d.id))return null;
+  seen.add(d.id);
+ }
+ if(seen.size!==S1_DIFF_IDS.length)return null;
+ return td;
+}
+function s1TierMeta(diff){
+ const td=s1TierData();
+ if(!td||!S1_DIFF_IDS.includes(diff))return null;
+ const d=td.difficulties.find(x=>x.id===diff);
+ return d?{id:d.id,tier:d.tier,n:d.n}:null;
+}
+function s1TierCell(diff,solverId){
+ const td=s1TierData(),meta=s1TierMeta(diff);
+ if(!td||!meta||typeof solverId!=='string')return null;
+ const bySolver=td.rows[solverId];
+ if(!bySolver||typeof bySolver!=='object')return null;
+ const c=bySolver[diff];
+ if(!c||typeof c!=='object')return null;
+ if(!Number.isInteger(c.n)||c.n!==meta.n)return null;
+ if(!Number.isInteger(c.pass)||c.pass<0||c.pass>c.n)return null;
+ if(!isNum(c.mean_route_time_s)||c.mean_route_time_s<=0)return null;
+ if(!isNum(c.tokens)||c.tokens<0)return null;
+ return {drc:{pass:c.pass,n:c.n,rate:c.pass/c.n},time:c.mean_route_time_s,tokens:c.tokens,cost:c.tokens===0?0:null};
+}
 function s1RoutingTasks(){
  const rt=Array.isArray(D.routingTasks)?D.routingTasks:[];
- const tiers=new Set(rt.map(x=>x?.level).filter(v=>['entry','intermediate','challenge'].includes(v))).size;
- return {n:rt.length||null,tiers:tiers||null};
+ const counts={entry:0,intermediate:0,challenge:0};
+ for(const x of rt){if(S1_DIFF_IDS.includes(x?.level))counts[x.level]++}
+ const tiers=S1_DIFF_IDS.filter(k=>counts[k]>0).length;
+ return {n:rt.length||null,tiers:tiers||null,counts};
 }
-function s1BuildRows(){
+function s1BuildRows(view='overall'){
  const rows=[];
  const rt=s1RoutingTasks();
+ const diff=S1_DIFF_IDS.includes(view)?view:null;
  for(const r of (D.leaderboard.tracks.canonical?.rows||[])){
   if(!r.solver_id||r.degraded)continue;
   const n=r.n_boards?.placeholder||r.n_boards?.value==null?null:r.n_boards.value;
   const pending=Boolean(r.joint_pass?.placeholder||r.drc_clean?.placeholder||r.mean_route_time_s?.placeholder||r.api_tokens?.placeholder);
   if(pending){
    // Registered agents awaiting an S1 three-tier submission; kept out of D2 and model groups.
-   rows.push({id:r.solver_id,ident:s1Identity(r.solver_id),cohort:'S1',n:rt.n,tiers:rt.tiers,status:'pending',drc:null,time:null,tokens:null,cost:null,timeSplit:null});
+   rows.push({id:r.solver_id,ident:s1Identity(r.solver_id),cohort:'S1',n:diff?(rt.counts[diff]||null):rt.n,tiers:rt.tiers,status:'pending',drc:null,time:null,tokens:null,cost:null,timeSplit:null,diff});
+   continue;
+  }
+  if(diff){
+   // Difficulty boards only rank the D2 canonical baseline, split by per-board difficulty tier.
+   const meta=s1TierMeta(diff),cell=s1TierCell(diff,r.solver_id);
+   rows.push({
+    id:r.solver_id,ident:s1Identity(r.solver_id),cohort:'D2',n:meta?meta.n:null,status:'compare',
+    drc:cell?cell.drc:null,time:cell?cell.time:null,tokens:cell?cell.tokens:null,
+    cost:cell?cell.cost:null,timeSplit:null,diff,metaTier:meta?meta.tier:null
+   });
    continue;
   }
   const tokens=s1Num(r.api_tokens);
@@ -105,9 +155,10 @@ function s1BuildRows(){
    // DRC pass = hard gate; only when its board count matches the adapted canonical cohort (fail closed otherwise).
    drc:(hg&&Number.isInteger(n)&&hg.n===n)?hg:null,
    time:s1Num(r.mean_route_time_s),tokens,
-   cost:tokens===0?0:s1Num(r.api_cost_usd),timeSplit:r.time_split||null
+   cost:tokens===0?0:s1Num(r.api_cost_usd),timeSplit:r.time_split||null,diff:null
   });
  }
+ if(diff)return rows;
  for(const r of (D.leaderboard.tracks.counterfactual?.rows||[])){
   if(!r.solver_id||r.degraded)continue;
   const reference=r.verification==='reference';
@@ -118,15 +169,21 @@ function s1BuildRows(){
    status:reference?'reference':'pilot',
    // Historical variant rows expose the hard-gate count as hard_gates; never fall back to raw DRC here.
    drc:s1DrcOf(r.hard_gates,n),time:s1Num(r.mean_route_time_s),tokens,
-   cost:tokens===0?0:s1Num(r.api_cost_usd),timeSplit:r.time_split||null
+   cost:tokens===0?0:s1Num(r.api_cost_usd),timeSplit:r.time_split||null,diff:null
   });
  }
  return rows;
 }
-function s1OrderKey(r){
- if(r.status==='compare')return [0,-(r.drc?r.drc.rate:-1),r.time==null?Infinity:r.time,r.tokens==null?Infinity:r.tokens];
- if(r.status==='pilot')return [1,-(r.drc?r.drc.rate:-1),r.time==null?Infinity:r.time,r.tokens==null?Infinity:r.tokens];
- if(r.status==='reference')return [2,-(r.drc?r.drc.rate:-1)];
+function s1OrderKey(r,view='overall'){
+ const drc=r.drc?-(r.drc.rate):-1,n=r.drc?r.drc.n:0,time=r.time==null?Infinity:r.time,tok=r.tokens==null?Infinity:r.tokens;
+ if(r.status==='compare'||r.status==='pilot'){
+  const base=r.status==='compare'?0:1;
+  if(view==='drc')return [base,drc,-n,time,tok];
+  if(view==='time')return [base,time,drc,tok];
+  if(view==='token')return [base,tok,drc,time];
+  return [base,drc,time,tok];
+ }
+ if(r.status==='reference')return [2,drc];
  return [3,0];
 }
 function s1CmpKey(a,b){
@@ -145,7 +202,7 @@ function s1GroupKey(r){
  }
  return r.ident.github?'g:'+String(r.ident.github).toLowerCase():'__unassigned__';
 }
-function s1Groups(rows){
+function s1Groups(rows,view='overall'){
  const map=new Map();
  for(const r of rows){
   const key=s1GroupKey(r);
@@ -154,8 +211,8 @@ function s1Groups(rows){
  }
  const groups=Array.from(map.values());
  for(const g of groups){
-  g.rows.sort((a,b)=>s1CmpKey(s1OrderKey(a),s1OrderKey(b)));
-  g.sortKey=s1OrderKey(g.rows[0]);
+  g.rows.sort((a,b)=>s1CmpKey(s1OrderKey(a,view),s1OrderKey(b,view)));
+  g.sortKey=s1OrderKey(g.rows[0],view);
  }
  groups.sort((a,b)=>s1CmpKey(a.sortKey,b.sortKey));
  return groups;
@@ -190,8 +247,9 @@ function s1TimeSub(r){
  if(!ts||ts.all_n==null||ts.fail_n==null)return '';
  return `<small class="muted">${esc(t('s1TimeSub').replace('{all}',ts.all_n).replace('{fail}',ts.fail_n))}</small>`;
 }
-function s1Cells(r){
- const rank=r.status==='compare'?`<span class="chip compare">${esc(t('s1CompareShort'))}</span>`
+function s1Cells(r,cmpRank){
+ const cmpNo=r.status==='compare'&&cmpRank?cmpRank.get(r.id):null;
+ const rank=r.status==='compare'?`<span class="chip compare">${esc(t('s1CompareShort'))}${cmpNo?' #'+cmpNo:''}</span>`
   :r.status==='pending'?`<span class="chip pending">${esc(t('s1Pending'))}</span>`
   :r.status==='reference'?chip('reference')
   :`<span class="chip pilot">${esc(t('s1Pilot'))}</span>`;
@@ -200,8 +258,8 @@ function s1Cells(r){
  const entry=`<div class="s1-entry"><b>${esc(t(r.id))}</b>${ih}</div>`;
  const title=`${rank} · ${esc(t(r.id))}${ih}`;
  let cl,cs;
- if(r.cohort==='D2'){cl=t('s1CohortD2');cs=`${r.n!=null?r.n:'—'} ${t('s1BoardsUnit')}`;}
- else if(r.cohort==='S1'){cl=t('s1CohortS1');cs=r.n!=null?`${r.n} ${t('heroTasksUnit')}${r.tiers?` · ${r.tiers} ${t('heroTiersUnit')}`:''}`:'—';}
+ if(r.cohort==='D2'){cl=t('s1CohortD2');cs=r.diff?`${r.n!=null?r.n:'—'} ${t('s1BoardsUnit')} · ${r.metaTier||'—'}`:`${r.n!=null?r.n:'—'} ${t('s1BoardsUnit')}`;}
+ else if(r.cohort==='S1'){cl=t('s1CohortS1');cs=r.n!=null?`${r.n} ${t('heroTasksUnit')}${!r.diff&&r.tiers?` · ${r.tiers} ${t('heroTiersUnit')}`:''}`:'—';}
  else{cl=r.cohort;cs=`${r.n!=null?r.n:'—'} ${t('s1VariantsUnit')}`;}
  const cohort=`<div class="s1-cohort"><b>${esc(cl)}</b><small class="muted">${esc(cs)}</small></div>`;
  const drc=r.drc
@@ -213,18 +271,22 @@ function s1Cells(r){
  const tok=r.tokens!=null?`<div class="s1-tok">${metric(mTok(r.tokens))}${tokSub}</div>`:'<span class="num">—</span>';
  return {rank,entry,title,cohort,drc,time,tok};
 }
-function s1BoardHtml(){
- const groups=s1Groups(s1BuildRows());
+function s1BoardHtml(view=s1BoardView){
+ const v=S1_VIEWS.includes(view)?view:'overall';
+ const rows=s1BuildRows(v);
+ const cmpRank=new Map();
+ rows.filter(r=>r.status==='compare').slice().sort((a,b)=>s1CmpKey(s1OrderKey(a,v),s1OrderKey(b,v))).forEach((r,i)=>cmpRank.set(r.id,i+1));
+ const groups=s1Groups(rows,v);
  const head=['s1Rank','s1Entry','s1CohortCol','s1DrcCol','time','s1MetricToken'].map(k=>`<th scope="col">${esc(t(k))}</th>`).join('');
  const body=groups.map(g=>{
   const gh=`<tr class="s1-group"><th colspan="6" scope="rowgroup">${s1GroupHead(g)}</th></tr>`;
   return gh+g.rows.map(r=>{
-   const c=s1Cells(r);
+   const c=s1Cells(r,cmpRank);
    return `<tr><th scope="row">${c.rank}</th><td>${c.entry}</td><td>${c.cohort}</td><td>${c.drc}</td><td>${c.time}</td><td>${c.tok}</td></tr>`;
   }).join('');
  }).join('');
  const cards=groups.map(g=>`<div class="s1-mgroup">${s1GroupHead(g)}${g.rows.map(r=>{
-  const c=s1Cells(r);
+  const c=s1Cells(r,cmpRank);
   return `<article class="panel rankcard s1-card"><div class="row"><span>${c.title}</span>${c.cohort}</div><div class="s1-crow"><span>${esc(t('s1MetricDrc'))}</span>${c.drc}</div><div class="s1-crow"><span>${esc(t('time'))}</span>${c.time}</div><div class="s1-crow"><span>${esc(t('s1MetricToken'))}</span>${c.tok}</div></article>`;
  }).join('')}</div>`).join('');
  return `<div class="tableWrap s1-tableWrap desktopRanks"><table class="s1-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><div class="mobileRanks s1-mcards">${cards}</div>`;
@@ -240,7 +302,30 @@ function s1Foot(){
  const pj=D.raw?.llm_agent_pilot?.judge_version||'—';
  const cj=D.leaderboard.tracks.clean?.judge_version||'—';
  const d4p=d4j===pj?d4j:`${d4j} / ${pj}`;
- return esc(t('s1Footnote').replace('{d2j}',d2j).replace('{d4p}',d4p).replace('{cj}',cj));
+ const td=s1TierData();
+ const tj=td&&typeof td.judge==='string'&&td.judge?td.judge:'—';
+ return esc(t('s1Footnote').replace('{d2j}',d2j).replace('{d4p}',d4p).replace('{cj}',cj).replace('{tj}',tj));
+}
+function s1ViewLabel(view){
+ const v=S1_VIEWS.includes(view)?view:'overall';
+ return t('s1Board'+v.charAt(0).toUpperCase()+v.slice(1));
+}
+function s1ViewDesc(view=s1BoardView){
+ const v=S1_VIEWS.includes(view)?view:'overall';
+ if(S1_DIFF_IDS.includes(v)){
+  const meta=s1TierMeta(v),rt=s1RoutingTasks();
+  return t('s1DiffNote')
+   .replace('{name}',s1ViewLabel(v))
+   .replace('{tier}',meta?meta.tier:'—')
+   .replace('{n}',meta?String(meta.n):'—')
+   .replace('{s1n}',rt.counts&&rt.counts[v]!=null?String(rt.counts[v]):'—');
+ }
+ return t(v==='overall'?'s1SortOverall':v==='drc'?'s1SortDrc':v==='time'?'s1SortTime':'s1SortToken');
+}
+function s1BoardTabs(){
+ const btn=v=>`<button type="button" class="s1-vbtn" data-s1-view="${v}" aria-pressed="${s1BoardView===v}"><b>${esc(s1ViewLabel(v))}</b><small>${esc(t('s1Board'+v.charAt(0).toUpperCase()+v.slice(1)+'Sub'))}</small></button>`;
+ const group=(labelKey,views)=>`<div class="s1-vgroup"><span class="cap">${esc(t(labelKey))}</span>${views.map(btn).join('')}</div>`;
+ return `<div class="s1-viewbar" role="group" ${label('s1BoardsLabel')}>${group('s1ViewsMetric',['overall','drc','time','token'])}${group('s1ViewsDiff',S1_DIFF_IDS)}</div>`;
 }
 function s1Board(){
  const metricCard=(badge,title,desc)=>`<div class="panel s1-metric"><div class="s1-mc-top"><span class="chip ${badge==='s2Badge'?'reference':'measured'}">${esc(t(badge))}</span><b>${esc(t(title))}</b></div><p class="muted">${esc(t(desc))}</p></div>`;
@@ -248,8 +333,11 @@ function s1Board(){
   +`<a class="panel s1-metric s2" href="efdp.html"><div class="s1-mc-top"><span class="chip reference">${esc(t('s2Badge'))}</span><b>${esc(t('s1S2Title'))}</b></div><p class="muted">${esc(t('s1MetricS2D'))}</p><small class="s1-more">${esc(t('s1S2More'))}${icon('arrow')}</small></a>`;
  return `<section class="s1-board" id="s1" data-fx="calm" aria-label="${esc(t('s1Board'))}" data-i18n-attr="aria-label:s1Board">
  <div class="grid four s1-metrics">${cards}</div>
+ ${s1BoardTabs()}
+ <p class="s1-viewdesc" id="s1ViewDesc">${esc(s1ViewDesc())}</p>
  <div id="s1Board">${s1BoardHtml()}</div>
  ${T('s1Note','p','s1-note')}
+ <p class="s1-note">${esc(t('s1MultiNote'))}</p>
  <p class="s1-note s1-footnote">${s1Foot()}</p>
  </section>`;
 }
@@ -396,6 +484,17 @@ function updateRanks(){
  enhance($('#ranked'));
 }
 function initRanks(){
+ $$('[data-s1-view]').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.s1View;
+  if(!S1_VIEWS.includes(v)||v===s1BoardView)return;
+  s1BoardView=v;
+  $$('[data-s1-view]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.s1View===s1BoardView)));
+  const host=$('#s1Board');
+  if(host){host.innerHTML=s1BoardHtml();enhance(host)}
+  const desc=$('#s1ViewDesc');if(desc)desc.textContent=s1ViewDesc();
+  const cur=$('[data-s1-view="'+s1BoardView+'"]');
+  if(cur&&typeof cur.focus==='function')cur.focus({preventScroll:true});
+ });
  $$('[data-s1-mode]').forEach(b=>b.onclick=()=>{
   const m=b.dataset.s1Mode;
   if(!S1_MODES.includes(m)||m===s1Mode)return;
