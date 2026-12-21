@@ -1079,6 +1079,18 @@ test('Version updates: 5 entries, two-level versions, additions-only copy, no in
   }
   assert.ok(!fixWords.test(zh.clChangelogNote), 'zh changelog note must stay additions-only');
   assert.ok(!/\b(?:fix|fixes|fixed|internal)\b/i.test(en.clChangelogNote), 'en changelog note must stay additions-only');
+  // Bank facts come from routing-tasks.json: all 2-layer, 32–388 pads; copy must state the historical vs current boundary.
+  const pads = RAW_RT.tasks.map(t => t.pads).sort((a, b) => a - b);
+  assert.ok(RAW_RT.tasks.every(t => t.layers === 2), 'all current routing tasks must be 2-layer boards');
+  assert.equal(pads[0], 32); assert.equal(pads[pads.length - 1], 388);
+  for (const [lang, txt, layerWord] of [['zh', zh.cl_bank, '2 层'], ['en', en.cl_bank, '2-layer']]) {
+    assert.ok(txt.includes(layerWord), `${lang}.cl_bank must say every task is 2-layer`);
+    assert.ok(txt.includes('32–388'), `${lang}.cl_bank must state the 32–388 pad range`);
+    assert.ok(!/2[–\-~]4/.test(txt), `${lang}.cl_bank must not claim 2–4 layers`);
+    assert.ok(/历史|historical/i.test(txt), `${lang}.cl_bank must mark the historical boundary`);
+  }
+  assert.ok(/当前/.test(zh.clChangelogNote) && /历史/.test(zh.clChangelogNote), 'zh changelog note must state the current vs historical boundary');
+  assert.ok(/current/i.test(en.clChangelogNote) && /historical/i.test(en.clChangelogNote), 'en changelog note must state the current vs historical boundary');
   assert.ok(html.includes(ui.t('clChangelogLink')) && html.includes('/blob/main/CHANGELOG.md'), 'updates page must link to repository CHANGELOG');
 
   // Solver page: RSI labels localized, KCT_OK removed, no internal codenames; reproduce/audit pages stay natural-language.
