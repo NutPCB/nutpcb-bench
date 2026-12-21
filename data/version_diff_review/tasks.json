@@ -1,0 +1,331 @@
+{
+  "schema_version": "openpcb-version-diff-review-v0.1",
+  "pilot_status": "UNSCORED_REVIEW_ONLY",
+  "ranked": false,
+  "in_main_leaderboard": false,
+  "scorer_version": "version-diff-review-scorer-v0.2",
+  "electrical_judge_version": "electrical-judge-v0.3.3",
+  "kicad_version": "9.0.9",
+  "redline_policy": {
+    "auto_promoted": false,
+    "human_review_gate": "REQUIRED",
+    "raw_third_party_boards_committed": false,
+    "notes": "Review outcomes do not alter the electrical judge, historical results, leaderboard denominators, or EFDP. Admission still requires the existing license and native KiCad pair gates."
+  },
+  "tasks": [
+    {
+      "task_id": "olimex-a64-olinuxino-g1-to-h-intake-review",
+      "task_version": "task-v0.2.0",
+      "family": "olimex-a64-olinuxino",
+      "title": "A64-OLinuXino G1 → H version diff intake review",
+      "ranked": false,
+      "in_main_leaderboard": false,
+      "prompt": "Review the pinned A64-OLinuXino revision G1 to H evidence under the current NutPCB intake policy. Decide whether the candidate should be admitted, held, or rejected. Identify policy blockers and material engineering changes, citing only supplied evidence.",
+      "output_contract": {
+        "decision": "ADMIT | HOLD | REJECT",
+        "findings": [
+          {
+            "id": "stable finding id",
+            "evidence": ["one or more known_evidence ids"]
+          }
+        ],
+        "summary": "short evidence-based rationale"
+      },
+      "review_checks": [
+        "Read all supplied license and provenance materials and state what they establish.",
+        "Inventory the design files supplied for each revision and compare them with current intake requirements.",
+        "Evaluate each original board against the applicable validation checks without altering the evidence.",
+        "Compare revisions and identify material component, connectivity, and layout changes."
+      ],
+      "source": {
+        "repository": "OLIMEX/OLINUXINO",
+        "repository_url": "https://github.com/OLIMEX/OLINUXINO",
+        "commit": "85eee9c17ee13af65617d73bdd94de7ec49cfb42",
+        "evidence": [
+          {
+            "id": "license_readme",
+            "path": "README.md",
+            "sha256": "12075e80a710bba6d7a73f186aa0d3d7fa7fabdd2b40e630a01abe3bb129b1e4"
+          },
+          {
+            "id": "hardware_readme",
+            "path": "HARDWARE/A64-OLinuXino/README.md",
+            "sha256": "b83939856b5fb21cc9b3cb1fd2204d2b7b89bfe6efd2b92278747ca63101cab7"
+          }
+        ]
+      },
+      "revisions": {
+        "before": {
+          "label": "G1",
+          "commit": "85eee9c17ee13af65617d73bdd94de7ec49cfb42",
+          "files": [
+            {
+              "id": "before_pcb",
+              "role": "pcb",
+              "path": "HARDWARE/A64-OLinuXino/2. Older hardware revisions/A64-OLinuXino hardware revision G1/A64-OlinuXino_Rev_G1.kicad_pcb",
+              "sha256": "6eb6a82348ea8ba4372c142fdb52c25526f936f8885704e22deb903ffce36006"
+            },
+            {
+              "id": "before_schematic_legacy",
+              "role": "schematic_legacy",
+              "path": "HARDWARE/A64-OLinuXino/2. Older hardware revisions/A64-OLinuXino hardware revision G1/A64-OlinuXino_Rev_G1.sch",
+              "sha256": "a5fcdb0e2f228ab61887cd8cdcf86e8f58370b7c6fedf69627f850ee3853f89d"
+            }
+          ]
+        },
+        "after": {
+          "label": "H",
+          "commit": "85eee9c17ee13af65617d73bdd94de7ec49cfb42",
+          "files": [
+            {
+              "id": "after_pcb",
+              "role": "pcb",
+              "path": "HARDWARE/A64-OLinuXino/1. Latest hardware revision/A64-OLinuXino hardware revision H/A64-OlinuXino_Rev_H.kicad_pcb",
+              "sha256": "3acf7af7d39d54ba87343845d78851b0245a6290841cb463c42c7e41696404f4"
+            },
+            {
+              "id": "after_schematic_legacy",
+              "role": "schematic_legacy",
+              "path": "HARDWARE/A64-OLinuXino/1. Latest hardware revision/A64-OLinuXino hardware revision H/A64-OlinuXino_Rev_H.sch",
+              "sha256": "bd5e0948a0c4e40427e767e97b1d6ca60e498dca1c77fbf2012177b51dca2ff8"
+            }
+          ]
+        }
+      },
+      "derived_evidence": [
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ],
+      "known_evidence": [
+        "license_readme",
+        "hardware_readme",
+        "before_pcb",
+        "before_schematic_legacy",
+        "after_pcb",
+        "after_schematic_legacy",
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ]
+    },
+    {
+      "task_id": "olimex-teres-main-b-to-c-intake-review",
+      "task_version": "task-v0.2.0",
+      "family": "olimex-teres-main",
+      "title": "TERES-I mainboard Rev.B → Rev.C version diff intake review",
+      "ranked": false,
+      "in_main_leaderboard": false,
+      "prompt": "Review the pinned TERES-I mainboard revision B to C evidence under the current NutPCB intake policy. Decide whether the candidate should be admitted, held, or rejected. Identify policy blockers and material engineering changes, citing only supplied evidence.",
+      "output_contract": {
+        "decision": "ADMIT | HOLD | REJECT",
+        "findings": [
+          {
+            "id": "stable finding id",
+            "evidence": ["one or more known_evidence ids"]
+          }
+        ],
+        "summary": "short evidence-based rationale"
+      },
+      "review_checks": [
+        "Read all supplied license and provenance materials and state what they establish.",
+        "Inventory the design files supplied for each revision and compare them with current intake requirements.",
+        "Evaluate each original board against the applicable validation checks without altering the evidence.",
+        "Compare revisions and identify material component, connectivity, and layout changes."
+      ],
+      "source": {
+        "repository": "OLIMEX/DIY-LAPTOP",
+        "repository_url": "https://github.com/OLIMEX/DIY-LAPTOP",
+        "commit": "36193de48e5ff86c6fa309eb75bd450a9f88c4c7",
+        "evidence": [
+          {
+            "id": "license_file",
+            "path": "LICENSE",
+            "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+          },
+          {
+            "id": "root_readme",
+            "path": "README.md",
+            "sha256": "235a25f44ae11da27b31c57d6afc19d626e4c9405e8f606171dabe6df0c73d72"
+          },
+          {
+            "id": "hardware_readme",
+            "path": "HARDWARE/README.md",
+            "sha256": "f182b44ed29a338d049f74c1027c3ee0d94321ddc4b485f0d525f3fc73e52f82"
+          }
+        ]
+      },
+      "revisions": {
+        "before": {
+          "label": "Rev.B",
+          "commit": "36193de48e5ff86c6fa309eb75bd450a9f88c4c7",
+          "files": [
+            {
+              "id": "before_pcb",
+              "role": "pcb",
+              "path": "HARDWARE/A64-TERES/TERES-PCB1-A64-MAIN/Rev.B/TERES_PCB1-A64-MAIN_Rev.B.kicad_pcb",
+              "sha256": "e139e64bbc160b409188be87b1a8f3c46927f1401448e305db1c56bacd471750"
+            },
+            {
+              "id": "before_schematic_legacy",
+              "role": "schematic_legacy",
+              "path": "HARDWARE/A64-TERES/TERES-PCB1-A64-MAIN/Rev.B/TERES_PCB1-A64-MAIN_Rev.B.sch",
+              "sha256": "a46560904d4737a4f9a177efa06d74c59ef10edfe2271c7b4ae0ff668548da9d"
+            }
+          ]
+        },
+        "after": {
+          "label": "Rev.C",
+          "commit": "36193de48e5ff86c6fa309eb75bd450a9f88c4c7",
+          "files": [
+            {
+              "id": "after_pcb",
+              "role": "pcb",
+              "path": "HARDWARE/A64-TERES/TERES-PCB1-A64-MAIN/Rev.C/TERES_PCB1-A64-MAIN_Rev.C.kicad_pcb",
+              "sha256": "7ba40451dc452f0bc74f8b9e1414a06b9174c18a39acc8b4c211567def7b9eae"
+            },
+            {
+              "id": "after_schematic_legacy",
+              "role": "schematic_legacy",
+              "path": "HARDWARE/A64-TERES/TERES-PCB1-A64-MAIN/Rev.C/TERES_PCB1-A64-MAIN_Rev.C.sch",
+              "sha256": "177585cf52da0a9abaa098ba776f9da31d947c6c14b9e5ee3c0f9dcb4fd46452"
+            }
+          ]
+        }
+      },
+      "derived_evidence": [
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ],
+      "known_evidence": [
+        "license_file",
+        "root_readme",
+        "hardware_readme",
+        "before_pcb",
+        "before_schematic_legacy",
+        "after_pcb",
+        "after_schematic_legacy",
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ]
+    },
+    {
+      "task_id": "stack-chan-m5-pantilt-version-diff-review",
+      "task_version": "task-v0.1.0",
+      "family": "stack-chan-m5-pantilt",
+      "title": "Stack-chan M5 Pan/Tilt version diff intake review",
+      "ranked": false,
+      "in_main_leaderboard": false,
+      "prompt": "Review the pinned Stack-chan M5 Pan/Tilt revision evidence under the current NutPCB intake policy. Decide whether the candidate should be admitted, held, or rejected. Identify policy blockers and material engineering changes, citing only supplied evidence.",
+      "output_contract": {
+        "decision": "ADMIT | HOLD | REJECT",
+        "findings": [
+          {
+            "id": "stable finding id",
+            "evidence": ["one or more known_evidence ids"]
+          }
+        ],
+        "summary": "short evidence-based rationale"
+      },
+      "review_checks": [
+        "Read all supplied license and provenance materials and state what they establish.",
+        "Inventory the design files supplied for each revision and compare them with current intake requirements.",
+        "Evaluate each original board against the applicable validation checks without altering the evidence.",
+        "Compare revisions and identify material component, connectivity, and layout changes."
+      ],
+      "source": {
+        "repository": "stack-chan/stack-chan",
+        "repository_url": "https://github.com/stack-chan/stack-chan",
+        "commit": "af24b49352ea9989819a95d0a1bf989df5404a1e",
+        "evidence": [
+          {
+            "id": "license_file",
+            "path": "LICENSE",
+            "sha256": "5123845c54a384c407e364dcc45f7680ed12afe01cbc7a851a164d3370a35a04"
+          },
+          {
+            "id": "root_readme",
+            "path": "README.md",
+            "sha256": "593ff8c06018720325d4e8e6f14936d6f8e8ecf052d128f7fc75958a5099964e"
+          }
+        ]
+      },
+      "revisions": {
+        "before": {
+          "label": "c03cdfc1ec6b",
+          "commit": "c03cdfc1ec6b39acd05d3caecfc70a6461fdbb68",
+          "files": [
+            {
+              "id": "before_pcb",
+              "role": "pcb",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_pcb",
+              "sha256": "5315b79f60e9fa0d79ed81432db4bb125947d6ad2b686f3df8391a944f8be908"
+            },
+            {
+              "id": "before_schematic",
+              "role": "schematic",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_sch",
+              "sha256": "55498510e187b28fd4dc898c8c38475e209a12d37dd8b984c8c29df2035406e7"
+            },
+            {
+              "id": "before_project",
+              "role": "project",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_pro",
+              "sha256": "22b08b39f8bcbe6cc045c0939d01286bf36680cfab87f5f42ab6317f07ce9b23"
+            }
+          ]
+        },
+        "after": {
+          "label": "af24b49352ea",
+          "commit": "af24b49352ea9989819a95d0a1bf989df5404a1e",
+          "files": [
+            {
+              "id": "after_pcb",
+              "role": "pcb",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_pcb",
+              "sha256": "2059ce25ac7e0972d3907a07f5201415b804960102a808edb14287b77bfe6eac"
+            },
+            {
+              "id": "after_schematic",
+              "role": "schematic",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_sch",
+              "sha256": "72cccd079b5cb469848af41b3e0c77b667eeccf1b679ec667e37563d78ee7424"
+            },
+            {
+              "id": "after_project",
+              "role": "project",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_pro",
+              "sha256": "406f9b8e68636973fb3dc9616d99227a1ef6101f4b254e4b38a5af7815f33f4b"
+            }
+          ]
+        }
+      },
+      "derived_evidence": [
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ],
+      "known_evidence": [
+        "license_file",
+        "root_readme",
+        "before_pcb",
+        "before_schematic",
+        "before_project",
+        "after_pcb",
+        "after_schematic",
+        "after_project",
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ]
+    }
+  ]
+}

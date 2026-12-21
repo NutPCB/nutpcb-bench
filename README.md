@@ -8,7 +8,7 @@ NutPCB is an open benchmark for PCB routing. It pairs KiCad design-rule checks w
 
 > **UNSEALED PREVIEW · 1 LLM AGENT PILOT (SMALL-SAMPLE)** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and fixture results (traditional autorouters, synthetic + open-source human-authored real-board oracles, plus 1 preliminary LLM routing agent pilot: `PCBRouteAgent + deepseek-flash`, `$0.031` off-peak; no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
 
-[Submission rules / 提交规则](SUBMISSIONS.md) · [Changelog / 判定口径与版本记录](CHANGELOG.md) · [Human-Authored Oracles](reports/08_human_oracle_candidates.md) · [Source pilot](reports/source_pilot.md) · [Feedback study design](reports/feedback_study.md) · [Routing tasks / 三档布线题库](data/phase2/README.md)
+[Submission rules / 提交规则](SUBMISSIONS.md) · [Changelog / 判定口径与版本记录](CHANGELOG.md) · [Human-Authored Oracles](reports/08_human_oracle_candidates.md) · [Source pilot](reports/source_pilot.md) · [Version-diff review pilot](reports/version_diff_review_pilot.md) · [Feedback study design](reports/feedback_study.md) · [Routing tasks / 三档布线题库](data/phase2/README.md)
 
 ---
 
@@ -126,6 +126,7 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 | D6: Static Leaderboard Preview | [docs/index.html](docs/index.html) | [docs/data.json](docs/data.json) | `scripts/06_build_leaderboard.py` |
 | D7: Executive Feasibility Summary | [reports/07_executive_summary.md](reports/07_executive_summary.md) | — | — |
 | D8: Human-Engineered Real-Board Oracles (`awesome-kicad-projects`) | [reports/08_human_oracle_candidates.md](reports/08_human_oracle_candidates.md) | [data/human_oracles/sources.json](data/human_oracles/sources.json) · [screening.json](data/human_oracles/screening.json) | `scripts/08_human_oracle_funnel.py` |
+| D9: Version-Diff Review Pilot (Unscored, Non-Leaderboard) | [reports/version_diff_review_pilot.md](reports/version_diff_review_pilot.md) | [tasks.json](data/version_diff_review/tasks.json) · [oracle.json](data/version_diff_review/oracle.json) | `scripts/11_version_diff_review.py validate` |
 
 ---
 
