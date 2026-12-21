@@ -2,6 +2,14 @@
 
 This repository (`NutPCB/nutpcb-bench`) does **not** redistribute raw third-party PCB corpora (`data/samples/` and `data/router_ceiling_runs/` are excluded via `.gitignore`), third-party router binaries (`tools/freerouting/`), or third-party model weights.
 
+## Scope of the root MIT License
+
+This MIT License applies to the original Python code, scripts, reports, static
+leaderboard assets, and self-authored KiCad validation/counterfactual/showcase
+fixtures created in this repository. External tools and third-party datasets
+referenced by the audit scripts are governed by their respective licenses; see
+THIRD_PARTY_NOTICES.md.
+
 Below is the provenance and license ledger for external tools and datasets referenced during local evaluation:
 
 | Component / Dataset | Upstream URL | Pinned Version / Digest | Upstream License | Usage in NutPCB v0 |

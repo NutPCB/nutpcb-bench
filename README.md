@@ -193,5 +193,5 @@ EFDP (**Electrical Failure rate after DRC Pass**) is an **independent meta-bench
 - **Bench RSI v0 Interfaces**:
   - Versioned `task_version`, `judge_version`, `failure_origin` tagging (`real_board_funnel` / `real_board_router` / `synthetic_mutation` / `counterfactual_fixture`), and structured failure ingestion ([rsi/failure_pool.jsonl](rsi/failure_pool.jsonl)) with **`auto_closed_loop = false`** and **`human_review_gate = REQUIRED`**.
 - **Licensing & Third-Party Notices**:
-  - Original code, scripts, reports, static preview UI, and self-authored fixtures are licensed under the root [LICENSE](LICENSE) (MIT).
+  - Original code, scripts, reports, static preview UI, and self-authored fixtures are licensed under the root [LICENSE](LICENSE) (MIT). The scope note for this license lives in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md#scope-of-the-root-mit-license).
   - External tools and third-party datasets referenced during local audits are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); no raw third-party boards, router binaries, or model weights are redistributed in this repository.

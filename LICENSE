@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-Note on Scope:
-This MIT License applies to the original Python code, scripts, reports, static
-leaderboard assets, and self-authored KiCad validation/counterfactual/showcase
-fixtures created in this repository. External tools and third-party datasets
-referenced by the audit scripts are governed by their respective licenses; see
-THIRD_PARTY_NOTICES.md.
