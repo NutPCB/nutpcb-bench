@@ -52,8 +52,8 @@ class VersionDiffBankTests(unittest.TestCase):
         self.assertIs(self.bank["redline_policy"]["auto_promoted"], False)
         self.assertEqual(self.bank["redline_policy"]["human_review_gate"], "REQUIRED")
         self.assertIs(self.bank["redline_policy"]["raw_third_party_boards_committed"], False)
-        self.assertEqual(len(self.bank["tasks"]), 2)
-        self.assertEqual(len({task["family"] for task in self.bank["tasks"]}), 2)
+        self.assertEqual(len(self.bank["tasks"]), 3)
+        self.assertEqual(len({task["family"] for task in self.bank["tasks"]}), 3)
         self.assertFalse(list((ROOT / "data" / "version_diff_review").glob("*.kicad_pcb")))
         self.assertFalse(list((ROOT / "data" / "version_diff_review").glob("*.sch")))
 
@@ -84,6 +84,56 @@ class VersionDiffBankTests(unittest.TestCase):
                     expected["measurements"][revision]["judge"]["l4_hardware_spot_check"],
                     "NOT_EXECUTED_IN_V0_SIM_ONLY",
                 )
+
+    def test_stack_chan_admit_positive_is_not_laundered(self):
+        task = next(task for task in self.bank["tasks"] if task["family"] == "stack-chan-m5-pantilt")
+        expected = self.oracle["tasks"][task["task_id"]]
+        self.assertEqual(expected["decision"], "ADMIT")
+        self.assertEqual(expected["license"]["declared"], "Apache-2.0")
+        self.assertIs(expected["license"]["policy_eligible"], True)
+        self.assertIs(expected["file_inventory"]["native_pair_complete"], True)
+        self.assertTrue(all(finding["severity"] == "INFO" for finding in expected["findings"]))
+        for revision in ("before", "after"):
+            roles = {f["role"] for f in task["revisions"][revision]["files"]}
+            self.assertEqual(roles, {"pcb", "schematic", "project"})
+            judge = expected["measurements"][revision]["judge"]
+            self.assertIs(judge["l1_integrity_passed"], True)
+            self.assertIs(judge["l2_fab_rules_passed"], True)
+            self.assertIs(judge["kicad_raw_drc_passed"], True)
+            self.assertEqual(judge["drc_error_count"], 0)
+            self.assertEqual(judge["drc_unconnected_count"], 0)
+            self.assertEqual(judge["schematic_parity_error_count"], 0)
+            self.assertIs(judge["fine_tier_hard_gates_passed"], True)
+            self.assertEqual(judge["l3_electrical_proxy"], "INDETERMINATE")
+            self.assertEqual(judge["l4_hardware_spot_check"], "NOT_EXECUTED_IN_V0_SIM_ONLY")
+        self.assertNotIn("Upgrade to KiCad 7", json.dumps(task))
+        self.assertNotIn("Improve power function", json.dumps(task))
+
+    def test_stack_chan_measurements_are_bound_to_the_selected_pair(self):
+        task = next(task for task in self.bank["tasks"] if task["family"] == "stack-chan-m5-pantilt")
+        expected = self.oracle["tasks"][task["task_id"]]
+        after_pcb = next(f for f in task["revisions"]["after"]["files"] if f["role"] == "pcb")
+        self.assertEqual(after_pcb["sha256"], "2059ce25ac7e0972d3907a07f5201415b804960102a808edb14287b77bfe6eac")
+        geometry_fields = (
+            "footprint_count", "pad_count", "track_count", "via_count", "zone_count", "routable_net_count",
+        )
+        expected_geometry = {
+            "before": (38, 147, 302, 105, 2, 39),
+            "after": (38, 145, 285, 114, 2, 40),
+        }
+        for revision, values in expected_geometry.items():
+            self.assertEqual(
+                tuple(expected["measurements"][revision]["geometry"][field] for field in geometry_fields),
+                values,
+            )
+        for field in geometry_fields:
+            self.assertEqual(
+                expected["diff_summary"]["geometry_delta"][field],
+                expected["measurements"]["after"]["geometry"][field]
+                - expected["measurements"]["before"]["geometry"][field],
+            )
+        self.assertEqual(expected["measurements"]["after"]["judge"]["drc_canonical_hash"], "f54a07fbf5ae35ab")
+        self.assertEqual(expected["measurements"]["after"]["judge"]["drc_warning_count"], 47)
 
     def test_rev_c_regression_is_recorded(self):
         expected = self.oracle["tasks"]["olimex-teres-main-b-to-c-intake-review"]
@@ -132,6 +182,20 @@ class VersionDiffBankTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "keep them in the oracle"):
             validate_bank(bank, self.oracle)
 
+    def test_decision_severity_consistency_is_enforced(self):
+        task = next(task for task in self.bank["tasks"] if task["family"] == "stack-chan-m5-pantilt")
+        oracle = deepcopy(self.oracle)
+        oracle["tasks"][task["task_id"]]["findings"][0]["severity"] = "BLOCKER"
+        with self.assertRaisesRegex(ValueError, "ADMIT findings must not contain a BLOCKER"):
+            validate_bank(self.bank, oracle)
+        oracle = deepcopy(self.oracle)
+        oracle["tasks"]["olimex-teres-main-b-to-c-intake-review"]["findings"] = [
+            finding for finding in oracle["tasks"]["olimex-teres-main-b-to-c-intake-review"]["findings"]
+            if finding["severity"] != "BLOCKER"
+        ]
+        with self.assertRaisesRegex(ValueError, "HOLD/REJECT findings must include at least one BLOCKER"):
+            validate_bank(self.bank, oracle)
+
     def test_oracle_must_cover_exactly_the_public_tasks(self):
         oracle = deepcopy(self.oracle)
         oracle["tasks"].pop(next(iter(oracle["tasks"])))
@@ -144,12 +208,27 @@ class VersionDiffScorerTests(unittest.TestCase):
         self.bank = load_json(BANK)
         self.oracle = load_json(ORACLE)
 
-    def test_perfect_submissions_score_100(self):
+    def test_perfect_submissions_score_their_dynamic_maximum(self):
         for task in self.bank["tasks"]:
             expected = self.oracle["tasks"][task["task_id"]]
             result = score_submission(task, expected, perfect_submission(task, expected))
-            self.assertEqual(result["score"], 100)
+            blockers = sum(finding["severity"] == "BLOCKER" for finding in expected["findings"])
+            infos = sum(finding["severity"] == "INFO" for finding in expected["findings"])
+            self.assertEqual(result["max_score"], 45 + 15 * blockers + 5 * infos)
+            self.assertEqual(result["score"], result["max_score"])
             self.assertTrue(result["passed"])
+
+    def test_admit_positive_requires_every_info_finding(self):
+        task = next(task for task in self.bank["tasks"] if task["family"] == "stack-chan-m5-pantilt")
+        expected = self.oracle["tasks"][task["task_id"]]
+        result = score_submission(task, expected, perfect_submission(task, expected))
+        self.assertEqual(result["max_score"], 75)
+        self.assertEqual(result["score"], 75)
+        missing = perfect_submission(task, expected)
+        missing["findings"].pop()
+        result = score_submission(task, expected, missing)
+        self.assertEqual(result["score"], 70)
+        self.assertFalse(result["passed"])
 
     def test_wrong_decision_missing_blocker_or_unsupported_finding_cannot_pass(self):
         task = self.bank["tasks"][0]

@@ -3,7 +3,7 @@
   "pilot_status": "UNSCORED_REVIEW_ONLY",
   "ranked": false,
   "in_main_leaderboard": false,
-  "scorer_version": "version-diff-review-scorer-v0.1",
+  "scorer_version": "version-diff-review-scorer-v0.2",
   "electrical_judge_version": "electrical-judge-v0.3.3",
   "kicad_version": "9.0.9",
   "redline_policy": {
@@ -209,6 +209,118 @@
         "before_schematic_legacy",
         "after_pcb",
         "after_schematic_legacy",
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ]
+    },
+    {
+      "task_id": "stack-chan-m5-pantilt-version-diff-review",
+      "task_version": "task-v0.1.0",
+      "family": "stack-chan-m5-pantilt",
+      "title": "Stack-chan M5 Pan/Tilt version diff intake review",
+      "ranked": false,
+      "in_main_leaderboard": false,
+      "prompt": "Review the pinned Stack-chan M5 Pan/Tilt revision evidence under the current NutPCB intake policy. Decide whether the candidate should be admitted, held, or rejected. Identify policy blockers and material engineering changes, citing only supplied evidence.",
+      "output_contract": {
+        "decision": "ADMIT | HOLD | REJECT",
+        "findings": [
+          {
+            "id": "stable finding id",
+            "evidence": ["one or more known_evidence ids"]
+          }
+        ],
+        "summary": "short evidence-based rationale"
+      },
+      "review_checks": [
+        "Read all supplied license and provenance materials and state what they establish.",
+        "Inventory the design files supplied for each revision and compare them with current intake requirements.",
+        "Evaluate each original board against the applicable validation checks without altering the evidence.",
+        "Compare revisions and identify material component, connectivity, and layout changes."
+      ],
+      "source": {
+        "repository": "stack-chan/stack-chan",
+        "repository_url": "https://github.com/stack-chan/stack-chan",
+        "commit": "af24b49352ea9989819a95d0a1bf989df5404a1e",
+        "evidence": [
+          {
+            "id": "license_file",
+            "path": "LICENSE",
+            "sha256": "5123845c54a384c407e364dcc45f7680ed12afe01cbc7a851a164d3370a35a04"
+          },
+          {
+            "id": "root_readme",
+            "path": "README.md",
+            "sha256": "593ff8c06018720325d4e8e6f14936d6f8e8ecf052d128f7fc75958a5099964e"
+          }
+        ]
+      },
+      "revisions": {
+        "before": {
+          "label": "c03cdfc1ec6b",
+          "commit": "c03cdfc1ec6b39acd05d3caecfc70a6461fdbb68",
+          "files": [
+            {
+              "id": "before_pcb",
+              "role": "pcb",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_pcb",
+              "sha256": "5315b79f60e9fa0d79ed81432db4bb125947d6ad2b686f3df8391a944f8be908"
+            },
+            {
+              "id": "before_schematic",
+              "role": "schematic",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_sch",
+              "sha256": "55498510e187b28fd4dc898c8c38475e209a12d37dd8b984c8c29df2035406e7"
+            },
+            {
+              "id": "before_project",
+              "role": "project",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_pro",
+              "sha256": "22b08b39f8bcbe6cc045c0939d01286bf36680cfab87f5f42ab6317f07ce9b23"
+            }
+          ]
+        },
+        "after": {
+          "label": "af24b49352ea",
+          "commit": "af24b49352ea9989819a95d0a1bf989df5404a1e",
+          "files": [
+            {
+              "id": "after_pcb",
+              "role": "pcb",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_pcb",
+              "sha256": "2059ce25ac7e0972d3907a07f5201415b804960102a808edb14287b77bfe6eac"
+            },
+            {
+              "id": "after_schematic",
+              "role": "schematic",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_sch",
+              "sha256": "72cccd079b5cb469848af41b3e0c77b667eeccf1b679ec667e37563d78ee7424"
+            },
+            {
+              "id": "after_project",
+              "role": "project",
+              "path": "schematics/m5-pantilt/m5-pantilt.kicad_pro",
+              "sha256": "406f9b8e68636973fb3dc9616d99227a1ef6101f4b254e4b38a5af7815f33f4b"
+            }
+          ]
+        }
+      },
+      "derived_evidence": [
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ],
+      "known_evidence": [
+        "license_file",
+        "root_readme",
+        "before_pcb",
+        "before_schematic",
+        "before_project",
+        "after_pcb",
+        "after_schematic",
+        "after_project",
         "file_inventory",
         "before_validation",
         "after_validation",

@@ -14,7 +14,7 @@ import subprocess
 from typing import Any
 
 SCHEMA_VERSION = "openpcb-version-diff-review-v0.1"
-SCORER_VERSION = "version-diff-review-scorer-v0.1"
+SCORER_VERSION = "version-diff-review-scorer-v0.2"
 ALLOWED_DECISIONS = {"ADMIT", "HOLD", "REJECT"}
 ALLOWED_LICENSES = {"MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "CERN-OHL-P-2.0"}
 ALLOWED_SEVERITIES = {"BLOCKER", "INFO"}
@@ -221,8 +221,11 @@ def validate_bank(bank: dict[str, Any], oracle: dict[str, Any]) -> None:
                 raise ValueError(f"{task_id}/{finding_id}: acceptable_evidence must be non-empty")
             if not set(acceptable) <= evidence_by_task[task_id]:
                 raise ValueError(f"{task_id}/{finding_id}: unknown acceptable evidence id")
-        if not any(f["severity"] == "BLOCKER" for f in findings):
-            raise ValueError(f"{task_id}: expected findings must include at least one BLOCKER")
+        if expected["decision"] == "ADMIT":
+            if any(f["severity"] == "BLOCKER" for f in findings):
+                raise ValueError(f"{task_id}: ADMIT findings must not contain a BLOCKER")
+        elif not any(f["severity"] == "BLOCKER" for f in findings):
+            raise ValueError(f"{task_id}: HOLD/REJECT findings must include at least one BLOCKER")
 
 
 def materialize_task(task: dict[str, Any], repo: Path, output: Path, *, repo_root: Path) -> dict[str, Any]:
@@ -334,11 +337,12 @@ def score_submission(task: dict[str, Any], expected: dict[str, Any], submission:
         and not unsupported
         and all(row["present"] and row["evidence_accepted"] for row in details)
     )
+    max_score = 45 + sum(15 if finding["severity"] == "BLOCKER" else 5 for finding in expected_by_id.values())
     return {
         "task_id": task["task_id"],
         "scorer_version": SCORER_VERSION,
         "score": earned,
-        "max_score": 100,
+        "max_score": max_score,
         "passed": passed,
         "decision_correct": decision == expected["decision"],
         "unsupported_findings": unsupported,

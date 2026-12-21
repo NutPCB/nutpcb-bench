@@ -1,6 +1,6 @@
 {
   "schema_version": "openpcb-version-diff-review-v0.1",
-  "scorer_version": "version-diff-review-scorer-v0.1",
+  "scorer_version": "version-diff-review-scorer-v0.2",
   "electrical_judge_version": "electrical-judge-v0.3.3",
   "kicad_version": "9.0.9",
   "kicad_image": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
@@ -484,6 +484,210 @@
           "width_mm": 10.0,
           "drc_error_count": 40,
           "drc_unconnected_count": 187
+        }
+      }
+    },
+    "stack-chan-m5-pantilt-version-diff-review": {
+      "decision": "ADMIT",
+      "rationale": "Apache-2.0 passes the license gate, both revisions contain native KiCad PCB/schematic/project files, and both original boards pass L1 integrity, strict KiCad DRC, schematic parity, and the economy/fine fab envelopes. L3 remains INDETERMINATE without an electrical specification.",
+      "license": {
+        "declared": "Apache-2.0",
+        "policy_eligible": true,
+        "policy_reason": "The root LICENSE is the standard Apache-2.0 text at both pinned revisions; no hardware-directory exception narrows its scope.",
+        "evidence_ids": [
+          "license_file",
+          "root_readme"
+        ]
+      },
+      "upstream_commit_notes": [
+        {
+          "commit": "c03cdfc1ec6b39acd05d3caecfc70a6461fdbb68",
+          "subject": "Upgrade to KiCad 7"
+        },
+        {
+          "commit": "af24b49352ea9989819a95d0a1bf989df5404a1e",
+          "subject": "Improve power function of the board"
+        }
+      ],
+      "findings": [
+        {
+          "id": "LICENSE_ALLOWED",
+          "severity": "INFO",
+          "acceptable_evidence": [
+            "license_file",
+            "root_readme"
+          ],
+          "expected_detail": "The root LICENSE is Apache-2.0 and no hardware-directory exception narrows its scope."
+        },
+        {
+          "id": "NATIVE_KICAD_PAIR_COMPLETE",
+          "severity": "INFO",
+          "acceptable_evidence": [
+            "file_inventory",
+            "before_pcb",
+            "before_schematic",
+            "after_pcb",
+            "after_schematic"
+          ],
+          "expected_detail": "Each revision supplies a native .kicad_pcb, .kicad_sch, and .kicad_pro triple."
+        },
+        {
+          "id": "ORIGINAL_L1_L2_CLEAN",
+          "severity": "INFO",
+          "acceptable_evidence": [
+            "before_validation",
+            "after_validation"
+          ],
+          "expected_detail": "Both original boards pass L1, strict DRC, parity, unconnected, and fab gates in economy and fine tiers without repair."
+        },
+        {
+          "id": "POWER_INPUT_PROTECTION_CHANGED",
+          "severity": "INFO",
+          "acceptable_evidence": [
+            "diff_summary",
+            "before_pcb",
+            "after_pcb"
+          ],
+          "expected_detail": "D2 is added; D1 becomes SS54; C1/C2/C3/C4, J3 pin 2, and J8 pin 2 move from +5V to Net-(D2-K), with D2 pin 2 on +5V."
+        },
+        {
+          "id": "INTERFACE_CHANGED",
+          "severity": "INFO",
+          "acceptable_evidence": [
+            "diff_summary",
+            "before_pcb",
+            "after_pcb"
+          ],
+          "expected_detail": "J4 is removed; SW1 moves from B.Cu to F.Cu and its pin 1/pin 3 GND and unconnected assignments swap."
+        },
+        {
+          "id": "LAYOUT_REVISED",
+          "severity": "INFO",
+          "acceptable_evidence": [
+            "diff_summary",
+            "before_pcb",
+            "after_pcb"
+          ],
+          "expected_detail": "The revision substantially revises placement and routing: footprints 38 to 38, pads 147 to 145, tracks 302 to 285, vias 105 to 114, and routable nets 39 to 40."
+        }
+      ],
+      "file_inventory": {
+        "native_kicad_schematic_count": 1,
+        "native_project_file_present": true,
+        "native_pair_complete": true
+      },
+      "measurements": {
+        "before": {
+          "label": "c03cdfc1ec6b",
+          "geometry": {
+            "load_ok": true,
+            "copper_layers": 2,
+            "footprint_count": 38,
+            "pad_count": 147,
+            "track_count": 302,
+            "via_count": 105,
+            "zone_count": 2,
+            "routable_net_count": 39,
+            "width_mm": 50.05,
+            "height_mm": 50.05,
+            "area_cm2": 25.05,
+            "min_track_mm": 0.1524,
+            "min_via_drill_mm": 0.3
+          },
+          "judge": {
+            "fab_tier": "economy",
+            "l1_integrity_passed": true,
+            "l2_fab_rules_passed": true,
+            "kicad_raw_drc_passed": true,
+            "drc_error_count": 0,
+            "drc_warning_count": 51,
+            "drc_unconnected_count": 0,
+            "schematic_parity_error_count": 0,
+            "schematic_parity_warning_count": 5,
+            "drc_canonical_hash": "6e89c2f4cdd43ca3",
+            "l3_electrical_proxy": "INDETERMINATE",
+            "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+            "fine_tier_hard_gates_passed": true,
+            "fine_tier_drc_canonical_hash": "6e89c2f4cdd43ca3",
+            "failed_rules": []
+          }
+        },
+        "after": {
+          "label": "af24b49352ea",
+          "geometry": {
+            "load_ok": true,
+            "copper_layers": 2,
+            "footprint_count": 38,
+            "pad_count": 145,
+            "track_count": 285,
+            "via_count": 114,
+            "zone_count": 2,
+            "routable_net_count": 40,
+            "width_mm": 50.05,
+            "height_mm": 50.05,
+            "area_cm2": 25.05,
+            "min_track_mm": 0.1524,
+            "min_via_drill_mm": 0.3
+          },
+          "judge": {
+            "fab_tier": "economy",
+            "l1_integrity_passed": true,
+            "l2_fab_rules_passed": true,
+            "kicad_raw_drc_passed": true,
+            "drc_error_count": 0,
+            "drc_warning_count": 47,
+            "drc_unconnected_count": 0,
+            "schematic_parity_error_count": 0,
+            "schematic_parity_warning_count": 5,
+            "drc_canonical_hash": "f54a07fbf5ae35ab",
+            "l3_electrical_proxy": "INDETERMINATE",
+            "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+            "fine_tier_hard_gates_passed": true,
+            "fine_tier_drc_canonical_hash": "f54a07fbf5ae35ab",
+            "failed_rules": []
+          }
+        }
+      },
+      "diff_summary": {
+        "added_refs": [
+          "D2"
+        ],
+        "removed_refs": [
+          "J4"
+        ],
+        "changed_refs": [
+          {
+            "ref": "D1",
+            "before": "D",
+            "after": "SS54"
+          },
+          {
+            "ref": "SW1",
+            "before": "B.Cu",
+            "after": "F.Cu",
+            "pad_network_change": "pin 1 GND to unconnected; pin 3 unconnected to GND"
+          }
+        ],
+        "added_nets": [
+          "Net-(D2-K)",
+          "unconnected-(SW1-A-Pad1)"
+        ],
+        "removed_nets": [
+          "unconnected-(SW1-C-Pad3)"
+        ],
+        "power_connectivity_changes": [
+          "C1 pin 2, C2 pin 2, C3 pin 1, C4 pin 2, J3 pin 2, and J8 pin 2 move from +5V to Net-(D2-K).",
+          "D2 pin 1 joins Net-(D2-K); D2 pin 2 joins +5V."
+        ],
+        "geometry_delta": {
+          "footprint_count": 0,
+          "pad_count": -2,
+          "track_count": -17,
+          "via_count": 9,
+          "zone_count": 0,
+          "routable_net_count": 1,
+          "drc_error_count": 0,
+          "drc_unconnected_count": 0
         }
       }
     }
