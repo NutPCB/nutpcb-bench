@@ -8,13 +8,13 @@ NutPCB is an open benchmark for PCB routing. It pairs KiCad design-rule checks w
 
 > **UNSEALED PREVIEW · 1 LLM AGENT PILOT (SMALL-SAMPLE)** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and fixture results (traditional autorouters, synthetic + open-source human-authored real-board oracles, plus 1 preliminary LLM routing agent pilot: `PCBRouteAgent + deepseek-flash`, `$0.031` off-peak; no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
 
-[Submission rules / 提交规则](SUBMISSIONS.md) · [Human-Authored Oracles](reports/08_human_oracle_candidates.md) · [Source pilot](reports/source_pilot.md) · [Feedback study design](reports/feedback_study.md) · [Routing tasks / 三档布线题库](data/phase2/README.md)
+[Submission rules / 提交规则](SUBMISSIONS.md) · [Changelog / 判定口径与版本记录](CHANGELOG.md) · [Human-Authored Oracles](reports/08_human_oracle_candidates.md) · [Source pilot](reports/source_pilot.md) · [Feedback study design](reports/feedback_study.md) · [Routing tasks / 三档布线题库](data/phase2/README.md)
 
 ---
 
 ## Core Pilot Numbers (Small-Sample & Fixture Preview)
 
-> **Judge Version Governance (`v0.2.2` → `v0.3.3`)**: Hardening the judge to `electrical-judge-v0.3.3` (43-rule strict KiCad DRC `--all-track-errors`, collinear-merged `L2_FAB_TRACK_ANGLE < 135°`, `L1_DUPLICATE_REFDES` incl. numbered `REF1`, `L1_PIN_INTEGRITY` allowing 2-pin `U`/`IC` components) never silently overwrites historical `v0.2.2` scores (guarded fail-closed on older, missing-version, or corrupt ledgers by `assert_historical_ledger_immutable`). All scores are reported as **fractions with sample sizes** (`k/n`), with historical `v0.2.2` results preserved verbatim alongside explicit `v0.3.x` re-evaluation flips below.
+> **Judge Version Governance (`v0.2.2` → `v0.3.3`; full per-release criteria in [CHANGELOG.md](CHANGELOG.md))**: Hardening the judge to `electrical-judge-v0.3.3` (43-rule strict KiCad DRC `--all-track-errors`, collinear-merged `L2_FAB_TRACK_ANGLE < 135°`, `L1_DUPLICATE_REFDES` incl. numbered `REF1`, `L1_PIN_INTEGRITY` allowing 2-pin `U`/`IC` components) never silently overwrites historical `v0.2.2` scores (guarded fail-closed on older, missing-version, or corrupt ledgers by `assert_historical_ledger_immutable`). All scores are reported as **fractions with sample sizes** (`k/n`), with historical `v0.2.2` results preserved verbatim alongside explicit `v0.3.x` re-evaluation flips below.
 
 | Track / Evaluation | Sample, Budget & Fab Tier | Key Measured Result (`k/n`) | Scope Caveat |
 |---|---|---|---|

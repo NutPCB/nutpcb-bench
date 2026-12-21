@@ -8,6 +8,7 @@
  *   node tests/test_docs_fail_closed.mjs
  */
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -818,11 +819,13 @@ test('S1 board: D2 baseline comparison, hard-gate DRC, open agents split in LLM 
   {
     const ui = setup();
     const html = ui.leaderboard();
-    assert.ok(html.includes('D2 规范基线'), 'D2 rows must be labelled as the D2 canonical baseline');
+    assert.ok(html.includes(ui.t('s1CohortD2')), 'Canonical baseline rows must be labelled in natural language');
+    assert.ok(!html.includes('D2 规范基线'), 'Internal codename D2 must not leak into the leaderboard copy');
+    assert.ok(!/\bD[0-9][a-z]?\b|KCT_OK|T[123]_(?:Simple|Medium|Hard)/.test(html), 'Leaderboard must not render internal codenames');
     assert.ok(!/三档题（9 板）|三档题 9 板/.test(html), 'The earlier D2 9 boards must not be labelled as the three-tier bank');
     assert.ok(html.includes('S1 三档'), 'Open three-tier entries must be labelled S1 three-tier');
-    assert.ok(html.includes('D4c'), 'Footnote must explain D4c');
-    assert.ok(html.includes('hard_gate_pass_count'), 'Footnote must name the hard-gate DRC field');
+    assert.ok(html.includes('135° 参考板基线'), 'Footnote must explain the 135° reference baseline in natural language');
+    assert.ok(html.includes('三项硬门槛全过'), 'Footnote must state the hard-gate DRC definition');
     assert.ok(html.includes('s1-ih'), 'In-house entries must carry the in-house tag');
     const rows = vm.runInContext('s1BuildRows()', ui);
     const fr = rows.find(r => r.id === 'freerouting' && r.cohort === 'D2');
@@ -908,7 +911,8 @@ test('S1 multi-board: metric + difficulty views, re-ranking, fail-closed tier da
     assert.ok(html.includes(ui.t('s1MultiNote')), 'multi-board note must render');
     assert.ok(html.includes(ui.t('s1SortOverall')));
     const descEntry = vm.runInContext('s1ViewDesc("entry")', ui);
-    assert.ok(descEntry.includes('T1_Simple') && descEntry.includes('4') && descEntry.includes('3'), 'difficulty description must state tier, D2 boards and S1 task count');
+    assert.ok(descEntry.includes(ui.t('s1BoardEntry')) && descEntry.includes('4') && descEntry.includes('3'), 'difficulty description must state the natural-language tier, baseline boards and S1 task count');
+    assert.ok(!descEntry.includes('T1_Simple') && !/\bD[0-9][a-z]?\b/.test(descEntry), 'difficulty description must not leak internal tier or cohort codenames');
     assert.equal(vm.runInContext('s1TierData()', ui) !== null, true);
     assert.equal(ui.__warnings.length, 0);
   }
@@ -929,7 +933,9 @@ test('S1 multi-board: metric + difficulty views, re-ranking, fail-closed tier da
     assert.equal(mid.drc.n, 3); assert.equal(mid.time, 3.107);
     const hard = vm.runInContext('s1BuildRows("challenge")', ui).find(r => r.id === 'kct_negotiated');
     assert.equal(hard.drc.n, 2); assert.equal(hard.time, 41.077);
-    assert.ok(!vm.runInContext('s1BoardHtml("entry")', ui).includes('D4'), 'difficulty view must not render D4 rows');
+    const entryHtml = vm.runInContext('s1BoardHtml("entry")', ui);
+    assert.ok(!entryHtml.includes('D4'), 'difficulty view must not render D4 rows');
+    assert.ok(!/\bD[0-9][a-z]?\b|T[123]_(?:Simple|Medium|Hard)/.test(entryHtml), 'difficulty view must not leak internal codenames');
   }
   // Metric boards re-rank the same rows (speed board puts a faster but lower-DRC solver first; token board follows tokens).
   {
@@ -1019,6 +1025,93 @@ test('Task shelf, glossary, solvers cleanup, reproduce platforms, KiCad >= 9.0 d
   ui.head();
   assert.ok(shared.innerHTML.includes('KiCad ≥ 9.0'), 'footer must state KiCad >= 9.0');
   assert.ok(!shared.innerHTML.includes('9.0.9'), 'footer must not pin 9.0.9');
+});
+
+// 17. Version updates page: 5 merged entries, two-level versions only, additions-only copy, natural-language codenames, localized badges, repo CHANGELOG.
+test('Version updates: 5 entries, two-level versions, additions-only copy, no internal codenames, localized badges, repo CHANGELOG', () => {
+  const zh = JSON.parse(ZH_JS.split('=').slice(1).join('=').trim().replace(/;$/, ''));
+  const en = JSON.parse(EN_JS.split('=').slice(1).join('=').trim().replace(/;$/, ''));
+
+  // Page naming, homepage title and localized badges.
+  assert.equal(zh.changelog, '版本更新', 'changelog page must be named 版本更新');
+  assert.ok(zh.indexTitle.includes('S1') && zh.indexTitle.includes('S2'), 'zh homepage title must cover S1 and S2');
+  assert.ok(en.indexTitle.includes('S1') && en.indexTitle.includes('S2'), 'en homepage title must cover S1 and S2');
+  assert.ok(!/[A-Za-z]{3,}/.test(zh.badge), 'zh badge must be localized (no English words)');
+  assert.ok(!/DESIGN|BENCHMARK|PREVIEW/i.test(zh.caption), 'zh caption must be localized (no English tagline)');
+  assert.ok(zh.formerly.includes('OpenPCB'), 'former project name stays disclosed in zh');
+  const idxHtml = readDoc('docs/index.html');
+  assert.ok(idxHtml.includes('<title>S1 看 DRC 与成本，S2 看电气 · NutPCB · 板栗</title>'), 'static index title must match S1/S2 positioning');
+  const clHtml = readDoc('docs/changelog.html');
+  assert.ok(clHtml.includes('<title>版本更新 · NutPCB · 板栗</title>'), 'static changelog title must be 版本更新');
+
+  // Merged release data: five entries in order, major.minor versions only.
+  const ui = loadRenderRuntime('zh', 'changelog');
+  const site = ui.adaptFromDataJson(clone(RAW_DATA));
+  ui.__setD(site);
+  const items = vm.runInContext('D.changelog', ui);
+  assert.equal(items.length, 5, 'changelog must merge the 20 entries into 5');
+  assert.equal(items.map(i => ui.t(i.ver)).join('|'), 'S1|品牌|题库|v0.3|v0.1–v0.2');
+  for (const it of items) {
+    assert.ok(it.titleKey && it.key && /^\d{4}-\d{2}-\d{2}$/.test(it.date), 'each entry needs title, key and date');
+    assert.match(it.commit, /^[0-9a-f]{7,12}$/, `commit ${it.commit} must be a short hash`);
+    let exists = true;
+    try {
+      exists = execFileSync('git', ['-C', ROOT, 'cat-file', '-t', it.commit], { encoding: 'utf8' }).trim() === 'commit';
+    } catch (e) {
+      if (e.code !== 'ENOENT') exists = false;
+    }
+    assert.ok(exists, `changelog commit ${it.commit} must resolve to a real commit`);
+  }
+
+  // Rendered page: 5 cards, no patch-level versions, no internal rectification wording, links to repo CHANGELOG.
+  const html = ui.changelogPage();
+  assert.equal((html.match(/class="panel cl-card"/g) || []).length, 5, 'updates page must render 5 release cards');
+  assert.ok(!/\d+\.\d+\.\d+/.test(html), 'patch-level version numbers must not appear on the updates page');
+  assert.ok(!/v0\.\d\.\d|Web v|beta|rc\d/i.test(html), 'only major.minor version labels are shown');
+  assert.ok(!/\bD[0-9][a-z]?\b|KCT_OK|T[123]_(?:Simple|Medium|Hard)/.test(html), 'updates page must not render internal codenames');
+  const fixWords = /修正|修复|去掉|删除|不再|回退|整改|下线|废弃/;
+  for (const it of items) {
+    for (const k of [it.ver, it.titleKey, it.key]) {
+      assert.ok(!fixWords.test(zh[k]), `zh.${k} must describe new capabilities only`);
+      assert.ok(!/\b(?:fix|fixes|fixed|remove|removed|revert|reverted|internal)\b/i.test(en[k]), `en.${k} must describe new capabilities only`);
+    }
+    assert.ok(html.includes(`/commit/${it.commit}`), `card must link to commit ${it.commit}`);
+  }
+  assert.ok(!fixWords.test(zh.clChangelogNote), 'zh changelog note must stay additions-only');
+  assert.ok(!/\b(?:fix|fixes|fixed|internal)\b/i.test(en.clChangelogNote), 'en changelog note must stay additions-only');
+  // Bank facts come from routing-tasks.json: all 2-layer, 32–388 pads; copy must state the historical vs current boundary.
+  const pads = RAW_RT.tasks.map(t => t.pads).sort((a, b) => a - b);
+  assert.ok(RAW_RT.tasks.every(t => t.layers === 2), 'all current routing tasks must be 2-layer boards');
+  assert.equal(pads[0], 32); assert.equal(pads[pads.length - 1], 388);
+  for (const [lang, txt, layerWord] of [['zh', zh.cl_bank, '2 层'], ['en', en.cl_bank, '2-layer']]) {
+    assert.ok(txt.includes(layerWord), `${lang}.cl_bank must say every task is 2-layer`);
+    assert.ok(txt.includes('32–388'), `${lang}.cl_bank must state the 32–388 pad range`);
+    assert.ok(!/2[–\-~]4/.test(txt), `${lang}.cl_bank must not claim 2–4 layers`);
+    assert.ok(/历史|historical/i.test(txt), `${lang}.cl_bank must mark the historical boundary`);
+  }
+  assert.ok(/当前/.test(zh.clChangelogNote) && /历史/.test(zh.clChangelogNote), 'zh changelog note must state the current vs historical boundary');
+  assert.ok(/current/i.test(en.clChangelogNote) && /historical/i.test(en.clChangelogNote), 'en changelog note must state the current vs historical boundary');
+  assert.ok(html.includes(ui.t('clChangelogLink')) && html.includes('/blob/main/CHANGELOG.md'), 'updates page must link to repository CHANGELOG');
+
+  // Solver page: RSI labels localized, KCT_OK removed, no internal codenames; reproduce/audit pages stay natural-language.
+  const site2 = ui.adaptFromDataJson(clone(RAW_DATA));
+  ui.enrichLeaderboardFromBoards(site2, clone(RAW_BOARDS));
+  site2.routingTasks = clone(RAW_RT.tasks);
+  ui.__setD(site2);
+  const sv = ui.solvers();
+  assert.ok(!/KCT_OK|FR_OK|DRC_ERR_\d|UNCONN_\d/.test(sv), 'solver page must not show raw RSI status codes');
+  assert.ok(sv.includes(ui.t('rsiFrOk')) || sv.includes(ui.t('rsiStageL1')), 'solver page must render localized audit labels');
+  assert.ok(!/\bD[0-9][a-z]?\b|T[123]_(?:Simple|Medium|Hard)/.test(sv.replace(/data-i18n="[^"]*"/g, '')), 'solver page visible text must use natural language');
+  const au = ui.audit();
+  assert.ok(!/\bD[0-9][a-z]?\b/.test(au.replace(/data-i18n="[^"]*"/g, '')), 'audit page visible text must use natural language');
+  assert.ok(au.includes(ui.t('canonical')) && au.includes(ui.t('clean')), 'audit page must name baselines in natural language');
+
+  // Repository CHANGELOG carries the judging criteria and full version history; README links it.
+  const cl = readDoc('CHANGELOG.md');
+  for (const token of ['electrical-judge-v0.3.3', 'v0.3.3', 'v0.3.2', 'v0.3.1', 'v0.3.0', 'v0.2.2', 'v0.2.1', 'v0.1.0', 'L2_FAB_TRACK_ANGLE', 'L1_DUPLICATE_REFDES', 'L1_PIN_INTEGRITY', 'docs/changelog.html']) {
+    assert.ok(cl.includes(token), `CHANGELOG.md must record ${token}`);
+  }
+  assert.ok(readDoc('README.md').includes('(CHANGELOG.md)'), 'README must link CHANGELOG.md');
 });
 
 console.log(`\nALL ${passed} DOCS FAIL-CLOSED, 594-CASE MATRIX & HYGIENE TESTS PASSED!`);

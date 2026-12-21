@@ -722,3 +722,13 @@ body[data-page=challenges] :is(.challenge-head>*,.workbench,#routing-tasks,.glos
 @media(max-width:640px){
  .rt-search input{height:44px}
 }
+
+/* Version updates: release title + repo changelog note */
+.cl-title{font-weight:560;font-size:15px;color:var(--text-1);line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.cl-note{margin:14px 0 0;font-size:13px;line-height:1.65;max-width:900px}
+.cl-repo{margin:4px 0 0;font-size:13px}
+@media(max-width:640px){
+ .cl-card{padding:16px}
+ .cl-head{flex-wrap:wrap;gap:8px}
+ .cl-title{width:100%}
+}
