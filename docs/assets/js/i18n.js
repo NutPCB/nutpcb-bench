@@ -6,7 +6,9 @@ const navKeys=['index','challenges','data','solvers','reproduce','leaderboard','
 let lang='zh';
 function language(){
  let saved;try{saved=localStorage.getItem('opb.lang')}catch(e){}
- lang=[new URLSearchParams(location.search).get('lang'),saved,'zh'].find(l=>['zh','en'].includes(l));
+ const q=new URLSearchParams(location.search).get('lang');
+ lang=[q,saved,'zh'].find(l=>['zh','en'].includes(l));
+ if(q&&['zh','en'].includes(q)){try{localStorage.setItem('opb.lang',q)}catch(e){}}
 }
 language();
 function t(k){
@@ -16,6 +18,14 @@ function t(k){
 }
 const T=(k,tag='span',c='')=>`<${tag} class="${c}" data-i18n="${k}">${esc(t(k))}</${tag}>`;
 const label=k=>`data-i18n-attr="aria-label:${k}" aria-label="${esc(t(k))}"`;
+function langURL(href){
+ if(!href||/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(href))return href;
+ const u=new URL(href,location.href);
+ if(u.origin!==location.origin||!/\.html?$/i.test(u.pathname))return href;
+ u.searchParams.set('lang',lang);
+ return u.pathname.split('/').pop()+u.search+u.hash;
+}
+function localizeLinks(){$$('a[href]').forEach(a=>{const h=a.getAttribute('href');const n=langURL(h);if(n!==h)a.setAttribute('href',n)})}
 function translate(){
  document.documentElement.lang=lang==='zh'?'zh-CN':'en';
  document.title=t(page==='index'?'motto':page)+(lang==='zh'?' · NutPCB · 板栗':' · NutPCB');
@@ -23,6 +33,7 @@ function translate(){
  for(const m of $$('meta[name="description"],meta[property="og:description"]'))m.content=t(page+'Desc');
  $$('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
  $$('[data-i18n-attr]').forEach(e=>{let [a,k]=e.dataset.i18nAttr.split(':');e.setAttribute(a,t(k))});
+ localizeLinks();
 }
 function setLang(l){
  lang=l;try{localStorage.setItem('opb.lang',l)}catch(e){}
