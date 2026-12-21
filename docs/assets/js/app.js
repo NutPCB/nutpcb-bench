@@ -423,7 +423,7 @@ document.addEventListener('error',e=>{
 function staticFallback(){
  const hd=$('header');
  if(hd)hd.innerHTML=`<div class="wrap top">${brand()}<nav id="nav">${nav()}</nav></div>`;
- return `<div class="wrap bodyWrap"><section class="panel static-fallback"><p class="cap eyebrow">NutPCB · 板栗</p><h1>${T('fallbackTitle')}</h1><p>${T('fallbackLead')}</p><div class="actions"><a class="btn ghost" href="challenges.html">${T('challenges')}${icon('arrow')}</a><a class="btn ghost" href="leaderboard.html">${T('leaderboard')}${icon('arrow')}</a><a class="btn ghost" href="data.html">${T('data')}${icon('arrow')}</a>${cfg.REPO_URL?`<a class="btn ghost" href="${cfg.REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub${icon('ext')}</a>`:''}</div><p class="muted">${T('offline')}</p></section></div>`;
+ return `<div class="wrap bodyWrap"><section class="panel static-fallback"><p class="cap eyebrow">${T('fallbackEyebrow')}</p><h1>${T('fallbackTitle')}</h1><p>${T('fallbackLead')}</p><div class="actions"><a class="btn ghost" href="challenges.html">${T('challenges')}${icon('arrow')}</a><a class="btn ghost" href="leaderboard.html">${T('leaderboard')}${icon('arrow')}</a><a class="btn ghost" href="data.html">${T('data')}${icon('arrow')}</a>${cfg.REPO_URL?`<a class="btn ghost" href="${cfg.REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub${icon('ext')}</a>`:''}</div><p class="muted">${T('offline')}</p></section></div>`;
 }
 loadSite().then(()=>{
  render();

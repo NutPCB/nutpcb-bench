@@ -56,7 +56,7 @@ function fmtTime(r){
 }
 function leaderboard(){
  const order=['canonical','clean','counterfactual'].filter(k=>Object.hasOwn(D.leaderboard.tracks,k));
- return pageHead(btn('unranked','efdp.html'))+`<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span>${T('samplesLabel')} ${metric(D.meta.n_boards)} · ${T('judge')} <span class="mono">${esc(D.meta.judge_version||'—')}</span> · ${T('unrankedNote')}</span><span>${T('cap')} ≤ ${D.meta.layer_cap??'—'} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
+ return pageHead(btn('unranked','efdp.html'))+`<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span><span id="metaSamples">${T('samplesLabel')} ${metric(D.meta.n_boards)}</span> · ${T('judge')} <span class="mono">${esc(D.meta.judge_version||'—')}</span> · ${T('unrankedNote')}</span><span>${T('cap')} ≤ ${D.meta.layer_cap??'—'} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
  <div class="tabs">${order.map(k=>`<a href="#${k}">${T(k)}</a>`).join('')}</div>
  <div class="filters">
   ${cats.map(k=>`<button data-cat="${k}" class="${k}" aria-pressed="${filters.cats.has(k)}">${T(k)}</button>`).join('')}
@@ -191,11 +191,20 @@ function counter(clean){
   T('cfMethod','p')+(rs.some(r=>r.repro_ref==='D4b')?pilotCaption()+raw('D4b'):'')+
   `<div class="row subhead"><h3>${T('splitCompare')}</h3>${raw('D4c')}</div>${baselineSplit()}`
 }
+function sampleSummary(tab){
+ if(tab==='canonical')return `${T('samplesLabel')} ${metric(D.meta.n_boards)}`;
+ const track=D.leaderboard.tracks[tab];
+ const variants=track?.variants||D.variants||[];
+ const ok=tab==='clean'?Boolean(track?.cohort_valid):(D.meta.n_variants?.value!=null&&variants.length===D.meta.n_variants.value&&variants.every(v=>Boolean(v.id)));
+ const n=ok?metric(D.meta.n_variants):'<span class="num">—</span>';
+ return `${T('variantSamplesLabel')} ${n} · ${T('parent')} ${metric(D.meta.n_parent)}`;
+}
 function updateRanks(){
  const key=location.hash.slice(1);
  const tab=Object.hasOwn(D.leaderboard.tracks,key)?key:'canonical';
  const cf=tab!=='canonical';
  $$('.tabs a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+tab?'page':'false'));
+ if($('#metaSamples'))$('#metaSamples').innerHTML=sampleSummary(tab);
  $('#budgetLabel').textContent=cf?'D4':'D2';$('#budget').innerHTML=metric(D.meta[cf?'cf_budget_s':'budget_s']);
  $('#ranked').innerHTML=cf?counter(tab==='clean'):canonical();
  $$('[data-sort]').forEach(x=>{if(+x.dataset.sort===filters.sort)x.parentElement.setAttribute('aria-sort',filters.dir===1?'ascending':'descending')});
