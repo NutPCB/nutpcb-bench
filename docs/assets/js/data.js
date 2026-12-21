@@ -749,7 +749,7 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
-    { ver: 'Web', date: '2026-12-21', commit: 'PENDING_S1', key: 'cl_s1_board' },
+    { ver: 'Web', date: '2026-12-21', commit: '9e6601b6f1', key: 'cl_s1_board' },
     { ver: 'Web', date: '2026-12-21', commit: '9a856d2e96', key: 'cl_tour_fixes' },
     { ver: 'Web', date: '2026-12-21', commit: '8f8275ad8f', key: 'cl_p2_polish' },
     { ver: 'Web', date: '2026-12-21', commit: 'e96fc46b69', key: 'cl_hide_history' },
