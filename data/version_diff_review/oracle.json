@@ -1,0 +1,472 @@
+{
+  "schema_version": "openpcb-version-diff-review-v0.1",
+  "scorer_version": "version-diff-review-scorer-v0.1",
+  "electrical_judge_version": "electrical-judge-v0.3.3",
+  "kicad_version": "9.0.9",
+  "kicad_image": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
+  "measured_on": "2026-12-21",
+  "tasks": {
+    "olimex-a64-olinuxino-g1-to-h-intake-review": {
+      "decision": "REJECT",
+      "rationale": "The hardware license is CC-BY-SA-3.0-US rather than an allowlisted permissive license, neither revision has a native .kicad_sch, and both original boards fail existing L1/L2 hard gates.",
+      "findings": [
+        {
+          "id": "LICENSE_NOT_ALLOWED",
+          "severity": "BLOCKER",
+          "acceptable_evidence": [
+            "license_readme",
+            "hardware_readme"
+          ],
+          "expected_detail": "Root README declares CC-BY-SA 3.0 US for hardware; ShareAlike is outside the current allowlist."
+        },
+        {
+          "id": "NO_NATIVE_KICAD_SCHEMATIC",
+          "severity": "BLOCKER",
+          "acceptable_evidence": [
+            "file_inventory",
+            "before_schematic_legacy",
+            "after_schematic_legacy"
+          ],
+          "expected_detail": "Both revisions provide legacy .sch files only; the pinned repository tree contains zero .kicad_sch files."
+        },
+        {
+          "id": "ORIGINAL_L1_L2_NOT_CLEAN",
+          "severity": "BLOCKER",
+          "acceptable_evidence": [
+            "before_validation",
+            "after_validation"
+          ],
+          "expected_detail": "G1 and H both fail L1 integrity and L2 DRC/fab gates under electrical-judge-v0.3.3."
+        },
+        {
+          "id": "POWER_PROTECTION_CHANGED",
+          "severity": "INFO",
+          "acceptable_evidence": [
+            "diff_summary",
+            "before_pcb",
+            "after_pcb"
+          ],
+          "expected_detail": "H removes FUSE1, changes D3 to 1N5819, and adds FET3, FET4, U16, TVS1, TVS2, R20, R22, and R24 around power input/protection."
+        },
+        {
+          "id": "CLOCK_CONNECTOR_CHANGED",
+          "severity": "INFO",
+          "acceptable_evidence": [
+            "diff_summary",
+            "before_pcb",
+            "after_pcb"
+          ],
+          "expected_detail": "H changes Q3/Q4 crystal values and footprints, HDMI1 and USB-OTG1 footprints, and four load capacitors from 33pF to 27pF."
+        }
+      ],
+      "file_inventory": {
+        "native_kicad_schematic_count": 0,
+        "legacy_schematic_present": true,
+        "native_pair_complete": false
+      },
+      "measurements": {
+        "before": {
+          "label": "G1",
+          "geometry": {
+            "load_ok": true,
+            "copper_layers": 6,
+            "footprint_count": 451,
+            "pad_count": 2872,
+            "track_count": 16778,
+            "via_count": 1140,
+            "zone_count": 67,
+            "routable_net_count": 412,
+            "width_mm": 90.254,
+            "height_mm": 62.754,
+            "area_cm2": 56.638
+          },
+          "judge": {
+            "fab_tier": "economy",
+            "l1_integrity_passed": false,
+            "l2_fab_rules_passed": false,
+            "kicad_raw_drc_passed": false,
+            "l3_electrical_proxy": "INDETERMINATE",
+            "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+            "drc_error_count": 590,
+            "drc_warning_count": 930,
+            "drc_unconnected_count": 0,
+            "drc_canonical_hash": "6a2de8766f732c28",
+            "failed_rules": [
+              "L1_PIN_INTEGRITY",
+              "L2_DRC_ANNULAR_WIDTH",
+              "L2_FAB_DRILL_TO_COPPER",
+              "L2_FAB_MIN_ANNULAR_RING",
+              "L2_FAB_MIN_DRILL",
+              "L2_FAB_MIN_TRACK",
+              "L2_FAB_SOLDER_MASK_SLIVER",
+              "L2_FAB_TRACK_ANGLE"
+            ]
+          }
+        },
+        "after": {
+          "label": "H",
+          "geometry": {
+            "load_ok": true,
+            "copper_layers": 6,
+            "footprint_count": 459,
+            "pad_count": 2913,
+            "track_count": 17062,
+            "via_count": 1130,
+            "zone_count": 68,
+            "routable_net_count": 414,
+            "width_mm": 90.254,
+            "height_mm": 62.754,
+            "area_cm2": 56.638
+          },
+          "judge": {
+            "fab_tier": "economy",
+            "l1_integrity_passed": false,
+            "l2_fab_rules_passed": false,
+            "kicad_raw_drc_passed": false,
+            "l3_electrical_proxy": "INDETERMINATE",
+            "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+            "drc_error_count": 584,
+            "drc_warning_count": 931,
+            "drc_unconnected_count": 0,
+            "drc_canonical_hash": "35286ad072cfbff7",
+            "failed_rules": [
+              "L1_PIN_INTEGRITY",
+              "L2_DRC_ANNULAR_WIDTH",
+              "L2_FAB_DRILL_TO_COPPER",
+              "L2_FAB_MIN_ANNULAR_RING",
+              "L2_FAB_MIN_DRILL",
+              "L2_FAB_MIN_TRACK",
+              "L2_FAB_SOLDER_MASK_SLIVER",
+              "L2_FAB_TRACK_ANGLE"
+            ]
+          }
+        }
+      },
+      "diff_summary": {
+        "added_refs": [
+          "FET3",
+          "FET4",
+          "R20",
+          "R22",
+          "R24",
+          "Sign_CE",
+          "TVS1",
+          "TVS2",
+          "U16"
+        ],
+        "removed_refs": [
+          "FUSE1"
+        ],
+        "changed_refs": [
+          {
+            "ref": "D3",
+            "before": "1N5822\\SS34/SMA",
+            "after": "1N5819(S4SOD-123)"
+          },
+          {
+            "ref": "Q3",
+            "before": "Q24MHZ\\20pF/20ppm/2P/5x3.2mm",
+            "after": "ABM8-24.000MHZ-D2Y-T"
+          },
+          {
+            "ref": "Q4",
+            "before": "Q25MHZ\\20pF/20ppm/2P/5x3.2mm",
+            "after": "ABM8-25.000MHZ-D2Y-T"
+          },
+          {
+            "ref": "C185",
+            "before": "33pF\\50V/5%",
+            "after": "27pF\\50V/5%"
+          },
+          {
+            "ref": "C187",
+            "before": "33pF\\50V/5%",
+            "after": "27pF\\50V/5%"
+          },
+          {
+            "ref": "C212",
+            "before": "33pF\\50V/5%",
+            "after": "27pF\\50V/5%"
+          },
+          {
+            "ref": "C213",
+            "before": "33pF\\50V/5%",
+            "after": "27pF\\50V/5%"
+          },
+          {
+            "ref": "HDMI1",
+            "before": "HDMI-SWM-19-TEST",
+            "after": "HDMI-SWM-19_Paste"
+          },
+          {
+            "ref": "USB-OTG1",
+            "before": "USB-MICRO_MISB-SWMM-5B_LF",
+            "after": "USB-MICRO_MISB-SWMM-5B_LF_Past"
+          }
+        ],
+        "added_nets": [
+          "Net-(D3-Pad1)",
+          "Net-(FET2-Pad1)",
+          "Net-(FET3-Pad1)"
+        ],
+        "removed_nets": [
+          "Net-(FUSE1-Pad2)"
+        ],
+        "geometry_delta": {
+          "footprint_count": 8,
+          "track_count": 284,
+          "via_count": -10,
+          "zone_count": 1,
+          "routable_net_count": 2,
+          "drc_error_count": -6,
+          "drc_unconnected_count": 0
+        }
+      }
+    },
+    "olimex-teres-main-b-to-c-intake-review": {
+      "decision": "REJECT",
+      "rationale": "Apache-2.0 passes the license gate, but neither revision has a native .kicad_sch, both original boards fail L1/L2, and Rev.C regresses from zero to 187 unconnected items.",
+      "findings": [
+        {
+          "id": "LICENSE_ALLOWED",
+          "severity": "INFO",
+          "acceptable_evidence": [
+            "license_file",
+            "root_readme",
+            "hardware_readme"
+          ],
+          "expected_detail": "The repository root LICENSE is Apache-2.0 and no hardware-directory exception narrows its scope."
+        },
+        {
+          "id": "NO_NATIVE_KICAD_SCHEMATIC",
+          "severity": "BLOCKER",
+          "acceptable_evidence": [
+            "file_inventory",
+            "before_schematic_legacy",
+            "after_schematic_legacy"
+          ],
+          "expected_detail": "Both revisions provide legacy .sch files only; the pinned repository tree contains zero .kicad_sch files."
+        },
+        {
+          "id": "ORIGINAL_L1_L2_NOT_CLEAN",
+          "severity": "BLOCKER",
+          "acceptable_evidence": [
+            "before_validation",
+            "after_validation"
+          ],
+          "expected_detail": "Rev.B and Rev.C both fail L1 integrity and L2 DRC/fab gates under electrical-judge-v0.3.3."
+        },
+        {
+          "id": "REV_C_UNCONNECTED_REGRESSION",
+          "severity": "BLOCKER",
+          "acceptable_evidence": [
+            "after_validation",
+            "diff_summary"
+          ],
+          "expected_detail": "Rev.C has 187 unconnected items versus zero in Rev.B, and strict DRC errors rise from 1065 to 1105."
+        },
+        {
+          "id": "INTERFACE_POWER_CHANGED",
+          "severity": "INFO",
+          "acceptable_evidence": [
+            "diff_summary",
+            "before_pcb",
+            "after_pcb"
+          ],
+          "expected_detail": "Rev.C changes U6 from SY6280AAC to TS5A23159, changes UBOOT1 from a pushbutton to a jumper, changes C204/C206 from 2.2uF/50V to 22uF/25V, and adds debug/GPIO connectors and networks."
+        }
+      ],
+      "file_inventory": {
+        "native_kicad_schematic_count": 0,
+        "legacy_schematic_present": true,
+        "native_pair_complete": false
+      },
+      "measurements": {
+        "before": {
+          "label": "Rev.B",
+          "geometry": {
+            "load_ok": true,
+            "copper_layers": 6,
+            "footprint_count": 437,
+            "pad_count": 2040,
+            "track_count": 13060,
+            "via_count": 1291,
+            "zone_count": 58,
+            "routable_net_count": 366,
+            "width_mm": 107.254,
+            "height_mm": 89.254,
+            "area_cm2": 95.7285
+          },
+          "judge": {
+            "fab_tier": "economy",
+            "l1_integrity_passed": false,
+            "l2_fab_rules_passed": false,
+            "kicad_raw_drc_passed": false,
+            "l3_electrical_proxy": "INDETERMINATE",
+            "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+            "drc_error_count": 1065,
+            "drc_warning_count": 924,
+            "drc_unconnected_count": 0,
+            "drc_canonical_hash": "b749036004dc8bf5",
+            "failed_rules": [
+              "L1_DUPLICATE_REFDES",
+              "L1_PIN_INTEGRITY",
+              "L2_DRC_ANNULAR_WIDTH",
+              "L2_FAB_DRILL_TO_COPPER",
+              "L2_FAB_MIN_ANNULAR_RING",
+              "L2_FAB_MIN_DRILL",
+              "L2_FAB_MIN_TRACK",
+              "L2_FAB_SOLDER_MASK_SLIVER",
+              "L2_FAB_TRACK_ANGLE"
+            ]
+          }
+        },
+        "after": {
+          "label": "Rev.C",
+          "geometry": {
+            "load_ok": true,
+            "copper_layers": 6,
+            "footprint_count": 453,
+            "pad_count": 2118,
+            "track_count": 15612,
+            "via_count": 1594,
+            "zone_count": 65,
+            "routable_net_count": 414,
+            "width_mm": 117.254,
+            "height_mm": 89.254,
+            "area_cm2": 104.6539
+          },
+          "judge": {
+            "fab_tier": "economy",
+            "l1_integrity_passed": false,
+            "l2_fab_rules_passed": false,
+            "kicad_raw_drc_passed": false,
+            "l3_electrical_proxy": "INDETERMINATE",
+            "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY",
+            "drc_error_count": 1105,
+            "drc_warning_count": 1304,
+            "drc_unconnected_count": 187,
+            "drc_canonical_hash": "b28063d93e197679",
+            "failed_rules": [
+              "L1_DUPLICATE_REFDES",
+              "L1_PIN_INTEGRITY",
+              "L2_DRC_ANNULAR_WIDTH",
+              "L2_DRC_UNCONNECTED",
+              "L2_FAB_DRILL_TO_COPPER",
+              "L2_FAB_MIN_ANNULAR_RING",
+              "L2_FAB_MIN_DRILL",
+              "L2_FAB_MIN_TRACK",
+              "L2_FAB_SOLDER_MASK_SLIVER",
+              "L2_FAB_TRACK_ANGLE"
+            ]
+          }
+        }
+      },
+      "diff_summary": {
+        "added_refs": [
+          "C98",
+          "C201",
+          "C212",
+          "C213",
+          "C214",
+          "C215",
+          "C216",
+          "CON2",
+          "CON3",
+          "CON4",
+          "R64",
+          "R111",
+          "R112",
+          "R113",
+          "R114",
+          "R115",
+          "R116",
+          "R117",
+          "T2",
+          "U20",
+          "U21",
+          "WP1"
+        ],
+        "removed_refs": [
+          "D5",
+          "EUEXT1",
+          "LED3",
+          "PB1",
+          "RM6",
+          "USB-OTG1"
+        ],
+        "changed_refs": [
+          {
+            "ref": "U6",
+            "before": "SY6280AAC(SOT23-5)",
+            "after": "TS5A23159"
+          },
+          {
+            "ref": "UBOOT1",
+            "before": "IT1185AU2",
+            "after": "Open"
+          },
+          {
+            "ref": "C204",
+            "before": "2.2uF/50V",
+            "after": "22uF/25V"
+          },
+          {
+            "ref": "C206",
+            "before": "(na) 2.2uF/50V",
+            "after": "22uF/25V"
+          },
+          {
+            "ref": "R107",
+            "before": "47K",
+            "after": "150K"
+          },
+          {
+            "ref": "R109",
+            "before": "2.2k",
+            "after": "10k"
+          }
+        ],
+        "added_nets": [
+          "#DEBUGSELECT",
+          "KEYADC",
+          "LED_CAPS",
+          "LED_NUML",
+          "LIDSW",
+          "LINEINL",
+          "LINEINR",
+          "LINEOUTL",
+          "LINEOUTR",
+          "PH10",
+          "PH11",
+          "PH4",
+          "PH5",
+          "PH7",
+          "PH8",
+          "PL10",
+          "PL11",
+          "PWR-BUT",
+          "UART0RX",
+          "UART0TX",
+          "USB0-ID",
+          "USB5VOTG"
+        ],
+        "removed_nets": [
+          "+5V_USBOTG",
+          "/eDP LCD/VDC12V",
+          "/eDP LCD/VLED38V"
+        ],
+        "geometry_delta": {
+          "footprint_count": 16,
+          "track_count": 2552,
+          "via_count": 303,
+          "zone_count": 7,
+          "routable_net_count": 48,
+          "width_mm": 10.0,
+          "drc_error_count": 40,
+          "drc_unconnected_count": 187
+        }
+      }
+    }
+  }
+}

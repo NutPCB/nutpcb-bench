@@ -47,3 +47,14 @@ The [catalog](docs/data/routing-tasks.json) lists the upstream file paths and SH
 | power-mon | [PowerMon @ 72027160f0](https://github.com/baldufal/power_mon/tree/72027160f071bbdf29b05e50a5babdc8c2cc8cd6) | Falk Balduf (2025) | [MIT](https://github.com/baldufal/power_mon/blob/72027160f071bbdf29b05e50a5babdc8c2cc8cd6/LICENSE) |
 | drum-io | [DonCon2040 @ f6edcc2edc](https://github.com/ravinrabbid/DonCon2040/tree/f6edcc2edcf1ff30bb5ebe515b26a70f7afb1d83) | Frederik Walk (2025) | [MIT](https://github.com/ravinrabbid/DonCon2040/blob/f6edcc2edcf1ff30bb5ebe515b26a70f7afb1d83/LICENSE) |
 | pressure-control | [ESP-12 Pressure Control @ d1047ca0ba](https://github.com/Mohamed-U3/Pressure-measuring-and-control-Board/tree/d1047ca0ba1cc5696cd8727dd791a6300dbc592f) | Mohamed Yousry Ragab (2025) | [MIT](https://github.com/Mohamed-U3/Pressure-measuring-and-control-Board/blob/d1047ca0ba1cc5696cd8727dd791a6300dbc592f/LICENSE) |
+
+## Version-diff review pilot: OLIMEX negative controls
+
+The [version-diff review pilot](reports/version_diff_review_pilot.md) uses two fixed OLIMEX source trees as unscored, review-only negative controls. Both candidates are `REJECT`; neither enters the ranked routing bank, leaderboard, historical sample counts, or EFDP denominator.
+
+| Upstream source | Pinned commit | Upstream hardware license | Usage and intake decision |
+|---|---|---|---|
+| [OLIMEX/OLINUXINO](https://github.com/OLIMEX/OLINUXINO) | `85eee9c17ee13af65617d73bdd94de7ec49cfb42` | `CC-BY-SA-3.0-US` declared in the root README; **outside** the current permissive allowlist | A64-OLinuXino G1 → H metadata, immutable blob hashes, and review oracle only; license gate fails, no native `.kicad_sch` in the pinned tree, original L1/L2 fail; **REJECT** |
+| [OLIMEX/DIY-LAPTOP](https://github.com/OLIMEX/DIY-LAPTOP) | `36193de48e5ff86c6fa309eb75bd450a9f88c4c7` | `Apache-2.0` in the root `LICENSE`; license gate passes | TERES-I Rev.B → Rev.C metadata, immutable blob hashes, and review oracle only; no native `.kicad_sch` in the pinned tree, original L1/L2 fail; **REJECT** |
+
+Only fixed URLs, commits, SHA-256 digests, measurements, original code, and reports are committed. No raw third-party board or legacy schematic is redistributed. `scripts/11_version_diff_review.py materialize` verifies every pinned Git blob and permits repository-local review material only under ignored `data/samples/`; keep upstream license and attribution notices when using those local materials. The ShareAlike license is recorded as an intake blocker, not relicensed or waived by this repository's MIT License.

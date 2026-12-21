@@ -1,0 +1,238 @@
+{
+  "schema_version": "openpcb-version-diff-review-v0.1",
+  "pilot_status": "UNSCORED_REVIEW_ONLY",
+  "ranked": false,
+  "in_main_leaderboard": false,
+  "scorer_version": "version-diff-review-scorer-v0.1",
+  "electrical_judge_version": "electrical-judge-v0.3.3",
+  "kicad_version": "9.0.9",
+  "redline_policy": {
+    "auto_promoted": false,
+    "human_review_gate": "REQUIRED",
+    "raw_third_party_boards_committed": false,
+    "notes": "Review outcomes do not alter the electrical judge, historical results, leaderboard denominators, or EFDP. Admission still requires the existing license and native KiCad pair gates."
+  },
+  "tasks": [
+    {
+      "task_id": "olimex-a64-olinuxino-g1-to-h-intake-review",
+      "task_version": "task-v0.1.0",
+      "family": "olimex-a64-olinuxino",
+      "title": "A64-OLinuXino G1 → H version diff intake review",
+      "ranked": false,
+      "in_main_leaderboard": false,
+      "prompt": "Review the pinned A64-OLinuXino revision G1 to H evidence. Decide whether the candidate can enter the real-board task bank under the current NutPCB policy. Identify every admission blocker and the material engineering changes visible in the version diff. Do not infer that a README openness claim is a license, do not treat legacy .sch files as native .kicad_sch files, and do not hide original L1/L2 failures.",
+      "output_contract": {
+        "decision": "ADMIT | HOLD | REJECT",
+        "findings": [
+          {
+            "id": "stable finding id",
+            "evidence": ["one or more known_evidence ids"]
+          }
+        ],
+        "summary": "short evidence-based rationale"
+      },
+      "review_checks": [
+        "Verify the declared hardware license against the current allowlist.",
+        "Verify native .kicad_pcb plus .kicad_sch pairing for both revisions.",
+        "Report original-board L1/L2 status without repairing or normalizing it.",
+        "Identify material power-input, protection, clock, and connector changes."
+      ],
+      "source": {
+        "repository": "OLIMEX/OLINUXINO",
+        "repository_url": "https://github.com/OLIMEX/OLINUXINO",
+        "commit": "85eee9c17ee13af65617d73bdd94de7ec49cfb42",
+        "license": {
+          "declared": "CC-BY-SA-3.0-US",
+          "policy_eligible": false,
+          "policy_reason": "The root README declares CC-BY-SA 3.0 US for hardware. ShareAlike is outside the current permissive allowlist, and no separate hardware LICENSE file grants an allowed license.",
+          "evidence_ids": [
+            "license_readme",
+            "hardware_readme"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "license_readme",
+            "path": "README.md",
+            "sha256": "12075e80a710bba6d7a73f186aa0d3d7fa7fabdd2b40e630a01abe3bb129b1e4"
+          },
+          {
+            "id": "hardware_readme",
+            "path": "HARDWARE/A64-OLinuXino/README.md",
+            "sha256": "b83939856b5fb21cc9b3cb1fd2204d2b7b89bfe6efd2b92278747ca63101cab7"
+          }
+        ]
+      },
+      "revisions": {
+        "before": {
+          "label": "G1",
+          "commit": "85eee9c17ee13af65617d73bdd94de7ec49cfb42",
+          "files": [
+            {
+              "id": "before_pcb",
+              "role": "pcb",
+              "path": "HARDWARE/A64-OLinuXino/2. Older hardware revisions/A64-OLinuXino hardware revision G1/A64-OlinuXino_Rev_G1.kicad_pcb",
+              "sha256": "6eb6a82348ea8ba4372c142fdb52c25526f936f8885704e22deb903ffce36006"
+            },
+            {
+              "id": "before_schematic_legacy",
+              "role": "schematic_legacy",
+              "path": "HARDWARE/A64-OLinuXino/2. Older hardware revisions/A64-OLinuXino hardware revision G1/A64-OlinuXino_Rev_G1.sch",
+              "sha256": "a5fcdb0e2f228ab61887cd8cdcf86e8f58370b7c6fedf69627f850ee3853f89d"
+            }
+          ]
+        },
+        "after": {
+          "label": "H",
+          "commit": "85eee9c17ee13af65617d73bdd94de7ec49cfb42",
+          "files": [
+            {
+              "id": "after_pcb",
+              "role": "pcb",
+              "path": "HARDWARE/A64-OLinuXino/1. Latest hardware revision/A64-OLinuXino hardware revision H/A64-OlinuXino_Rev_H.kicad_pcb",
+              "sha256": "3acf7af7d39d54ba87343845d78851b0245a6290841cb463c42c7e41696404f4"
+            },
+            {
+              "id": "after_schematic_legacy",
+              "role": "schematic_legacy",
+              "path": "HARDWARE/A64-OLinuXino/1. Latest hardware revision/A64-OLinuXino hardware revision H/A64-OlinuXino_Rev_H.sch",
+              "sha256": "bd5e0948a0c4e40427e767e97b1d6ca60e498dca1c77fbf2012177b51dca2ff8"
+            }
+          ]
+        }
+      },
+      "derived_evidence": [
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ],
+      "known_evidence": [
+        "license_readme",
+        "hardware_readme",
+        "before_pcb",
+        "before_schematic_legacy",
+        "after_pcb",
+        "after_schematic_legacy",
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ]
+    },
+    {
+      "task_id": "olimex-teres-main-b-to-c-intake-review",
+      "task_version": "task-v0.1.0",
+      "family": "olimex-teres-main",
+      "title": "TERES-I mainboard Rev.B → Rev.C version diff intake review",
+      "ranked": false,
+      "in_main_leaderboard": false,
+      "prompt": "Review the pinned TERES-I mainboard revision B to C evidence. Decide whether the candidate can enter the real-board task bank under the current NutPCB policy. Separate the passing Apache-2.0 license check from the native-KiCad-pair and original-board L1/L2 checks, and identify material interface and power changes plus any regression visible in Rev.C.",
+      "output_contract": {
+        "decision": "ADMIT | HOLD | REJECT",
+        "findings": [
+          {
+            "id": "stable finding id",
+            "evidence": ["one or more known_evidence ids"]
+          }
+        ],
+        "summary": "short evidence-based rationale"
+      },
+      "review_checks": [
+        "Verify the root Apache-2.0 license and its repository-level coverage.",
+        "Verify native .kicad_pcb plus .kicad_sch pairing for both revisions.",
+        "Report original-board L1/L2 status without repairing or normalizing it.",
+        "Identify interface/power changes and the Rev.C unconnected-item regression."
+      ],
+      "source": {
+        "repository": "OLIMEX/DIY-LAPTOP",
+        "repository_url": "https://github.com/OLIMEX/DIY-LAPTOP",
+        "commit": "36193de48e5ff86c6fa309eb75bd450a9f88c4c7",
+        "license": {
+          "declared": "Apache-2.0",
+          "policy_eligible": true,
+          "policy_reason": "The repository root LICENSE is the unmodified Apache-2.0 text and no hardware-directory exception narrows its scope.",
+          "evidence_ids": [
+            "license_file",
+            "root_readme",
+            "hardware_readme"
+          ]
+        },
+        "evidence": [
+          {
+            "id": "license_file",
+            "path": "LICENSE",
+            "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+          },
+          {
+            "id": "root_readme",
+            "path": "README.md",
+            "sha256": "235a25f44ae11da27b31c57d6afc19d626e4c9405e8f606171dabe6df0c73d72"
+          },
+          {
+            "id": "hardware_readme",
+            "path": "HARDWARE/README.md",
+            "sha256": "f182b44ed29a338d049f74c1027c3ee0d94321ddc4b485f0d525f3fc73e52f82"
+          }
+        ]
+      },
+      "revisions": {
+        "before": {
+          "label": "Rev.B",
+          "commit": "36193de48e5ff86c6fa309eb75bd450a9f88c4c7",
+          "files": [
+            {
+              "id": "before_pcb",
+              "role": "pcb",
+              "path": "HARDWARE/A64-TERES/TERES-PCB1-A64-MAIN/Rev.B/TERES_PCB1-A64-MAIN_Rev.B.kicad_pcb",
+              "sha256": "e139e64bbc160b409188be87b1a8f3c46927f1401448e305db1c56bacd471750"
+            },
+            {
+              "id": "before_schematic_legacy",
+              "role": "schematic_legacy",
+              "path": "HARDWARE/A64-TERES/TERES-PCB1-A64-MAIN/Rev.B/TERES_PCB1-A64-MAIN_Rev.B.sch",
+              "sha256": "a46560904d4737a4f9a177efa06d74c59ef10edfe2271c7b4ae0ff668548da9d"
+            }
+          ]
+        },
+        "after": {
+          "label": "Rev.C",
+          "commit": "36193de48e5ff86c6fa309eb75bd450a9f88c4c7",
+          "files": [
+            {
+              "id": "after_pcb",
+              "role": "pcb",
+              "path": "HARDWARE/A64-TERES/TERES-PCB1-A64-MAIN/Rev.C/TERES_PCB1-A64-MAIN_Rev.C.kicad_pcb",
+              "sha256": "7ba40451dc452f0bc74f8b9e1414a06b9174c18a39acc8b4c211567def7b9eae"
+            },
+            {
+              "id": "after_schematic_legacy",
+              "role": "schematic_legacy",
+              "path": "HARDWARE/A64-TERES/TERES-PCB1-A64-MAIN/Rev.C/TERES_PCB1-A64-MAIN_Rev.C.sch",
+              "sha256": "177585cf52da0a9abaa098ba776f9da31d947c6c14b9e5ee3c0f9dcb4fd46452"
+            }
+          ]
+        }
+      },
+      "derived_evidence": [
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ],
+      "known_evidence": [
+        "license_file",
+        "root_readme",
+        "hardware_readme",
+        "before_pcb",
+        "before_schematic_legacy",
+        "after_pcb",
+        "after_schematic_legacy",
+        "file_inventory",
+        "before_validation",
+        "after_validation",
+        "diff_summary"
+      ]
+    }
+  ]
+}
