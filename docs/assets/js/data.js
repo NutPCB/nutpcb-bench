@@ -701,6 +701,7 @@ function adaptFromDataJson(raw) {
   };
 
   const changelog = [
+    { ver: 'Web', date: '2026-12-21', commit: '9a856d2e96', key: 'cl_tour_fixes' },
     { ver: 'Web', date: '2026-12-21', commit: '8f8275ad8f', key: 'cl_p2_polish' },
     { ver: 'Web', date: '2026-12-21', commit: 'e96fc46b69', key: 'cl_hide_history' },
     { ver: 'Web', date: '2026-12-21', commit: '6f5d857055', key: 'cl_hero_align' },
