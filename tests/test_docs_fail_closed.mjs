@@ -616,14 +616,14 @@ test('P1-1: missing canonical joint_pass_interval removes numeric rank; missing 
     assert.ok(!html.includes('2/3'), 'Rendered counterfactual view must contain zero 2/3 when D4b efdp_audit_counts is deleted');
     assert.match(html, /EFDP <span class="num">—<\/span>/);
   }
-  // Intact data still renders EFDP 2/3 WITH full n=3 disclosure on top card, comparison, and audit
+  // Intact data still renders EFDP 2/3 WITH full legacy v0.2.2 + n=3 disclosure and v0.3.x re-eval juxtaposed
   {
     const ui = loadRenderRuntime('zh', 'leaderboard');
     const site = ui.adaptFromDataJson(clone(RAW_DATA));
     ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
     ui.__setD(site);
     const html = ui.counter(false);
-    assert.match(html, /EFDP <span class="num">2\/3<\/span> \(<span[^>]*>n=3 · 单 Agent · 单模型 · 旧判定器 v0\.2\.2<\/span>\)/);
+    assert.match(html, /EFDP <span class="num">2\/3<\/span> \(<span[^>]*>旧口径 v0\.2\.2 · n=3 · 单 Agent · 单模型<\/span> · 历史板重判 \(v0\.3\.x\) 0\/5\)/);
   }
 });
 
@@ -824,9 +824,23 @@ test('S1 board: D2 baseline comparison, hard-gate DRC, open agents split in LLM 
     assert.ok(!/\bD[0-9][a-z]?\b|KCT_OK|T[123]_(?:Simple|Medium|Hard)/.test(html), 'Leaderboard must not render internal codenames');
     assert.ok(!/三档题（9 板）|三档题 9 板/.test(html), 'The earlier D2 9 boards must not be labelled as the three-tier bank');
     assert.ok(html.includes('S1 三档'), 'Open three-tier entries must be labelled S1 three-tier');
-    assert.ok(html.includes('135° 参考板基线'), 'Footnote must explain the 135° reference baseline in natural language');
-    assert.ok(html.includes('三项硬门槛全过'), 'Footnote must state the hard-gate DRC definition');
+    assert.ok(html.includes('旧 9 板'), 'Footnote must identify the earlier 9-board baseline');
+    assert.ok(html.includes('研究预览'), 'Footnote must carry research preview status');
     assert.ok(html.includes('s1-ih'), 'In-house entries must carry the in-house tag');
+    assert.ok(html.includes('EFDP 审计'), 'S2 audit link must appear concisely in leaderboard strip');
+    // E-plan strict copy budgets: footnotes <= 2 items, <= 40 chars each (using actual rendered version string).
+    assert.ok(ui.t('s1Footnote').replace('{d2j}', 'judge-v0.2.2').length <= 40, 's1Footnote must stay <= 40 chars');
+    assert.ok(ui.t('s1StatusFoot').length <= 40, 's1StatusFoot must stay <= 40 chars');
+    assert.ok(ui.t('s1Desc').length <= 60, 's1Desc must stay <= 60 chars');
+    assert.ok(!/DeepSeek/i.test(ui.t('s1Desc')), 'DeepSeek pilot must not appear in leaderboard intro');
+    // Homepage hero must not showcase EFDP 2/3 as a selling point.
+    const homeUi = loadRenderRuntime('zh', 'index');
+    const homeSite = homeUi.adaptFromDataJson(clone(RAW_DATA));
+    homeUi.enrichLeaderboardFromBoards(homeSite, clone(RAW_BOARDS));
+    homeSite.routingTasks = clone(RAW_RT.tasks);
+    homeUi.__setD(homeSite);
+    const heroHtml = homeUi.heroBelow();
+    assert.ok(!heroHtml.includes('2/3'), 'Homepage hero cards must not showcase EFDP 2/3');
     const rows = vm.runInContext('s1BuildRows()', ui);
     const fr = rows.find(r => r.id === 'freerouting' && r.cohort === 'D2');
     assert.equal(fr.drc.pass, 2); assert.equal(fr.drc.n, 9);
@@ -908,7 +922,7 @@ test('S1 multi-board: metric + difficulty views, re-ranking, fail-closed tier da
     }
     assert.ok(html.includes('id="s1ViewDesc"'), 'view description must render');
     assert.ok(html.includes('challenges.html#glossary'), 'leaderboard must link to on-site definitions');
-    assert.ok(html.includes(ui.t('s1MultiNote')), 'multi-board note must render');
+    assert.ok(html.includes(ui.t('s1StatusFoot')), 'concise status footnote must render');
     assert.ok(html.includes(ui.t('s1SortOverall')));
     const descEntry = vm.runInContext('s1ViewDesc("entry")', ui);
     assert.ok(descEntry.includes(ui.t('s1BoardEntry')) && descEntry.includes('4') && descEntry.includes('3'), 'difficulty description must state the natural-language tier, baseline boards and S1 task count');

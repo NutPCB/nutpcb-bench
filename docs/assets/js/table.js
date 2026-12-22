@@ -64,7 +64,8 @@ function fmtTime(r){
 }
 function leaderboard(){
  const order=['canonical','clean','counterfactual'].filter(k=>Object.hasOwn(D.leaderboard.tracks,k));
- return pageHead(s1Toggle(),{eyebrow:T('s1Eyebrow'),h1:T('leaderboardH','h1'),desc:T('s1Desc','p','lead')})+s1Board()+
+ const desc=`<p class="lead s1-lead">${esc(t('s1Desc'))} <a class="link" href="challenges.html#glossary">${esc(t('s1RulesLink'))} →</a></p>`;
+ return pageHead(s1Toggle(),{eyebrow:T('s1Eyebrow'),h1:T('leaderboardH','h1'),desc})+s1Board()+
  `<div class="row subhead s1-detail-head" id="detail"><h2>${T('detailTitle')}</h2></div>${T('detailS2Note','p','muted s1-detail-note')}`+
  `<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span><span id="metaSamples">${T('samplesLabel')} ${metric(D.meta.n_boards)}</span> · ${T('judge')} <span class="mono">${esc(D.meta.judge_version||'—')}</span> · ${T('unrankedNote')}</span><span>${T('cap')} ≤ ${D.meta.layer_cap??'—'} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
  <div class="tabs">${order.map(k=>`<a href="#${k}">${T(k)}</a>`).join('')}</div>
@@ -260,21 +261,20 @@ function s1Cells(r,cmpRank){
   :`<span class="chip pilot">${esc(t('s1Pilot'))}</span>`;
  // In-house source label travels with the entry so it stays visible in both orderings.
  const ih=r.ident.inHouse?` <span class="chip reference s1-ih">${esc(t('s1InHouse'))}</span>`:'';
- const entry=`<div class="s1-entry"><b>${esc(t(r.id))}</b>${ih}</div>`;
+ let cs;
+ if(r.cohort==='D2'){cs=r.diff?`${t('s1CohortD2')} · ${r.n!=null?r.n:'—'} ${t('s1BoardsUnit')}`:`${t('s1CohortD2')} · ${r.n!=null?r.n:'—'} ${t('s1BoardsUnit')}`;}
+ else if(r.cohort==='S1'){cs=r.n!=null?`${t('s1CohortS1')} · ${r.n} ${t('heroTasksUnit')}`:t('s1CohortS1');}
+ else{cs=`${t('legacyScopeShort')} · ${r.n!=null?r.n:'—'} ${t('s1VariantsUnit')}`;}
+ const entry=`<div class="s1-entry"><div class="s1-entry-top"><b>${esc(t(r.id))}</b>${ih}</div><small class="s1-cohort-tag">${esc(cs)}</small></div>`;
  const title=`${rank} · ${esc(t(r.id))}${ih}`;
- let cl,cs;
- if(r.cohort==='D2'){cl=t('s1CohortD2');cs=r.diff?`${r.n!=null?r.n:'—'} ${t('s1BoardsUnit')} · ${s1TierName(r.metaTier)}`:`${r.n!=null?r.n:'—'} ${t('s1BoardsUnit')}`;}
- else if(r.cohort==='S1'){cl=t('s1CohortS1');cs=r.n!=null?`${r.n} ${t('heroTasksUnit')}${!r.diff&&r.tiers?` · ${r.tiers} ${t('heroTiersUnit')}`:''}`:'—';}
- else{cl=r.cohort==='D4b'?t('pilot'):r.cohort==='D4'?t('counterfactual'):String(r.cohort==null?'':r.cohort);cs=`${r.n!=null?r.n:'—'} ${t('s1VariantsUnit')}`;}
- const cohort=`<div class="s1-cohort"><b>${esc(cl)}</b><small class="muted">${esc(cs)}</small></div>`;
+ const cohort=`<div class="s1-cohort"><small class="muted">${esc(cs)}</small></div>`;
  const drc=r.drc
-  ?`<div class="s1-drc"><b>${r.drc.pass}/${r.drc.n}</b><small class="muted">${s1Pct(r.drc.rate)}</small>${bar(real(Math.round(r.drc.rate*1000)/10))}</div>`
-  :'<span class="num">—</span>';
- const time=r.time!=null?`<div class="s1-time">${metric(mSec(r.time))}${s1TimeSub(r)}</div>`:'<span class="num">—</span>';
- const tokSub=r.cost!=null&&r.cost>0?`<small class="muted">${metric(mUsd(r.cost))} ${esc(t('offpeak'))}</small>`
-  :r.tokens===0?`<small class="muted">${esc(t('s1LocalRun'))}</small>`:'';
- const tok=r.tokens!=null?`<div class="s1-tok">${metric(mTok(r.tokens))}${tokSub}</div>`:'<span class="num">—</span>';
- return {rank,entry,title,cohort,drc,time,tok};
+  ?`<div class="s1-drc"><div class="s1-drc-line"><b>${r.drc.pass}/${r.drc.n}</b><small class="muted">${s1Pct(r.drc.rate)}</small></div>${bar(real(Math.round(r.drc.rate*1000)/10))}</div>`
+  :`<span class="num s1-dash">—</span>`;
+ const time=r.time!=null?`<div class="s1-time">${metric(mSec(r.time))}${s1TimeSub(r)}</div>`:'<span class="num s1-dash">—</span>';
+ const tok=r.tokens!=null?`<div class="s1-tok">${metric(mTok(r.tokens))}${r.tokens===0?`<small class="muted">${esc(t('s1LocalRun'))}</small>`:''}</div>`:'<span class="num s1-dash">—</span>';
+ const cost=r.cost!=null?`<div class="s1-cost">${metric(mUsd(r.cost))}${r.cost>0?`<small class="muted">${esc(t('offpeak'))}</small>`:''}</div>`:'<span class="num s1-dash">—</span>';
+ return {rank,entry,title,cohort,drc,time,tok,cost};
 }
 function s1BoardHtml(view=s1BoardView){
  const v=S1_VIEWS.includes(view)?view:'overall';
@@ -282,19 +282,19 @@ function s1BoardHtml(view=s1BoardView){
  const cmpRank=new Map();
  rows.filter(r=>r.status==='compare').slice().sort((a,b)=>s1CmpKey(s1OrderKey(a,v),s1OrderKey(b,v))).forEach((r,i)=>cmpRank.set(r.id,i+1));
  const groups=s1Groups(rows,v);
- const head=['s1Rank','s1Entry','s1CohortCol','s1DrcCol','time','s1MetricToken'].map(k=>`<th scope="col">${esc(t(k))}</th>`).join('');
+ const head=['s1Rank','s1Entry','s1DrcCol','time','s1TokCol','s1CostCol'].map(k=>`<th scope="col">${esc(t(k))}</th>`).join('');
  const body=groups.map(g=>{
   const gh=`<tr class="s1-group"><th colspan="6" scope="rowgroup">${s1GroupHead(g)}</th></tr>`;
   return gh+g.rows.map(r=>{
    const c=s1Cells(r,cmpRank);
-   return `<tr><th scope="row">${c.rank}</th><td>${c.entry}</td><td>${c.cohort}</td><td>${c.drc}</td><td>${c.time}</td><td>${c.tok}</td></tr>`;
+   return `<tr class="s1-row s1-st-${esc(r.status)}"><th scope="row">${c.rank}</th><td>${c.entry}</td><td class="s1-bar-cell">${c.drc}</td><td>${c.time}</td><td>${c.tok}</td><td>${c.cost}</td></tr>`;
   }).join('');
  }).join('');
  const cards=groups.map(g=>`<div class="s1-mgroup">${s1GroupHead(g)}${g.rows.map(r=>{
   const c=s1Cells(r,cmpRank);
-  return `<article class="panel rankcard s1-card"><div class="row"><span>${c.title}</span>${c.cohort}</div><div class="s1-crow"><span>${esc(t('s1MetricDrc'))}</span>${c.drc}</div><div class="s1-crow"><span>${esc(t('time'))}</span>${c.time}</div><div class="s1-crow"><span>${esc(t('s1MetricToken'))}</span>${c.tok}</div></article>`;
+  return `<article class="panel rankcard s1-card s1-st-${esc(r.status)}"><div class="row"><span>${c.title}</span>${c.cohort}</div><div class="s1-crow"><span>${esc(t('s1DrcCol'))}</span>${c.drc}</div><div class="s1-crow"><span>${esc(t('time'))}</span>${c.time}</div><div class="s1-crow"><span>${esc(t('s1TokCol'))}</span>${c.tok}</div><div class="s1-crow"><span>${esc(t('s1CostCol'))}</span>${c.cost}</div></article>`;
  }).join('')}</div>`).join('');
- return `<div class="tableWrap s1-tableWrap desktopRanks"><table class="s1-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><div class="mobileRanks s1-mcards">${cards}</div>`;
+ return `<div class="tableWrap s1-tableWrap desktopRanks"><table class="s1-table s1-gdpx"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><div class="mobileRanks s1-mcards">${cards}</div>`;
 }
 function s1Toggle(){
  const modeBtn=m=>`<button type="button" data-s1-mode="${m}" aria-pressed="${s1Mode===m}"><b>${esc(t('s1Mode'+(m==='human'?'Human':'Model')))}</b><small>${esc(t('s1Mode'+(m==='human'?'Human':'Model')+'Sub'))}</small></button>`;
@@ -302,7 +302,8 @@ function s1Toggle(){
 }
 function s1Foot(){
  const prov=D.raw?.meta?.result_provenance||{};
- const d2j=prov.d2_router_baseline?.reevaluated_judge_version||'—';
+ const d2jRaw=prov.d2_router_baseline?.reevaluated_judge_version||'—';
+ const d2j=String(d2jRaw).replace(/^electrical-/,'');
  const d4j=prov.d4_signature_counterfactual?.reevaluated_judge_version||'—';
  const pj=D.raw?.llm_agent_pilot?.judge_version||'—';
  const cj=D.leaderboard.tracks.clean?.judge_version||'—';
@@ -328,22 +329,24 @@ function s1ViewDesc(view=s1BoardView){
  return t(v==='overall'?'s1SortOverall':v==='drc'?'s1SortDrc':v==='time'?'s1SortTime':'s1SortToken');
 }
 function s1BoardTabs(){
- const btn=v=>`<button type="button" class="s1-vbtn" data-s1-view="${v}" aria-pressed="${s1BoardView===v}"><b>${esc(s1ViewLabel(v))}</b><small>${esc(t('s1Board'+v.charAt(0).toUpperCase()+v.slice(1)+'Sub'))}</small></button>`;
+ const btn=v=>`<button type="button" class="s1-vbtn" data-s1-view="${v}" aria-pressed="${s1BoardView===v}"><b>${esc(s1ViewLabel(v))}</b></button>`;
  const group=(labelKey,views)=>`<div class="s1-vgroup"><span class="cap">${esc(t(labelKey))}</span>${views.map(btn).join('')}</div>`;
  return `<div class="s1-viewbar" role="group" ${label('s1BoardsLabel')}>${group('s1ViewsMetric',['overall','drc','time','token'])}${group('s1ViewsDiff',S1_DIFF_IDS)}</div>`;
 }
 function s1Board(){
- const metricCard=(badge,title,desc)=>`<div class="panel s1-metric"><div class="s1-mc-top"><span class="chip ${badge==='s2Badge'?'reference':'measured'}">${esc(t(badge))}</span><b>${esc(t(title))}</b></div><p class="muted">${esc(t(desc))}</p></div>`;
- const cards=metricCard('s1Badge','s1MetricDrc','s1MetricDrcD')+metricCard('s1Badge','s1MetricTime','s1MetricTimeD')+metricCard('s1Badge','s1MetricToken','s1MetricTokenD')
-  +`<a class="panel s1-metric s2" href="efdp.html"><div class="s1-mc-top"><span class="chip reference">${esc(t('s2Badge'))}</span><b>${esc(t('s1S2Title'))}</b></div><p class="muted">${esc(t('s1MetricS2D'))}</p><small class="s1-more">${esc(t('s1S2More'))}${icon('arrow')}</small></a>`;
+ const s1Strip=`<div class="s1-strip" data-fx="calm">
+  <span class="s1-strip-item"><span class="chip measured">${esc(t('s1Badge'))}</span>${esc(t('s1StripDef'))}</span>
+  <a class="s1-strip-item s1-strip-s2" href="efdp.html"><span class="chip reference">${esc(t('s2Badge'))}</span><span>${esc(t('s1S2Line'))}</span><b>${esc(t('s1S2Link'))} →</b></a>
+ </div>`;
  return `<section class="s1-board" id="s1" data-fx="calm" aria-label="${esc(t('s1Board'))}" data-i18n-attr="aria-label:s1Board">
- <div class="grid four s1-metrics">${cards}</div>
+ ${s1Strip}
  ${s1BoardTabs()}
  <p class="s1-viewdesc" id="s1ViewDesc">${esc(s1ViewDesc())}</p>
  <div id="s1Board">${s1BoardHtml()}</div>
- ${T('s1Note','p','s1-note')}
- <p class="s1-note">${esc(t('s1MultiNote'))}</p>
- <p class="s1-note s1-footnote">${s1Foot()}</p>
+ <div class="s1-foots">
+  <p class="s1-note s1-footnote">${s1Foot()}</p>
+  <p class="s1-note">${esc(t('s1StatusFoot'))}</p>
+ </div>
  </section>`;
 }
 function matches(r){
@@ -412,7 +415,7 @@ function counter(clean){
  const variants=track.variants||D.variants;
  const rs=track.rows.filter(matches);
  const cohortOk=clean?Boolean(track.cohort_valid):(D.meta.n_variants?.value!=null&&variants.length===D.meta.n_variants.value&&variants.every(v=>Boolean(v.id)));
- const header=`<div class="row subhead"><h2>${T('parent')} × ${metric(D.meta.n_parent)} · ${T('samplesLabel')} = ${cohortOk?metric(D.meta.n_variants):'<span class="num">—</span>'}</h2>${raw(clean?'D4c':'D4')}</div>${T(clean?'cleanNote':'cfNote','p')}`;
+ const header=`<div class="row subhead"><h2>${T('parent')} × ${metric(D.meta.n_parent)} · ${T('samplesLabel')} = ${cohortOk?metric(D.meta.n_variants):'<span class="num">—</span>'}${clean?'':' '+`<span class="chip reference">${T('legacyScopeShort')}</span>`}</h2>${raw(clean?'D4c':'D4')}</div>${T(clean?'cleanNote':'cfNote','p')}`;
  if(!rs.length)return header+`<div class="panel empty-card">${T('none','p')}<button class="btn ghost" type="button" data-reset-inline="1">${T('reset')}</button></div>`;
  const cell=(r,v)=>{
   if(!r.solver_id||r.degraded||!v.id)return '<span class="heat" data-heat="transparent">—</span>';
@@ -456,7 +459,9 @@ function counter(clean){
   const href=rawJson?`${cfg.REPO_URL}/blob/${D.meta.commit}/${rawJson}`:'#';
   const d4bEf=r.repro_ref==='D4b'?D.efdp.per_solver.find(x=>x.track==='D4b'&&x.solver_id===r.solver_id):null;
   const hasD4bEf=Boolean(d4bEf?.rate&&(d4bEf.rate.value!=null||d4bEf.rate.lo!=null));
-  return `<a class="panel" href="${href}" target="_blank" rel="noopener noreferrer"><div>${th(r)}</div><strong>${metric(r.joint_count,'ratio')}</strong>${score(r)}${clean&&r.hard_gates?`<small class="muted">${T('hardCount')} ${metric(r.hard_gates,'ratio')} · EFDP ${metric(r.efdp_rate)}</small>`:''}${r.repro_ref==='D4b'?`<small class="muted">${metric(D.meta.api_tokens_spent)} ${esc(t('s1TokUnit'))} · ${metric(D.meta.api_cost_offpeak_usd)} · EFDP ${metric(d4bEf?.rate)}${hasD4bEf?` (${T('pilotEfdpBadge')})`:''}</small>`:''}</a>`;
+  const reRow=!clean?D?.comparison?.rows?.find(x=>x.solver_id===r.solver_id):null;
+  const reText=reRow&&typeof reRow.reeval_joint_text==='string'&&reRow.reeval_joint_text?` · ${esc(t('colReeval'))} ${esc(reRow.reeval_joint_text)}`:'';
+  return `<a class="panel" href="${href}" target="_blank" rel="noopener noreferrer"><div>${th(r)}</div><strong>${metric(r.joint_count,'ratio')}</strong>${score(r)}${clean&&r.hard_gates?`<small class="muted">${T('hardCount')} ${metric(r.hard_gates,'ratio')} · EFDP ${metric(r.efdp_rate)}</small>`:''}${!clean&&r.repro_ref!=='D4b'?`<small class="muted">${T('legacyScopeShort')}${reText}</small>`:''}${r.repro_ref==='D4b'?`<small class="muted">${metric(D.meta.api_tokens_spent)} ${esc(t('s1TokUnit'))} · ${metric(D.meta.api_cost_offpeak_usd)} · EFDP ${metric(d4bEf?.rate)}${hasD4bEf?` (${T('pilotEfdpBadge')}${reText})`:''}</small>`:''}</a>`;
  };
  return header+
   `<div class="grid four cards summaries${clean?' clean':''}">${rs.map(cardHtml).join('')}</div>`+

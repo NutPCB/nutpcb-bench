@@ -1,4 +1,4 @@
-// Render the task catalog without a browser or a network dependency.
+// Render the task catalog cards and task detail pages without a browser or a network dependency.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -9,21 +9,45 @@ for (const lang of ['zh', 'en']) {
   const context = vm.createContext({
     window: {}, document: {body:{dataset:{page:'challenges'}}},
     location: {search:'?lang='+lang}, URLSearchParams,
-    icon: () => '', btn: () => '', copy: value => value,
+    icon: () => '', btn: (k,href) => `<a href="${href}">${k}</a>`, copy: value => value,
     console: {warn: msg => assert.fail(msg)}
   });
   for (const js of ['config.js','assets/i18n/zh.js','assets/i18n/en.js',
-                    'assets/js/i18n.js','assets/js/challenges.js']) {
+                    'assets/js/i18n.js','assets/js/challenges.js','assets/js/task.js']) {
     vm.runInContext(read(js), context);
   }
   const render = data => context.routingBank(data);
+  const renderDetail = (task, list) => context.renderTaskDetail(task, list);
+
+  // Main task card list: 9 cards, detail links, lightbox triggers, bilingual titles, no inline provenance column.
   const html = render(tasks);
   assert.equal(html.match(/class="panel rt-card"/g).length, tasks.length);
   for (const task of tasks) {
     assert.ok(html.includes(task[lang].title));
-    assert.ok(html.includes(task.commit));
-    assert.ok(html.includes('09_routing_tasks.py '+task.id));
+    assert.ok(html.includes(`href="task.html?id=${task.id}"`));
+    assert.ok(html.includes(`data-lightbox-src="assets/img/tasks/${task.id}.webp"`));
+    assert.ok(!html.includes(task.commit), 'commit hash belongs in detail page provenance section, not main card');
   }
+  assert.ok(!html.includes('rt-source'), 'provenance block must be moved off main card list');
+
+  // Detail pages: all 9 reachable, full provenance (url, commit, license, author), command, online submit pending, lightbox.
+  for (const task of tasks) {
+    const dHtml = renderDetail(task, tasks);
+    assert.ok(dHtml.includes(task[lang].title), `detail missing title for ${task.id}`);
+    assert.ok(dHtml.includes(task.url), `detail missing repo url for ${task.id}`);
+    assert.ok(dHtml.includes(task.commit), `detail missing commit for ${task.id}`);
+    assert.ok(dHtml.includes(task.license), `detail missing license for ${task.id}`);
+    assert.ok(dHtml.includes(task.author), `detail missing author for ${task.id}`);
+    assert.ok(dHtml.includes('09_routing_tasks.py '+task.id), `detail missing fetch command for ${task.id}`);
+    assert.ok(dHtml.includes(`data-lightbox-src="assets/img/tasks/${task.id}.webp"`), `detail missing zoom trigger for ${task.id}`);
+    assert.ok(dHtml.includes('id="provenance"'), `detail missing provenance section for ${task.id}`);
+    assert.ok(dHtml.includes(context.t('tdOnlinePending')), `detail missing online pending label for ${task.id}`);
+  }
+  // Missing / unknown task id fails closed gracefully.
+  const missingHtml = renderDetail(null, tasks);
+  assert.ok(missingHtml.includes(context.t('tdNotFound')));
+  assert.ok(!missingHtml.includes('undefined') && !missingHtml.includes('null'));
+
   const base = tasks[0];
   for (const key of ['pads','nets','parts','layers']) {
     for (const value of [null, undefined, String(base[key]), false, -1, NaN]) {
@@ -39,4 +63,4 @@ for (const lang of ['zh', 'en']) {
   assert.doesNotMatch(broken, /09_routing_tasks|economy|MIT|undefined|null/);
   assert.doesNotMatch(render(undefined), /rt-card/);
 }
-console.log('Both languages passed routing catalog checks, including 48 numeric field mutations.');
+console.log('Both languages passed routing card + detail page + provenance checks, including 48 numeric field mutations.');

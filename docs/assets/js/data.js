@@ -901,7 +901,7 @@ function loadBoards(){
 }
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
-  const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard';
+  const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard'||page==='task';
   const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
   const needBoards=page==='leaderboard';
   const boards=needBoards?loadBoards().catch(()=>[]):[];
