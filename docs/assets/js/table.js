@@ -424,7 +424,8 @@ function counter(clean){
   const tip=m?.failed_rules?.length?` title="${esc(m.failed_rules.join(', '))}"`:'';
   const rawJson=delivery(r.repro_ref)?.raw_json;
   const href=rawJson?cfg.REPO_URL+'/blob/'+D.meta.commit+'/'+rawJson:null;
-  const heat=`class="heat"${tip} data-heat="${empty?'transparent':m.value===0?'#ff4d5e2e':m.value===100?'#39ff882e':'hsla('+(m.value<=50?m.value*.8:40+(m.value-50)*2)+',90%,55%,.18)'}"`;
+  const hCls=empty?'heat-empty':m.value===0?'heat-fail':m.value===100?'heat-pass':'heat-mid';
+  const heat=`class="heat ${hCls}"${tip}`;
   const label=empty?'—':(m.value===100?'✓ ':m.value===0?'✕ ':'')+T(m.value?'pass':'fail');
   return href?`<a href="${href}"${externalAttrs(href)} ${heat}>${label}</a>`:`<span ${heat}>${label}</span>`
  };

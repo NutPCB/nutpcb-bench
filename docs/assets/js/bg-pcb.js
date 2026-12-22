@@ -3,14 +3,22 @@ const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 // JLCPCB-standard hollow copper annular ring via & 3-bar descending earth/GND symbol.
 const hole=(x,y,r=4)=>`<g class="via-ring"><circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x}" cy="${y}" r="${(r*.44).toFixed(2)}"/></g>`;
 const gndSym=(x,y,s=1)=>`<g class="gnd-symbol" transform="translate(${x} ${y}) scale(${s})" stroke-linecap="round"><path d="M0 0V8M-8 8H8M-5.2 12H5.2M-2.4 16H2.4"/></g>`;
+// Static monochrome gray-green PCB texture: off on mobile, reduced motion, and table/reading pages.
+// Opacity capped at <=3% (light) / <=4% (dark) via theme CSS tokens; zero animation.
 function pcbBackground(){
- $('#pcb').innerHTML=`<svg width="100%" height="100%"><defs><pattern id="tile" width="640" height="640" patternUnits="userSpaceOnUse"><g fill="none" stroke="#39ff88" stroke-width="1.5" opacity=".04">
- <path d="M0 84H78L154 160H246L276 190V238M0 96H72L148 172H238L264 198V238M110 0V44L182 116H335L375 76V0M640 84H578L512 150H462M640 96H584L518 162H462M110 640V572L166 516V430L120 384H0M375 640V600L478 497H564L620 441H640M640 384H554L478 308H438L414 284V230M0 441H45L93 489V530M300 470H400L485 385M324 244V380L367 423H406"/>
- ${[[276,242],[264,242],[414,226],[490,380],[93,535],[406,423],[298,470],[459,150],[459,162]].map(([x,y])=>hole(x,y,5)).join('')}
- ${gndSym(93,540,1.05)+gndSym(298,475,1.05)}
- ${repeat(6,i=>repeat(6,j=>`<rect x="${40+i*12}" y="${226+j*12}" width="4.4" height="4.4" rx="1"/>`))}
- ${repeat(8,i=>`<rect x="${418+i*12}" y="538" rx="3" width="6" height="20"/>`)}
- </g><g opacity=".035" fill="none" stroke="#D98A4E" stroke-width="1.5"><path d="M0 354H122L188 420H236L264 448V590M640 354H560L486 280V245M450 0V40L408 82V118M450 640V594L528 516"/><rect x="481" y="234" width="10" height="10"/>${hole(264,596,6)+hole(408,124,6)+hole(532,512,6)+gndSym(408,130,1.05)}</g></pattern></defs><rect width="100%" height="100%" fill="url(#tile)"/></svg>`
+ const host=$('#pcb');
+ if(!host)return;
+ const skip=page!=='index'&&page!=='challenges';
+ const reduced=typeof matchMedia==='function'&&(matchMedia('(prefers-reduced-motion: reduce)').matches||matchMedia('(max-width:719px)').matches);
+ if(skip||reduced){host.innerHTML='';return;}
+ const theme=typeof window.opbTheme==='function'?window.opbTheme():'light';
+ const stroke=theme==='dark'?'#9BA8A0':'#526058';
+ const opacity=theme==='dark'?'.035':'.026';
+ host.innerHTML=`<svg width="100%" height="100%" aria-hidden="true"><defs><pattern id="tile" width="640" height="640" patternUnits="userSpaceOnUse"><g fill="none" stroke="${stroke}" stroke-width="1.2" opacity="${opacity}">
+ <path d="M0 84H78L154 160H246L276 190V238M110 0V44L182 116H335L375 76V0M640 84H578L512 150H462M110 640V572L166 516V430L120 384H0M375 640V600L478 497H564L620 441H640M640 384H554L478 308H438L414 284V230M300 470H400L485 385"/>
+ ${[[276,242],[414,226],[490,380],[406,423],[298,470],[459,150]].map(([x,y])=>hole(x,y,4.5)).join('')}
+ ${gndSym(298,475,1)}
+ </g></pattern></defs><rect width="100%" height="100%" fill="url(#tile)"/></svg>`;
 }
 const HERO_BOARD_ID='drum-io';
 function heroArt(){
@@ -41,9 +49,10 @@ function heroArt(){
  const srcUrl=repo&&typeof task.commit==='string'&&/^[a-f0-9]{40}$/.test(task.commit)?`${task.url}/tree/${task.commit}`:null;
  const l3=o.l3==='INDETERMINATE'?T('rtIndet'):'—';
  const l4=o.l4==='NOT_EXECUTED_IN_V0_SIM_ONLY'?T('rtSkip'):'—';
+ const theme=typeof window.opbTheme==='function'?window.opbTheme():'light';
  return `<figure class="hero-board" data-hero-board="${esc(task.id)}">
  <div class="hero-stage">
-  <img class="hero-render" src="assets/img/hero-board.svg" width="1200" height="616" alt="${esc(t('heroAlt'))}" data-i18n-attr="alt:heroAlt" decoding="async" fetchpriority="high">
+  <img class="hero-render" src="assets/img/hero-board-${theme}.svg" width="1200" height="616" alt="${esc(t('heroAlt'))}" data-i18n-attr="alt:heroAlt" decoding="async" fetchpriority="high">
   ${fallback(true)}
  </div>
  <figcaption class="titleblock">

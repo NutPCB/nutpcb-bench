@@ -677,5 +677,8 @@ window.OPB_zh = {
   "tdNotices": "第三方署名声明",
   "tdPager": "上下题导航",
   "tdPrev": "上一题",
-  "tdNext": "下一题"
+  "tdNext": "下一题",
+  "themeLabel": "主题切换",
+  "themeLight": "浅色",
+  "themeDark": "深色"
 };

@@ -37,6 +37,6 @@ function enhance(el=document){
   if(x.classList.contains('shown')||reduce.matches)return;
   // First-screen content renders immediately; only below-the-fold blocks animate in on scroll.
   if(x.getBoundingClientRect().top<innerHeight+80){x.classList.add('shown');return}
-  x.classList.add('reveal');x.style.setProperty('--delay',(Array.from(x.parentNode.children).indexOf(x)%5)*60+'ms');observer.observe(x);
+  x.classList.add('reveal');x.style.setProperty('--delay',(Array.from(x.parentNode.children).indexOf(x)%5)*30+'ms');observer.observe(x);
  });
 }

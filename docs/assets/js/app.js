@@ -13,7 +13,9 @@ const icons={
  fit:'M3 5h18v14H3zM9 12h6m-3-3v6',plus:'M4 12h16M12 4v16',minus:'M4 12h16',
  audit:'M10 3a7 7 0 1 0 .1 0M16 16l5 5M7 10h2l1-3 2 6 1-3h1',
  db:'M3 6a9 3 0 1 0 18 0 9 3 0 1 0-18 0M3 6v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0',
- search:'M10 3a7 7 0 1 0 .1 0M15 15l6 6'
+ search:'M10 3a7 7 0 1 0 .1 0M15 15l6 6',
+ sun:'M12 3v2m0 14v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M3 12h2m14 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+ moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z'
 };
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
 const externalAttrs=href=>/^https?:\/\//i.test(href)?' target="_blank" rel="noopener noreferrer"':'';
@@ -30,7 +32,7 @@ const nav=()=>navKeys.map(k=>`<a href="${k}.html" ${(page===k||(page==='task'&&k
 function head(){
  $('header').innerHTML=`<div class="wrap top">${brand()}<button class="badge" aria-expanded="false" aria-controls="preview"><i></i>${T('badge')}</button>
  <div id="preview" class="panel" hidden>${T('preview')}</div><nav id="nav" ${label('menu')}>${nav()}</nav>
- <div class="tools"><div class="lang" role="group" ${label('lang')}>${['zh','en'].map((l,i)=>`<button data-lang="${l}" aria-pressed="${l===lang}">${i?'EN':'中'}</button>`).join('')}</div>
+ <div class="tools"><div class="theme-sw" role="group" ${label('themeLabel')}>${['light','dark'].map(m=>`<button type="button" data-theme-set="${m}" aria-pressed="${(typeof window.opbTheme==='function'?window.opbTheme():'light')===m}" ${label(m==='light'?'themeLight':'themeDark')}>${icon(m==='light'?'sun':'moon')}<span class="theme-lbl">${esc(t(m==='light'?'themeLight':'themeDark'))}</span></button>`).join('')}</div><div class="lang" role="group" ${label('lang')}>${['zh','en'].map((l,i)=>`<button data-lang="${l}" aria-pressed="${l===lang}">${i?'EN':'中'}</button>`).join('')}</div>
  ${cfg.REPO_URL?`<a class="repo" href="${cfg.REPO_URL}" target="_blank" rel="noopener noreferrer" ${label('repo')} data-tip="GitHub"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.08c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.58 1.2 3.2.92.1-.71.38-1.2.69-1.48-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.6 10.6 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.22 2.63.11 2.91a4.3 4.3 0 0 1 1.13 2.95c0 4.23-2.57 5.16-5.02 5.43.4.34.74 1.01.74 2.04v3.05c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>`:''}
  <button id="burger" aria-controls="nav" aria-expanded="false" ${label('menu')}>${icon('menu')}</button></div></div>`;
  const m=D.meta;
@@ -68,9 +70,9 @@ function trackIcon(kind){
 function flow(keys,loop=false){
  const w=loop?360:480,y=loop?65:85;
  return `<svg class="flow" role="img" viewBox="0 0 ${w} ${y+60}"><title>${t(loop?'loop':'localFirst')}</title><desc>${keys.map(t).join(' → ')}</desc>
- ${loop?`<path d="M324 65V35L306 17H54L36 35V65M28 55L36 65L44 55" stroke="#d98a4e" fill="none"/>`:`<g transform="translate(224 7) scale(1.4)" fill="none" stroke="#9fb3a9" stroke-width="1.6"><path d="${icons.cloud}"/></g>`}
- <path d="M${w/keys.length/2} ${y}H${w-w/keys.length/2}" stroke="#2b5942"/><path d="M${w/keys.length/2} ${y}H${w-w/keys.length/2}" class="moving"/>
- ${keys.map((k,i)=>`<g transform="translate(${w/keys.length*(i+.5)} ${y})"><circle r="10" fill="#07120d" stroke="#39ff88"/><circle r="4" fill="#d98a4e"/><text y="36" fill="#e6f1ea" font-size="${loop?12:16}" text-anchor="middle" data-i18n="${k}">${t(k)}</text></g>`).join('')}</svg>`
+ ${loop?`<path d="M324 65V35L306 17H54L36 35V65M28 55L36 65L44 55" stroke="var(--copper)" fill="none"/>`:`<g transform="translate(224 7) scale(1.4)" fill="none" stroke="var(--text-2)" stroke-width="1.6"><path d="${icons.cloud}"/></g>`}
+ <path d="M${w/keys.length/2} ${y}H${w-w/keys.length/2}" stroke="var(--line-hot)"/>
+ ${keys.map((k,i)=>`<g transform="translate(${w/keys.length*(i+.5)} ${y})"><circle r="10" fill="var(--bg-1)" stroke="var(--green)"/><circle r="3.5" fill="var(--copper)"/><text y="36" fill="var(--text-1)" font-size="${loop?12:16}" text-anchor="middle" data-i18n="${k}">${t(k)}</text></g>`).join('')}</svg>`
 }
 function localStrip(compact=false){
  return section('localFirst',`<div class="panel local ${compact?'compact':''}"><div class="grid">${['lock','folder','cloud','safe'].map((k,i)=>`<div>${icon(k)}${T('local'+i,'h3')}${T('local'+i+'D','p')}</div>`).join('')}</div>${compact?'':flow(['files','container','result'])}</div>`)
@@ -443,6 +445,7 @@ document.addEventListener('click',e=>{
  if(b?.id==='burger')drawer(!document.body.classList.contains('open'));
  else if(document.body.classList.contains('open')&&e.target.closest('a,button'))drawer(false);
  if(b?.dataset.lang)setLang(b.dataset.lang);
+ if(b?.dataset.themeSet&&typeof window.opbSetTheme==='function')window.opbSetTheme(b.dataset.themeSet);
  if(b?.dataset.copy)copyText(b);
  if(b?.dataset.solverTag!==undefined){solverTagFilter=b.dataset.solverTag;render();$$('section,.cards>.panel').forEach(x=>x.classList.add('shown'))}
  const tt=e.target.closest('[data-tip]');

@@ -677,5 +677,8 @@ window.OPB_en = {
   "tdNotices": "Third-party notices",
   "tdPager": "Previous and next tasks",
   "tdPrev": "Previous",
-  "tdNext": "Next"
+  "tdNext": "Next",
+  "themeLabel": "Theme",
+  "themeLight": "Light",
+  "themeDark": "Dark"
 };
