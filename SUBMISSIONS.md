@@ -19,6 +19,8 @@ Include a public credit line, entry name, origin, solver and model revisions, ta
 
 For public entries, open a pull request with the metadata and a stable, checksum-pinned link to the shareable bundle. Keep third-party boards out of Git. For a hidden round use only the private intake channel announced for that round. Hidden inputs, per-task results, logs, traces and identifying examples stay private, including in publications. Suppress breakdowns or differences that could reveal a single task. Agents must not transmit hidden task data.
 
+Public routing runs can use the [standard sandbox runner and result schema](runtime/README.md). Its DRC metrics and task-level timing are reported separately from historical S1.
+
 ## Equal evaluation
 
 We label organizer-built entries **In-house** and other entries **External** separately, including in reports. Disclose organizer involvement. Within a comparison both groups get the same inputs, judge, resource limits, fabrication rules, retry policy and scoring. Organizers receive no extra feedback or hidden-task tuning access. Use the frozen reference and preserve net assignments, geometry and task constraints. Report protocol deviations separately.

@@ -1,0 +1,443 @@
+{
+  "type": "object",
+  "required": [
+    "schema",
+    "runner",
+    "run_id",
+    "task_count",
+    "solver",
+    "environment",
+    "timing",
+    "tasks"
+  ],
+  "properties": {
+    "schema": {
+      "const": "nutpcb.benchmark-run/1"
+    },
+    "runner": {
+      "const": "nutpcb-per-task-docker/1"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "task_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "solver": {
+      "$ref": "#/$defs/solver"
+    },
+    "environment": {
+      "$ref": "#/$defs/environment"
+    },
+    "timing": {
+      "$ref": "#/$defs/timing"
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/task"
+      },
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NutPCB benchmark run",
+  "$defs": {
+    "solver": {
+      "type": "object",
+      "required": [
+        "name",
+        "model",
+        "harness",
+        "tools",
+        "image_id",
+        "command"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/model"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "harness": {
+          "$ref": "#/$defs/identity"
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identity"
+          },
+          "uniqueItems": true
+        },
+        "image_id": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "command": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "required": [
+        "full_name",
+        "version",
+        "thinking_mode"
+      ],
+      "properties": {
+        "full_name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "thinking_mode": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
+    },
+    "identity": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "judge_version",
+        "judge_image_id",
+        "kicad_version",
+        "kicad_base_image",
+        "freerouting_reference_version",
+        "platform"
+      ],
+      "properties": {
+        "judge_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "judge_image_id": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "kicad_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "kicad_base_image": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "freerouting_reference_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "platform": {
+          "const": "linux/amd64"
+        }
+      },
+      "additionalProperties": false
+    },
+    "timing": {
+      "type": "object",
+      "required": [
+        "scope",
+        "timeout_s"
+      ],
+      "properties": {
+        "scope": {
+          "const": "solver_container_wall_including_startup_excluding_setup_and_scoring"
+        },
+        "timeout_s": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMinimum": 0,
+          "maximum": 3600
+        }
+      },
+      "additionalProperties": false
+    },
+    "task": {
+      "type": "object",
+      "required": [
+        "task_id",
+        "input_sha256",
+        "solver_wall_s",
+        "solver_status",
+        "candidate_sha256",
+        "judge_status",
+        "judge_wall_s",
+        "verdict",
+        "recompute_match"
+      ],
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "input_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "solver_wall_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "solver_status": {
+          "enum": [
+            "PRODUCED",
+            "TIMEOUT",
+            "FAILED",
+            "MISSING_BOARD"
+          ]
+        },
+        "candidate_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "judge_status": {
+          "enum": [
+            "NOT_RUN",
+            "COMPLETED",
+            "EVALUATOR_ERROR"
+          ]
+        },
+        "judge_wall_s": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/verdict"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recompute_match": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "solver_status": {
+                "const": "PRODUCED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "candidate_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "judge_wall_s": {
+                "type": "number",
+                "minimum": 0
+              },
+              "judge_status": {
+                "enum": [
+                  "COMPLETED",
+                  "EVALUATOR_ERROR"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "candidate_sha256": {
+                "const": null
+              },
+              "judge_status": {
+                "const": "NOT_RUN"
+              },
+              "judge_wall_s": {
+                "const": null
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "judge_status": {
+                "const": "COMPLETED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "$ref": "#/$defs/verdict"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "verdict": {
+                "const": null
+              },
+              "recompute_match": {
+                "const": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    "verdict": {
+      "type": "object",
+      "required": [
+        "judge_version",
+        "kicad_version",
+        "task_id",
+        "continuous_metrics"
+      ],
+      "properties": {
+        "judge_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "kicad_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "continuous_metrics": {
+          "type": "object",
+          "required": [
+            "drc"
+          ],
+          "properties": {
+            "drc": {
+              "$ref": "#/$defs/drc"
+            }
+          }
+        }
+      }
+    },
+    "drc": {
+      "type": "object",
+      "required": [
+        "error_count",
+        "reference_pad_count",
+        "errors_per_pad"
+      ],
+      "properties": {
+        "error_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reference_pad_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "errors_per_pad": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

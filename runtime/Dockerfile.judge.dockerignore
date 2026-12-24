@@ -1,0 +1,9 @@
+**
+!openpcb
+!openpcb/*.py
+!data
+!data/frozen_bom_snapshot_v0.json
+!runtime
+!runtime/judge-wheels.sha256
+!runtime/wheels
+!runtime/wheels/*.whl

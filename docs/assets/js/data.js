@@ -925,6 +925,19 @@ function sanitizeContinuousMetrics(raw){
   }
   return {schema:raw.schema,hard_gate:false,tasks};
 }
+// Independent sandbox runs. Do not fill missing observations from historical pass/fail fields.
+function sanitizeDrcMatrix(report){
+  if(report?.schema!=='nutpcb.drc-matrix/1'||!Array.isArray(report.rows))return null;
+  const count=v=>Number.isSafeInteger(v)&&v>=0;
+  const rows=report.rows.filter(r=>r&&typeof r.task_id==='string'&&/^[a-z0-9-]+$/.test(r.task_id)).map(r=>{
+    const valid=count(r.error_count)&&count(r.reference_pad_count)&&r.reference_pad_count>0&&
+      r.errors_per_pad===r.error_count/r.reference_pad_count;
+    return {id:r.task_id, errors:valid?r.error_count:null, pads:valid?r.reference_pad_count:null,
+      ratio:valid?r.errors_per_pad:null, opens:count(r.unconnected_count)?r.unconnected_count:null};
+  });
+  return {rows, solver:typeof report.solver==='string'?report.solver:'—',
+    kicad:typeof report.kicad_version==='string'?report.kicad_version:'—'};
+}
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
   const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard'||page==='task';
@@ -932,6 +945,7 @@ async function loadSite() {
   const continuous=usesCatalog?fetchJson('./data/continuous-metrics.json').catch(()=>null):null;
   const needBoards=page==='leaderboard';
   const boards=needBoards?loadBoards().catch(()=>[]):[];
+  const drcMatrix=needBoards?fetchJson('./data/benchmark-drc.json').catch(()=>null):null;
   const tiers=needBoards?fetchJson('./data/s1-tiers.json').catch(()=>null):null;
   D=adaptFromDataJson(await primary);
   if(catalog){
@@ -946,6 +960,7 @@ async function loadSite() {
     D.continuousMetrics=null;
   }
   if(needBoards){
+    D.drcMatrix=sanitizeDrcMatrix(await drcMatrix);
     const rawBoards=await boards;
     if(page==='leaderboard')enrichLeaderboardFromBoards(D,rawBoards);
     const rawTiers=await tiers;
