@@ -94,10 +94,22 @@ function continuousMetricsPanel(){
   ${table([T('cmTask'),T('cmVias'),T('cmLen'),T('cmTracks'),T('cmTopNets')], rows, 'metricsTable')}
  </section>`;
 }
+function drcMatrixPanel(){
+ const m=D.drcMatrix;
+ if(!m?.rows.length)return '';
+ const rows=m.rows.map(r=>[
+  esc(r.id),r.errors??'—',r.pads??'—',r.ratio===null?'—':(r.ratio*100).toFixed(2)+'%',r.opens??'—'
+ ]);
+ return `<section class="panel" id="drc-matrix">
+  <div class="row"><h2>${T('drcMatrixTitle')}</h2><small>${esc(m.solver)} · KiCad ${esc(m.kicad)}</small></div>
+  ${T('drcMatrixNote','p','s1-note')}
+  ${table(['cmTask','drcMatrixCount','drcMatrixPads','drcMatrixRatio','drcMatrixOpens'].map(k=>T(k)),rows,'metricsTable')}
+ </section>`;
+}
 function leaderboard(){
  const order=['canonical','clean','counterfactual'].filter(k=>Object.hasOwn(D.leaderboard.tracks,k));
  const desc=`<p class="lead s1-lead">${esc(t('s1Desc'))} <a class="link" href="challenges.html#glossary">${esc(t('s1RulesLink'))} →</a></p>`;
- return pageHead(s1Toggle(),{eyebrow:T('s1Eyebrow'),h1:T('leaderboardH','h1'),desc})+s1Board()+continuousMetricsPanel()+
+ return pageHead(s1Toggle(),{eyebrow:T('s1Eyebrow'),h1:T('leaderboardH','h1'),desc})+s1Board()+drcMatrixPanel()+continuousMetricsPanel()+
  `<div class="row subhead s1-detail-head" id="detail"><h2>${T('detailTitle')}</h2></div>${T('detailS2Note','p','muted s1-detail-note')}`+
  `<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span><span id="metaSamples">${T('samplesLabel')} ${metric(D.meta.n_boards)}</span> · ${T('judge')} <span class="mono">${esc(D.meta.judge_version||'—')}</span> · ${T('unrankedNote')}</span><span>${T('cap')} ≤ ${D.meta.layer_cap??'—'} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
  <div class="tabs">${order.map(k=>`<a href="#${k}">${T(k)}</a>`).join('')}</div>

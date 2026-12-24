@@ -1,0 +1,15 @@
+FROM kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729
+USER root
+RUN mkdir -p /opt/nutpcb/deps
+COPY runtime/wheels /wheels
+COPY runtime/judge-wheels.sha256 /wheels/SHA256SUMS
+RUN test "$(kicad-cli version)" = 9.0.9 && \
+    cd /opt/nutpcb/deps && sha256sum -c /wheels/SHA256SUMS && \
+    while read -r digest wheel; do python3 -m zipfile -e "$wheel" . || exit 1; done < /wheels/SHA256SUMS
+LABEL org.nutpcb.kicad.version="9.0.9"
+ENV PYTHONPATH=/opt/nutpcb/deps:/opt/nutpcb \
+    PYTHONDONTWRITEBYTECODE=1
+COPY openpcb /opt/nutpcb/openpcb
+COPY data/frozen_bom_snapshot_v0.json /opt/nutpcb/data/
+USER 1000:1000
+ENTRYPOINT ["/usr/bin/python3", "-m", "openpcb.sandbox_judge"]

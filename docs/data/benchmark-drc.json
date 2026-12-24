@@ -1,0 +1,22 @@
+{
+  "schema": "nutpcb.drc-matrix/1",
+  "run_id": "9b755ea21e1e490a8382ff93beaf35d7",
+  "solver": "Sandbox probe",
+  "kicad_version": "9.0.9",
+  "rows": [
+    {
+      "task_id": "temperature-display",
+      "error_count": 0,
+      "reference_pad_count": 32,
+      "errors_per_pad": 0.0,
+      "unconnected_count": 16
+    },
+    {
+      "task_id": "solar-sensor",
+      "error_count": 0,
+      "reference_pad_count": 38,
+      "errors_per_pad": 0.0,
+      "unconnected_count": 29
+    }
+  ]
+}

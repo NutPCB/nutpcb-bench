@@ -27,11 +27,19 @@ from .versions import KICAD_IMAGE, KICAD_VERSION_PIN
 
 def _docker_base(mount_dir: Path) -> list[str]:
     return [
-        "docker", "run", "--rm",
+        "docker", "run", "--rm", "--network=none",
         "--platform", "linux/amd64",
         "-v", f"{mount_dir.resolve()}:/work",
         KICAD_IMAGE,
     ]
+
+
+def _kicad_command(mount_dir: Path, args: list[str], *, in_sandbox: bool) -> list[str]:
+    if in_sandbox:
+        # The trusted scoring worker already runs inside the pinned KiCad image.
+        return [str(mount_dir / arg.removeprefix("/work/")) if arg.startswith("/work/") else arg
+                for arg in args]
+    return _docker_base(mount_dir) + args
 
 
 def canonicalize_drc(drc_json: dict[str, Any], *, schematic_parity_checked: bool = False) -> dict[str, Any]:
@@ -229,6 +237,7 @@ def run_kicad_drc(
     fab_tier_rules: dict[str, Any] | None = None,
     strict_drc: bool = True,
     schematic_parity: bool = False,
+    *, in_sandbox: bool = False,
 ) -> dict[str, Any]:
     """Run headless KiCad 9.0.9 DRC on a single .kicad_pcb file (stale-file safe, strict severities, tier-rule aware)."""
     pcb_path = pcb_path.resolve()
@@ -293,7 +302,7 @@ def run_kicad_drc(
         rel_out = pending.relative_to(mount_dir)
 
         t0 = time.perf_counter()
-        cmd = _docker_base(mount_dir) + [
+        cmd = _kicad_command(mount_dir, [
             "kicad-cli", "pcb", "drc",
             "--format", "json",
             "--severity-all",
@@ -302,7 +311,7 @@ def run_kicad_drc(
             "--units", "mm",
             "--output", f"/work/{rel_out}",
             f"/work/{rel_pcb}",
-        ]
+        ], in_sandbox=in_sandbox)
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s)
         elapsed = round(time.perf_counter() - t0, 3)
         if proc.returncode != 0:
@@ -416,7 +425,7 @@ def strip_tracks_for_routing(pcb_path: Path, out_pcb_path: Path, timeout_s: int 
     return {"ok": ok, "returncode": proc.returncode, "stdout": proc.stdout.strip(), "stderr": proc.stderr.strip()[-400:]}
 
 
-def inspect_board_pcbnew(pcb_path: Path, timeout_s: int = 90) -> dict[str, Any]:
+def inspect_board_pcbnew(pcb_path: Path, timeout_s: int = 90, *, in_sandbox: bool = False) -> dict[str, Any]:
     """Extract detailed physical geometry, closed-outline primitives, stackup, nets, tracks, vias, zones, and footprints."""
     pcb_path = pcb_path.resolve()
     mount_dir = pcb_path.parent
@@ -670,7 +679,7 @@ out = {
 print(json.dumps(out))
 """
     proc = subprocess.run(
-        _docker_base(mount_dir) + ["python3", "-c", script, f"/work/{rel_pcb}"],
+        _kicad_command(mount_dir, ["python3", "-c", script, f"/work/{rel_pcb}"], in_sandbox=in_sandbox),
         capture_output=True, text=True, timeout=timeout_s,
     )
     if proc.returncode != 0:

@@ -2308,6 +2308,18 @@ def _compute_routing_metrics(geom: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def drc_continuous_metrics(drc: dict[str, Any], pad_count: int | None) -> dict[str, Any]:
+    """Raw KiCad severity-error entries normalized by the task's fixed pad count."""
+    errors = drc.get("error_count")
+    if drc.get("ok") is not True or type(errors) is not int or errors < 0:
+        return {"error_count": None, "reference_pad_count": pad_count, "errors_per_pad": None}
+    return {
+        "error_count": errors,
+        "reference_pad_count": pad_count,
+        "errors_per_pad": errors / pad_count if pad_count else None,
+    }
+
+
 def evaluate_board(
     pcb_path: Path,
     task_id: str,
@@ -2323,6 +2335,8 @@ def evaluate_board(
     schematic_parity: bool = False,
     expected_manifest_sha256: str | None = None,
     allow_copper_zone_changes: bool | None = None,
+    *, in_sandbox: bool = False,
+    reference_pad_count: int | None = None,
 ) -> dict[str, Any]:
     """Run Electrical Judge v0.4 (Integrity pre-gate + L1/L2 + Craft + L3).
 
@@ -2350,7 +2364,7 @@ def evaluate_board(
         "tier_surcharge_usd": float(tier_cfg.get("tier_surcharge_usd", 0.0)),
     }
 
-    geom = inspect_board_pcbnew(pcb_path)
+    geom = inspect_board_pcbnew(pcb_path, **({"in_sandbox": True} if in_sandbox else {}))
     if not geom.get("load_ok"):
         findings.append(AttributionFinding("L1", "L1_KICAD_LOAD_FAIL", "FAIL", "*", "error", "load_ok", "bool", str(geom.get("error"))))
         integrity_details = {
@@ -2397,7 +2411,7 @@ def evaluate_board(
             "joint_passed": None,
             "efdp_case": False,
             "routing_metrics": None,
-            "continuous_metrics": {"routing": None},
+            "continuous_metrics": {"routing": None, "drc": drc_continuous_metrics({}, reference_pad_count)},
             "findings": [asdict(f) for f in findings],
         }
 
@@ -2508,7 +2522,8 @@ def evaluate_board(
     integrity_blocked = any(c.get("status") == "BLOCKED" for c in integrity_checks.values())
 
     # --- L2a: Strict KiCad 9.0.9 DRC (also supplies schematic parity evidence for integrity) ---
-    drc = run_kicad_drc(pcb_path, fab_tier_rules=fab_tier_meta, strict_drc=True, schematic_parity=schematic_parity)
+    drc = run_kicad_drc(pcb_path, fab_tier_rules=fab_tier_meta, strict_drc=True, schematic_parity=schematic_parity,
+                        **({"in_sandbox": True} if in_sandbox else {}))
     raw_drc_findings: list[AttributionFinding] = []
     sp_ok = (not schematic_parity) or (
         drc.get("schematic_parity_checked") is True and drc.get("schematic_parity_error_count") == 0
@@ -2669,6 +2684,7 @@ def evaluate_board(
             "EVALUATOR_ERROR": 0,
         },
         "continuous_metrics": {
+            "drc": drc_continuous_metrics(drc, reference_pad_count),
             **(l3_metrics if isinstance(l3_metrics, dict) else {}),
             "routing": routing_metrics,
         },
@@ -2702,6 +2718,7 @@ def evaluate_board(
             "zone_count": geom["zone_count"],
         },
         "drc_summary": {
+            "kicad_version": drc.get("kicad_version"),
             "ok": drc.get("ok"),
             "error_count": drc.get("error_count"),
             "warning_count": drc.get("warning_count"),
@@ -2730,6 +2747,7 @@ def evaluate_board(
         "l3_metrics": l3_metrics,
         "routing_metrics": routing_metrics,
         "continuous_metrics": {
+            "drc": drc_continuous_metrics(drc, reference_pad_count),
             **(l3_metrics if isinstance(l3_metrics, dict) else {}),
             "routing": routing_metrics,
         },
