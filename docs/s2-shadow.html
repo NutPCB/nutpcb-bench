@@ -54,12 +54,12 @@
 <body>
 <div class="wrap">
   <h1>S2 SHADOW 观察榜 · v1</h1>
-  <p class="lead">独立观察 cohort <code>s2-shadow-v1</code>，judge <code>electrical-judge-v0.4.0</code>，S2 验证器 <code id="verifier-rev">s2-verifier-v0.4.0</code>。与 S1 原榜分离，不改写历史成绩。</p>
+  <p class="lead">独立观察 cohort <code>s2-shadow-v1</code>，judge <code>electrical-judge-v0.4.0</code>，S2 验证器 <code id="verifier-rev">s2-verifier-v0.4.1</code>。与 S1 原榜分离，不改写历史成绩。</p>
   <div class="banner">APPROXIMATE · SHADOW · BENCHMARK_SCENARIO — 推定阈值不进门禁，不冒充原厂规格，不替代硬件验证。</div>
   <div class="grid" id="stats"></div>
   <div id="note" class="muted"></div>
 
-  <h2>六类 S2 指标与验证器状态（已实现 / 待实现）</h2>
+  <h2>六类 S2 指标与验证器状态（六类均已实现并试运行出结果）</h2>
   <div class="classes" id="classes"><p class="muted">加载 data/s2-shadow.json …</p></div>
 
   <h2>9 题 SHADOW 观察结果</h2>
@@ -81,6 +81,7 @@
 <script>
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function num(v,d=3){return typeof v==='number'&&Number.isFinite(v)?(Math.abs(v)>=1000?v.toFixed(1):v.toFixed(d)):'—';}
+function m0(v){return typeof v==='number'&&Number.isFinite(v)?v:null;}
 function pct(n,d){return d>0?(100*n/d).toFixed(0)+'%':'—';}
 function pill(status){return `<span class="pill ${esc(status)}">${esc(status)}</span>`;}
 function metricSummary(r){
@@ -88,6 +89,10 @@ function metricSummary(r){
   if(!m) return '<span class="muted">—</span>';
   if(r.id==='A1') return `温升 <b>${num(m.rise_c,2)}°C</b> / 限值 ${r.thresholds&&r.thresholds[0]?num(r.thresholds[0].value,1):'—'}°C`;
   if(r.id==='P1') return `压降 <b>${num(m.drop_mv,1)}mV</b> · 路径 <b>${num(m.path_mm,1)}mm</b> · 过孔 ${m.via_count}`;
+  if(r.id==='C1') return `回路 <b>${num(m.loop_mm,2)}mm</b>（电源腿 ${num(m.vdd_leg_mm,2)} + 地腿 ${num(m.gnd_leg_mm,2)}）· 过孔 ${m.via_count}`;
+  if(r.id==='R1') return `最大缺口 <b>${num(m.void_mm,2)}mm</b> · 累计未覆盖 ${num(m.total_uncovered_mm,2)}mm · stitch ${m.stitch_applicable?(m.stitch_mm==null?'缺失回流孔':num(m.stitch_mm,2)+'mm'):'不适用'}`;
+  if(r.id==='D1') return `等长差 <b>${num(m.skew_mm,2)}mm</b> · 耦合率 ${num(m.coupled_fraction,2)} · 最小边距 ${num(m.min_gap_mm,2)}mm · 匹配 ${num(m.matched_length_mm,2)}mm`;
+  if(r.id==='X1') return `暴露 <b>${num(m.exposed_mm,2)}mm</b> · 最小边距 ${num(m.min_clearance_mm,2)}mm · 区间 ${m.exposed_interval_count} · 最近攻击网 ${esc(String(m.nearest_aggressor==null?'—':m.nearest_aggressor))}`;
   return Object.entries(m).slice(0,3).map(([k,v])=>`${esc(k)}=${typeof v==='number'?num(v):esc(String(v))}`).join(' · ');
 }
 function thresholdTable(thresholds){
@@ -109,6 +114,22 @@ function locationLine(r){
   if(!l) {
     if(r.detail&&r.detail.candidates) return `<div class="note-line">候选焊盘（选择器不唯一，fail-closed）：${r.detail.candidates.map(c=>`${esc(c.ref)}.${esc(c.pad)} @ (${esc(c.x_mm)}, ${esc(c.y_mm)}) ${esc(c.shape||'')}`).join(' ; ')}</div>`;
     return '';
+  }
+  if(l.legs&&l.pins&&!l.net){
+    const lp=l.legs.vdd||l.legs.p||{}, lg=l.legs.gnd||l.legs.n||{};
+    if(l.legs.vdd){
+      return `<div class="note-line">位置：VDD <code>${esc(l.vdd)}</code> (${esc(l.pins.ic_v)} → ${esc(l.pins.cap_v)}) · GND <code>${esc(l.gnd)}</code> (${esc(l.pins.cap_g)} → ${esc(l.pins.ic_g)}) · 两腿 ${num(l.legs_mm&&l.legs_mm[0],2)} + ${num(l.legs_mm&&l.legs_mm[1],2)} mm · 层 ${esc((l.layers||[]).join(', '))}</div>`;
+    }
+    return `<div class="note-line">位置：P <code>${esc(l.p)}</code> (${esc(l.pins.p_from)} → ${esc(l.pins.p_to)}) · N <code>${esc(l.n)}</code> (${esc(l.pins.n_from)} → ${esc(l.pins.n_to)}) · 最小边距 ${num(m0(l.min_gap_pair&&l.min_gap_pair.gap_mm),3)}mm${l.min_gap_pair?` @ ${esc(l.min_gap_pair.layer)} (${esc(l.min_gap_pair.p.x1)}, ${esc(l.min_gap_pair.p.y1)}) ↔ (${esc(l.min_gap_pair.n.x1)}, ${esc(l.min_gap_pair.n.y1)})`:''} · 耦合段 ${((l.coupled_pairs||[]).length)} 段</div>`;
+  }
+  if(l.nets){
+    const first=l.nets[0]||{}, st=first.stitch||{};
+    let t=`<div class="note-line">位置：${l.nets.map(n=>`<code>${esc(n.net)}</code>`).join(', ')} · 参考层映射 ${(l.references||[]).map(r=>`${esc(r.signal_layer)}→${esc(r.plane_layer)}(${esc(r.plane_net)})`).join(', ')} · 最大缺口 ${num(first.void_mm,2)}mm · 换层回流 ${st.applicable?(st.stitch_mm==null?'缺失':num(st.stitch_mm,2)+'mm'):'不适用'}</div>`;
+    if(l.worst_void_gap){const g=l.worst_void_gap;t+=`<div class="loc">最坏缺口：${esc(g.net)} layer ${esc(g.layer)} 参考 ${esc(g.plane_layer)} (${esc(g.x1)}, ${esc(g.y1)}) → (${esc(g.x2)}, ${esc(g.y2)}) · ${num(g.length_mm,3)}mm（投影减真实填铜）</div>`;}
+    return t;
+  }
+  if(l.victim){
+    return `<div class="note-line">位置：受扰网 <code>${esc(l.victim)}</code> · 攻击网 ${(l.aggressors||[]).map(a=>`<code>${esc(a)}</code>`).join(', ')} · 最小边距 ${num(l.min_clearance_mm,3)}mm（最近 ${esc(String(l.nearest_aggressor==null?'—':l.nearest_aggressor))}）· 暴露区间 ${(l.intervals||[]).length} 段 ${(l.intervals||[]).slice(0,3).map(iv=>`[${esc(iv.layer)} ${iv.length_mm.toFixed(2)}mm]`).join(' ')}</div>`;
   }
   let line=`<div class="note-line">位置：net <code>${esc(l.net)}</code> · ${esc(l.source_pin)} → ${esc(l.load_pin)} · 层 ${esc((l.layers||[]).join(', '))} · 走线段 ${(l.segments||[]).length} · 过孔 ${l.via_count==null?'—':l.via_count}</div>`;
   if(l.bottleneck) line+=`<div class="loc">瓶颈段：layer ${esc(l.bottleneck.layer)} (${esc(l.bottleneck.x1)}, ${esc(l.bottleneck.y1)}) → (${esc(l.bottleneck.x2)}, ${esc(l.bottleneck.y2)}) · width ${esc(l.bottleneck.width_mm)}mm · Cu ${esc(l.bottleneck.copper_um)}µm</div>`;
@@ -139,10 +160,10 @@ fetch('data/s2-shadow.json').then(r=>{if(!r.ok)throw new Error(r.status);return 
     const cnt=c.status_counts||{};
     const impl=c.implementation==='IMPLEMENTED';
     const stat=impl
-      ? `已实现 · 本 cohort ${c.rules_total} 条 · 已评估 ${c.evaluated} · PASS ${cnt.PASS||0}/FAIL ${cnt.FAIL||0}/BLOCKED ${cnt.BLOCKED||0}`
+      ? `试运行出结果 · 本 cohort ${c.rules_total} 条 · 已评估 ${c.evaluated} · PASS ${cnt.PASS||0}/FAIL ${cnt.FAIL||0}/BLOCKED ${cnt.BLOCKED||0} · 阻断原因见逐题证据`
       : `待实现 · 本 cohort ${c.rules_total} 条规则 · BLOCKED ${cnt.BLOCKED||0}`;
     return `<div class="class-card">
-      <div class="row"><code>${esc(c.code)} · ${esc(c.label)}</code><span class="pill ${impl?'impl':'pending'}">${impl?'已实现':'待实现'}</span></div>
+      <div class="row"><code>${esc(c.code)} · ${esc(c.label)}</code><span class="pill ${impl?'impl':'pending'}">${impl?'试运行出结果':'待实现'}</span></div>
       <p>${esc(stat)}</p>
       ${c.method?`<p><code>${esc(c.method)}</code></p>`:'<p>S2_VERIFIER_NOT_IMPLEMENTED</p>'}
     </div>`;
@@ -172,12 +193,14 @@ fetch('data/s2-shadow.json').then(r=>{if(!r.ok)throw new Error(r.status);return 
       if(x.metrics){
         body+=`<div class="kv">计算值：<b>${esc(metricSummary(x).replace(/<[^>]+>/g,''))}</b></div>`;
         body+=thresholdTable(x.thresholds);
+      } else if(x.status==='BLOCKED'&&x.detail){
+        body+=`<div class="kv muted">fail-closed 阻断：${esc(x.reason||'')} ${x.detail.plane_layer?`· 参考层 ${esc(x.detail.plane_layer)} 参考网 ${esc(x.detail.plane_net)}`:''}</div>`;
       }
       if(x.method) body+=`<div class="note-line">方法：<code>${esc(x.method)}</code> · verifier <code>${esc(x.verifier_version||'—')}</code> · 来源等级 ${esc(x.source_grade||'—')} · gate_eligible=${x.gate_eligible?'true':'false'} · use ${esc(x.use||'—')}</div>`;
       body+=locationLine(x);
       if(!impl) body+=`<div class="note-line">验证器尚未实现，规则如实标 BLOCKED，不生成计算值。</div>`;
       return `<div class="rule-box">
-        <div class="rule-head"><code>${esc(x.id)}</code>${pill(x.status)}<span>${esc(x.kind||'')}</span><span class="pill ${impl?'impl':'pending'}">${impl?'已实现':'待实现'}</span><span class="muted">${esc(x.reason||'')}</span></div>
+        <div class="rule-head"><code>${esc(x.id)}</code>${pill(x.status)}<span>${esc(x.kind||'')}</span><span class="pill ${impl?'impl':'pending'}">${impl?'试运行出结果':'待实现'}</span><span class="muted">${esc(x.reason||'')}</span></div>
         ${body}
       </div>`;
     }).join('');
@@ -193,7 +216,7 @@ fetch('data/s2-shadow.json').then(r=>{if(!r.ok)throw new Error(r.status);return 
     return `<details class="task"><summary>${esc(sum)}</summary>${netTable}${ruleHtml}</details>`;
   }).join('');
 
-  document.getElementById('foot').textContent='实际覆盖率 = PASS+FAIL / 必测规则；现行 28 条中 A1/P1 已实现，pressure-control 的 U5.2 因板上同名焊盘不唯一按 fail-closed 标 BLOCKED；C1/R1/D1/X1 待实现并如实标 BLOCKED。所有阈值 INFERRED 仅进 SHADOW 观察，gate_eligible=false；连续指标（过孔数 / 总线长 / 分网络）公开可见但不进硬门禁；S1 参考仅作对照，不参与 S2 排名。';
+  document.getElementById('foot').textContent='实际覆盖率 = PASS+FAIL / 必测规则；六类验证器均已实现并试运行出结果（A1/P1/C1/R1/D1/X1）。R1 在 9 题 2 层走线板上因无真实填铜参考面（dist 只有离散 GND 走线，未把区外框当铜）按 fail-closed 标 BLOCKED；pressure-control 的 U5.2 同名焊盘歧义、pico-rgb 的 /UART_TX 无走线、uni-s3 无经验证 Zdiff 求解器/查表均如实标 BLOCKED（D1 几何诊断仍输出但不伪造阻抗读数）。所有阈值 INFERRED 仅进 SHADOW 观察，gate_eligible=false；连续指标（过孔数 / 总线长 / 分网络）公开可见但不进硬门禁；S1 参考仅作对照，不参与 S2 排名。';
 }).catch(e=>{
   document.getElementById('rows').innerHTML='<tr><td colspan="6" class="muted">无法加载 data/s2-shadow.json：'+esc(e.message)+'</td></tr>';
 });

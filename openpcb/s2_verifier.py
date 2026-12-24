@@ -1,4 +1,4 @@
-"""S2 SHADOW rule verifiers (v0.4): A1 ampacity proxy and P1 power-branch DC budget.
+"""S2 SHADOW rule verifiers (v0.4): A1, P1, C1, R1, D1 and X1.
 
 Scope (fixed by the 2026-12-23 physical-contract/S2 design):
   * A1: IPC-2221 steady-state ampacity proxy over the single source->load copper path.
@@ -8,6 +8,28 @@ Scope (fixed by the 2026-12-23 physical-contract/S2 design):
   * P1: shortest copper supply path plus series DC drop. Track R = rho*L/(w*h);
     via R = rho*span / (pi*t_plating*(d+t_plating)). drop_mv = 1000 * I * R_eq.
     Copper pour is never shorted as zero ohm; only explicit tracks/vias/pads are used.
+  * C1: two-leg copper decoupling loop (IC supply pin -> cap positive pin on VDD; cap
+    negative pin -> IC ground pin on GND), each leg via the same shortest-copper-path
+    graph, total length includes vertical via span; compares total loop length and via
+    count. Measures copper path only (no device internals / ESL / loop inductance).
+  * R1: per-net per-layer projection of signal centrelines onto the declared reference
+    layer minus real FILLED copper of the reference net (zone fill polygons only; a raw
+    zone outline is never treated as copper). Reports the worst contiguous void gap per
+    net and the nearest same-net return via at layer transitions. Missing reference fill
+    copper or reference mapping fails closed as BLOCKED; a needed return via that does
+    not exist is FAIL.
+  * D1: 3D leg lengths (tracks + via spans) and absolute skew, same-layer parallel
+    edge-coupled overlap matching (one-to-one greedy with deterministic tie-break),
+    edge spacing bounds and coupled fraction. No verified Zdiff solver/lookup table is
+    available in v1, so impedance readings are NOT fabricated: without a geometric
+    violation the rule fails closed as BLOCKED (Z_DIFF_MODEL_UNAVAILABLE), while an
+    explicit skew/gap/coupling violation is still FAIL. A dependency that did not PASS
+    blocks a would-be PASS.
+  * X1: along each victim track centreline on the same layer, union of exposed
+    intervals whose edge clearance to any aggressor copper is smaller than near_mm;
+    compares the union length with max_exposed_mm and reports min clearance, interval
+    locations and contributing aggressor nets. Geometry exposure only (no crosstalk
+    voltage / NEXT percentage).
 
 Every rule result carries: computed value(s), thresholds with source pointer + source
 grade, a concrete board location (segments/vias/pins), and one of the four states
@@ -15,19 +37,18 @@ PASS / FAIL / BLOCKED / EVALUATOR_ERROR. Missing spec/selector/threshold/net/pin
 fails closed as BLOCKED with a machine-readable reason; verifier crashes become
 EVALUATOR_ERROR (never a contestant FAIL/zero). INFERRED thresholds stay gate_eligible=false
 and SHADOW-only.
-
-The other four S2 rule kinds (C1 decoupling, R1 return reference, D1 differential pair,
-X1 sensitive exposure) remain BLOCKED with S2_VERIFIER_NOT_IMPLEMENTED.
 """
 from __future__ import annotations
 
 import heapq
 import math
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
 from shapely.affinity import rotate as shapely_rotate
-from shapely.geometry import LineString, Point, box
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import linemerge, unary_union
 
 from .contract import (
     ContractError,
@@ -38,12 +59,16 @@ from .contract import (
     run_verifier,
 )
 
-S2_VERIFIER_VERSION = "s2-verifier-v0.4.0"
+S2_VERIFIER_VERSION = "s2-verifier-v0.4.1"
 IMPLEMENTED_KINDS: dict[str, str] = {
     "ampacity": "A1_ampacity_ipc2221_proxy_v1",
     "power_branch": "P1_power_branch_dc_series_v1",
+    "decoupling_loop": "C1_decoupling_loop_copper_path_v1",
+    "return_reference": "R1_return_reference_projected_void_v1",
+    "differential_pair": "D1_differential_pair_geometry_v1",
+    "sensitive_exposure": "X1_sensitive_exposure_edge_clearance_v1",
 }
-PENDING_KINDS = ("decoupling_loop", "return_reference", "differential_pair", "sensitive_exposure")
+PENDING_KINDS: tuple[str, ...] = ()
 
 # Frozen geometry configuration (v1). Coordinates are quantised to 1e-4 mm only for
 # graph node identity; all length/area/resistance comparisons use unrounded values.
@@ -916,8 +941,928 @@ def _eval_power_branch(geom: dict[str, Any], bundle: dict[str, Any], rule: dict[
     return res
 
 
+def _selector_str(rule: dict[str, Any], key: str) -> str:
+    selector = rule.get("selector")
+    if not isinstance(selector, dict):
+        raise SpecGap("SPEC_MISSING_SELECTOR")
+    value = selector.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise SpecGap(f"SPEC_MISSING_SELECTOR_FIELD:{key}")
+    return value.strip()
+
+
+def _selector_list(rule: dict[str, Any], key: str) -> list[str]:
+    selector = rule.get("selector")
+    if not isinstance(selector, dict):
+        raise SpecGap("SPEC_MISSING_SELECTOR")
+    value = selector.get(key)
+    if not isinstance(value, list) or not value or any(not isinstance(x, str) or not x.strip() for x in value):
+        raise SpecGap(f"SPEC_MISSING_SELECTOR_FIELD:{key}")
+    out: list[str] = []
+    for item in value:
+        item = item.strip()
+        if item not in out:
+            out.append(item)
+    return out
+
+
+def _path_leg_evidence(path: dict[str, Any]) -> dict[str, Any]:
+    track_len = float(sum(float(t.get("length_mm") or 0.0) for t in path["tracks"]))
+    via_len = float(sum(float(v.get("span_mm") or 0.0) for v in path["vias"]))
+    return {
+        "length_mm": track_len + via_len,
+        "track_length_mm": track_len,
+        "via_length_mm": via_len,
+        "via_count": len(path["vias"]),
+        "segment_count": len(path["tracks"]),
+        "layers": sorted({str(t.get("layer")) for t in path["tracks"]}),
+        "segments": path["tracks"],
+        "vias": path["vias"],
+    }
+
+
+def _implemented_result(rule_id: str, kind: str, bundle: dict[str, Any], *, status: str,
+                        metrics: Any, reason: str, thresholds: list[dict[str, Any]],
+                        location: Any, source_grade: str, detail: dict[str, Any] | None = None) -> dict[str, Any]:
+    res = make_rule_result(
+        rule_id, status, metrics=metrics, reason=reason, evidence=[],
+        source_grade=source_grade, gate_eligible=source_grade != "INFERRED",
+    )
+    res.update({
+        "kind": kind,
+        "implementation": "IMPLEMENTED",
+        "method": IMPLEMENTED_KINDS.get(kind),
+        "verifier_version": S2_VERIFIER_VERSION,
+        "thresholds": thresholds,
+        "location": location,
+        "authority": bundle["physical"].get("authority"),
+        "use": bundle["physical"].get("use"),
+        "qualification": bundle["physical"].get("qualification"),
+        "geometry_config": {
+            "quant_mm": QUANT_MM, "snap_eps_mm": SNAP_EPS_MM,
+            "via_contact_mm": VIA_CONTACT_MM, "pad_contact_mm": PAD_CONTACT_MM,
+        },
+    })
+    if detail:
+        res["detail"] = detail
+    if source_grade == "INFERRED":
+        res["gate_eligible"] = False
+    return res
+
+
+def _unobserved_threshold(*, limit: str, value: float, unit: str, op: str,
+                          source_id: str, source_entry: dict[str, Any],
+                          note: str, passed: bool | None = None) -> dict[str, Any]:
+    grade = source_entry.get("grade")
+    return {
+        "limit": limit,
+        "observed": None,
+        "value": float(value),
+        "unit": unit,
+        "op": op,
+        "margin": None,
+        "passed": passed,
+        "applicable": False,
+        "note": note,
+        "source": source_id,
+        "source_grade": grade,
+        "source_entry": source_entry,
+        "gate_eligible": grade != "INFERRED",
+    }
+
+
+# ---------------- C1 decoupling_loop ----------------
+
+def _eval_decoupling_loop(geom: dict[str, Any], bundle: dict[str, Any], rule: dict[str, Any],
+                          stack: dict[str, Any], sources: dict[str, Any],
+                          rule_grade: str) -> dict[str, Any]:
+    vdd = _selector_str(rule, "vdd")
+    gnd = _selector_str(rule, "gnd")
+    ic_v = _selector_str(rule, "ic_v")
+    ic_g = _selector_str(rule, "ic_g")
+    cap_v = _selector_str(rule, "cap_v")
+    cap_g = _selector_str(rule, "cap_g")
+    max_loop, loop_src, loop_entry = _require_limit(rule, sources, "max_loop_mm")
+    max_vias, vias_src, vias_entry = _require_limit(rule, sources, "max_vias")
+    if vdd == gnd:
+        raise SpecGap("VDD_GND_SAME_NET")
+    net_names = _board_net_names(geom)
+    for net_name, role in ((vdd, "vdd"), (gnd, "gnd")):
+        if net_name not in net_names:
+            raise SpecGap(f"DECLARED_NET_ABSENT:{net_name}", {"role": role, "net": net_name})
+
+    ic_v_pad = _resolve_pin(geom, vdd, ic_v, "ic_v")
+    cap_v_pad = _resolve_pin(geom, vdd, cap_v, "cap_v")
+    cap_g_pad = _resolve_pin(geom, gnd, cap_g, "cap_g")
+    ic_g_pad = _resolve_pin(geom, gnd, ic_g, "ic_g")
+    if ic_v_pad is cap_v_pad:
+        raise SpecGap(f"SOURCE_LOAD_SAME_PAD:{ic_v}->{cap_v}")
+    if cap_g_pad is ic_g_pad:
+        raise SpecGap(f"SOURCE_LOAD_SAME_PAD:{cap_g}->{ic_g}")
+
+    path_v = _build_copper_graph(geom, vdd, ic_v_pad, cap_v_pad, stack)
+    path_g = _build_copper_graph(geom, gnd, cap_g_pad, ic_g_pad, stack)
+    leg_v = _path_leg_evidence(path_v)
+    leg_g = _path_leg_evidence(path_g)
+    loop_mm = float(leg_v["length_mm"] + leg_g["length_mm"])
+    via_count = int(leg_v["via_count"] + leg_g["via_count"])
+    loop_ok = loop_mm <= max_loop
+    vias_ok = via_count <= max_vias + 1e-12
+    if loop_ok and vias_ok:
+        status, reason = "PASS", "IN_RANGE"
+    else:
+        status = "FAIL"
+        if not loop_ok and not vias_ok:
+            reason = "LOOP_AND_VIAS_EXCEEDED"
+        elif not loop_ok:
+            reason = "LOOP_TOO_LONG"
+        else:
+            reason = "VIA_COUNT_EXCEEDED"
+
+    thresholds = [
+        _threshold_record(limit="max_loop_mm", observed=loop_mm, value=max_loop, unit="mm", op="<=",
+                          source_id=loop_src, source_entry=loop_entry, passed=loop_ok),
+        _threshold_record(limit="max_vias", observed=float(via_count), value=max_vias, unit="count", op="<=",
+                          source_id=vias_src, source_entry=vias_entry, passed=vias_ok),
+    ]
+    metrics = {
+        "loop_mm": loop_mm,
+        "legs_mm": [leg_v["length_mm"], leg_g["length_mm"]],
+        "vdd_leg_mm": leg_v["length_mm"],
+        "gnd_leg_mm": leg_g["length_mm"],
+        "via_count": via_count,
+        "vdd_via_count": leg_v["via_count"],
+        "gnd_via_count": leg_g["via_count"],
+        "vias": via_count,
+        "vdd": vdd,
+        "gnd": gnd,
+    }
+    location = {
+        "vdd": vdd,
+        "gnd": gnd,
+        "pins": {"ic_v": ic_v, "ic_g": ic_g, "cap_v": cap_v, "cap_g": cap_g},
+        "legs_mm": [leg_v["length_mm"], leg_g["length_mm"]],
+        "legs": {"vdd": leg_v, "gnd": leg_g},
+        "layers": sorted(set(leg_v["layers"]) | set(leg_g["layers"])),
+    }
+    return _implemented_result("C1", "decoupling_loop", bundle, status=status, metrics=metrics,
+                               reason=reason, thresholds=thresholds, location=location,
+                               source_grade=rule_grade)
+
+
+# ---------------- R1 return_reference ----------------
+
+def _reference_map(physical: dict[str, Any]) -> dict[str, dict[str, str]]:
+    stack = physical.get("stackup")
+    if not isinstance(stack, dict):
+        raise SpecGap("MISSING_STACKUP")
+    refs = stack.get("references")
+    if not isinstance(refs, list) or not refs:
+        raise SpecGap("MISSING_REFERENCE_MAPPING")
+    out: dict[str, dict[str, str]] = {}
+    for ref in refs:
+        if not isinstance(ref, dict):
+            raise SpecGap("MALFORMED_REFERENCE_MAPPING")
+        sig, plane, net = ref.get("signal_layer"), ref.get("plane_layer"), ref.get("plane_net")
+        if not all(isinstance(x, str) and x for x in (sig, plane, net)):
+            raise SpecGap("MALFORMED_REFERENCE_MAPPING")
+        out[sig] = {"signal_layer": sig, "plane_layer": plane, "plane_net": net}
+    return out
+
+
+def _zone_fill_polygons(geom: dict[str, Any], plane_net: str, plane_layer: str) -> list[Any]:
+    """Real filled copper polygons of the reference net on the plane layer.
+
+    A raw zone outline is NEVER used as copper: only KiCad filled polygons of a filled,
+    non-keepout zone whose net matches the reference net count.
+    """
+    polys: list[Any] = []
+    for z in geom.get("zones") or []:
+        if not isinstance(z, dict) or z.get("is_keepout"):
+            continue
+        if z.get("net_name") != plane_net or not z.get("is_filled"):
+            continue
+        for fp in z.get("filled_polygons_mm") or []:
+            if not isinstance(fp, dict) or fp.get("layer") != plane_layer:
+                continue
+            ext = fp.get("exterior") or []
+            if not isinstance(ext, list) or len(ext) < 3:
+                continue
+            holes = [h for h in (fp.get("holes") or []) if isinstance(h, list) and len(h) >= 3]
+            poly = Polygon(ext, holes)
+            if not poly.is_valid:
+                poly = poly.buffer(0)
+            if not poly.is_empty and poly.area > 0:
+                polys.append(poly)
+    return polys
+
+
+def _line_components(geom: Any) -> list[Any]:
+    if geom is None or geom.is_empty:
+        return []
+    gt = geom.geom_type
+    if gt in ("LineString", "LinearRing"):
+        return [geom]
+    if hasattr(geom, "geoms"):
+        out: list[Any] = []
+        for part in geom.geoms:
+            out.extend(_line_components(part))
+        return out
+    return []
+
+
+def _eval_return_reference(geom: dict[str, Any], bundle: dict[str, Any], rule: dict[str, Any],
+                           stack: dict[str, Any], sources: dict[str, Any],
+                           rule_grade: str) -> dict[str, Any]:
+    nets = _selector_list(rule, "nets")
+    selector = rule.get("selector") or {}
+    if selector.get("single_ended"):
+        raise SpecGap("SINGLE_ENDED_IMPEDANCE_MODEL_UNAVAILABLE")
+    max_void, void_src, void_entry = _require_limit(rule, sources, "max_void_mm")
+    max_stitch, stitch_src, stitch_entry = _require_limit(rule, sources, "max_stitch_mm")
+    ref_map = _reference_map(bundle.get("physical") or {})
+    stack_layers: list[str] = stack["layers"]
+    layer_index: dict[str, int] = stack["layer_index"]
+    net_names = _board_net_names(geom)
+
+    ref_union_cache: dict[tuple[str, str], Any] = {}
+
+    def ref_union(plane_net: str, plane_layer: str) -> Any:
+        key = (plane_net, plane_layer)
+        if key not in ref_union_cache:
+            polys = _zone_fill_polygons(geom, plane_net, plane_layer)
+            if not polys:
+                raise SpecGap(f"NO_REFERENCE_COPPER_FILL:{plane_net}:{plane_layer}", {
+                    "plane_net": plane_net, "plane_layer": plane_layer,
+                    "note": "no filled reference-net copper polygon on the declared plane layer; "
+                            "zone outline is not copper and explicit tracks are not a plane",
+                })
+            ref_union_cache[key] = unary_union(polys)
+        return ref_union_cache[key]
+
+    net_details: list[dict[str, Any]] = []
+    worst_void = 0.0
+    worst_net: str | None = None
+    total_uncovered_all = 0.0
+    stitch_values: list[float] = []
+    stitch_missing = False
+    stitch_reasons: list[str] = []
+    transitions_all: list[dict[str, Any]] = []
+    references_used: dict[str, dict[str, str]] = {}
+
+    for net in nets:
+        if net not in net_names:
+            raise SpecGap(f"DECLARED_NET_ABSENT:{net}")
+        tracks = _canonical_tracks(geom, net)
+        if not tracks:
+            raise SpecGap(f"NO_TRACKS_ON_NET:{net}")
+        by_layer: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for tr in tracks:
+            layer = str(tr.get("layer"))
+            if layer not in layer_index:
+                raise SpecGap(f"TRACK_LAYER_NOT_IN_STACKUP:{layer}")
+            if tr.get("is_arc"):
+                raise SpecGap(f"ARC_TRACK_NOT_MODELED:{layer}:{tr.get('x1')},{tr.get('y1')}->{tr.get('x2')},{tr.get('y2')}")
+            by_layer[layer].append(tr)
+
+        net_layers: list[dict[str, Any]] = []
+        net_worst_void = 0.0
+        net_total_uncovered = 0.0
+        for layer in sorted(by_layer, key=lambda l: layer_index.get(l, 10 ** 9)):
+            ref = ref_map.get(layer)
+            if ref is None:
+                raise SpecGap(f"NO_REFERENCE_MAPPING:{layer}")
+            plane_layer, plane_net = ref["plane_layer"], ref["plane_net"]
+            if plane_layer not in layer_index:
+                raise SpecGap(f"REFERENCE_LAYER_NOT_IN_STACKUP:{plane_layer}")
+            references_used[layer] = ref
+            runs = ref_union(plane_net, plane_layer)
+            lines = [
+                LineString([(float(t["x1"]), float(t["y1"])), (float(t["x2"]), float(t["y2"]))])
+                for t in by_layer[layer]
+            ]
+            unioned = unary_union(lines)
+            merged = linemerge(unioned) if unioned.geom_type == "MultiLineString" else unioned
+            uncovered = merged.difference(runs)
+            gaps: list[dict[str, Any]] = []
+            layer_total = 0.0
+            layer_worst = 0.0
+            for part in _line_components(uncovered):
+                if part.length <= 1e-9:
+                    continue
+                coords = list(part.coords)
+                gap = {
+                    "layer": layer, "plane_layer": plane_layer, "plane_net": plane_net,
+                    "x1": float(coords[0][0]), "y1": float(coords[0][1]),
+                    "x2": float(coords[-1][0]), "y2": float(coords[-1][1]),
+                    "length_mm": float(part.length),
+                }
+                gaps.append(gap)
+                layer_total += float(part.length)
+                layer_worst = max(layer_worst, float(part.length))
+            gaps.sort(key=lambda g: (-round(g["length_mm"], 9), g["layer"], round(g["x1"], 6), round(g["y1"], 6)))
+            net_worst_void = max(net_worst_void, layer_worst)
+            net_total_uncovered += layer_total
+            net_layers.append({
+                "layer": layer,
+                "plane_layer": plane_layer,
+                "plane_net": plane_net,
+                "void_mm": layer_worst,
+                "total_uncovered_mm": layer_total,
+                "gap_count": len(gaps),
+                "gaps": gaps,
+            })
+        if worst_net is None or net_worst_void > worst_void + 1e-12:
+            worst_void = net_worst_void
+            worst_net = net
+        total_uncovered_all += net_total_uncovered
+
+        # ---- layer transitions: nearest same-net (reference net) return via ----
+        net_vias = _canonical_vias(geom, net)
+        transitions: list[dict[str, Any]] = []
+        net_stitch_applicable = False
+        net_stitch_missing = False
+        net_stitch_values: list[float] = []
+        for via in net_vias:
+            top, bot = str(via.get("top_layer")), str(via.get("bot_layer"))
+            if top not in layer_index or bot not in layer_index:
+                raise SpecGap(f"VIA_UNKNOWN_LAYER_SPAN:{top}->{bot}")
+            if top == bot:
+                continue
+            r_top = ref_map.get(top)
+            r_bot = ref_map.get(bot)
+            if r_top is None:
+                raise SpecGap(f"NO_REFERENCE_MAPPING:{top}")
+            if r_bot is None:
+                raise SpecGap(f"NO_REFERENCE_MAPPING:{bot}")
+            old_plane, new_plane = r_top["plane_layer"], r_bot["plane_layer"]
+            if old_plane == new_plane:
+                continue
+            if r_top["plane_net"] != r_bot["plane_net"]:
+                raise SpecGap("REFERENCE_NET_CHANGE_AT_VIA")
+            plane_net = r_top["plane_net"]
+            net_stitch_applicable = True
+            lo, hi = sorted((layer_index[old_plane], layer_index[new_plane]))
+            best: tuple[float, dict[str, Any]] | None = None
+            for cand in _canonical_vias(geom, plane_net):
+                ct, cb = str(cand.get("top_layer")), str(cand.get("bot_layer"))
+                if ct not in layer_index or cb not in layer_index:
+                    continue
+                clo, chi = sorted((layer_index[ct], layer_index[cb]))
+                if not (clo <= lo and chi >= hi):
+                    continue
+                dist = math.hypot(float(cand["x_mm"]) - float(via["x_mm"]),
+                                  float(cand["y_mm"]) - float(via["y_mm"]))
+                if best is None or dist < best[0] - 1e-12:
+                    best = (dist, cand)
+            if best is None:
+                net_stitch_missing = True
+                stitch_missing = True
+                transitions.append({
+                    "x_mm": float(via["x_mm"]), "y_mm": float(via["y_mm"]),
+                    "top_layer": top, "bot_layer": bot,
+                    "old_plane_layer": old_plane, "new_plane_layer": new_plane,
+                    "plane_net": plane_net, "nearest_return_via": None,
+                    "distance_mm": None, "status": "RETURN_VIA_MISSING",
+                })
+            else:
+                dist, cand = best
+                net_stitch_values.append(dist)
+                stitch_values.append(dist)
+                transitions.append({
+                    "x_mm": float(via["x_mm"]), "y_mm": float(via["y_mm"]),
+                    "top_layer": top, "bot_layer": bot,
+                    "old_plane_layer": old_plane, "new_plane_layer": new_plane,
+                    "plane_net": plane_net,
+                    "nearest_return_via": {"x_mm": float(cand["x_mm"]), "y_mm": float(cand["y_mm"])},
+                    "distance_mm": dist, "status": "RETURN_VIA_FOUND",
+                })
+        if not net_stitch_applicable:
+            stitch_reasons.append(f"{net}:NO_LAYER_TRANSITION")
+        net_stitch = max(net_stitch_values) if net_stitch_values else None
+        transitions_all.extend(dict(t, net=net) for t in transitions)
+        net_details.append({
+            "net": net,
+            "void_mm": net_worst_void,
+            "total_uncovered_mm": net_total_uncovered,
+            "layers": net_layers,
+            "stitch": {
+                "applicable": net_stitch_applicable,
+                "stitch_mm": None if (not net_stitch_applicable or net_stitch_missing) else net_stitch,
+                "missing_return_via": net_stitch_missing,
+                "via_count": len(net_vias),
+                "transitions": transitions,
+                "reason": (
+                    "NO_LAYER_TRANSITION" if not net_stitch_applicable
+                    else ("RETURN_VIA_MISSING" if net_stitch_missing else "RETURN_VIA_FOUND")
+                ),
+            },
+        })
+
+    stitch_applicable = any(d["stitch"]["applicable"] for d in net_details)
+    stitch_mm: float | None = None
+    if stitch_missing:
+        stitch_missing = True
+    elif stitch_values:
+        stitch_mm = max(stitch_values)
+
+    void_fail = worst_void > max_void
+    stitch_fail_far = bool(stitch_values) and max(stitch_values) > max_stitch
+    stitch_fail = stitch_missing or stitch_fail_far
+    reasons: list[str] = []
+    if void_fail:
+        reasons.append("RETURN_VOID")
+    if stitch_missing:
+        reasons.append("RETURN_VIA_MISSING")
+    if stitch_fail_far:
+        reasons.append("STITCH_TOO_FAR")
+    if not reasons:
+        status, reason = "PASS", "IN_RANGE"
+    else:
+        status, reason = "FAIL", "+".join(reasons)
+
+    thresholds = [
+        _threshold_record(limit="max_void_mm", observed=worst_void, value=max_void, unit="mm", op="<=",
+                          source_id=void_src, source_entry=void_entry, passed=not void_fail),
+    ]
+    if stitch_applicable:
+        if stitch_missing and stitch_mm is None:
+            thresholds.append(_unobserved_threshold(
+                limit="max_stitch_mm", value=max_stitch, unit="mm", op="<=",
+                source_id=stitch_src, source_entry=stitch_entry,
+                note="RETURN_VIA_MISSING: required return via does not exist", passed=False,
+            ))
+        else:
+            observed_stitch = stitch_mm if stitch_mm is not None else 0.0
+            passed_stitch = (not stitch_missing) and (observed_stitch <= max_stitch)
+            thresholds.append(_threshold_record(
+                limit="max_stitch_mm", observed=observed_stitch, value=max_stitch, unit="mm", op="<=",
+                source_id=stitch_src, source_entry=stitch_entry, passed=passed_stitch,
+            ))
+
+    metrics = {
+        "void_mm": worst_void,
+        "total_uncovered_mm": total_uncovered_all,
+        "worst_net": worst_net,
+        "stitch_mm": stitch_mm,
+        "stitch_applicable": stitch_applicable,
+        "stitch_missing_return_via": stitch_missing,
+        "net_count": len(nets),
+    }
+    location = {
+        "nets": net_details,
+        "references": [references_used[k] for k in sorted(references_used, key=lambda l: layer_index.get(l, 10 ** 9))],
+        "transitions": transitions_all,
+        "stitch_not_applicable_evidence": stitch_reasons,
+        "worst_void_gap": next(
+            (dict(gap, net=d["net"]) for d in net_details for lyr in d["layers"] for gap in lyr["gaps"]
+             if abs(gap["length_mm"] - worst_void) <= 1e-12),
+            None,
+        ),
+    }
+    return _implemented_result("R1", "return_reference", bundle, status=status, metrics=metrics,
+                               reason=reason, thresholds=thresholds, location=location,
+                               source_grade=rule_grade)
+
+
+# ---------------- X1 sensitive_exposure ----------------
+
+def _eval_sensitive_exposure(geom: dict[str, Any], bundle: dict[str, Any], rule: dict[str, Any],
+                             stack: dict[str, Any], sources: dict[str, Any],
+                             rule_grade: str) -> dict[str, Any]:
+    victim = _selector_str(rule, "victim")
+    aggressors = _selector_list(rule, "aggressors")
+    if victim in aggressors:
+        raise SpecGap("INVALID_SELECTOR:VICTIM_IN_AGGRESSORS")
+    near_mm, near_src, near_entry = _require_limit(rule, sources, "near_mm")
+    max_exposed, exp_src, exp_entry = _require_limit(rule, sources, "max_exposed_mm")
+    stack_layers: list[str] = stack["layers"]
+    layer_index: dict[str, int] = stack["layer_index"]
+    net_names = _board_net_names(geom)
+    if victim not in net_names:
+        raise SpecGap(f"DECLARED_NET_ABSENT:{victim}")
+    for agg in aggressors:
+        if agg not in net_names:
+            raise SpecGap(f"DECLARED_NET_ABSENT:{agg}")
+
+    # ---- aggressor copper polygons per (aggressor, layer) ----
+    agg_layer: dict[str, dict[str, list[Any]]] = {a: defaultdict(list) for a in aggressors}
+    for agg in aggressors:
+        for tr in _canonical_tracks(geom, agg):
+            layer = str(tr.get("layer"))
+            if layer not in layer_index:
+                raise SpecGap(f"TRACK_LAYER_NOT_IN_STACKUP:{layer}")
+            if tr.get("is_arc"):
+                raise SpecGap(f"ARC_TRACK_NOT_MODELED:{layer}:{tr.get('x1')},{tr.get('y1')}->{tr.get('x2')},{tr.get('y2')}")
+            w = float(tr.get("width_mm") or 0.0)
+            if not (w > 0):
+                raise SpecGap(f"INVALID_TRACK_WIDTH:{layer}:{w}")
+            line = LineString([(float(tr["x1"]), float(tr["y1"])), (float(tr["x2"]), float(tr["y2"]))])
+            agg_layer[agg][layer].append(line.buffer(w / 2.0))
+        for pad in _canonical_pads(geom, agg):
+            poly = _pad_polygon(pad)
+            for layer in _pad_layers(pad, stack_layers):
+                agg_layer[agg][layer].append(poly)
+        for via in _canonical_vias(geom, agg):
+            top, bot = str(via.get("top_layer")), str(via.get("bot_layer"))
+            if top not in layer_index or bot not in layer_index:
+                raise SpecGap(f"VIA_UNKNOWN_LAYER_SPAN:{top}->{bot}")
+            lo, hi = sorted((layer_index[top], layer_index[bot]))
+            circle = Point(float(via["x_mm"]), float(via["y_mm"])).buffer(float(via.get("diameter_mm") or 0.0) / 2.0)
+            for layer in stack_layers[lo:hi + 1]:
+                agg_layer[agg][layer].append(circle)
+
+    agg_unions: dict[tuple[str, str], Any] = {}
+    any_layer_unions: dict[str, Any] = {}
+    had_copper = False
+    for agg in aggressors:
+        for layer, polys in agg_layer[agg].items():
+            if not polys:
+                continue
+            had_copper = True
+            union = unary_union(polys)
+            agg_unions[(agg, layer)] = union
+            any_layer_unions[layer] = unary_union([any_layer_unions[layer], union]) if layer in any_layer_unions else union
+    if not had_copper:
+        raise SpecGap("NO_AGGRESSOR_COPPER", {"aggressors": aggressors})
+
+    victim_tracks = _canonical_tracks(geom, victim)
+    if not victim_tracks:
+        raise SpecGap(f"NO_TRACKS_ON_NET:{victim}")
+
+    intervals: list[dict[str, Any]] = []
+    total_exposed = 0.0
+    victim_length = 0.0
+    min_clearance: float | None = None
+    nearest_aggressor: str | None = None
+    nearest_layer: str | None = None
+    for tr in victim_tracks:
+        layer = str(tr.get("layer"))
+        if layer not in layer_index:
+            raise SpecGap(f"TRACK_LAYER_NOT_IN_STACKUP:{layer}")
+        if tr.get("is_arc"):
+            raise SpecGap(f"ARC_TRACK_NOT_MODELED:{layer}:{tr.get('x1')},{tr.get('y1')}->{tr.get('x2')},{tr.get('y2')}")
+        w = float(tr.get("width_mm") or 0.0)
+        if not (w > 0):
+            raise SpecGap(f"INVALID_TRACK_WIDTH:{layer}:{w}")
+        line = LineString([(float(tr["x1"]), float(tr["y1"])), (float(tr["x2"]), float(tr["y2"]))])
+        victim_length += float(tr.get("length_mm") or line.length)
+        attack = any_layer_unions.get(layer)
+        if attack is None:
+            continue
+        clearance = max(0.0, float(line.distance(attack)) - w / 2.0)
+        if min_clearance is None or clearance < min_clearance - 1e-12:
+            min_clearance = clearance
+            nearest_layer = layer
+            best_agg = None
+            best_d = math.inf
+            for agg in aggressors:
+                au = agg_unions.get((agg, layer))
+                if au is None:
+                    continue
+                d = max(0.0, float(line.distance(au)) - w / 2.0)
+                if d < best_d - 1e-12:
+                    best_d, best_agg = d, agg
+            nearest_aggressor = best_agg
+        # Edge clearance = centreline distance - victim half width; exposed when < near_mm.
+        # So the centreline must lie within attack buffered by (near_mm + w/2).
+        reach = near_mm + w / 2.0
+        exposed_geom = line.intersection(attack.buffer(reach))
+        for part in _line_components(exposed_geom):
+            if part.length <= 1e-9:
+                continue
+            coords = list(part.coords)
+            contributing = []
+            for agg in aggressors:
+                au = agg_unions.get((agg, layer))
+                if au is not None and float(part.distance(au)) <= reach + 1e-9:
+                    contributing.append(agg)
+            intervals.append({
+                "layer": layer,
+                "x1": float(coords[0][0]), "y1": float(coords[0][1]),
+                "x2": float(coords[-1][0]), "y2": float(coords[-1][1]),
+                "length_mm": float(part.length),
+                "aggressors": contributing,
+            })
+            total_exposed += float(part.length)
+    intervals.sort(key=lambda s: (layer_index.get(s["layer"], 10 ** 9), round(s["x1"], 6), round(s["y1"], 6),
+                                 round(s["x2"], 6), round(s["y2"], 6)))
+    passed = total_exposed <= max_exposed
+    status = "PASS" if passed else "FAIL"
+    reason = "IN_RANGE" if passed else "EXPOSURE_EXCEEDED"
+    near_record = _threshold_record(
+        limit="near_mm", observed=(min_clearance if min_clearance is not None else 0.0),
+        value=near_mm, unit="mm", op=">=", source_id=near_src, source_entry=near_entry,
+        passed=(min_clearance is not None and min_clearance >= near_mm - 1e-12),
+    ) if min_clearance is not None else _unobserved_threshold(
+        limit="near_mm", value=near_mm, unit="mm", op=">=",
+        source_id=near_src, source_entry=near_entry,
+        note="no same-layer aggressor copper under victim routing", passed=None,
+    )
+    near_record["role"] = "exposure_radius"
+    near_record["verdict_limit"] = "max_exposed_mm"
+    thresholds = [
+        _threshold_record(limit="max_exposed_mm", observed=total_exposed, value=max_exposed, unit="mm", op="<=",
+                          source_id=exp_src, source_entry=exp_entry, passed=passed),
+        near_record,
+    ]
+    metrics = {
+        "exposed_mm": total_exposed,
+        "min_clearance_mm": min_clearance,
+        "victim_length_mm": victim_length,
+        "exposed_interval_count": len(intervals),
+        "aggressor_count": len(aggressors),
+        "nearest_aggressor": nearest_aggressor,
+        "victim": victim,
+    }
+    location = {
+        "victim": victim,
+        "aggressors": aggressors,
+        "min_clearance_mm": min_clearance,
+        "nearest_aggressor": nearest_aggressor,
+        "nearest_layer": nearest_layer,
+        "intervals": intervals,
+    }
+    return _implemented_result("X1", "sensitive_exposure", bundle, status=status, metrics=metrics,
+                               reason=reason, thresholds=thresholds, location=location,
+                               source_grade=rule_grade)
+
+
+# ---------------- D1 differential_pair ----------------
+
+def _subtract_intervals(a: float, b: float, used: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    segs = [(a, b)]
+    for u0, u1 in sorted(used):
+        nxt: list[tuple[float, float]] = []
+        for s, e in segs:
+            if u1 <= s + 1e-12 or u0 >= e - 1e-12:
+                nxt.append((s, e))
+                continue
+            if u0 > s + 1e-12:
+                nxt.append((s, min(e, u0)))
+            if u1 < e - 1e-12:
+                nxt.append((max(s, u1), e))
+        segs = nxt
+        if not segs:
+            break
+    return [(s, e) for s, e in segs if e - s > 1e-9]
+
+
+def _eval_differential_pair(geom: dict[str, Any], bundle: dict[str, Any], rule: dict[str, Any],
+                            stack: dict[str, Any], sources: dict[str, Any],
+                            rule_grade: str, prior_results: dict[str, dict[str, Any]] | None) -> dict[str, Any]:
+    net_p = _selector_str(rule, "p")
+    net_n = _selector_str(rule, "n")
+    if net_p == net_n:
+        raise SpecGap("SAME_NET_DIFFERENTIAL_PAIR_REJECTED")
+    p_from = _selector_str(rule, "p_from")
+    p_to = _selector_str(rule, "p_to")
+    n_from = _selector_str(rule, "n_from")
+    n_to = _selector_str(rule, "n_to")
+    max_skew, skew_src, skew_entry = _require_limit(rule, sources, "max_skew_mm")
+    gap_min, gmin_src, gmin_entry = _require_limit(rule, sources, "gap_min_mm")
+    gap_max, gmax_src, gmax_entry = _require_limit(rule, sources, "gap_max_mm")
+    min_frac, frac_src, frac_entry = _require_limit(rule, sources, "min_coupled_fraction")
+    z_target, zt_src, zt_entry = _require_limit(rule, sources, "z_diff_target_ohm")
+    z_tol, ztol_src, ztol_entry = _require_limit(rule, sources, "z_diff_tol_pct")
+    layer_index: dict[str, int] = stack["layer_index"]
+    net_names = _board_net_names(geom)
+    for net_name, role in ((net_p, "p"), (net_n, "n")):
+        if net_name not in net_names:
+            raise SpecGap(f"DECLARED_NET_ABSENT:{net_name}", {"role": role, "net": net_name})
+
+    p_a = _resolve_pin(geom, net_p, p_from, "p_from")
+    p_b = _resolve_pin(geom, net_p, p_to, "p_to")
+    n_a = _resolve_pin(geom, net_n, n_from, "n_from")
+    n_b = _resolve_pin(geom, net_n, n_to, "n_to")
+    if p_a is p_b:
+        raise SpecGap(f"SOURCE_LOAD_SAME_PAD:{p_from}->{p_to}")
+    if n_a is n_b:
+        raise SpecGap(f"SOURCE_LOAD_SAME_PAD:{n_from}->{n_to}")
+    path_p = _build_copper_graph(geom, net_p, p_a, p_b, stack)
+    path_n = _build_copper_graph(geom, net_n, n_a, n_b, stack)
+    leg_p = _path_leg_evidence(path_p)
+    leg_n = _path_leg_evidence(path_n)
+    len_p, len_n = float(leg_p["length_mm"]), float(leg_n["length_mm"])
+    skew = abs(len_p - len_n)
+
+    def segs_of(path: dict[str, Any], prefix: str) -> list[dict[str, Any]]:
+        recs = []
+        for idx, tr in enumerate(path["tracks"]):
+            layer = str(tr.get("layer"))
+            if layer not in layer_index:
+                raise SpecGap(f"TRACK_LAYER_NOT_IN_STACKUP:{layer}")
+            if tr.get("is_arc"):
+                raise SpecGap(f"ARC_TRACK_NOT_MODELED:{layer}:{tr.get('x1')},{tr.get('y1')}->{tr.get('x2')},{tr.get('y2')}")
+            w = float(tr.get("width_mm") or 0.0)
+            if not (w > 0):
+                raise SpecGap(f"INVALID_TRACK_WIDTH:{layer}:{w}")
+            x1, y1, x2, y2 = float(tr["x1"]), float(tr["y1"]), float(tr["x2"]), float(tr["y2"])
+            geom_len = math.hypot(x2 - x1, y2 - y1)
+            if geom_len <= 1e-12:
+                continue
+            recs.append({
+                "id": f"{prefix}{idx}", "index": idx, "layer": layer,
+                "x1": x1, "y1": y1, "x2": x2, "y2": y2,
+                "width_mm": w, "geom_len": geom_len,
+                "ux": (x2 - x1) / geom_len, "uy": (y2 - y1) / geom_len,
+            })
+        return recs
+
+    segs_p = segs_of(path_p, "P")
+    segs_n = segs_of(path_n, "N")
+
+    # minimum same-layer edge clearance between P and N track copper
+    min_gap: float | None = None
+    min_gap_pair: dict[str, Any] | None = None
+    for sp in segs_p:
+        lp = LineString([(sp["x1"], sp["y1"]), (sp["x2"], sp["y2"])])
+        for sn in segs_n:
+            if sp["layer"] != sn["layer"]:
+                continue
+            ln = LineString([(sn["x1"], sn["y1"]), (sn["x2"], sn["y2"])])
+            gap = max(0.0, float(lp.distance(ln)) - sp["width_mm"] / 2.0 - sn["width_mm"] / 2.0)
+            if min_gap is None or gap < min_gap - 1e-12:
+                min_gap = gap
+                min_gap_pair = {
+                    "layer": sp["layer"], "gap_mm": gap,
+                    "p": {"x1": sp["x1"], "y1": sp["y1"], "x2": sp["x2"], "y2": sp["y2"]},
+                    "n": {"x1": sn["x1"], "y1": sn["y1"], "x2": sn["x2"], "y2": sn["y2"]},
+                }
+
+    # same-direction parallel coupling candidates
+    candidates: list[dict[str, Any]] = []
+    for sp in segs_p:
+        for sn in segs_n:
+            if sp["layer"] != sn["layer"]:
+                continue
+            cross = abs(sp["ux"] * sn["uy"] - sp["uy"] * sn["ux"])
+            dot = sp["ux"] * sn["ux"] + sp["uy"] * sn["uy"]
+            if cross > 1e-6 or dot <= 0:
+                continue
+            d_line = abs(sp["ux"] * (sn["y1"] - sp["y1"]) - sp["uy"] * (sn["x1"] - sp["x1"]))
+            edge_gap = d_line - (sp["width_mm"] + sn["width_mm"]) / 2.0
+            if edge_gap < gap_min - 1e-12:
+                continue  # too tight: separate spacing violation, not a coupling match
+            if edge_gap > gap_max + 1e-12:
+                continue
+            s1 = (sn["x1"] - sp["x1"]) * sp["ux"] + (sn["y1"] - sp["y1"]) * sp["uy"]
+            s2 = (sn["x2"] - sp["x1"]) * sp["ux"] + (sn["y2"] - sp["y1"]) * sp["uy"]
+            a = max(0.0, min(s1, s2))
+            b = min(sp["geom_len"], max(s1, s2))
+            if b - a <= 1e-9:
+                continue
+            shift = (sp["x1"] - sn["x1"]) * sn["ux"] + (sp["y1"] - sn["y1"]) * sn["uy"]
+            candidates.append({
+                "length_mm": b - a, "layer": sp["layer"],
+                "a": a, "b": b, "shift": shift, "dot": dot,
+                "edge_gap_mm": edge_gap,
+                "p_index": sp["index"], "n_index": sn["index"],
+                "p_id": sp["id"], "n_id": sn["id"],
+                "sp": sp,
+            })
+    candidates.sort(key=lambda c: (
+        -round(c["length_mm"], 9), c["layer"], c["p_index"], c["n_index"],
+        round(c["a"], 9), round(c["b"], 9),
+    ))
+    used_p: dict[tuple[str, int], list[tuple[float, float]]] = defaultdict(list)
+    used_n: dict[tuple[str, int], list[tuple[float, float]]] = defaultdict(list)
+    matched_total = 0.0
+    matched_pairs: list[dict[str, Any]] = []
+    for cand in candidates:
+        sp = cand["sp"]
+        shift, dot = cand["shift"], cand["dot"]
+        if abs(dot) <= 1e-9:
+            continue
+        used_n_in_p = [((t0 - shift) / dot, (t1 - shift) / dot) for t0, t1 in used_n[(cand["layer"], cand["n_index"])]]
+        used_n_in_p = [(min(a, b), max(a, b)) for a, b in used_n_in_p]
+        free = _subtract_intervals(cand["a"], cand["b"], used_p[(cand["layer"], cand["p_index"])] + used_n_in_p)
+        for s, e in free:
+            used_p[(cand["layer"], cand["p_index"])].append((s, e))
+            t0, t1 = shift + dot * s, shift + dot * e
+            used_n[(cand["layer"], cand["n_index"])].append((min(t0, t1), max(t0, t1)))
+            matched_total += (e - s)
+            px1, py1 = sp["x1"] + s * sp["ux"], sp["y1"] + s * sp["uy"]
+            px2, py2 = sp["x1"] + e * sp["ux"], sp["y1"] + e * sp["uy"]
+            matched_pairs.append({
+                "layer": cand["layer"],
+                "x1": px1, "y1": py1, "x2": px2, "y2": py2,
+                "length_mm": e - s, "gap_mm": cand["edge_gap_mm"],
+                "p_segment": cand["p_id"], "n_segment": cand["n_id"],
+            })
+
+    coupled_fraction = 0.0
+    if len_p > 0 and len_n > 0:
+        coupled_fraction = min(1.0, min(matched_total / len_p, matched_total / len_n))
+    coupled_gaps = [float(p["gap_mm"]) for p in matched_pairs]
+    min_coupled_gap = min(coupled_gaps) if coupled_gaps else None
+    max_coupled_gap = max(coupled_gaps) if coupled_gaps else None
+
+    violations: list[str] = []
+    if skew > max_skew:
+        violations.append("SKEW_EXCEEDED")
+    if min_gap is not None and min_gap < gap_min - 1e-12:
+        violations.append("GAP_TOO_TIGHT")
+    if matched_total <= 1e-9 or coupled_fraction < min_frac - 1e-12:
+        violations.append("COUPLING_TOO_LOW")
+
+    deps = rule.get("depends_on") or []
+    dep_statuses: dict[str, str | None] = {}
+    blocked_dep: str | None = None
+    for dep in deps:
+        st = (prior_results or {}).get(dep, {}).get("status") if isinstance(dep, str) else None
+        dep_statuses[dep] = st
+        if st != "PASS" and blocked_dep is None:
+            blocked_dep = dep
+
+    detail: dict[str, Any] = {
+        "dependency_statuses": dep_statuses,
+        "z_diff_model": "UNAVAILABLE_NO_VERIFIED_SOLVER_OR_LOOKUP_TABLE",
+        "violations": violations,
+        "gap_bounds_mm": [gap_min, gap_max],
+    }
+    if violations:
+        status, reason = "FAIL", "+".join(violations)
+    elif blocked_dep is not None:
+        status = "BLOCKED"
+        reason = f"DEPENDENCY:{blocked_dep}:{dep_statuses.get(blocked_dep) or 'NOT_EVALUATED'}"
+    else:
+        status, reason = "BLOCKED", "Z_DIFF_MODEL_UNAVAILABLE"
+
+    thresholds: list[dict[str, Any]] = [
+        _threshold_record(limit="max_skew_mm", observed=skew, value=max_skew, unit="mm", op="<=",
+                          source_id=skew_src, source_entry=skew_entry, passed=skew <= max_skew),
+        _threshold_record(limit="min_coupled_fraction", observed=coupled_fraction, value=min_frac,
+                          unit="fraction", op=">=", source_id=frac_src, source_entry=frac_entry,
+                          passed=coupled_fraction >= min_frac - 1e-12 and matched_total > 1e-9),
+    ]
+    if min_gap is not None:
+        thresholds.insert(1, _threshold_record(
+            limit="gap_min_mm", observed=min_gap, value=gap_min, unit="mm", op=">=",
+            source_id=gmin_src, source_entry=gmin_entry, passed=min_gap >= gap_min - 1e-12,
+        ))
+    else:
+        thresholds.insert(1, _unobserved_threshold(
+            limit="gap_min_mm", value=gap_min, unit="mm", op=">=",
+            source_id=gmin_src, source_entry=gmin_entry,
+            note="no same-layer P/N track pair", passed=None,
+        ))
+    if max_coupled_gap is not None:
+        thresholds.insert(2, _threshold_record(
+            limit="gap_max_mm", observed=max_coupled_gap, value=gap_max, unit="mm", op="<=",
+            source_id=gmax_src, source_entry=gmax_entry, passed=max_coupled_gap <= gap_max + 1e-12,
+        ))
+    else:
+        thresholds.insert(2, _unobserved_threshold(
+            limit="gap_max_mm", value=gap_max, unit="mm", op="<=",
+            source_id=gmax_src, source_entry=gmax_entry,
+            note="no same-layer parallel P/N pair within the coupling gap window", passed=None,
+        ))
+    thresholds.append(_unobserved_threshold(
+        limit="z_diff_target_ohm", value=z_target, unit="ohm", op="<=",
+        source_id=zt_src, source_entry=zt_entry,
+        note="Z_DIFF_MODEL_UNAVAILABLE: no verified 2D solver or locked lookup table; no reading fabricated",
+        passed=None,
+    ))
+    thresholds.append(_unobserved_threshold(
+        limit="z_diff_tol_pct", value=z_tol, unit="pct", op="<=",
+        source_id=ztol_src, source_entry=ztol_entry,
+        note="Z_DIFF_MODEL_UNAVAILABLE: no verified 2D solver or locked lookup table; no reading fabricated",
+        passed=None,
+    ))
+
+    metrics = {
+        "skew_mm": skew,
+        "p_length_mm": len_p,
+        "n_length_mm": len_n,
+        "min_gap_mm": min_gap,
+        "min_coupled_gap_mm": min_coupled_gap,
+        "max_coupled_gap_mm": max_coupled_gap,
+        "matched_length_mm": matched_total,
+        "coupled_fraction": coupled_fraction,
+        "p_via_count": leg_p["via_count"],
+        "n_via_count": leg_n["via_count"],
+        "violations": violations,
+        "p": net_p,
+        "n": net_n,
+    }
+    location = {
+        "p": net_p, "n": net_n,
+        "pins": {"p_from": p_from, "p_to": p_to, "n_from": n_from, "n_to": n_to},
+        "legs": {"p": leg_p, "n": leg_n},
+        "min_gap_pair": min_gap_pair,
+        "coupled_pairs": matched_pairs,
+        "dependency_statuses": dep_statuses,
+    }
+    return _implemented_result("D1", "differential_pair", bundle, status=status, metrics=metrics,
+                               reason=reason, thresholds=thresholds, location=location,
+                               source_grade=rule_grade, detail=detail)
+
+
+
 def _evaluate_implemented_rule(geom: dict[str, Any], bundle: dict[str, Any], rule_id: str,
-                               rule: dict[str, Any], rule_grade: str) -> dict[str, Any]:
+                               rule: dict[str, Any], rule_grade: str,
+                               prior_results: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     kind = rule.get("kind")
     if kind not in IMPLEMENTED_KINDS:
         raise SpecGap(f"UNSUPPORTED_KIND:{kind}")
@@ -925,30 +1870,52 @@ def _evaluate_implemented_rule(geom: dict[str, Any], bundle: dict[str, Any], rul
     sources = (bundle.get("sources") or {}).get("entries")
     if not isinstance(sources, dict) or not sources:
         raise SpecGap("SPEC_MISSING_SOURCES")
-    net, source_pin, load_pin = _require_selector(rule)
-    if source_pin == load_pin:
-        raise SpecGap(f"SOURCE_LOAD_SAME_PIN:{source_pin}")
     # Validate required limits early so missing spec never depends on geometry.
     if kind == "ampacity":
         _require_limit(rule, sources, "max_rise_c")
     elif kind == "power_branch":
         _require_limit(rule, sources, "max_drop_mv")
         _require_limit(rule, sources, "max_path_mm")
+    elif kind == "decoupling_loop":
+        _require_limit(rule, sources, "max_loop_mm")
+        _require_limit(rule, sources, "max_vias")
+    elif kind == "return_reference":
+        _require_limit(rule, sources, "max_void_mm")
+        _require_limit(rule, sources, "max_stitch_mm")
+    elif kind == "differential_pair":
+        for lname in ("max_skew_mm", "gap_min_mm", "gap_max_mm", "min_coupled_fraction",
+                      "z_diff_target_ohm", "z_diff_tol_pct"):
+            _require_limit(rule, sources, lname)
+    elif kind == "sensitive_exposure":
+        _require_limit(rule, sources, "near_mm")
+        _require_limit(rule, sources, "max_exposed_mm")
 
     if not isinstance(geom, dict) or geom.get("load_ok") is False:
         raise SpecGap("BOARD_GEOMETRY_UNAVAILABLE")
-    if net not in _board_net_names(geom):
-        raise SpecGap(f"DECLARED_NET_ABSENT:{net}")
     stack = _stackup_model(physical)
-    op = _operating_point(physical)
-    source_pad = _resolve_pin(geom, net, source_pin, "source")
-    load_pad = _resolve_pin(geom, net, load_pin, "load")
-    if source_pad is load_pad:
-        raise SpecGap(f"SOURCE_LOAD_SAME_PAD:{source_pin}")
-    path = _build_copper_graph(geom, net, source_pad, load_pad, stack)
-    if kind == "ampacity":
-        return _eval_ampacity(geom, bundle, rule, net, source_pin, load_pin, path, stack, op, sources, rule_grade)
-    return _eval_power_branch(geom, bundle, rule, net, source_pin, load_pin, path, stack, op, sources, rule_grade)
+
+    if kind in ("ampacity", "power_branch"):
+        net, source_pin, load_pin = _require_selector(rule)
+        if source_pin == load_pin:
+            raise SpecGap(f"SOURCE_LOAD_SAME_PIN:{source_pin}")
+        if net not in _board_net_names(geom):
+            raise SpecGap(f"DECLARED_NET_ABSENT:{net}")
+        op = _operating_point(physical)
+        source_pad = _resolve_pin(geom, net, source_pin, "source")
+        load_pad = _resolve_pin(geom, net, load_pin, "load")
+        if source_pad is load_pad:
+            raise SpecGap(f"SOURCE_LOAD_SAME_PAD:{source_pin}")
+        path = _build_copper_graph(geom, net, source_pad, load_pad, stack)
+        if kind == "ampacity":
+            return _eval_ampacity(geom, bundle, rule, net, source_pin, load_pin, path, stack, op, sources, rule_grade)
+        return _eval_power_branch(geom, bundle, rule, net, source_pin, load_pin, path, stack, op, sources, rule_grade)
+    if kind == "decoupling_loop":
+        return _eval_decoupling_loop(geom, bundle, rule, stack, sources, rule_grade)
+    if kind == "return_reference":
+        return _eval_return_reference(geom, bundle, rule, stack, sources, rule_grade)
+    if kind == "sensitive_exposure":
+        return _eval_sensitive_exposure(geom, bundle, rule, stack, sources, rule_grade)
+    return _eval_differential_pair(geom, bundle, rule, stack, sources, rule_grade, prior_results)
 
 
 def _blocked_result(rule_id: str, kind: str | None, grade: str, reason: str,
@@ -983,6 +1950,7 @@ def evaluate_s2(geom: dict[str, Any], bundle: dict[str, Any],
     sources = ((bundle.get("sources") or {}).get("entries")) or {}
     rules_doc = (bundle.get("rules") or {}).get("rules") or {}
     out: list[dict[str, Any]] = []
+    result_map: dict[str, dict[str, Any]] = {}
     for rid in compiled["required_rules"]:
         rule = rules_doc.get(rid)
         if not isinstance(rule, dict):
@@ -1021,9 +1989,9 @@ def evaluate_s2(geom: dict[str, Any], bundle: dict[str, Any],
             ))
             continue
 
-        def _run(r=rule, k=kind, g=grade) -> dict[str, Any]:
+        def _run(r=rule, k=kind, g=grade, prior=dict(result_map)) -> dict[str, Any]:
             try:
-                return _evaluate_implemented_rule(geom, bundle, rid, r, g)
+                return _evaluate_implemented_rule(geom, bundle, rid, r, g, prior)
             except SpecGap as gap:
                 return _blocked_result(rid, k, g, gap.reason, gap.detail, bundle=bundle)
 
@@ -1036,6 +2004,7 @@ def evaluate_s2(geom: dict[str, Any], bundle: dict[str, Any],
         res.setdefault("method", IMPLEMENTED_KINDS.get(kind))
         if grade == "INFERRED":
             res["gate_eligible"] = False
+        result_map[rid] = res
         out.append(res)
     return out
 
@@ -1053,7 +2022,11 @@ def summarize_rules(rules: list[dict[str, Any]], *, required_ids: list[str] | No
             implemented += 1
         if r["status"] in {"PASS", "FAIL"}:
             evaluated += 1
-        elif r.get("implementation") == "IMPLEMENTED" and str(r.get("reason") or "").startswith(("PIN_", "SPEC_", "DECLARED_NET", "NO_COPPER", "SOURCE_LOAD", "MISSING_", "INVALID_", "VIA_", "ARC_", "TRACK_", "NO_TRACK")):
+        elif r.get("implementation") == "IMPLEMENTED" and str(r.get("reason") or "").startswith((
+            "PIN_", "SPEC_", "DECLARED_NET", "NO_COPPER", "SOURCE_LOAD", "MISSING_", "INVALID_",
+            "VIA_", "ARC_", "TRACK_", "NO_TRACK", "NO_REFERENCE", "NO_AGGRESSOR", "VDD_GND",
+            "SAME_NET", "DEPENDENCY", "Z_DIFF", "SINGLE_ENDED", "REFERENCE_",
+        )):
             blocked_selector += 1
         kind = r.get("kind") or "unknown"
         slot = by_kind.setdefault(kind, {

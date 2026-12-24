@@ -84,36 +84,35 @@ class ShadowLeaderboardTests(unittest.TestCase):
         self.assertEqual(data["use"], "SHADOW")
         self.assertEqual(data["qualification"], "APPROXIMATE")
         self.assertEqual(data["judge_revision"], JUDGE_V04_VERSION)
-        self.assertEqual(data["s2_verifier_revision"], "s2-verifier-v0.4.0")
+        self.assertEqual(data["s2_verifier_revision"], "s2-verifier-v0.4.1")
         summary = data["summary"]
         self.assertEqual(summary["n_tasks"], 9)
-        self.assertEqual(summary["threshold_total"], 51)
-        self.assertEqual(summary["threshold_grade_counts"]["INFERRED"], 51)
+        self.assertEqual(summary["threshold_total"], 77)
+        self.assertEqual(summary["threshold_grade_counts"]["INFERRED"], 77)
         self.assertEqual(summary["inferred_threshold_share_weighted"], 1.0)
-        # A1/P1 are implemented and evaluated: 8 A1 + 8 P1 = 16 evaluated rules.
-        # pressure-control U5.2 is ambiguous on the routed board -> fail-closed BLOCKED.
-        self.assertEqual(summary["s2_evaluated"], 16)
+        # All six kinds are implemented and evaluated; 29 of 41 rules produce PASS/FAIL.
+        self.assertEqual(summary["s2_evaluated"], 29)
         self.assertEqual(summary["rule_status_counts"], {
-            "PASS": 10, "FAIL": 6, "BLOCKED": 12, "EVALUATOR_ERROR": 0,
+            "PASS": 14, "FAIL": 15, "BLOCKED": 12, "EVALUATOR_ERROR": 0,
         })
         self.assertFalse(summary["all_inferred_gate_eligible"])
-        self.assertEqual(summary["s2_coverage"], {"num": 16, "den": 28})
-        self.assertEqual(summary["verifier_implemented_rules"], 18)
-        self.assertEqual(summary["verifier_pending_rules"], 10)
-        self.assertEqual(summary["verifier_selector_blocked_rules"], 2)
-        self.assertEqual(summary["verifier_implementation_coverage"], {"num": 18, "den": 28})
+        self.assertEqual(summary["s2_coverage"], {"num": 29, "den": 41})
+        self.assertEqual(summary["verifier_implemented_rules"], 41)
+        self.assertEqual(summary["verifier_pending_rules"], 0)
+        self.assertEqual(summary["verifier_selector_blocked_rules"], 12)
+        self.assertEqual(summary["verifier_implementation_coverage"], {"num": 41, "den": 41})
         classes = {c["code"]: c for c in summary["rule_classes"]}
         self.assertEqual(set(classes), {"A1", "C1", "R1", "D1", "X1", "P1"})
-        for code in ("A1", "P1"):
+        expected_totals = {"A1": 9, "C1": 4, "R1": 9, "D1": 1, "X1": 9, "P1": 9}
+        for code, total in expected_totals.items():
             self.assertEqual(classes[code]["implementation"], "IMPLEMENTED")
             self.assertTrue(classes[code]["implemented"])
-            self.assertEqual(classes[code]["rules_total"], 9)
-        for code in ("C1", "R1", "D1", "X1"):
-            self.assertEqual(classes[code]["implementation"], "PENDING")
-            self.assertFalse(classes[code]["implemented"])
+            self.assertTrue(classes[code]["trial_run"])
+            self.assertEqual(classes[code]["status_label"], "TRIAL_RUN")
+            self.assertEqual(classes[code]["rules_total"], total)
 
         seen_fail = set()
-        seen_pending = set()
+        seen_blocked_prefixes = set()
         for row in data["tasks"]:
             link = row["link"]
             for key in ("cohort", "task_id", "revision", "input_sha256", "judge_revision", "spec_sha256"):
@@ -130,39 +129,44 @@ class ShadowLeaderboardTests(unittest.TestCase):
             self.assertEqual(report["coverage_num"], sum(1 for r in report["rules"] if r["status"] in {"PASS", "FAIL"}))
             for r in report["rules"]:
                 self.assertFalse(r["gate_eligible"])
-                if r["implementation"] == "PENDING":
-                    seen_pending.add(r["kind"])
-                    self.assertEqual(r["status"], "BLOCKED")
-                    self.assertTrue(r["reason"].startswith("S2_VERIFIER_NOT_IMPLEMENTED:"))
+                self.assertEqual(r["implementation"], "IMPLEMENTED")
+                self.assertEqual(r["source_grade"], "INFERRED")
+                self.assertEqual(r["use"], "SHADOW")
+                if r["status"] in {"PASS", "FAIL"}:
+                    self.assertTrue(r["metrics"])
+                    self.assertTrue(r["thresholds"])
+                    self.assertTrue(r["location"])
+                    self.assertEqual(r["thresholds"][0]["source_grade"], "INFERRED")
+                    self.assertFalse(r["thresholds"][0]["gate_eligible"])
+                    for th in r["thresholds"]:
+                        self.assertIn("observed", th)
+                        self.assertIn("value", th)
+                        self.assertIn("source", th)
+                        self.assertIn("source_entry", th)
+                elif r["status"] == "BLOCKED":
+                    prefix = r["reason"].split(":", 1)[0]
+                    seen_blocked_prefixes.add(prefix)
+                    self.assertIn(prefix, {
+                        "PIN_AMBIGUOUS", "NO_REFERENCE_COPPER_FILL", "NO_TRACKS_ON_NET",
+                    })
                     self.assertIsNone(r["metrics"])
-                    self.assertEqual(r["thresholds"], [])
-                    self.assertIsNone(r["location"])
-                else:
-                    self.assertEqual(r["implementation"], "IMPLEMENTED")
-                    self.assertEqual(r["source_grade"], "INFERRED")
-                    self.assertEqual(r["use"], "SHADOW")
-                    if r["status"] in {"PASS", "FAIL"}:
-                        self.assertTrue(r["metrics"])
-                        self.assertTrue(r["thresholds"])
-                        self.assertTrue(r["location"])
-                        self.assertEqual(r["thresholds"][0]["source_grade"], "INFERRED")
-                        self.assertFalse(r["thresholds"][0]["gate_eligible"])
-                        for th in r["thresholds"]:
-                            self.assertIn("observed", th)
-                            self.assertIn("value", th)
-                            self.assertIn("source", th)
-                            self.assertIn("source_entry", th)
-                    elif r["status"] == "BLOCKED":
-                        self.assertTrue(r["reason"].startswith("PIN_AMBIGUOUS:"))
+                    if prefix == "PIN_AMBIGUOUS":
                         self.assertEqual(r["detail"].get("matches"), 2)
-                        self.assertIsNone(r["metrics"])
-                    if r["status"] == "FAIL":
-                        seen_fail.add((row["task_id"], r["id"]))
+                if r["status"] == "FAIL":
+                    seen_fail.add((row["task_id"], r["id"]))
         self.assertEqual(seen_fail, {
-            ("vpp-maker", "P1"), ("sop-flash", "P1"), ("pico-rgb", "P1"),
-            ("uni-s3", "P1"), ("power-mon", "P1"), ("drum-io", "P1"),
+            ("solar-sensor", "C1"),
+            ("vpp-maker", "P1"), ("vpp-maker", "X1"),
+            ("sop-flash", "P1"),
+            ("pico-rgb", "P1"),
+            ("uni-s3", "P1"), ("uni-s3", "D1"), ("uni-s3", "C1"), ("uni-s3", "X1"),
+            ("power-mon", "P1"),
+            ("drum-io", "P1"), ("drum-io", "C1"), ("drum-io", "X1"),
+            ("pressure-control", "C1"), ("pressure-control", "X1"),
         })
-        self.assertEqual(seen_pending, {"return_reference", "differential_pair"})
+        self.assertEqual(seen_blocked_prefixes, {
+            "PIN_AMBIGUOUS", "NO_REFERENCE_COPPER_FILL", "NO_TRACKS_ON_NET",
+        })
 
     def test_pressure_control_is_fail_closed_not_fabricated(self) -> None:
         data = json.loads(SHADOW.read_text(encoding="utf-8"))
@@ -172,7 +176,11 @@ class ShadowLeaderboardTests(unittest.TestCase):
                 self.assertEqual(r["status"], "BLOCKED")
                 self.assertEqual(r["reason"], "PIN_AMBIGUOUS:load:U5.2:2")
                 self.assertIsNone(r["metrics"])
-                self.assertEqual(row["verifier_summary"]["blocked_by_spec_or_geometry"], 2)
+            if r["id"] == "R1":
+                self.assertEqual(r["status"], "BLOCKED")
+                self.assertTrue(r["reason"].startswith("NO_REFERENCE_COPPER_FILL:"))
+                self.assertIsNone(r["metrics"])
+        self.assertEqual(row["verifier_summary"]["blocked_by_spec_or_geometry"], 3)
 
 
 class ContinuousMetricsTests(unittest.TestCase):
@@ -242,7 +250,7 @@ class ShadowPageTests(unittest.TestCase):
         self.assertIn("APPROXIMATE", text)
         self.assertIn("SHADOW", text)
         self.assertNotIn("leaderboard.html", text)
-        for token in ("A1", "C1", "R1", "D1", "X1", "P1", "已实现", "待实现", "硬门禁"):
+        for token in ("A1", "C1", "R1", "D1", "X1", "P1", "已实现", "待实现", "试运行", "硬门禁"):
             self.assertIn(token, text)
 
 

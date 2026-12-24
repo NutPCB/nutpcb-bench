@@ -1,6 +1,6 @@
 {
   "schema": "nutpcb.compiled-contract/1",
-  "spec_sha256": "43f9c65ff74f7118558da71dd8ce39e37c5df45c638606c61c1be39a4ede3f6c",
+  "spec_sha256": "c5cde44aeabb9ac20fa1c863867ce4e6c8e7822f3856004795d722a59dc69d5b",
   "task": "temperature-display",
   "revision": 1,
   "scenario": "shadow-nominal-v1",
@@ -10,7 +10,8 @@
   "required_rules": [
     "A1",
     "P1",
-    "R1"
+    "R1",
+    "X1"
   ],
   "threshold_index": [
     {
@@ -57,24 +58,44 @@
       "unit": "max_stitch_mm",
       "source": "LIM_R1",
       "grade": "INFERRED"
+    },
+    {
+      "pointer": "/rules/X1/limits/near_mm",
+      "rule": "X1",
+      "limit": "near_mm",
+      "value": 0.4,
+      "unit": "near_mm",
+      "source": "LIM_X1",
+      "grade": "INFERRED"
+    },
+    {
+      "pointer": "/rules/X1/limits/max_exposed_mm",
+      "rule": "X1",
+      "limit": "max_exposed_mm",
+      "value": 2.0,
+      "unit": "max_exposed_mm",
+      "source": "LIM_X1",
+      "grade": "INFERRED"
     }
   ],
-  "threshold_count": 5,
+  "threshold_count": 7,
   "threshold_grade_counts": {
     "MANUAL": 0,
     "PROCESS": 0,
-    "INFERRED": 5
+    "INFERRED": 7
   },
   "inferred_threshold_share": 1.0,
   "inferred_rules": [
     "A1",
     "P1",
-    "R1"
+    "R1",
+    "X1"
   ],
   "referenced_inferred_sources": [
     "LIM_A1",
     "LIM_P1",
     "LIM_R1",
+    "LIM_X1",
     "OP",
     "ST"
   ],

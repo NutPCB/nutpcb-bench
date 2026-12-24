@@ -38,6 +38,18 @@
       "revision": "shadow-nominal-v1",
       "locator": "vpp-maker/shadow-nominal-v1/R1",
       "reason": "Uncalibrated SHADOW bounds (max_void_mm=0.2, max_stitch_mm=1.0), not a project requirement."
+    },
+    "LIM_C1": {
+      "grade": "INFERRED",
+      "revision": "shadow-nominal-v1",
+      "locator": "vpp-maker/shadow-nominal-v1/C1",
+      "reason": "Uncalibrated SHADOW bounds (max_loop_mm=6, max_vias=2) for the copper-path decoupling loop proxy; not a datasheet value."
+    },
+    "LIM_X1": {
+      "grade": "INFERRED",
+      "revision": "shadow-nominal-v1",
+      "locator": "vpp-maker/shadow-nominal-v1/X1",
+      "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
     }
   }
 }

@@ -55,6 +55,26 @@
           "source": "LIM_R1"
         }
       }
+    },
+    "X1": {
+      "kind": "sensitive_exposure",
+      "selector": {
+        "victim": "VPP_SW",
+        "aggressors": [
+          "VOUT"
+        ]
+      },
+      "depends_on": [],
+      "limits": {
+        "near_mm": {
+          "value": 0.4,
+          "source": "LIM_X1"
+        },
+        "max_exposed_mm": {
+          "value": 2.0,
+          "source": "LIM_X1"
+        }
+      }
     }
   }
 }
