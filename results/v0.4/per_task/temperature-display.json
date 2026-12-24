@@ -1,0 +1,172 @@
+{
+ "id": "temperature-display",
+ "router": "2.6.0",
+ "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+ "judge_version": "electrical-judge-v0.4.0",
+ "initial_opens": 16,
+ "status": "OK",
+ "route_seconds": 3.305,
+ "opens": 0,
+ "raw_drc": true,
+ "hard": true,
+ "length_mm": 222.059,
+ "vias": 0,
+ "track_angle_craft": {
+  "policy": "track-angle-craft-v1",
+  "hard_gate": false,
+  "threshold_deg": 135.0,
+  "normal": {
+   "severity": "soft",
+   "penalty_points": 2
+  },
+  "high_speed_or_diff": {
+   "severity": "hard",
+   "penalty_points": 10
+  },
+  "score_formula": "max(0, 100 - (2 * soft_violations + 10 * hard_violations))",
+  "total_violations": 9,
+  "by_severity": {
+   "soft": 9,
+   "hard": 0
+  },
+  "by_net": {
+   "/+3.3V": 4,
+   "/D1": 1,
+   "/D2": 1,
+   "/GND": 2,
+   "/RX": 1
+  },
+  "by_layer": {
+   "B.Cu": 5,
+   "F.Cu": 4
+  },
+  "soft_deduction_points": 18,
+  "hard_deduction_points": 0,
+  "deduction_points": 18,
+  "score_100": 82,
+  "violations": [
+   {
+    "angle_deg": 90.0,
+    "net": "/+3.3V",
+    "layer": "B.Cu",
+    "location_mm": [
+     141.367,
+     109.03
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/+3.3V",
+    "layer": "B.Cu",
+    "location_mm": [
+     146.633,
+     109.03
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/+3.3V",
+    "layer": "F.Cu",
+    "location_mm": [
+     136.287,
+     81.09
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/+3.3V",
+    "layer": "F.Cu",
+    "location_mm": [
+     150.35,
+     105.127
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/D1",
+    "layer": "F.Cu",
+    "location_mm": [
+     127.49,
+     92.427
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/D2",
+    "layer": "F.Cu",
+    "location_mm": [
+     127.49,
+     94.967
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     138.827,
+     81.09
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     144.093,
+     81.09
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/RX",
+    "layer": "B.Cu",
+    "location_mm": [
+     127.49,
+     87.533
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   }
+  ]
+ },
+ "l1": "PASS",
+ "l2": "PASS",
+ "routed_sha256": "1bca4edb5e20d535364f88ae3866572a55c71d1641f5007ecc4ce11af2599310",
+ "drc_errors": 0,
+ "failures": []
+}

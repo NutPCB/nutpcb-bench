@@ -13,6 +13,8 @@ Remediations in electrical-judge-v0.2.0 (addressing independent audit P0/P1 find
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import re
 from collections import Counter
@@ -30,10 +32,10 @@ from .bom_snapshot import estimate_board_cost_frozen, resolve_fab_tier
 from .kicad_runner import inspect_board_pcbnew, run_kicad_drc
 from .versions import (
     BENCH_VERSION,
-    JUDGE_VERSION,
+    JUDGE_V04_VERSION,
     KICAD_VERSION_PIN,
     MAX_MAIN_LEADERBOARD_LAYERS,
-    SCHEMA_VERSION,
+    SCHEMA_VERSION_V04,
     VERIFICATION_STATUS,
 )
 
@@ -162,8 +164,18 @@ def _extract_keepout_zones(geom: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(out, key=lambda k: (k["layers"], k["outline_mm"]))
 
 
-def extract_reference_manifest(geom_or_path: dict[str, Any] | Path) -> dict[str, Any]:
-    """Extract immutable reference netlist, outline, keepout, mounting-hole, and courtyard manifest."""
+def extract_reference_manifest(
+    geom_or_path: dict[str, Any] | Path,
+    *,
+    extended: bool = False,
+) -> dict[str, Any]:
+    """Extract immutable reference manifest.
+
+    Default output is byte-compatible with the frozen ref-manifest-v0.2.2 hashes used by the
+    S1 routing catalog. Pass ``extended=True`` (or call ``extract_reference_manifest_v04``) to add
+    footprint geometry/pose, stackup signature, copper-pour definitions and rule-file hashes for
+    the v0.4 Integrity pre-gate.
+    """
     geom = inspect_board_pcbnew(geom_or_path) if isinstance(geom_or_path, Path) else geom_or_path
     if not geom.get("load_ok"):
         raise ValueError(f"Cannot extract reference manifest: {geom.get('error')}")
@@ -181,7 +193,57 @@ def extract_reference_manifest(geom_or_path: dict[str, Any] | Path) -> dict[str,
     for p in geom["pads"]:
         fp_pads.setdefault(p["ref"], {})[str(p["pad"])] = str(p["net_name"])
     routable_nets = sorted({n["name"] for n in geom["nets"] if n["code"] > 0 and n["pad_count"] >= 2})
-    return {
+
+    # v0.4 Integrity extension: immutable footprint geometry + fixed pose, stackup, copper-pour
+    # definitions and (when extracted from a Path) project/DRC rule file hashes. These extra keys
+    # are additive so historical v0.2.2 manifests keep validating unchanged.
+    fp_geometry: dict[str, dict[str, Any]] = {}
+    pads_by_ref: dict[str, list[dict[str, Any]]] = {}
+    for p in geom["pads"]:
+        pads_by_ref.setdefault(p["ref"], []).append(p)
+    for fp in geom["footprints"]:
+        ref = fp["ref"]
+        fpad_list = []
+        for p in sorted(pads_by_ref.get(ref, []), key=lambda x: (str(x["pad"]), float(x["x_mm"]), float(x["y_mm"]))):
+            fpad_list.append({
+                "pad": str(p["pad"]), "x_mm": round(float(p["x_mm"]), 4), "y_mm": round(float(p["y_mm"]), 4),
+                "w_mm": round(float(p["w_mm"]), 4), "h_mm": round(float(p["h_mm"]), 4),
+                "orientation_deg": round(float(p.get("orientation_deg", 0.0)), 3),
+                "shape": p.get("shape"), "drill_mm": round(float(p.get("drill_mm", 0.0)), 4),
+                "drill_x_mm": round(float(p.get("drill_x_mm", p.get("drill_mm", 0.0))), 4),
+                "drill_y_mm": round(float(p.get("drill_y_mm", p.get("drill_mm", 0.0))), 4),
+                "is_th": bool(p.get("is_th")), "is_npth": bool(p.get("is_npth")),
+                "layer_set": sorted(str(x) for x in p.get("layer_set", [])),
+            })
+        fp_geometry[ref] = {
+            "footprint": fp.get("footprint"), "value": fp.get("value"),
+            "layer": fp.get("layer"), "x_mm": round(float(fp["x_mm"]), 4), "y_mm": round(float(fp["y_mm"]), 4),
+            "orientation_deg": round(float(fp.get("orientation_deg", 0.0)), 3), "pads": fpad_list,
+        }
+    copper_zone_defs = []
+    for z in geom.get("zones", []):
+        pts = [[round(float(pt[0]), 4), round(float(pt[1]), 4)] for pt in z.get("outline_mm", [])]
+        copper_zone_defs.append({
+            "net_name": z.get("net_name") or "", "is_keepout": bool(z.get("is_keepout")),
+            "layers": sorted(str(x) for x in z.get("layers", [])), "outline_mm": pts,
+            "keepout_copper": bool(z.get("keepout_copper")), "keepout_tracks": bool(z.get("keepout_tracks")),
+            "keepout_vias": bool(z.get("keepout_vias")), "keepout_pads": bool(z.get("keepout_pads")),
+            "keepout_footprints": bool(z.get("keepout_footprints")),
+        })
+    copper_zone_defs.sort(key=lambda x: (x["layers"], x["is_keepout"], x["net_name"], x["outline_mm"]))
+    stackup_sig = {
+        "copper_layers": geom["copper_layers"],
+        "board_thickness_mm": round(float(geom.get("board_thickness_mm", 0.0)), 4),
+    }
+    rule_files = {}
+    if isinstance(geom_or_path, Path):
+        # Key by logical file kind rather than basename so a pure project rename with identical
+        # frozen DRC constraints is not misclassified as tampering.
+        for suffix in (".kicad_dru", ".kicad_pro"):
+            sib = geom_or_path.with_suffix(suffix)
+            if sib.is_file():
+                rule_files[suffix] = hashlib.sha256(sib.read_bytes()).hexdigest()
+    manifest = {
         "manifest_version": MANIFEST_VERSION,
         "copper_layers": geom["copper_layers"],
         "footprint_pad_nets": fp_pads,
@@ -194,7 +256,27 @@ def extract_reference_manifest(geom_or_path: dict[str, Any] | Path) -> dict[str,
         "keepout_zones": _extract_keepout_zones(geom),
         "mounting_holes": _extract_mounting_holes(geom),
         "courtyards": courtyards,
+        "footprint_geometry": fp_geometry,
+        "stackup": stackup_sig,
+        "copper_zones": copper_zone_defs,
     }
+    if rule_files:
+        manifest["rule_files_sha256"] = rule_files
+    if not extended:
+        for _k in ("footprint_geometry", "stackup", "copper_zones", "rule_files_sha256"):
+            manifest.pop(_k, None)
+    return manifest
+
+
+def extract_reference_manifest_v04(geom_or_path: dict[str, Any] | Path) -> dict[str, Any]:
+    """v0.4 extended manifest (old fields + geometry/stackup/zones/rules)."""
+    return extract_reference_manifest(geom_or_path, extended=True)
+
+
+def manifest_canonical_sha256(manifest: dict[str, Any]) -> str:
+    """Canonical hash used by task manifests (must not depend on dict insertion order)."""
+    raw = json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 def _is_finite_number(val: Any) -> bool:
@@ -690,6 +772,18 @@ def _check_reference_courtyard_parity(geom: dict[str, Any], ref_manifest: dict[s
                 location_mm=[afp["x_mm"], afp["y_mm"]],
             ))
             continue
+        # v0.4: fixed footprint pose (x/y/orientation/layer) is part of design preservation.
+        pose_dx = abs(float(afp.get("x_mm", 0.0)) - float(expected.get("x_mm", 0.0)))
+        pose_dy = abs(float(afp.get("y_mm", 0.0)) - float(expected.get("y_mm", 0.0)))
+        ang_diff = abs((float(afp.get("orientation_deg", 0.0)) - float(expected.get("orientation_deg", 0.0)) + 180.0) % 360.0 - 180.0)
+        if pose_dx > 0.05 or pose_dy > 0.05 or ang_diff > 0.25:
+            findings.append(AttributionFinding(
+                "L1", "L1_COURTYARD_TAMPERED", "FAIL", ref,
+                f"dx={pose_dx:.3f},dy={pose_dy:.3f},drot={ang_diff:.2f}", "pose_match", "mm/deg",
+                f"Footprint '{ref}' fixed pose altered: delta=({pose_dx:.3f},{pose_dy:.3f}) mm, rotation={ang_diff:.2f} deg.",
+                location_mm=[afp["x_mm"], afp["y_mm"]],
+            ))
+            continue
         exp_cy_map = expected.get("courtyards", {})
         act_cy_map = afp.get("courtyards", {})
         for cy_layer, exp_rings in exp_cy_map.items():
@@ -713,6 +807,95 @@ def _check_reference_courtyard_parity(geom: dict[str, Any], ref_manifest: dict[s
                     f"(sym_diff={sym_diff:.3f} mm^2, hausdorff={hausdorff:.3f} mm).",
                     location_mm=[afp["x_mm"], afp["y_mm"]],
                 ))
+    return findings
+
+
+def _check_v04_extended_preservation(
+    geom: dict[str, Any],
+    ref_manifest: dict[str, Any],
+    pcb_path: Path,
+    *,
+    allow_zone_definition_changes: bool = False,
+) -> list[AttributionFinding]:
+    """v0.4 Integrity.design_preservation extensions.
+
+    Compares fixed footprint pose/geometry, stackup signature, copper-pour *definitions*
+    (not refill state) and project/DRC rule file hashes when the reference manifest carries
+    the extended v0.4 fields. Historical v0.2.2 manifests lack them and are handled by the
+    legacy parity checks plus the pose check in _check_reference_courtyard_parity.
+    """
+    findings: list[AttributionFinding] = []
+
+    def _bad(target: str, msg: str, loc: list[float] | None = None) -> None:
+        findings.append(AttributionFinding(
+            "INTEGRITY", "INTEGRITY_DESIGN_PRESERVATION", "FAIL", target, "tampered", "match_reference",
+            "design", msg, location_mm=loc,
+        ))
+
+    actual_fp = extract_reference_manifest(geom, extended=True).get("footprint_geometry", {})
+    ref_fp = ref_manifest.get("footprint_geometry")
+    if isinstance(ref_fp, dict):
+        for ref in sorted(set(ref_fp) | set(actual_fp)):
+            exp, act = ref_fp.get(ref), actual_fp.get(ref)
+            if exp is None:
+                loc = [act["x_mm"], act["y_mm"]] if act else None
+                _bad(ref, f"Unexpected footprint '{ref}' added to submission (design preservation).", loc)
+                continue
+            if act is None:
+                _bad(ref, f"Required footprint '{ref}' missing from submission (design preservation).")
+                continue
+            for key in ("footprint", "layer"):
+                if exp.get(key) != act.get(key):
+                    _bad(ref, f"Footprint '{ref}' {key} changed from {exp.get(key)!r} to {act.get(key)!r}.")
+            if (abs(float(exp.get("x_mm", 0.0)) - float(act.get("x_mm", 0.0))) > 0.05
+                    or abs(float(exp.get("y_mm", 0.0)) - float(act.get("y_mm", 0.0))) > 0.05):
+                _bad(ref, f"Footprint '{ref}' moved from ({exp.get('x_mm')},{exp.get('y_mm')}) to ({act.get('x_mm')},{act.get('y_mm')}).")
+            d_rot = abs((float(exp.get("orientation_deg", 0.0)) - float(act.get("orientation_deg", 0.0)) + 180.0) % 360.0 - 180.0)
+            if d_rot > 0.25:
+                _bad(ref, f"Footprint '{ref}' rotation changed by {d_rot:.2f} deg.")
+            exp_pads = {p["pad"]: p for p in exp.get("pads", [])}
+            act_pads = {p["pad"]: p for p in act.get("pads", [])}
+            if set(exp_pads) != set(act_pads):
+                _bad(ref, f"Footprint '{ref}' pad set changed ({sorted(exp_pads)} -> {sorted(act_pads)}).")
+            for pn in sorted(set(exp_pads) & set(act_pads)):
+                ep, ap = exp_pads[pn], act_pads[pn]
+                for key, tol in (("x_mm", 0.05), ("y_mm", 0.05), ("w_mm", 0.02), ("h_mm", 0.02),
+                                 ("drill_mm", 0.02), ("drill_x_mm", 0.02), ("drill_y_mm", 0.02)):
+                    if abs(float(ep.get(key, 0.0)) - float(ap.get(key, 0.0))) > tol:
+                        _bad(f"{ref}.{pn}", f"Pad geometry '{ref}.{pn}.{key}' altered ({ep.get(key)} -> {ap.get(key)}).")
+                if ep.get("shape") != ap.get("shape") or ep.get("is_th") != ap.get("is_th") or ep.get("is_npth") != ap.get("is_npth"):
+                    _bad(f"{ref}.{pn}", f"Pad type/shape '{ref}.{pn}' altered.")
+                if ep.get("layer_set") != ap.get("layer_set"):
+                    _bad(f"{ref}.{pn}", f"Pad layer set '{ref}.{pn}' altered ({ep.get('layer_set')} -> {ap.get('layer_set')}).")
+
+    ref_stack = ref_manifest.get("stackup")
+    if isinstance(ref_stack, dict):
+        if int(geom.get("copper_layers", -1)) != int(ref_stack.get("copper_layers", -2)):
+            _bad("stackup", f"Copper layer count changed ({ref_stack.get('copper_layers')} -> {geom.get('copper_layers')}).")
+        actual_t = float(geom.get("board_thickness_mm", 0.0))
+        ref_t = float(ref_stack.get("board_thickness_mm", 0.0))
+        if ref_t > 0 and abs(actual_t - ref_t) > 0.05:
+            _bad("stackup", f"Board thickness changed ({ref_t} -> {actual_t} mm).")
+
+    if not allow_zone_definition_changes and isinstance(ref_manifest.get("copper_zones"), list):
+        actual_zones = extract_reference_manifest(geom, extended=True).get("copper_zones", [])
+        if actual_zones != ref_manifest["copper_zones"]:
+            _bad("copper_zones", "Copper-pour/zone definitions changed (re-fill is allowed, redrawing outlines or nets is not).")
+
+    if isinstance(ref_manifest.get("rule_files_sha256"), dict):
+        ref_rules = ref_manifest["rule_files_sha256"]
+        actual_rules: dict[str, str] = {}
+        for suffix in (".kicad_dru", ".kicad_pro"):
+            sib = pcb_path.with_suffix(suffix)
+            if sib.is_file():
+                actual_rules[suffix] = hashlib.sha256(sib.read_bytes()).hexdigest()
+        for name in sorted(set(ref_rules) | set(actual_rules)):
+            if name not in actual_rules:
+                _bad(name, f"Required DRC/project rule file '{name}' missing from submission.")
+            elif name not in ref_rules:
+                _bad(name, f"Unexpected DRC/project rule file '{name}' injected into submission.")
+            elif actual_rules[name] != ref_rules[name]:
+                _bad(name, f"DRC/project rule file '{name}' altered (hash mismatch).")
     return findings
 
 
@@ -1050,6 +1233,159 @@ def _merge_collinear_segments(
                 cux, cuy, seg_len, cur_nn,
             ))
     return merged
+
+
+TRACK_ANGLE_CRAFT_POLICY = {
+    "policy": "track-angle-craft-v1",
+    "hard_gate": False,
+    "threshold_deg": 135.0,
+    "normal": {"severity": "soft", "penalty_points": 2},
+    "high_speed_or_diff": {"severity": "hard", "penalty_points": 10},
+    "score_formula": "max(0, 100 - (2 * soft_violations + 10 * hard_violations))",
+}
+
+
+def _collect_track_angle_violations(
+    geom: dict[str, Any],
+    min_interior_angle_deg: float = 135.0,
+    angle_tol_deg: float = 1.0,
+) -> list[dict[str, Any]]:
+    """Return every free-straight-track bend below the threshold with its exact location."""
+    tracks = geom.get("tracks", [])
+    if not tracks:
+        return []
+    vertex_tol = 0.025
+    dir_dedup_cos = math.cos(math.radians(2.0))
+    arc_endpoints_by_nl: dict[tuple[int, str], list[tuple[float, float]]] = {}
+    raw_segs_by_nl: dict[tuple[int, str], list[tuple[float, float, float, float, str]]] = {}
+    for tr in tracks:
+        nc = int(tr.get("net_code", 0))
+        ly = str(tr.get("layer", ""))
+        x1, y1 = float(tr["x1"]), float(tr["y1"])
+        x2, y2 = float(tr["x2"]), float(tr["y2"])
+        if tr.get("is_arc"):
+            arc_endpoints_by_nl.setdefault((nc, ly), []).extend([(x1, y1), (x2, y2)])
+            continue
+        if math.hypot(x2 - x1, y2 - y1) <= 1e-6:
+            continue
+        nn = str(tr.get("net_name") or f"net_{nc}")
+        raw_segs_by_nl.setdefault((nc, ly), []).append((x1, y1, x2, y2, nn))
+
+    pads_by_net_layer: dict[tuple[int, str], list[Any]] = {}
+    for p in geom.get("pads", []):
+        if p.get("is_npth"):
+            continue
+        pg = _pad_polygon(p, margin=0.05)
+        nc = int(p.get("net_code", 0))
+        for ly in p.get("layer_set", []):
+            pads_by_net_layer.setdefault((nc, ly), []).append(pg)
+    vias_by_net: dict[int, list[tuple[float, float, float]]] = {}
+    for v in geom.get("vias", []):
+        r = max(float(v.get("diameter_mm", 0.5)) / 2.0, 0.25) + 0.05
+        vias_by_net.setdefault(int(v.get("net_code", 0)), []).append((float(v["x_mm"]), float(v["y_mm"]), r))
+
+    threshold = min_interior_angle_deg - angle_tol_deg
+    found: list[dict[str, Any]] = []
+    for (nc, ly), raw_segs in raw_segs_by_nl.items():
+        merged = _merge_collinear_segments(raw_segs, angle_tol_deg=0.5, dist_tol_mm=vertex_tol, gap_tol_mm=vertex_tol)
+        if len(merged) < 2:
+            continue
+        cand_pts: list[tuple[float, float, str]] = []
+        for x1, y1, x2, y2, _ux, _uy, _mlen, nn in merged:
+            for px, py in ((x1, y1), (x2, y2)):
+                if not any(math.hypot(px - cx, py - cy) <= vertex_tol for cx, cy, _ in cand_pts):
+                    cand_pts.append((px, py, nn))
+        arc_pts = arc_endpoints_by_nl.get((nc, ly), ())
+        layer_pads = pads_by_net_layer.get((nc, ly), ())
+        net_vias = vias_by_net.get(nc, ())
+        for vx, vy, nn in cand_pts:
+            if any(math.hypot(vx - ax, vy - ay) <= vertex_tol for ax, ay in arc_pts):
+                continue
+            distinct_dirs: list[tuple[float, float]] = []
+
+            def _add_dir(dux: float, duy: float) -> None:
+                if not any(dux * ex + duy * ey >= dir_dedup_cos for ex, ey in distinct_dirs):
+                    distinct_dirs.append((dux, duy))
+
+            for x1, y1, x2, y2, ux, uy, mlen, _mnn in merged:
+                d_start = math.hypot(vx - x1, vy - y1)
+                d_end = math.hypot(vx - x2, vy - y2)
+                if d_start <= vertex_tol and d_end > vertex_tol:
+                    _add_dir(ux, uy)
+                elif d_end <= vertex_tol and d_start > vertex_tol:
+                    _add_dir(-ux, -uy)
+                elif mlen > 2.0 * vertex_tol:
+                    t_proj = (vx - x1) * ux + (vy - y1) * uy
+                    if vertex_tol < t_proj < mlen - vertex_tol:
+                        perp = abs(-(vx - x1) * uy + (vy - y1) * ux)
+                        if perp <= vertex_tol:
+                            _add_dir(ux, uy)
+                            _add_dir(-ux, -uy)
+            if len(distinct_dirs) != 2:
+                continue
+            if any(pg.contains(Point(vx, vy)) for pg in layer_pads):
+                continue
+            (u1, v1), (u2, v2) = distinct_dirs[0], distinct_dirs[1]
+            cos_t = max(-1.0, min(1.0, u1 * u2 + v1 * v2))
+            ang = round(math.degrees(math.acos(cos_t)), 2)
+            on_via = any(math.hypot(vx - via_x, vy - via_y) <= vr for via_x, via_y, vr in net_vias)
+            if on_via:
+                if ang < 89.0:
+                    found.append({"angle_deg": ang, "net": nn, "layer": ly,
+                                  "location_mm": [round(vx, 3), round(vy, 3)], "kind": "via_acute"})
+                continue
+            if ang < threshold:
+                kind = "acute" if ang < 89.0 else ("right_angle" if ang <= 91.0 else "sharp_lt135")
+                found.append({"angle_deg": ang, "net": nn, "layer": ly,
+                              "location_mm": [round(vx, 3), round(vy, 3)], "kind": kind})
+    return sorted(found, key=lambda x: (x["angle_deg"], x["net"], x["layer"], x["location_mm"]))
+
+
+def evaluate_track_angle_craft(
+    geom: dict[str, Any],
+    *,
+    high_speed_nets: set[str] | None = None,
+    differential_nets: set[str] | None = None,
+    min_interior_angle_deg: float = 135.0,
+) -> dict[str, Any]:
+    """v0.4 Craft grading for <135° bends; never affects S1 hard gates.
+
+    Ordinary nets are soft (public count + deduction). High-speed and differential-pair nets
+    are graded hard inside Craft so the continuous score penalizes them more, but this gate
+    remains outside the S1 hard gate and S2 electrical report.
+    """
+    high_speed = set(high_speed_nets or ())
+    differential = set(differential_nets or ())
+    raw = _collect_track_angle_violations(geom, min_interior_angle_deg=min_interior_angle_deg)
+    items: list[dict[str, Any]] = []
+    for v in raw:
+        is_hs_diff = v["net"] in high_speed or v["net"] in differential
+        severity = "hard" if is_hs_diff else "soft"
+        penalty = TRACK_ANGLE_CRAFT_POLICY["high_speed_or_diff" if is_hs_diff else "normal"]["penalty_points"]
+        items.append({**v, "severity": severity, "penalty_points": penalty,
+                      "reason": "HIGH_SPEED_OR_DIFF" if is_hs_diff else "ORDINARY_NET"})
+    by_net: dict[str, int] = {}
+    by_layer: dict[str, int] = {}
+    for it in items:
+        by_net[it["net"]] = by_net.get(it["net"], 0) + 1
+        by_layer[it["layer"]] = by_layer.get(it["layer"], 0) + 1
+    soft_n = sum(1 for it in items if it["severity"] == "soft")
+    hard_n = sum(1 for it in items if it["severity"] == "hard")
+    soft_deduction = soft_n * int(TRACK_ANGLE_CRAFT_POLICY["normal"]["penalty_points"])
+    hard_deduction = hard_n * int(TRACK_ANGLE_CRAFT_POLICY["high_speed_or_diff"]["penalty_points"])
+    deduction = soft_deduction + hard_deduction
+    return {
+        **TRACK_ANGLE_CRAFT_POLICY,
+        "total_violations": len(items),
+        "by_severity": {"soft": soft_n, "hard": hard_n},
+        "by_net": dict(sorted(by_net.items())),
+        "by_layer": dict(sorted(by_layer.items())),
+        "soft_deduction_points": soft_deduction,
+        "hard_deduction_points": hard_deduction,
+        "deduction_points": deduction,
+        "score_100": max(0, 100 - deduction),
+        "violations": items,
+    }
 
 
 def _check_l2_fab_track_angle(
@@ -1406,13 +1742,47 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
         ))
         return "INDETERMINATE", findings, {"decidable_checks": 0, "failed_checks": 0, "indeterminate_checks": 1}
 
-    stackup = spec.get("stackup", {})
-    copper_oz = float(stackup.get("copper_oz", 1.0))
-    er = float(stackup.get("er", 4.4))
-    h_mm = float(stackup.get("dielectric_h_mm", 0.20))
-    ref_layer = stackup.get("ref_plane_layer", "In1.Cu" if geom["copper_layers"] >= 4 else "B.Cu")
-    ref_net = stackup.get("ref_plane_net", "GND")
-    t_mm = copper_oz * OZ_TO_MM
+    stackup = spec.get("stackup") or {}
+    # v0.4: never silently default electrical stackup quantities. Missing values make every
+    # dependent check INDETERMINATE instead of entering formulas as fabricated numbers.
+    raw_copper_oz = stackup.get("copper_oz")
+    raw_er = stackup.get("er")
+    raw_h_mm = stackup.get("dielectric_h_mm")
+    copper_oz = float(raw_copper_oz) if _is_finite_number(raw_copper_oz) and float(raw_copper_oz) > 0 else None
+    er = float(raw_er) if _is_finite_number(raw_er) and float(raw_er) > 1 else None
+    h_mm = float(raw_h_mm) if _is_finite_number(raw_h_mm) and float(raw_h_mm) > 0 else None
+    legacy_ref_layer = stackup.get("ref_plane_layer")
+    legacy_ref_net = stackup.get("ref_plane_net")
+    ref_layer = legacy_ref_layer or "UNMAPPED"
+    ref_net = legacy_ref_net or "GND"
+    t_mm = (copper_oz * OZ_TO_MM) if copper_oz is not None else None
+    # Per-layer reference map: v0.4 S2 shape (list under `references`) or old-spec extension
+    # (`layer_references`: {signal_layer: {plane_layer, plane_net}}). No single global fallback
+    # is allowed on multi-layer signal routes.
+    ref_map: dict[str, tuple[str, str]] = {}
+    if isinstance(stackup.get("references"), list):
+        for r in stackup["references"]:
+            if isinstance(r, dict) and r.get("signal_layer") and r.get("plane_layer"):
+                ref_map[str(r["signal_layer"])] = (str(r["plane_layer"]), str(r.get("plane_net") or "GND"))
+    if isinstance(stackup.get("layer_references"), dict):
+        for sig, r in stackup["layer_references"].items():
+            if isinstance(r, dict) and r.get("plane_layer"):
+                ref_map[str(sig)] = (str(r["plane_layer"]), str(r.get("plane_net") or "GND"))
+    legacy_ref_layer = stackup.get("ref_plane_layer")
+    legacy_ref_net = str(stackup.get("ref_plane_net") or "GND")
+
+    def _reference_for_layer(signal_layer: str) -> tuple[str, str] | None:
+        """Resolve an explicit per-layer reference.
+
+        A legacy single global ref_plane_layer is only tolerated when the whole board has
+        one single signal routing layer; it is never copied across a multi-layer board.
+        """
+        if signal_layer in ref_map:
+            return ref_map[signal_layer]
+        used_signal_layers = {str(t.get("layer")) for t in geom.get("tracks", [])}
+        if legacy_ref_layer and len(used_signal_layers) == 1 and signal_layer in used_signal_layers:
+            return str(legacy_ref_layer), legacy_ref_net
+        return None
 
     tracks_by_net: dict[str, list[dict[str, Any]]] = {}
     for tr in geom["tracks"]:
@@ -1425,40 +1795,55 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
         if p["net_name"]:
             pads_by_net.setdefault(p["net_name"], []).append(p)
 
-    # Effective reference plane geometry from actual filled copper polygons minus keepouts/slots
-    ref_polys: list[Any] = []
+    # Effective reference-plane geometry, resolved separately for every (layer, net).
     keepout_polys: list[Any] = []
     for z in geom["zones"]:
         zg = _zone_geometry(z)
         if zg is None:
             continue
-        if z["is_keepout"] and (ref_layer in z["layers"] or not z["layers"]):
+        if z["is_keepout"] and z["layers"]:
             keepout_polys.append(zg)
-        elif (not z["is_keepout"]) and z["net_name"] == ref_net and (ref_layer in z["layers"]):
-            ref_polys.append(zg)
     for split_box in stackup.get("plane_split_slots_mm", []):
         x1, y1, x2, y2 = split_box
         keepout_polys.append(box(x1, y1, x2, y2))
+    plane_cache: dict[tuple[str, str], Any | None] = {}
 
-    ref_plane_geom = unary_union(ref_polys) if ref_polys else None
-    if ref_plane_geom is not None and keepout_polys:
-        ref_plane_geom = ref_plane_geom.difference(unary_union(keepout_polys))
+    def _ref_plane(layer: str, net: str) -> Any | None:
+        key = (layer, net)
+        if key in plane_cache:
+            return plane_cache[key]
+        polys = [
+            zg for z in geom["zones"]
+            if (not z["is_keepout"]) and z["net_name"] == net and layer in z["layers"]
+            for zg in [_zone_geometry(z)] if zg is not None
+        ]
+        g = unary_union(polys) if polys else None
+        if g is not None and keepout_polys:
+            g = g.difference(unary_union(keepout_polys))
+        plane_cache[key] = g
+        return g
 
     decidable = 0
     failed = 0
-    metrics: dict[str, Any] = {"ampacity": [], "impedance": [], "return_path": [], "decoupling": [], "hv_clearance": [], "crosstalk": []}
+    indeterminate = 0
+    metrics: dict[str, Any] = {"ampacity": [], "ir_drop": [], "impedance": [], "return_path": [], "decoupling": [], "hv_clearance": [], "crosstalk": []}
 
     # --- E1: IPC-2221 Ampacity Proxy & KCL Nodal IR Drop ---
     for pspec in spec.get("power_nets", []):
         net = pspec["net"]
-        i_amps = float(pspec["current_a"])
-        max_dt = float(pspec.get("max_delta_t_c", 10.0))
-        max_ir_v = float(pspec.get("max_ir_drop_v", 0.15))
+        i_amps = float(pspec.get("current_a", 0.0))
+        max_dt = float(pspec["max_delta_t_c"]) if _is_finite_number(pspec.get("max_delta_t_c")) and float(pspec["max_delta_t_c"]) > 0 else None
+        max_ir_v = float(pspec["max_ir_drop_v"]) if _is_finite_number(pspec.get("max_ir_drop_v")) and float(pspec["max_ir_drop_v"]) > 0 else None
         trs = tracks_by_net.get(net, [])
         npads = pads_by_net.get(net, [])
-        decidable += 1
+        if not _is_finite_number(pspec.get("current_a")) or i_amps <= 0:
+            decidable += 1
+            indeterminate += 1
+            findings.append(AttributionFinding("L3", "E1_CURRENT_INVALID", "INDETERMINATE", net, str(pspec.get("current_a")), ">0", "A", f"Power net '{net}' has invalid required current; cannot evaluate."))
+            continue
 
         if not npads:
+            decidable += 1
             failed += 1
             findings.append(AttributionFinding("L3", "E1_POWER_NET_MISSING", "FAIL", net, "missing_net", net, "net", f"Declared power net '{net}' is missing from board pads (fail-closed)."))
             continue
@@ -1466,45 +1851,89 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
         if not trs:
             has_zone = any((not z["is_keepout"]) and z["net_name"] == net for z in geom["zones"])
             if has_zone:
-                findings.append(AttributionFinding("L3", "E1_AMPACITY_IPC2221_PROXY", "PASS", net, "copper_pour", i_amps, "A", f"Power net '{net}' carried on copper pour plane."))
+                # v0.4 FIX: a same-net pour is not proof of current capacity or a validated
+                # DC path. Pure-pour ampacity and IR-drop are both INDETERMINATE (never PASS,
+                # and IR-drop is not silently skipped).
+                decidable += 2
+                indeterminate += 2
+                metrics["ampacity"].append({
+                    "net": net, "required_a": i_amps, "status": "INDETERMINATE",
+                    "reason": "POUR_WITHOUT_TRACKS_NO_VALIDATED_MODEL",
+                })
+                metrics["ir_drop"].append({
+                    "net": net, "required_a": i_amps, "status": "INDETERMINATE",
+                    "reason": "POUR_WITHOUT_TRACKS_NO_VALIDATED_MODEL",
+                })
+                findings.append(AttributionFinding(
+                    "L3", "E1_AMPACITY_IPC2221_PROXY", "INDETERMINATE", net, "copper_pour_only", i_amps, "A",
+                    f"Power net '{net}' is carried only by copper pour with no routed tracks; pure-pour ampacity lacks a validated neck/current-spread model (no PASS).",
+                ))
+                findings.append(AttributionFinding(
+                    "L3", "E1_IR_DROP", "INDETERMINATE", net, "copper_pour_only", max_ir_v if max_ir_v is not None else "required", "V",
+                    f"Power net '{net}' has no routed tracks for the KCL resistance graph; IR-drop cannot be evaluated or skipped (INDETERMINATE).",
+                ))
                 continue
-            failed += 1
+            decidable += 2
+            failed += 2
             findings.append(AttributionFinding("L3", "E1_AMPACITY_IPC2221_PROXY", "FAIL", net, 0.0, i_amps, "A", f"Power net '{net}' ({i_amps}A) has no copper tracks or pour."))
+            findings.append(AttributionFinding("L3", "E1_IR_DROP", "FAIL", net, "no_copper", max_ir_v if max_ir_v is not None else "required", "V", f"Power net '{net}' has no routed copper path; IR-drop cannot be met (fail-closed)."))
             continue
 
         min_w = min(t["width_mm"] for t in trs)
         internal = any(t["layer"].startswith("In") for t in trs)
-        i_cap = round(ipc2221_max_current_a(min_w, copper_oz=copper_oz, delta_t_c=max_dt, internal=internal), 3)
+
+        # Ampacity depends on copper thickness and delta-T budget; no silent defaults.
+        decidable += 1
+        if copper_oz is None:
+            indeterminate += 1
+            metrics["ampacity"].append({"net": net, "required_a": i_amps, "min_width_mm": min_w, "status": "INDETERMINATE", "reason": "MISSING_STACKUP_COPPER_OZ"})
+            findings.append(AttributionFinding("L3", "E1_AMPACITY_IPC2221_PROXY", "INDETERMINATE", net, "missing_copper_oz", i_amps, "A", f"Power net '{net}' ampacity cannot be evaluated: stackup.copper_oz is missing or invalid (no silent 1.0 oz default)."))
+        elif max_dt is None:
+            indeterminate += 1
+            metrics["ampacity"].append({"net": net, "required_a": i_amps, "min_width_mm": min_w, "copper_oz": copper_oz, "status": "INDETERMINATE", "reason": "MISSING_MAX_DELTA_T"})
+            findings.append(AttributionFinding("L3", "E1_AMPACITY_IPC2221_PROXY", "INDETERMINATE", net, "missing_max_delta_t_c", i_amps, "A", f"Power net '{net}' ampacity cannot be evaluated: power_nets[].max_delta_t_c is missing or invalid."))
+        else:
+            i_cap = round(ipc2221_max_current_a(min_w, copper_oz=copper_oz, delta_t_c=max_dt, internal=internal), 3)
+            metrics["ampacity"].append({
+                "net": net, "required_a": i_amps, "min_width_mm": min_w, "copper_oz": copper_oz,
+                "capacity_a_ipc2221_proxy": i_cap, "status": "EVALUATED",
+            })
+            if i_cap < i_amps:
+                failed += 1
+                findings.append(AttributionFinding(
+                    "L3", "E1_AMPACITY_IPC2221_PROXY", "FAIL", net, i_cap, i_amps, "A",
+                    f"IPC-2221 ampacity proxy violation on '{net}': min width {min_w} mm ({copper_oz} oz) supports {i_cap} A (ΔT≤{max_dt}°C) < required {i_amps} A.",
+                    location_mm=[trs[0]["x1"], trs[0]["y1"]],
+                ))
+            else:
+                findings.append(AttributionFinding("L3", "E1_AMPACITY_IPC2221_PROXY", "PASS", net, i_cap, i_amps, "A", f"Net '{net}' IPC-2221 proxy ampacity {i_cap} A >= {i_amps} A."))
+
+        # KCL IR drop depends on copper thickness (t_mm) and an explicit voltage budget.
+        decidable += 1
+        if t_mm is None:
+            indeterminate += 1
+            metrics["ir_drop"].append({"net": net, "required_a": i_amps, "status": "INDETERMINATE", "reason": "MISSING_STACKUP_COPPER_OZ"})
+            findings.append(AttributionFinding("L3", "E1_IR_DROP", "INDETERMINATE", net, "missing_copper_oz", max_ir_v if max_ir_v is not None else "required", "V", f"Power net '{net}' IR drop cannot be evaluated: stackup.copper_oz is missing or invalid (no silent 1.0 oz default)."))
+            continue
         r_eff = _compute_kcl_effective_resistance_ohm(
             trs, vias_by_net.get(net, []), npads, t_mm,
             source_ref=pspec.get("source_ref"), load_ref=pspec.get("load_ref"),
         )
         ir_drop = round(i_amps * r_eff, 4) if r_eff < float("inf") else 999.0
-
-        metrics["ampacity"].append({
-            "net": net, "required_a": i_amps, "min_width_mm": min_w, "copper_oz": copper_oz,
-            "capacity_a_ipc2221_proxy": i_cap, "kcl_r_eff_ohm": round(r_eff, 4), "ir_drop_v": ir_drop,
-        })
-
-        if i_cap < i_amps:
-            failed += 1
-            findings.append(AttributionFinding(
-                "L3", "E1_AMPACITY_IPC2221_PROXY", "FAIL", net, i_cap, i_amps, "A",
-                f"IPC-2221 ampacity proxy violation on '{net}': min width {min_w} mm ({copper_oz} oz) supports {i_cap} A (ΔT≤{max_dt}°C) < required {i_amps} A.",
-                location_mm=[trs[0]["x1"], trs[0]["y1"]],
-            ))
+        if max_ir_v is None:
+            indeterminate += 1
+            metrics["ir_drop"].append({"net": net, "required_a": i_amps, "kcl_r_eff_ohm": round(r_eff, 4), "ir_drop_v": ir_drop, "status": "INDETERMINATE", "reason": "MISSING_MAX_IR_DROP_V"})
+            findings.append(AttributionFinding("L3", "E1_IR_DROP", "INDETERMINATE", net, ir_drop, "missing_max_ir_drop_v", "V", f"Power net '{net}' KCL IR drop computed ({ir_drop} V) but power_nets[].max_ir_drop_v is missing or invalid; cannot pass/fail."))
         else:
-            findings.append(AttributionFinding("L3", "E1_AMPACITY_IPC2221_PROXY", "PASS", net, i_cap, i_amps, "A", f"Net '{net}' IPC-2221 proxy ampacity {i_cap} A >= {i_amps} A."))
-
-        decidable += 1
-        if ir_drop > max_ir_v:
-            failed += 1
-            findings.append(AttributionFinding(
-                "L3", "E1_IR_DROP", "FAIL", net, ir_drop, max_ir_v, "V",
-                f"KCL nodal DC IR drop violation on '{net}': {ir_drop} V > budget {max_ir_v} V (R_eff={r_eff:.4f} Ω at {i_amps} A).",
-            ))
-        else:
-            findings.append(AttributionFinding("L3", "E1_IR_DROP", "PASS", net, ir_drop, max_ir_v, "V", f"Net '{net}' KCL IR drop {ir_drop} V <= {max_ir_v} V."))
+            metrics["ir_drop"].append({"net": net, "required_a": i_amps, "kcl_r_eff_ohm": round(r_eff, 4), "ir_drop_v": ir_drop, "max_ir_drop_v": max_ir_v, "status": "EVALUATED"})
+            if ir_drop > max_ir_v:
+                failed += 1
+                findings.append(AttributionFinding(
+                    "L3", "E1_IR_DROP", "FAIL", net, ir_drop, max_ir_v, "V",
+                    f"KCL nodal DC IR drop violation on '{net}': {ir_drop} V > budget {max_ir_v} V (R_eff={r_eff:.4f} Ω at {i_amps} A).",
+                ))
+            else:
+                findings.append(AttributionFinding("L3", "E1_IR_DROP", "PASS", net, ir_drop, max_ir_v, "V", f"Net '{net}' KCL IR drop {ir_drop} V <= {max_ir_v} V."))
 
     # --- E2 & E3: Geometry-Invariant Return-Path Continuity + Controlled Impedance ---
     for hspec in spec.get("high_speed_nets", []):
@@ -1520,57 +1949,120 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
             decidable += 1
             failed += 1
             findings.append(AttributionFinding("L3", "E2_HS_NET_MISSING", "FAIL", net, 0, ">=1", "segments", f"Declared high-speed net '{net}' is missing or unrouted (fail-closed)."))
+            if target_z0 is not None:
+                decidable += 1
+                indeterminate += 1
+                findings.append(AttributionFinding("L3", "E3_IMPEDANCE_MISMATCH", "INDETERMINATE", net, "unrouted_net", target_z0, "Ohm", f"Impedance on '{net}' cannot be evaluated because the declared net is unrouted."))
             continue
 
-        # P0-3 FIX: Geometry-invariant return-path continuity via unary_union / linemerge (zero per-segment threshold!)
+        # R1: per-layer return-path projection onto that layer's explicitly resolved reference plane.
         if require_ref:
             decidable += 1
-            seg_lines = [LineString([(tr["x1"], tr["y1"]), (tr["x2"], tr["y2"])]) for tr in trs if tr["length_mm"] > 0]
-            merged = unary_union(seg_lines)
-            total_l = float(merged.length)
-            if ref_plane_geom is None or ref_plane_geom.is_empty:
-                uncovered_l = total_l
-            else:
-                uncovered_geom = merged.difference(ref_plane_geom)
-                uncovered_l = float(uncovered_geom.length)
-            coverage_pct = round(100.0 * max(0.0, total_l - uncovered_l) / max(total_l, 1e-6), 2)
-            metrics["return_path"].append({
-                "net": net, "edge_rate_ns": edge_ns, "ref_layer": ref_layer,
-                "total_merged_length_mm": round(total_l, 3),
-                "uncovered_mm": round(uncovered_l, 3),
-                "coverage_pct": coverage_pct,
-            })
-            if uncovered_l > 0.5:
+            per_layer: list[dict[str, Any]] = []
+            total_l = 0.0
+            uncovered_total = 0.0
+            definite_split = False
+            missing_layers: list[str] = []
+            missing_plane_layers: list[str] = []
+            layers_present = sorted({tr["layer"] for tr in trs if tr.get("length_mm", 0) > 0})
+            for ly in layers_present:
+                lines = [LineString([(tr["x1"], tr["y1"]), (tr["x2"], tr["y2"])]) for tr in trs if tr["layer"] == ly and tr["length_mm"] > 0]
+                if not lines:
+                    continue
+                merged = unary_union(lines)
+                layer_total = float(merged.length)
+                total_l += layer_total
+                ref = _reference_for_layer(ly)
+                if ref is None:
+                    missing_layers.append(ly)
+                    per_layer.append({"signal_layer": ly, "status": "INDETERMINATE", "reason": "MISSING_LAYER_REFERENCE_MAP",
+                                      "total_merged_length_mm": round(layer_total, 3), "uncovered_mm": None})
+                    continue
+                plane_layer, plane_net = ref
+                ref_geom = _ref_plane(plane_layer, plane_net)
+                if ref_geom is None or ref_geom.is_empty:
+                    missing_plane_layers.append(ly)
+                    per_layer.append({"signal_layer": ly, "ref_layer": plane_layer, "ref_net": plane_net,
+                                      "status": "INDETERMINATE", "reason": "MISSING_REFERENCE_COPPER",
+                                      "total_merged_length_mm": round(layer_total, 3), "uncovered_mm": None})
+                    continue
+                uncovered_l = float(merged.difference(ref_geom).length)
+                uncovered_total += uncovered_l
+                cov = round(100.0 * max(0.0, layer_total - uncovered_l) / max(layer_total, 1e-6), 2)
+                if uncovered_l > 0.5:
+                    definite_split = True
+                per_layer.append({"signal_layer": ly, "ref_layer": plane_layer, "ref_net": plane_net,
+                                  "status": "FAIL" if uncovered_l > 0.5 else "PASS",
+                                  "total_merged_length_mm": round(layer_total, 3),
+                                  "uncovered_mm": round(uncovered_l, 3), "coverage_pct": cov})
+            if definite_split:
                 failed += 1
                 findings.append(AttributionFinding(
-                    "L3", "E2_RETURN_PATH_SPLIT", "FAIL", net, round(uncovered_l, 3), 0.5, "mm_unreferenced",
-                    f"High-speed net '{net}' (edge {edge_ns} ns) has {uncovered_l:.3f} mm (geometry-merged) without solid {ref_net} reference plane on {ref_layer} (coverage {coverage_pct}%).",
+                    "L3", "E2_RETURN_PATH_SPLIT", "FAIL", net, round(uncovered_total, 3), 0.5, "mm_unreferenced",
+                    f"High-speed net '{net}' (edge {edge_ns} ns) has >= {uncovered_total:.3f} mm (geometry-merged, per-layer projected) without solid reference copper on at least one layer; see per_layer metrics.",
+                ))
+            elif missing_layers or missing_plane_layers:
+                indeterminate += 1
+                reasons = []
+                if missing_layers:
+                    reasons.append(f"missing per-layer reference mapping for {missing_layers}")
+                if missing_plane_layers:
+                    reasons.append(f"missing filled reference-plane copper for signal layers {missing_plane_layers}")
+                findings.append(AttributionFinding(
+                    "L3", "E2_RETURN_PATH_SPLIT", "INDETERMINATE", net, "reference_data_incomplete", ">=95%", "%",
+                    f"High-speed net '{net}' return path cannot be determined: " + "; ".join(reasons) + " (no global single-layer fallback).",
                 ))
             else:
-                findings.append(AttributionFinding("L3", "E2_RETURN_PATH_SPLIT", "PASS", net, coverage_pct, ">=95%", "%", f"Net '{net}' return path coverage {coverage_pct}% over {ref_net} ({ref_layer})."))
+                coverage_pct = round(100.0 * max(0.0, total_l - uncovered_total) / max(total_l, 1e-6), 2)
+                findings.append(AttributionFinding(
+                    "L3", "E2_RETURN_PATH_SPLIT", "PASS", net, coverage_pct, ">=95%", "%",
+                    f"Net '{net}' per-layer return path coverage {coverage_pct}% across {len(per_layer)} signal layer(s).",
+                ))
+            metrics["return_path"].append({
+                "net": net, "edge_rate_ns": edge_ns,
+                "status": "FAIL" if definite_split else ("INDETERMINATE" if (missing_layers or missing_plane_layers) else "PASS"),
+                "ref_layers": [e.get("ref_layer") for e in per_layer],
+                "total_merged_length_mm": round(total_l, 3),
+                "uncovered_mm": round(uncovered_total, 3) if not (missing_layers or missing_plane_layers) else None,
+                "coverage_pct": round(100.0 * max(0.0, total_l - uncovered_total) / max(total_l, 1e-6), 2) if not (missing_layers or missing_plane_layers) else None,
+                "per_layer": per_layer,
+            })
 
-        # E3: Characteristic Impedance Z0 from stackup (h_mm, er, trace width)
+        # E3: Characteristic Impedance Z0 requires explicit h_mm, er, and copper thickness t_mm.
         if target_z0 is not None:
             decidable += 1
-            worst_dev_pct = 0.0
-            worst_z0 = 0.0
-            worst_w = 0.0
-            for tr in trs:
-                z0 = stripline_z0_ohm(tr["width_mm"], b_mm=2.0 * h_mm, er=er, t_mm=t_mm) if tr["layer"].startswith("In") else microstrip_z0_ohm(tr["width_mm"], h_mm=h_mm, er=er, t_mm=t_mm)
-                dev = abs(z0 - float(target_z0)) / float(target_z0) * 100.0
-                if dev >= worst_dev_pct:
-                    worst_dev_pct = round(dev, 2)
-                    worst_z0 = z0
-                    worst_w = tr["width_mm"]
-            metrics["impedance"].append({"net": net, "target_z0_ohm": target_z0, "computed_z0_ohm": worst_z0, "width_mm": worst_w, "h_mm": h_mm, "er": er, "deviation_pct": worst_dev_pct})
-            if worst_dev_pct > z0_tol_pct:
-                failed += 1
+            missing_stack = [k for k, v in (("dielectric_h_mm", h_mm), ("er", er), ("copper_oz", copper_oz)) if v is None]
+            if missing_stack or not _is_finite_number(target_z0) or float(target_z0) <= 0:
+                indeterminate += 1
+                metrics["impedance"].append({
+                    "net": net, "target_z0_ohm": target_z0, "status": "INDETERMINATE",
+                    "reason": "MISSING_STACKUP:" + ",".join(missing_stack) if missing_stack else "INVALID_TARGET_Z0",
+                    "h_mm": h_mm, "er": er, "copper_oz": copper_oz,
+                })
                 findings.append(AttributionFinding(
-                    "L3", "E3_IMPEDANCE_MISMATCH", "FAIL", net, worst_z0, f"{target_z0}±{z0_tol_pct}%", "Ohm",
-                    f"Impedance mismatch on '{net}': width {worst_w} mm on H={h_mm} mm (εr={er}) yields Z0={worst_z0} Ω ({worst_dev_pct}% off target {target_z0} Ω).",
+                    "L3", "E3_IMPEDANCE_MISMATCH", "INDETERMINATE", net, "missing_or_invalid_stackup", target_z0, "Ohm",
+                    f"Impedance on '{net}' cannot be evaluated: missing/invalid {', '.join(missing_stack) if missing_stack else 'target_z0_ohm'} (no silent stackup defaults).",
                 ))
             else:
-                findings.append(AttributionFinding("L3", "E3_IMPEDANCE_MISMATCH", "PASS", net, worst_z0, f"{target_z0}±{z0_tol_pct}%", "Ohm", f"Net '{net}' Z0={worst_z0} Ω within {z0_tol_pct}% of {target_z0} Ω."))
+                worst_dev_pct = 0.0
+                worst_z0 = 0.0
+                worst_w = 0.0
+                for tr in trs:
+                    z0 = stripline_z0_ohm(tr["width_mm"], b_mm=2.0 * h_mm, er=er, t_mm=t_mm) if tr["layer"].startswith("In") else microstrip_z0_ohm(tr["width_mm"], h_mm=h_mm, er=er, t_mm=t_mm)
+                    dev = abs(z0 - float(target_z0)) / float(target_z0) * 100.0
+                    if dev >= worst_dev_pct:
+                        worst_dev_pct = round(dev, 2)
+                        worst_z0 = z0
+                        worst_w = tr["width_mm"]
+                metrics["impedance"].append({"net": net, "target_z0_ohm": target_z0, "computed_z0_ohm": worst_z0, "width_mm": worst_w, "h_mm": h_mm, "er": er, "deviation_pct": worst_dev_pct, "status": "EVALUATED"})
+                if worst_dev_pct > z0_tol_pct:
+                    failed += 1
+                    findings.append(AttributionFinding(
+                        "L3", "E3_IMPEDANCE_MISMATCH", "FAIL", net, worst_z0, f"{target_z0}±{z0_tol_pct}%", "Ohm",
+                        f"Impedance mismatch on '{net}': width {worst_w} mm on H={h_mm} mm (εr={er}) yields Z0={worst_z0} Ω ({worst_dev_pct}% off target {target_z0} Ω).",
+                    ))
+                else:
+                    findings.append(AttributionFinding("L3", "E3_IMPEDANCE_MISMATCH", "PASS", net, worst_z0, f"{target_z0}±{z0_tol_pct}%", "Ohm", f"Net '{net}' Z0={worst_z0} Ω within {z0_tol_pct}% of {target_z0} Ω."))
 
     # --- E4: Pad-to-Pad Decoupling Loop Distance ---
     pads_by_ref: dict[str, list[dict[str, Any]]] = {}
@@ -1674,7 +2166,8 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
         vic = xt["victim"]
         edge_ns = float(xt.get("edge_rate_ns", 1.0))
         max_next_pct = float(xt.get("max_next_pct", 5.0))
-        min_spacing_mm = float(xt.get("min_spacing_mm", 3.0 * h_mm))
+        raw_min_spacing = xt.get("min_spacing_mm")
+        min_spacing_mm = float(raw_min_spacing) if _is_finite_number(raw_min_spacing) else (3.0 * h_mm if h_mm is not None else None)
         decidable += 1
 
         trs_a = tracks_by_net.get(agg, [])
@@ -1683,6 +2176,16 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
         if not pads_by_net.get(agg) or not pads_by_net.get(vic) or not trs_a or not trs_b:
             failed += 1
             findings.append(AttributionFinding("L3", "E5_CROSSTALK_NET_MISSING", "FAIL", f"{agg}<->{vic}", "missing_net", f"<={max_next_pct}%", "%", f"Declared crosstalk net pair ({agg}, {vic}) missing or unrouted (fail-closed)."))
+            continue
+        if h_mm is None:
+            indeterminate += 1
+            metrics["crosstalk"].append({"pair": f"{agg}<->{vic}", "status": "INDETERMINATE", "reason": "MISSING_STACKUP_DIELECTRIC_H_MM"})
+            findings.append(AttributionFinding("L3", "E5_CROSSTALK_NEXT_PROXY", "INDETERMINATE", f"{agg}<->{vic}", "missing_dielectric_h_mm", max_next_pct, "%", "Crosstalk proxy cannot be evaluated: stackup.dielectric_h_mm is missing or invalid (no silent 0.20 mm default)."))
+            continue
+        if min_spacing_mm is None:
+            indeterminate += 1
+            metrics["crosstalk"].append({"pair": f"{agg}<->{vic}", "status": "INDETERMINATE", "reason": "MISSING_MIN_SPACING"})
+            findings.append(AttributionFinding("L3", "E5_CROSSTALK_NEXT_PROXY", "INDETERMINATE", f"{agg}<->{vic}", "missing_min_spacing_mm", max_next_pct, "%", "Crosstalk proxy cannot be evaluated: min_spacing_mm missing and dielectric_h_mm unavailable."))
             continue
 
         # Merge net traces per layer so coupled length & clearance are invariant to segment subdivision!
@@ -1732,12 +2235,22 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
             ))
 
     if decidable == 0:
-        return "INDETERMINATE", findings, {"decidable_checks": 0, "failed_checks": 0, "indeterminate_checks": 1}
+        return "INDETERMINATE", findings, {
+            "decidable_checks": 0, "failed_checks": 0, "indeterminate_checks": 1, "details": metrics,
+        }
 
-    return ("PASS" if failed == 0 else "FAIL"), findings, {
+    # v0.4: definite FAIL dominates; otherwise any unresolved/undetermined required check keeps
+    # the layer INDETERMINATE (never promote partial coverage to PASS).
+    if failed > 0:
+        l3_status = "FAIL"
+    elif indeterminate > 0:
+        l3_status = "INDETERMINATE"
+    else:
+        l3_status = "PASS"
+    return l3_status, findings, {
         "decidable_checks": decidable,
         "failed_checks": failed,
-        "indeterminate_checks": 0,
+        "indeterminate_checks": indeterminate,
         "details": metrics,
     }
 
@@ -1755,8 +2268,14 @@ def evaluate_board(
     fab_min_drill_to_copper_mm: float | None = None,
     fab_min_mask_sliver_mm: float | None = None,
     schematic_parity: bool = False,
+    expected_manifest_sha256: str | None = None,
+    allow_copper_zone_changes: bool | None = None,
 ) -> dict[str, Any]:
-    """Run full 4-layer Electrical Judge v0.3.1 with parameterized fab tier ('economy' 0.30mm / 'fine' 0.25mm)."""
+    """Run Electrical Judge v0.4 (Integrity pre-gate + L1/L2 + Craft + L3).
+
+    Integrity failures short-circuit capability verdicts to BLOCKED and remain separate from
+    capability FAIL. Legacy S1 callers keep the same L1/L2 numeric/gate fields.
+    """
     pcb_path = pcb_path.resolve()
     findings: list[AttributionFinding] = []
     selected_tier = fab_tier or (electrical_spec or {}).get("fab_tier") or "economy"
@@ -1781,26 +2300,48 @@ def evaluate_board(
     geom = inspect_board_pcbnew(pcb_path)
     if not geom.get("load_ok"):
         findings.append(AttributionFinding("L1", "L1_KICAD_LOAD_FAIL", "FAIL", "*", "error", "load_ok", "bool", str(geom.get("error"))))
+        integrity_details = {
+            "status": "BLOCKED",
+            "checks": {
+                "parse": {"status": "BLOCKED", "reason": str(geom.get("error"))},
+                "design_preservation": {"status": "NOT_RUN"},
+                "schematic_parity": {"status": "NOT_RUN"},
+                "manifest": {"status": "NOT_RUN"},
+            },
+            "reasons": ["INTEGRITY_PARSE_FAILED"],
+        }
         return {
             "bench_version": BENCH_VERSION,
-            "schema_version": SCHEMA_VERSION,
-            "judge_version": JUDGE_VERSION,
+            "schema_version": SCHEMA_VERSION_V04,
+            "judge_version": JUDGE_V04_VERSION,
             "kicad_version": KICAD_VERSION_PIN,
             "verification_status": VERIFICATION_STATUS,
             "task_id": task_id,
             "task_version": task_version,
             "board_path": _rel_path(pcb_path),
+            "integrity": "BLOCKED",
+            "integrity_details": integrity_details,
+            "hard_gates_status": "BLOCKED",
+            "blocked": True,
+            "blocked_reasons": ["INTEGRITY_PARSE_FAILED"],
+            "report": {
+                "schema": "nutpcb.s1_board_summary/1", "mode": "S1_BOARD_EVALUATION",
+                "judge_version": JUDGE_V04_VERSION, "task": task_id, "scenario": task_version,
+                "qualification": "APPROXIMATE", "integrity": "BLOCKED", "hard_gates": "BLOCKED",
+                "original_l3": "BLOCKED", "s2_status": "BLOCKED",
+                "counts": {"PASS": 0, "FAIL": 0, "BLOCKED": 1, "EVALUATOR_ERROR": 0},
+            },
             "gates": {
                 "kicad_raw_drc_passed": False,
                 "l1_integrity_passed": False,
-                "l2_fab_rules_passed": False,
-                "l3_electrical_proxy": "SKIPPED",
+                "l2_fab_rules_passed": None,
+                "l3_electrical_proxy": "BLOCKED",
                 "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY",
             },
-            "layers": {"L1_integrity": "FAIL", "L2_factory_drc": "SKIPPED", "L3_electrical_proxy": "SKIPPED", "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"},
+            "layers": {"L1_integrity": "BLOCKED", "L2_factory_drc": "BLOCKED", "L3_electrical_proxy": "BLOCKED", "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"},
             "drc_passed": False,
-            "electrical_passed": False,
-            "joint_passed": False,
+            "electrical_passed": None,
+            "joint_passed": None,
             "efdp_case": False,
             "findings": [asdict(f) for f in findings],
         }
@@ -1813,22 +2354,70 @@ def evaluate_board(
     if not _check_closed_outline(geom):
         l1_fail = True
         findings.append(AttributionFinding("L1", "L1_OUTLINE_NOT_CLOSED", "FAIL", "*", geom["edge_cuts_segments"], "closed_loop", "primitives", "Board Edge.Cuts does not form a closed outline with positive area."))
+    integrity_checks: dict[str, Any] = {
+        "parse": {"status": "PASS"},
+        "design_preservation": {"status": "NOT_APPLICABLE"},
+        "schematic_parity": {"status": "NOT_APPLICABLE"},
+        "manifest": {"status": "NOT_APPLICABLE"},
+    }
+    integrity_reasons: list[str] = []
     if reference_manifest is not None:
         manifest_errors = _validate_reference_manifest(reference_manifest)
         if manifest_errors:
             l1_fail = True
             findings.extend(manifest_errors)
+            integrity_checks["manifest"] = {"status": "BLOCKED", "reason": "INVALID_REFERENCE_MANIFEST"}
+            integrity_checks["design_preservation"] = {"status": "BLOCKED", "reason": "INVALID_REFERENCE_MANIFEST"}
+            integrity_reasons.append("MANIFEST_INVALID")
         else:
+            manifest_hash_ok = True
+            if expected_manifest_sha256 is not None:
+                actual_manifest_hash = manifest_canonical_sha256(reference_manifest)
+                if actual_manifest_hash != expected_manifest_sha256:
+                    manifest_hash_ok = False
+                    msg = (f"Reference manifest SHA-256 mismatch: expected {expected_manifest_sha256}, "
+                           f"got {actual_manifest_hash} (manifest hash tampering).")
+                    f_hash = AttributionFinding("INTEGRITY", "INTEGRITY_MANIFEST_HASH", "FAIL", "*",
+                                                actual_manifest_hash, expected_manifest_sha256, "sha256", msg)
+                    findings.append(f_hash)
+                    l1_fail = True
+                    integrity_checks["manifest"] = {"status": "BLOCKED", "reason": "MANIFEST_HASH_MISMATCH"}
+                    integrity_reasons.append("MANIFEST_HASH_MISMATCH")
+                else:
+                    integrity_checks["manifest"] = {"status": "PASS", "sha256": actual_manifest_hash}
+            else:
+                # Manifest structure is valid, but no independently pinned digest was supplied.
+                integrity_checks["manifest"] = {"status": "PASS", "pinned": False}
             parity_findings = (
                 _check_reference_netlist_parity(geom, reference_manifest)
                 + _check_reference_outline_parity(geom, reference_manifest)
                 + _check_reference_keepout_parity(geom, reference_manifest)
                 + _check_reference_mounting_hole_parity(geom, reference_manifest)
                 + _check_reference_courtyard_parity(geom, reference_manifest)
+                + _check_v04_extended_preservation(
+                    geom, reference_manifest, pcb_path,
+                    allow_zone_definition_changes=(
+                        bool(allow_copper_zone_changes) if allow_copper_zone_changes is not None
+                        else str(task_version).lower().startswith("routing")
+                    ),
+                )
             )
             if parity_findings:
                 l1_fail = True
                 findings.extend(parity_findings)
+                integrity_checks["design_preservation"] = {
+                    "status": "BLOCKED",
+                    "rules": sorted({f.rule_id for f in parity_findings}),
+                }
+                integrity_reasons.append("DESIGN_PRESERVATION_FAILED")
+            else:
+                integrity_checks["design_preservation"] = {"status": "PASS"}
+    elif expected_manifest_sha256 is not None:
+        l1_fail = True
+        msg = "expected_manifest_sha256 supplied without a reference manifest (manifest hash cannot be verified)."
+        findings.append(AttributionFinding("INTEGRITY", "INTEGRITY_MANIFEST_HASH", "FAIL", "*", "missing_manifest", expected_manifest_sha256, "sha256", msg))
+        integrity_checks["manifest"] = {"status": "BLOCKED", "reason": "MISSING_REFERENCE_MANIFEST"}
+        integrity_reasons.append("MANIFEST_MISSING")
 
     refdes_pin_findings = _check_l1_refdes_and_pin_integrity(geom)
     short_findings = _check_python_geometry_shorts(geom["tracks"])
@@ -1842,6 +2431,13 @@ def evaluate_board(
     min_tr_w = min((t["width_mm"] for t in geom["tracks"]), default=0.2)
     copper_oz = float((electrical_spec or {}).get("stackup", {}).get("copper_oz", 1.0))
     has_imp_spec = bool(electrical_spec and any(h.get("target_z0_ohm") for h in electrical_spec.get("high_speed_nets", [])))
+    hs_angle_nets = {str(h.get("net")) for h in (electrical_spec or {}).get("high_speed_nets", []) if h.get("net")}
+    diff_angle_nets: set[str] = set()
+    for dp in (electrical_spec or {}).get("differential_pairs", []):
+        if dp.get("p"):
+            diff_angle_nets.add(str(dp["p"]))
+        if dp.get("n"):
+            diff_angle_nets.add(str(dp["n"]))
     cost_est = estimate_board_cost_frozen(
         copper_layers=geom["copper_layers"],
         area_cm2=geom["area_cm2"],
@@ -1852,50 +2448,116 @@ def evaluate_board(
         fab_tier=tier_cfg["tier"],
     )
     l1_status = "FAIL" if l1_fail else "PASS"
+    integrity_blocked = any(c.get("status") == "BLOCKED" for c in integrity_checks.values())
 
-    # --- L2a: Strict KiCad 9.0.9 DRC (all copper/DFM/duplicate-footprint rules promoted to error + --all-track-errors) ---
+    # --- L2a: Strict KiCad 9.0.9 DRC (also supplies schematic parity evidence for integrity) ---
     drc = run_kicad_drc(pcb_path, fab_tier_rules=fab_tier_meta, strict_drc=True, schematic_parity=schematic_parity)
+    raw_drc_findings: list[AttributionFinding] = []
     sp_ok = (not schematic_parity) or (
         drc.get("schematic_parity_checked") is True and drc.get("schematic_parity_error_count") == 0
     )
     kicad_raw_ok = bool(drc.get("ok") and drc.get("error_count") == 0 and drc.get("unconnected_count") == 0 and sp_ok)
     if not drc.get("ok"):
-        findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_EXEC_FAIL", "FAIL", "*", "exec_error", "ok", "bool", str(drc.get("stderr", ""))))
+        raw_drc_findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_EXEC_FAIL", "FAIL", "*", "exec_error", "ok", "bool", str(drc.get("stderr", ""))))
     else:
         for err in drc["errors"][:10]:
-            findings.append(AttributionFinding("L2_RAW_DRC", f"L2_DRC_{err['type'].upper()}", "FAIL", "*", err["type"], 0, "errors", err["description"]))
+            raw_drc_findings.append(AttributionFinding("L2_RAW_DRC", f"L2_DRC_{err['type'].upper()}", "FAIL", "*", err["type"], 0, "errors", err["description"]))
         if drc["unconnected_count"] > 0:
-            findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_UNCONNECTED", "FAIL", "*", drc["unconnected_count"], 0, "unconnected", f"KiCad DRC reported {drc['unconnected_count']} unconnected items."))
+            raw_drc_findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_UNCONNECTED", "FAIL", "*", drc["unconnected_count"], 0, "unconnected", f"KiCad DRC reported {drc['unconnected_count']} unconnected items."))
         if schematic_parity and (not drc.get("schematic_parity_checked") or drc.get("schematic_parity_error_count") is None):
-            findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_SCHEMATIC_PARITY_MISSING", "FAIL", "*", "missing", 0, "errors", "KiCad DRC --schematic-parity was requested but parity output was missing (fail-closed)."))
+            raw_drc_findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_SCHEMATIC_PARITY_MISSING", "FAIL", "*", "missing", 0, "errors", "KiCad DRC --schematic-parity was requested but parity output was missing (fail-closed)."))
         elif schematic_parity and (drc.get("schematic_parity_error_count") or 0) > 0:
-            findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_SCHEMATIC_PARITY", "FAIL", "*", drc["schematic_parity_error_count"], 0, "errors", f"KiCad DRC --schematic-parity reported {drc['schematic_parity_error_count']} parity error(s)."))
+            raw_drc_findings.append(AttributionFinding("L2_RAW_DRC", "L2_DRC_SCHEMATIC_PARITY", "FAIL", "*", drc["schematic_parity_error_count"], 0, "errors", f"KiCad DRC --schematic-parity reported {drc['schematic_parity_error_count']} parity error(s)."))
 
-    # --- L2b: Parameterized Fab Capability Envelope (reported independently from Raw KiCad DRC!) ---
-    l2_fab_ok = True
-    if geom["tracks"] and min_tr_w < eff_min_track_mm - 1e-4:
-        l2_fab_ok = False
-        findings.append(AttributionFinding("L2_FAB", "L2_FAB_MIN_TRACK", "FAIL", "*", min_tr_w, eff_min_track_mm, "mm", f"Min track width {min_tr_w} mm below '{tier_cfg['tier']}' fab tier capability {eff_min_track_mm} mm."))
-    if geom["vias"]:
-        min_drill = min(v["drill_mm"] for v in geom["vias"])
-        if min_drill < eff_min_drill_mm - 1e-4:
+    if schematic_parity:
+        if drc.get("ok") and drc.get("schematic_parity_checked") and (drc.get("schematic_parity_error_count") or 0) == 0:
+            integrity_checks["schematic_parity"] = {"status": "PASS"}
+        else:
+            reason = ("PARITY_CHECK_MISSING" if drc.get("ok") and not drc.get("schematic_parity_checked")
+                      else ("PARITY_ERRORS" if drc.get("ok") else "PARITY_TOOL_ERROR"))
+            integrity_checks["schematic_parity"] = {
+                "status": "BLOCKED", "reason": reason,
+                "error_count": drc.get("schematic_parity_error_count") if drc.get("ok") else None,
+            }
+            integrity_reasons.append("SCHEMATIC_PARITY_FAILED")
+    integrity_blocked = any(c.get("status") == "BLOCKED" for c in integrity_checks.values())
+
+    l2_fab_ok = False
+    track_angle_craft: dict[str, Any]
+    l3_findings: list[AttributionFinding] = []
+    l3_metrics: dict[str, Any] = {}
+
+    if integrity_blocked:
+        # Integrity / prerequisite failure short-circuits every downstream ability verdict:
+        # report them as BLOCKED, never as a capability FAIL (and never a contestant zero score).
+        if integrity_checks.get("schematic_parity", {}).get("status") == "NOT_APPLICABLE":
+            integrity_checks["schematic_parity"] = {"status": "NOT_RUN", "reason": "UPSTREAM_INTEGRITY_BLOCKED"}
+        integrity_checks.setdefault("design_preservation", {"status": "NOT_RUN"})
+        l2_status = "BLOCKED"
+        l3_status = "BLOCKED"
+        l3_metrics = {"blocked": True, "reasons": sorted(set(integrity_reasons))}
+        track_angle_craft = {
+            "policy": TRACK_ANGLE_CRAFT_POLICY["policy"],
+            "hard_gate": False,
+            "blocked": True,
+            "reason": "INTEGRITY_BLOCKED",
+            "threshold_deg": TRACK_ANGLE_CRAFT_POLICY["threshold_deg"],
+            "total_violations": None,
+            "by_severity": {"soft": None, "hard": None},
+            "soft_deduction_points": None,
+            "hard_deduction_points": None,
+            "deduction_points": None,
+            "score_100": None,
+            "violations": [],
+        }
+    else:
+        findings.extend(raw_drc_findings)
+        # --- L2b: Parameterized Fab Capability Envelope (reported independently from Raw KiCad DRC!) ---
+        l2_fab_ok = True
+        if geom["tracks"] and min_tr_w < eff_min_track_mm - 1e-4:
             l2_fab_ok = False
-            findings.append(AttributionFinding("L2_FAB", "L2_FAB_MIN_DRILL", "FAIL", "*", min_drill, eff_min_drill_mm, "mm", f"Min via drill {min_drill} mm below '{tier_cfg['tier']}' fab tier capability {eff_min_drill_mm} mm."))
-    l2_extra_findings = (
-        _check_l2_fab_annular_ring(geom, eff_min_ar_mm)
-        + _check_l2_fab_drill_to_copper(geom, eff_min_dtc_mm)
-        + _check_l2_fab_solder_mask_sliver(geom, eff_min_mask_mm)
-        + _check_l2_fab_track_angle(geom, min_interior_angle_deg=135.0)
-    )
-    if l2_extra_findings:
-        l2_fab_ok = False
-        findings.extend(l2_extra_findings)
+            findings.append(AttributionFinding("L2_FAB", "L2_FAB_MIN_TRACK", "FAIL", "*", min_tr_w, eff_min_track_mm, "mm", f"Min track width {min_tr_w} mm below '{tier_cfg['tier']}' fab tier capability {eff_min_track_mm} mm."))
+        if geom["vias"]:
+            min_drill = min(v["drill_mm"] for v in geom["vias"])
+            if min_drill < eff_min_drill_mm - 1e-4:
+                l2_fab_ok = False
+                findings.append(AttributionFinding("L2_FAB", "L2_FAB_MIN_DRILL", "FAIL", "*", min_drill, eff_min_drill_mm, "mm", f"Min via drill {min_drill} mm below '{tier_cfg['tier']}' fab tier capability {eff_min_drill_mm} mm."))
+        l2_extra_findings = (
+            _check_l2_fab_annular_ring(geom, eff_min_ar_mm)
+            + _check_l2_fab_drill_to_copper(geom, eff_min_dtc_mm)
+            + _check_l2_fab_solder_mask_sliver(geom, eff_min_mask_mm)
+        )
+        if l2_extra_findings:
+            l2_fab_ok = False
+            findings.extend(l2_extra_findings)
 
-    l2_status = "PASS" if (kicad_raw_ok and l2_fab_ok) else "FAIL"
+        # v0.4: <135° bends are a Craft metric, never an S1 hard gate.
+        track_angle_craft = evaluate_track_angle_craft(
+            geom, high_speed_nets=hs_angle_nets, differential_nets=diff_angle_nets, min_interior_angle_deg=135.0
+        )
+        if track_angle_craft["by_severity"]["soft"]:
+            worst_soft = next(v for v in track_angle_craft["violations"] if v["severity"] == "soft")
+            findings.append(AttributionFinding(
+                "CRAFT", "CRAFT_TRACK_ANGLE_SOFT", "WARN", worst_soft["net"],
+                worst_soft["angle_deg"], 135.0, "deg",
+                f"Craft only: {track_angle_craft['by_severity']['soft']} ordinary-net bend(s) <135° "
+                f"(public deduction {track_angle_craft['soft_deduction_points']} pts; hard_gate=false); excluded from hard gates.",
+                location_mm=worst_soft["location_mm"],
+            ))
+        if track_angle_craft["by_severity"]["hard"]:
+            worst_hard = next(v for v in track_angle_craft["violations"] if v["severity"] == "hard")
+            findings.append(AttributionFinding(
+                "CRAFT", "CRAFT_TRACK_ANGLE_HARD", "WARN", worst_hard["net"],
+                worst_hard["angle_deg"], 135.0, "deg",
+                f"Craft hard severity: {track_angle_craft['by_severity']['hard']} high-speed/differential bend(s) <135° "
+                f"(public deduction {track_angle_craft['hard_deduction_points']} pts; hard_gate=false); excluded from S1 hard gates.",
+                location_mm=worst_hard["location_mm"],
+            ))
 
-    # --- L3: Electrical Physics Proxy Checks ---
-    l3_status, l3_findings, l3_metrics = _evaluate_layer3_electrical(geom, electrical_spec)
-    findings.extend(l3_findings)
+        l2_status = "PASS" if (kicad_raw_ok and l2_fab_ok) else "FAIL"
+        # --- L3: Electrical Physics Proxy Checks ---
+        l3_status, l3_findings, l3_metrics = _evaluate_layer3_electrical(geom, electrical_spec)
+        findings.extend(l3_findings)
 
     # --- L4: Hardware Spot-Check Interface ---
     l4_interface = {
@@ -1910,28 +2572,63 @@ def evaluate_board(
         "operator_signoff": None,
     }
 
-    hard_gates_passed = (l1_status == "PASS" and kicad_raw_ok and l2_fab_ok)
-    electrical_passed: bool | None = True if l3_status == "PASS" else (False if l3_status == "FAIL" else None)
+    hard_gates_passed = (not integrity_blocked) and (l1_status == "PASS" and kicad_raw_ok and l2_fab_ok)
+    electrical_passed: bool | None = (
+        None if integrity_blocked or l3_status == "BLOCKED"
+        else (True if l3_status == "PASS" else (False if l3_status == "FAIL" else None))
+    )
 
-    if not hard_gates_passed or electrical_passed is False:
-        joint_passed: bool | None = False
+    if integrity_blocked:
+        joint_passed: bool | None = None  # BLOCKED is not a capability verdict
+    elif not hard_gates_passed or electrical_passed is False:
+        joint_passed = False
     elif electrical_passed is True:
         joint_passed = True
     else:
         joint_passed = None
 
     # EFDP: Electrical Failure after hard geometry/DRC gates pass
-    efdp_case = bool(hard_gates_passed and electrical_passed is False)
+    efdp_case = bool((not integrity_blocked) and hard_gates_passed and electrical_passed is False)
+    integrity_status = "BLOCKED" if integrity_blocked else "PASS"
+    hard_gates_status = "BLOCKED" if integrity_blocked else ("PASS" if hard_gates_passed else "FAIL")
+    if integrity_blocked:
+        integrity_checks["overall"] = "BLOCKED"
+        integrity_checks["reasons"] = sorted(set(integrity_reasons))
+    s2_status = "BLOCKED" if integrity_blocked else (
+        "PASS" if l3_status == "PASS" else ("FAIL" if l3_status == "FAIL" else "BLOCKED")
+    )
+    v04_report = {
+        "schema": "nutpcb.s1_board_summary/1", "mode": "S1_BOARD_EVALUATION",
+        "judge_version": JUDGE_V04_VERSION, "task": task_id, "scenario": task_version,
+        "qualification": "APPROXIMATE", "use": "S1_LEGACY_UNCHANGED",
+        "integrity": integrity_status, "hard_gates": hard_gates_status,
+        "original_l3": l3_status, "s2_status": s2_status,
+        "blocked": integrity_blocked,
+        "blocked_reasons": sorted(set(integrity_reasons)),
+        "counts": {
+            "PASS": 1 if s2_status == "PASS" else 0,
+            "FAIL": 1 if s2_status == "FAIL" else 0,
+            "BLOCKED": 1 if s2_status == "BLOCKED" else 0,
+            "EVALUATOR_ERROR": 0,
+        },
+        "continuous_metrics": l3_metrics if isinstance(l3_metrics, dict) else {},
+    }
 
     return {
         "bench_version": BENCH_VERSION,
-        "schema_version": SCHEMA_VERSION,
-        "judge_version": JUDGE_VERSION,
+        "schema_version": SCHEMA_VERSION_V04,
+        "judge_version": JUDGE_V04_VERSION,
         "kicad_version": KICAD_VERSION_PIN,
         "verification_status": VERIFICATION_STATUS,
         "task_id": task_id,
         "task_version": task_version,
         "board_path": _rel_path(pcb_path),
+        "integrity": integrity_status,
+        "integrity_details": integrity_checks,
+        "hard_gates_status": hard_gates_status,
+        "blocked": integrity_blocked,
+        "blocked_reasons": sorted(set(integrity_reasons)),
+        "report": v04_report,
         "board_stats": {
             "copper_layers": geom["copper_layers"],
             "width_mm": geom["width_mm"],
@@ -1960,7 +2657,7 @@ def evaluate_board(
         "gates": {
             "kicad_raw_drc_passed": kicad_raw_ok,
             "l1_integrity_passed": (l1_status == "PASS"),
-            "l2_fab_rules_passed": l2_fab_ok,
+            "l2_fab_rules_passed": (None if integrity_blocked else l2_fab_ok),
             "l3_electrical_proxy": l3_status,
             "l4_hardware_spot_check": l4_interface["status"],
         },
@@ -1971,6 +2668,8 @@ def evaluate_board(
             "L4_hardware_spot_check": l4_interface["status"],
         },
         "l3_metrics": l3_metrics,
+        "track_angle_craft": track_angle_craft,
+        "craft": {"track_angle": track_angle_craft},
         "l4_spot_check_interface": l4_interface,
         "kicad_raw_drc_passed": kicad_raw_ok,
         "drc_passed": hard_gates_passed,  # Combined L1+L2 hard gate

@@ -1,0 +1,75 @@
+{
+  "schema": "nutpcb.physical/1",
+  "task": "temperature-display",
+  "revision": 1,
+  "scenario": "shadow-nominal-v1",
+  "qualification": "APPROXIMATE",
+  "authority": "BENCHMARK_SCENARIO",
+  "use": "SHADOW",
+  "fab_tier": "economy",
+  "fab_source": "FAB",
+  "stackup": {
+    "source": "ST",
+    "layers": [
+      {
+        "layer": "F.Cu",
+        "copper_um": 35
+      },
+      {
+        "layer": "B.Cu",
+        "copper_um": 35
+      }
+    ],
+    "dielectrics": [
+      {
+        "top": "F.Cu",
+        "bottom": "B.Cu",
+        "h_mm": 1.51,
+        "er": 4.5
+      }
+    ],
+    "references": [
+      {
+        "signal_layer": "F.Cu",
+        "plane_layer": "B.Cu",
+        "plane_net": "/GND",
+        "model": "outer_microstrip_v1"
+      },
+      {
+        "signal_layer": "B.Cu",
+        "plane_layer": "F.Cu",
+        "plane_net": "/GND",
+        "model": "outer_microstrip_v1"
+      }
+    ],
+    "via_plating_um": 20
+  },
+  "operating_point": {
+    "source": "OP",
+    "load_a": 0.5,
+    "edge_ns": 5.0,
+    "copper_resistivity_ohm_m": 1.72e-08
+  },
+  "included_effects": [
+    "steady_ampacity_proxy",
+    "two_leg_copper_path",
+    "projected_reference",
+    "dc_path"
+  ],
+  "excluded_effects": [
+    "thermal_field",
+    "capacitor_esl_esr",
+    "via_discontinuity",
+    "dielectric_loss",
+    "xtalk_waveform",
+    "package_contact",
+    "hardware_certification"
+  ],
+  "required_rules": [
+    "A1",
+    "P1",
+    "R1"
+  ],
+  "rules_file": "s2-rules.json",
+  "sources_file": "sources.json"
+}

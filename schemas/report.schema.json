@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nutpcb.com/schemas/report.schema.json",
+  "title": "NutPCB S2 four-state verification report",
+  "type": "object",
+  "required": [
+    "schema", "mode", "task", "scenario", "spec_sha256", "integrity", "hard_gates",
+    "original_l3", "s2_status", "qualification", "use", "required", "evaluated",
+    "coverage_num", "coverage_den", "counts", "rules", "continuous_metrics"
+  ],
+  "properties": {
+    "schema": {"const": "nutpcb.report/1"},
+    "mode": {"type": "string", "minLength": 1},
+    "task": {"type": "string", "minLength": 1},
+    "scenario": {"type": "string", "minLength": 1},
+    "spec_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "integrity": {"enum": ["PASS", "FAIL", "BLOCKED", "EVALUATOR_ERROR"]},
+    "hard_gates": {"enum": ["PASS", "FAIL", "BLOCKED", "EVALUATOR_ERROR"]},
+    "original_l3": {"type": "string", "minLength": 1},
+    "s2_status": {"enum": ["PASS", "FAIL", "BLOCKED", "EVALUATOR_ERROR"]},
+    "qualification": {"const": "APPROXIMATE"},
+    "use": {"enum": ["SHADOW", "FROZEN_EVAL"]},
+    "required": {"type": "integer", "minimum": 1},
+    "evaluated": {"type": "integer", "minimum": 0},
+    "coverage_num": {"type": "integer", "minimum": 0},
+    "coverage_den": {"type": "integer", "minimum": 1},
+    "counts": {
+      "type": "object",
+      "required": ["PASS", "FAIL", "BLOCKED", "EVALUATOR_ERROR"],
+      "properties": {
+        "PASS": {"type": "integer", "minimum": 0},
+        "FAIL": {"type": "integer", "minimum": 0},
+        "BLOCKED": {"type": "integer", "minimum": 0},
+        "EVALUATOR_ERROR": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "status": {"enum": ["PASS", "FAIL", "BLOCKED", "EVALUATOR_ERROR"]},
+          "metrics": {},
+          "reason": {"type": ["string", "null"]},
+          "evidence": {"type": "array", "items": {"type": "string"}},
+          "source_grade": {"enum": ["MANUAL", "PROCESS", "INFERRED", null]},
+          "gate_eligible": {"type": "boolean"}
+        },
+        "additionalProperties": true
+      }
+    },
+    "continuous_metrics": {"type": "object"},
+    "evaluator_error": {"type": ["string", "null"]}
+  },
+  "additionalProperties": true
+}

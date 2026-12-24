@@ -1,0 +1,1284 @@
+{
+  "schema": "nutpcb.s2-shadow-leaderboard/1",
+  "cohort": "s2-shadow-v1",
+  "judge_revision": "electrical-judge-v0.4.0",
+  "generated_from": {
+    "spec_catalog": "specs/s2-shadow-v1/catalog.json",
+    "rerun_reference": "results/v0.4/freerouting_rerun.json"
+  },
+  "qualification": "APPROXIMATE",
+  "authority": "BENCHMARK_SCENARIO",
+  "use": "SHADOW",
+  "mode": "SHADOW_OBSERVATION",
+  "merged_with_s1": false,
+  "note": "Independent S2 SHADOW observation board. Not merged with S1 rankings, not a hard gate, not a datasheet/fab requirement. All v1 backfill thresholds are INFERRED and gate-ineligible. S2 rule verifiers are not implemented yet, so rules are BLOCKED with zero observed coverage; no PASS/FAIL or continuous metric is fabricated.",
+  "summary": {
+    "n_tasks": 9,
+    "tasks_with_compiled_contract": 9,
+    "rules_total": 28,
+    "threshold_total": 51,
+    "threshold_grade_counts": {
+      "MANUAL": 0,
+      "PROCESS": 0,
+      "INFERRED": 51
+    },
+    "inferred_threshold_total": 51,
+    "inferred_threshold_share_weighted": 1.0,
+    "tasks_with_any_inferred": 9,
+    "rule_status_counts": {
+      "PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 28,
+      "EVALUATOR_ERROR": 0
+    },
+    "s2_evaluated": 0,
+    "s2_coverage": {
+      "num": 0,
+      "den": 28
+    },
+    "baseline_freerouting_hard_gates_pass": 6,
+    "all_inferred_gate_eligible": false
+  },
+  "baseline_rows": [
+    {
+      "solver_id": "freerouting",
+      "router_version": "2.6.0",
+      "cohort": "s2-shadow-v1",
+      "n_tasks": 9,
+      "s1_hard_gates_pass": 6,
+      "s2_status_counts": {
+        "PASS": 0,
+        "FAIL": 0,
+        "BLOCKED": 28,
+        "EVALUATOR_ERROR": 0
+      },
+      "s2_evaluated": 0,
+      "ranking_eligible": false,
+      "note": "Reference baseline only; S2 verifiers not implemented, no SHADOW ranking produced."
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "temperature-display",
+      "link": {
+        "cohort": "s2-shadow-v1",
+        "task_id": "temperature-display",
+        "revision": 1,
+        "scenario": "shadow-nominal-v1",
+        "input_sha256": "ecbf582a71de83898744e07ba9b1a9162b19abc87afc0396a854a375b5007cf4",
+        "judge_revision": "electrical-judge-v0.4.0",
+        "spec_sha256": "43f9c65ff74f7118558da71dd8ce39e37c5df45c638606c61c1be39a4ede3f6c"
+      },
+      "contract": {
+        "qualification": "APPROXIMATE",
+        "authority": "BENCHMARK_SCENARIO",
+        "use": "SHADOW",
+        "fab_tier": "economy",
+        "required_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "threshold_count": 5,
+        "threshold_grade_counts": {
+          "MANUAL": 0,
+          "PROCESS": 0,
+          "INFERRED": 5
+        },
+        "inferred_threshold_share": 1.0,
+        "inferred_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "gate_eligible_inferred_rule": false
+      },
+      "report": {
+        "schema": "nutpcb.report/1",
+        "mode": "SHADOW_OBSERVATION",
+        "task": "temperature-display",
+        "scenario": "shadow-nominal-v1",
+        "spec_sha256": "43f9c65ff74f7118558da71dd8ce39e37c5df45c638606c61c1be39a4ede3f6c",
+        "integrity": "BLOCKED",
+        "hard_gates": "PASS",
+        "original_l3": "INDETERMINATE",
+        "s2_status": "BLOCKED",
+        "qualification": "APPROXIMATE",
+        "use": "SHADOW",
+        "required": 3,
+        "evaluated": 0,
+        "coverage_num": 0,
+        "coverage_den": 3,
+        "counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "BLOCKED": 3,
+          "EVALUATOR_ERROR": 0
+        },
+        "rules": [
+          {
+            "id": "A1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "P1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "R1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          }
+        ],
+        "continuous_metrics": {
+          "integrity_note": "NOT_EVALUATED_IN_SPEC_ONLY_SHADOW_PASS",
+          "s2_verifier_note": "S2 rule verifiers not implemented; rules BLOCKED with no fabricated values",
+          "s1_reference": {
+            "router": "2.6.0",
+            "status": "OK",
+            "raw_drc": true,
+            "hard": true,
+            "l1": "PASS",
+            "l2": "PASS",
+            "opens": 0,
+            "initial_opens": 16,
+            "drc_errors": 0,
+            "failures": [],
+            "routed_sha256": "1bca4edb5e20d535364f88ae3866572a55c71d1641f5007ecc4ce11af2599310",
+            "craft_score_100": 82,
+            "craft_deduction_points": 18,
+            "craft_violations": 9,
+            "craft_by_severity": {
+              "soft": 9,
+              "hard": 0
+            }
+          }
+        },
+        "evaluator_error": null
+      },
+      "s1_reference": {
+        "router": "2.6.0",
+        "status": "OK",
+        "raw_drc": true,
+        "hard": true,
+        "l1": "PASS",
+        "l2": "PASS",
+        "opens": 0,
+        "initial_opens": 16,
+        "drc_errors": 0,
+        "failures": [],
+        "routed_sha256": "1bca4edb5e20d535364f88ae3866572a55c71d1641f5007ecc4ce11af2599310",
+        "craft_score_100": 82,
+        "craft_deduction_points": 18,
+        "craft_violations": 9,
+        "craft_by_severity": {
+          "soft": 9,
+          "hard": 0
+        }
+      }
+    },
+    {
+      "task_id": "solar-sensor",
+      "link": {
+        "cohort": "s2-shadow-v1",
+        "task_id": "solar-sensor",
+        "revision": 1,
+        "scenario": "shadow-nominal-v1",
+        "input_sha256": "bbce086923d9547fce1a3289f8023776fde750579035e9558f374d043eb54ccc",
+        "judge_revision": "electrical-judge-v0.4.0",
+        "spec_sha256": "c4b2d3ec9fa2b9e772327a73599c02a1714a2b392d5cff30fdebf0383f79a17c"
+      },
+      "contract": {
+        "qualification": "APPROXIMATE",
+        "authority": "BENCHMARK_SCENARIO",
+        "use": "SHADOW",
+        "fab_tier": "fine",
+        "required_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "threshold_count": 5,
+        "threshold_grade_counts": {
+          "MANUAL": 0,
+          "PROCESS": 0,
+          "INFERRED": 5
+        },
+        "inferred_threshold_share": 1.0,
+        "inferred_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "gate_eligible_inferred_rule": false
+      },
+      "report": {
+        "schema": "nutpcb.report/1",
+        "mode": "SHADOW_OBSERVATION",
+        "task": "solar-sensor",
+        "scenario": "shadow-nominal-v1",
+        "spec_sha256": "c4b2d3ec9fa2b9e772327a73599c02a1714a2b392d5cff30fdebf0383f79a17c",
+        "integrity": "BLOCKED",
+        "hard_gates": "PASS",
+        "original_l3": "INDETERMINATE",
+        "s2_status": "BLOCKED",
+        "qualification": "APPROXIMATE",
+        "use": "SHADOW",
+        "required": 3,
+        "evaluated": 0,
+        "coverage_num": 0,
+        "coverage_den": 3,
+        "counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "BLOCKED": 3,
+          "EVALUATOR_ERROR": 0
+        },
+        "rules": [
+          {
+            "id": "A1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "P1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "R1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          }
+        ],
+        "continuous_metrics": {
+          "integrity_note": "NOT_EVALUATED_IN_SPEC_ONLY_SHADOW_PASS",
+          "s2_verifier_note": "S2 rule verifiers not implemented; rules BLOCKED with no fabricated values",
+          "s1_reference": {
+            "router": "2.6.0",
+            "status": "OK",
+            "raw_drc": true,
+            "hard": true,
+            "l1": "PASS",
+            "l2": "PASS",
+            "opens": 0,
+            "initial_opens": 29,
+            "drc_errors": 0,
+            "failures": [],
+            "routed_sha256": "30b1cca9d2123461cf11f8a545f5790c43cc09f51712a2438a840d3c5139cc1a",
+            "craft_score_100": 94,
+            "craft_deduction_points": 6,
+            "craft_violations": 3,
+            "craft_by_severity": {
+              "soft": 3,
+              "hard": 0
+            }
+          }
+        },
+        "evaluator_error": null
+      },
+      "s1_reference": {
+        "router": "2.6.0",
+        "status": "OK",
+        "raw_drc": true,
+        "hard": true,
+        "l1": "PASS",
+        "l2": "PASS",
+        "opens": 0,
+        "initial_opens": 29,
+        "drc_errors": 0,
+        "failures": [],
+        "routed_sha256": "30b1cca9d2123461cf11f8a545f5790c43cc09f51712a2438a840d3c5139cc1a",
+        "craft_score_100": 94,
+        "craft_deduction_points": 6,
+        "craft_violations": 3,
+        "craft_by_severity": {
+          "soft": 3,
+          "hard": 0
+        }
+      }
+    },
+    {
+      "task_id": "vpp-maker",
+      "link": {
+        "cohort": "s2-shadow-v1",
+        "task_id": "vpp-maker",
+        "revision": 1,
+        "scenario": "shadow-nominal-v1",
+        "input_sha256": "980469a4e1e7ed73e956ad7f87cbc9c165aaf157d139b7f37ec876a5a2ae6131",
+        "judge_revision": "electrical-judge-v0.4.0",
+        "spec_sha256": "836e92a5439d5fcd56fff7a9dc4203c5719c45f1d228dca7031d8fcdd0b0ecc2"
+      },
+      "contract": {
+        "qualification": "APPROXIMATE",
+        "authority": "BENCHMARK_SCENARIO",
+        "use": "SHADOW",
+        "fab_tier": "economy",
+        "required_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "threshold_count": 5,
+        "threshold_grade_counts": {
+          "MANUAL": 0,
+          "PROCESS": 0,
+          "INFERRED": 5
+        },
+        "inferred_threshold_share": 1.0,
+        "inferred_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "gate_eligible_inferred_rule": false
+      },
+      "report": {
+        "schema": "nutpcb.report/1",
+        "mode": "SHADOW_OBSERVATION",
+        "task": "vpp-maker",
+        "scenario": "shadow-nominal-v1",
+        "spec_sha256": "836e92a5439d5fcd56fff7a9dc4203c5719c45f1d228dca7031d8fcdd0b0ecc2",
+        "integrity": "BLOCKED",
+        "hard_gates": "PASS",
+        "original_l3": "INDETERMINATE",
+        "s2_status": "BLOCKED",
+        "qualification": "APPROXIMATE",
+        "use": "SHADOW",
+        "required": 3,
+        "evaluated": 0,
+        "coverage_num": 0,
+        "coverage_den": 3,
+        "counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "BLOCKED": 3,
+          "EVALUATOR_ERROR": 0
+        },
+        "rules": [
+          {
+            "id": "A1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "P1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "R1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          }
+        ],
+        "continuous_metrics": {
+          "integrity_note": "NOT_EVALUATED_IN_SPEC_ONLY_SHADOW_PASS",
+          "s2_verifier_note": "S2 rule verifiers not implemented; rules BLOCKED with no fabricated values",
+          "s1_reference": {
+            "router": "2.6.0",
+            "status": "OK",
+            "raw_drc": true,
+            "hard": true,
+            "l1": "PASS",
+            "l2": "PASS",
+            "opens": 0,
+            "initial_opens": 53,
+            "drc_errors": 0,
+            "failures": [],
+            "routed_sha256": "65ef674ac714ee980f812661a6ccdedffbb7382854c75a71d91023fc4493ef9c",
+            "craft_score_100": 88,
+            "craft_deduction_points": 12,
+            "craft_violations": 6,
+            "craft_by_severity": {
+              "soft": 6,
+              "hard": 0
+            }
+          }
+        },
+        "evaluator_error": null
+      },
+      "s1_reference": {
+        "router": "2.6.0",
+        "status": "OK",
+        "raw_drc": true,
+        "hard": true,
+        "l1": "PASS",
+        "l2": "PASS",
+        "opens": 0,
+        "initial_opens": 53,
+        "drc_errors": 0,
+        "failures": [],
+        "routed_sha256": "65ef674ac714ee980f812661a6ccdedffbb7382854c75a71d91023fc4493ef9c",
+        "craft_score_100": 88,
+        "craft_deduction_points": 12,
+        "craft_violations": 6,
+        "craft_by_severity": {
+          "soft": 6,
+          "hard": 0
+        }
+      }
+    },
+    {
+      "task_id": "sop-flash",
+      "link": {
+        "cohort": "s2-shadow-v1",
+        "task_id": "sop-flash",
+        "revision": 1,
+        "scenario": "shadow-nominal-v1",
+        "input_sha256": "4e4320f53c0a1ae2d6999ad6facb74bcd1991f55b1d80c0ccaa498582b83ddf9",
+        "judge_revision": "electrical-judge-v0.4.0",
+        "spec_sha256": "6c1cb9302465dda156940bcd6176be5a596a762a483b69e6c05c28bcd80266f0"
+      },
+      "contract": {
+        "qualification": "APPROXIMATE",
+        "authority": "BENCHMARK_SCENARIO",
+        "use": "SHADOW",
+        "fab_tier": "economy",
+        "required_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "threshold_count": 5,
+        "threshold_grade_counts": {
+          "MANUAL": 0,
+          "PROCESS": 0,
+          "INFERRED": 5
+        },
+        "inferred_threshold_share": 1.0,
+        "inferred_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "gate_eligible_inferred_rule": false
+      },
+      "report": {
+        "schema": "nutpcb.report/1",
+        "mode": "SHADOW_OBSERVATION",
+        "task": "sop-flash",
+        "scenario": "shadow-nominal-v1",
+        "spec_sha256": "6c1cb9302465dda156940bcd6176be5a596a762a483b69e6c05c28bcd80266f0",
+        "integrity": "BLOCKED",
+        "hard_gates": "PASS",
+        "original_l3": "INDETERMINATE",
+        "s2_status": "BLOCKED",
+        "qualification": "APPROXIMATE",
+        "use": "SHADOW",
+        "required": 3,
+        "evaluated": 0,
+        "coverage_num": 0,
+        "coverage_den": 3,
+        "counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "BLOCKED": 3,
+          "EVALUATOR_ERROR": 0
+        },
+        "rules": [
+          {
+            "id": "A1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "P1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "R1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          }
+        ],
+        "continuous_metrics": {
+          "integrity_note": "NOT_EVALUATED_IN_SPEC_ONLY_SHADOW_PASS",
+          "s2_verifier_note": "S2 rule verifiers not implemented; rules BLOCKED with no fabricated values",
+          "s1_reference": {
+            "router": "2.6.0",
+            "status": "OK",
+            "raw_drc": true,
+            "hard": true,
+            "l1": "PASS",
+            "l2": "PASS",
+            "opens": 0,
+            "initial_opens": 53,
+            "drc_errors": 0,
+            "failures": [],
+            "routed_sha256": "971e0ca46e4f83448910c94e90a3be861b44f2243800eb3ce70a11e1b9040ef5",
+            "craft_score_100": 94,
+            "craft_deduction_points": 6,
+            "craft_violations": 3,
+            "craft_by_severity": {
+              "soft": 3,
+              "hard": 0
+            }
+          }
+        },
+        "evaluator_error": null
+      },
+      "s1_reference": {
+        "router": "2.6.0",
+        "status": "OK",
+        "raw_drc": true,
+        "hard": true,
+        "l1": "PASS",
+        "l2": "PASS",
+        "opens": 0,
+        "initial_opens": 53,
+        "drc_errors": 0,
+        "failures": [],
+        "routed_sha256": "971e0ca46e4f83448910c94e90a3be861b44f2243800eb3ce70a11e1b9040ef5",
+        "craft_score_100": 94,
+        "craft_deduction_points": 6,
+        "craft_violations": 3,
+        "craft_by_severity": {
+          "soft": 3,
+          "hard": 0
+        }
+      }
+    },
+    {
+      "task_id": "pico-rgb",
+      "link": {
+        "cohort": "s2-shadow-v1",
+        "task_id": "pico-rgb",
+        "revision": 1,
+        "scenario": "shadow-nominal-v1",
+        "input_sha256": "9df1b064c14fc245b487ca2f577b3ae3a43c48f8c8b132c9e935a402355e55f2",
+        "judge_revision": "electrical-judge-v0.4.0",
+        "spec_sha256": "617f9c115a39b87160d5f8d51cf83f514d9625899407ef3644b4d0b7936cb595"
+      },
+      "contract": {
+        "qualification": "APPROXIMATE",
+        "authority": "BENCHMARK_SCENARIO",
+        "use": "SHADOW",
+        "fab_tier": "economy",
+        "required_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "threshold_count": 5,
+        "threshold_grade_counts": {
+          "MANUAL": 0,
+          "PROCESS": 0,
+          "INFERRED": 5
+        },
+        "inferred_threshold_share": 1.0,
+        "inferred_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "gate_eligible_inferred_rule": false
+      },
+      "report": {
+        "schema": "nutpcb.report/1",
+        "mode": "SHADOW_OBSERVATION",
+        "task": "pico-rgb",
+        "scenario": "shadow-nominal-v1",
+        "spec_sha256": "617f9c115a39b87160d5f8d51cf83f514d9625899407ef3644b4d0b7936cb595",
+        "integrity": "BLOCKED",
+        "hard_gates": "FAIL",
+        "original_l3": "INDETERMINATE",
+        "s2_status": "BLOCKED",
+        "qualification": "APPROXIMATE",
+        "use": "SHADOW",
+        "required": 3,
+        "evaluated": 0,
+        "coverage_num": 0,
+        "coverage_den": 3,
+        "counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "BLOCKED": 3,
+          "EVALUATOR_ERROR": 0
+        },
+        "rules": [
+          {
+            "id": "A1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "P1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "R1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          }
+        ],
+        "continuous_metrics": {
+          "integrity_note": "NOT_EVALUATED_IN_SPEC_ONLY_SHADOW_PASS",
+          "s2_verifier_note": "S2 rule verifiers not implemented; rules BLOCKED with no fabricated values",
+          "s1_reference": {
+            "router": "2.6.0",
+            "status": "OK",
+            "raw_drc": true,
+            "hard": false,
+            "l1": "PASS",
+            "l2": "FAIL",
+            "opens": 0,
+            "initial_opens": 59,
+            "drc_errors": 0,
+            "failures": [
+              "L2_FAB_MIN_DRILL"
+            ],
+            "routed_sha256": "19bc7abfa7a2c260b7046c2abc8a719acdb5ba22a209172f18c9a2cc8afdf0a6",
+            "craft_score_100": 64,
+            "craft_deduction_points": 36,
+            "craft_violations": 18,
+            "craft_by_severity": {
+              "soft": 18,
+              "hard": 0
+            }
+          }
+        },
+        "evaluator_error": null
+      },
+      "s1_reference": {
+        "router": "2.6.0",
+        "status": "OK",
+        "raw_drc": true,
+        "hard": false,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "opens": 0,
+        "initial_opens": 59,
+        "drc_errors": 0,
+        "failures": [
+          "L2_FAB_MIN_DRILL"
+        ],
+        "routed_sha256": "19bc7abfa7a2c260b7046c2abc8a719acdb5ba22a209172f18c9a2cc8afdf0a6",
+        "craft_score_100": 64,
+        "craft_deduction_points": 36,
+        "craft_violations": 18,
+        "craft_by_severity": {
+          "soft": 18,
+          "hard": 0
+        }
+      }
+    },
+    {
+      "task_id": "uni-s3",
+      "link": {
+        "cohort": "s2-shadow-v1",
+        "task_id": "uni-s3",
+        "revision": 1,
+        "scenario": "shadow-nominal-v1",
+        "input_sha256": "277adbbd7abdba1d4be2d2730fd7c5482e86ac6de91cae5613d334b03eda2cd2",
+        "judge_revision": "electrical-judge-v0.4.0",
+        "spec_sha256": "a6f0794b4a6e4186ae63aa571c8c32cae13e6ede9c40115c5e21f62a01a4d6cf"
+      },
+      "contract": {
+        "qualification": "APPROXIMATE",
+        "authority": "BENCHMARK_SCENARIO",
+        "use": "SHADOW",
+        "fab_tier": "economy",
+        "required_rules": [
+          "A1",
+          "P1",
+          "R1",
+          "D1"
+        ],
+        "threshold_count": 11,
+        "threshold_grade_counts": {
+          "MANUAL": 0,
+          "PROCESS": 0,
+          "INFERRED": 11
+        },
+        "inferred_threshold_share": 1.0,
+        "inferred_rules": [
+          "A1",
+          "D1",
+          "P1",
+          "R1"
+        ],
+        "gate_eligible_inferred_rule": false
+      },
+      "report": {
+        "schema": "nutpcb.report/1",
+        "mode": "SHADOW_OBSERVATION",
+        "task": "uni-s3",
+        "scenario": "shadow-nominal-v1",
+        "spec_sha256": "a6f0794b4a6e4186ae63aa571c8c32cae13e6ede9c40115c5e21f62a01a4d6cf",
+        "integrity": "BLOCKED",
+        "hard_gates": "PASS",
+        "original_l3": "INDETERMINATE",
+        "s2_status": "BLOCKED",
+        "qualification": "APPROXIMATE",
+        "use": "SHADOW",
+        "required": 4,
+        "evaluated": 0,
+        "coverage_num": 0,
+        "coverage_den": 4,
+        "counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "BLOCKED": 4,
+          "EVALUATOR_ERROR": 0
+        },
+        "rules": [
+          {
+            "id": "A1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "P1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "R1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "D1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          }
+        ],
+        "continuous_metrics": {
+          "integrity_note": "NOT_EVALUATED_IN_SPEC_ONLY_SHADOW_PASS",
+          "s2_verifier_note": "S2 rule verifiers not implemented; rules BLOCKED with no fabricated values",
+          "s1_reference": {
+            "router": "2.6.0",
+            "status": "OK",
+            "raw_drc": true,
+            "hard": true,
+            "l1": "PASS",
+            "l2": "PASS",
+            "opens": 0,
+            "initial_opens": 82,
+            "drc_errors": 0,
+            "failures": [],
+            "routed_sha256": "13bd4cca754c6e26464e907e5f9a08c633e33e88aec2e2fbbb7b9c4df22248f6",
+            "craft_score_100": 60,
+            "craft_deduction_points": 40,
+            "craft_violations": 20,
+            "craft_by_severity": {
+              "soft": 20,
+              "hard": 0
+            }
+          }
+        },
+        "evaluator_error": null
+      },
+      "s1_reference": {
+        "router": "2.6.0",
+        "status": "OK",
+        "raw_drc": true,
+        "hard": true,
+        "l1": "PASS",
+        "l2": "PASS",
+        "opens": 0,
+        "initial_opens": 82,
+        "drc_errors": 0,
+        "failures": [],
+        "routed_sha256": "13bd4cca754c6e26464e907e5f9a08c633e33e88aec2e2fbbb7b9c4df22248f6",
+        "craft_score_100": 60,
+        "craft_deduction_points": 40,
+        "craft_violations": 20,
+        "craft_by_severity": {
+          "soft": 20,
+          "hard": 0
+        }
+      }
+    },
+    {
+      "task_id": "power-mon",
+      "link": {
+        "cohort": "s2-shadow-v1",
+        "task_id": "power-mon",
+        "revision": 1,
+        "scenario": "shadow-nominal-v1",
+        "input_sha256": "3e3cbe7d3c24bf278fdf329af267ffead5ec7409f1df0a3477f6bc028e220d4f",
+        "judge_revision": "electrical-judge-v0.4.0",
+        "spec_sha256": "61c64feb9b4786a623c548c96c476a81856d4a072fa0fad24b1a4fcd6908c0a6"
+      },
+      "contract": {
+        "qualification": "APPROXIMATE",
+        "authority": "BENCHMARK_SCENARIO",
+        "use": "SHADOW",
+        "fab_tier": "economy",
+        "required_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "threshold_count": 5,
+        "threshold_grade_counts": {
+          "MANUAL": 0,
+          "PROCESS": 0,
+          "INFERRED": 5
+        },
+        "inferred_threshold_share": 1.0,
+        "inferred_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "gate_eligible_inferred_rule": false
+      },
+      "report": {
+        "schema": "nutpcb.report/1",
+        "mode": "SHADOW_OBSERVATION",
+        "task": "power-mon",
+        "scenario": "shadow-nominal-v1",
+        "spec_sha256": "61c64feb9b4786a623c548c96c476a81856d4a072fa0fad24b1a4fcd6908c0a6",
+        "integrity": "BLOCKED",
+        "hard_gates": "FAIL",
+        "original_l3": "INDETERMINATE",
+        "s2_status": "BLOCKED",
+        "qualification": "APPROXIMATE",
+        "use": "SHADOW",
+        "required": 3,
+        "evaluated": 0,
+        "coverage_num": 0,
+        "coverage_den": 3,
+        "counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "BLOCKED": 3,
+          "EVALUATOR_ERROR": 0
+        },
+        "rules": [
+          {
+            "id": "A1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "P1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "R1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          }
+        ],
+        "continuous_metrics": {
+          "integrity_note": "NOT_EVALUATED_IN_SPEC_ONLY_SHADOW_PASS",
+          "s2_verifier_note": "S2 rule verifiers not implemented; rules BLOCKED with no fabricated values",
+          "s1_reference": {
+            "router": "2.6.0",
+            "status": "OK",
+            "raw_drc": false,
+            "hard": false,
+            "l1": "PASS",
+            "l2": "FAIL",
+            "opens": 0,
+            "initial_opens": 159,
+            "drc_errors": 1,
+            "failures": [
+              "L2_DRC_CLEARANCE"
+            ],
+            "routed_sha256": "2fa5f396a76b36a996bc341bd1a60e672a4f7258ee7e9c5f5e81f71347e2c739",
+            "craft_score_100": 94,
+            "craft_deduction_points": 6,
+            "craft_violations": 3,
+            "craft_by_severity": {
+              "soft": 3,
+              "hard": 0
+            }
+          }
+        },
+        "evaluator_error": null
+      },
+      "s1_reference": {
+        "router": "2.6.0",
+        "status": "OK",
+        "raw_drc": false,
+        "hard": false,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "opens": 0,
+        "initial_opens": 159,
+        "drc_errors": 1,
+        "failures": [
+          "L2_DRC_CLEARANCE"
+        ],
+        "routed_sha256": "2fa5f396a76b36a996bc341bd1a60e672a4f7258ee7e9c5f5e81f71347e2c739",
+        "craft_score_100": 94,
+        "craft_deduction_points": 6,
+        "craft_violations": 3,
+        "craft_by_severity": {
+          "soft": 3,
+          "hard": 0
+        }
+      }
+    },
+    {
+      "task_id": "drum-io",
+      "link": {
+        "cohort": "s2-shadow-v1",
+        "task_id": "drum-io",
+        "revision": 1,
+        "scenario": "shadow-nominal-v1",
+        "input_sha256": "9901c3c46f8d476af278bc1ae7f1d6756ba83333c2dc32d8cdb4dbcfb92f866d",
+        "judge_revision": "electrical-judge-v0.4.0",
+        "spec_sha256": "bf760b01dd54fb7cb96003b34ede42e56ac7900d98ad91befe55282178950a27"
+      },
+      "contract": {
+        "qualification": "APPROXIMATE",
+        "authority": "BENCHMARK_SCENARIO",
+        "use": "SHADOW",
+        "fab_tier": "economy",
+        "required_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "threshold_count": 5,
+        "threshold_grade_counts": {
+          "MANUAL": 0,
+          "PROCESS": 0,
+          "INFERRED": 5
+        },
+        "inferred_threshold_share": 1.0,
+        "inferred_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "gate_eligible_inferred_rule": false
+      },
+      "report": {
+        "schema": "nutpcb.report/1",
+        "mode": "SHADOW_OBSERVATION",
+        "task": "drum-io",
+        "scenario": "shadow-nominal-v1",
+        "spec_sha256": "bf760b01dd54fb7cb96003b34ede42e56ac7900d98ad91befe55282178950a27",
+        "integrity": "BLOCKED",
+        "hard_gates": "PASS",
+        "original_l3": "INDETERMINATE",
+        "s2_status": "BLOCKED",
+        "qualification": "APPROXIMATE",
+        "use": "SHADOW",
+        "required": 3,
+        "evaluated": 0,
+        "coverage_num": 0,
+        "coverage_den": 3,
+        "counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "BLOCKED": 3,
+          "EVALUATOR_ERROR": 0
+        },
+        "rules": [
+          {
+            "id": "A1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "P1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "R1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          }
+        ],
+        "continuous_metrics": {
+          "integrity_note": "NOT_EVALUATED_IN_SPEC_ONLY_SHADOW_PASS",
+          "s2_verifier_note": "S2 rule verifiers not implemented; rules BLOCKED with no fabricated values",
+          "s1_reference": {
+            "router": "2.6.0",
+            "status": "OK",
+            "raw_drc": true,
+            "hard": true,
+            "l1": "PASS",
+            "l2": "PASS",
+            "opens": 0,
+            "initial_opens": 208,
+            "drc_errors": 0,
+            "failures": [],
+            "routed_sha256": "f9f7a41ad75f7190e8d2b0b31f32267c94ab047d25f985a66becfd40cc0c83d8",
+            "craft_score_100": 32,
+            "craft_deduction_points": 68,
+            "craft_violations": 34,
+            "craft_by_severity": {
+              "soft": 34,
+              "hard": 0
+            }
+          }
+        },
+        "evaluator_error": null
+      },
+      "s1_reference": {
+        "router": "2.6.0",
+        "status": "OK",
+        "raw_drc": true,
+        "hard": true,
+        "l1": "PASS",
+        "l2": "PASS",
+        "opens": 0,
+        "initial_opens": 208,
+        "drc_errors": 0,
+        "failures": [],
+        "routed_sha256": "f9f7a41ad75f7190e8d2b0b31f32267c94ab047d25f985a66becfd40cc0c83d8",
+        "craft_score_100": 32,
+        "craft_deduction_points": 68,
+        "craft_violations": 34,
+        "craft_by_severity": {
+          "soft": 34,
+          "hard": 0
+        }
+      }
+    },
+    {
+      "task_id": "pressure-control",
+      "link": {
+        "cohort": "s2-shadow-v1",
+        "task_id": "pressure-control",
+        "revision": 1,
+        "scenario": "shadow-nominal-v1",
+        "input_sha256": "c27284e8b6c1400aea659d48491733a0b8595d9e5f78f7dda343c904ebef9939",
+        "judge_revision": "electrical-judge-v0.4.0",
+        "spec_sha256": "5d0354dbcf3f5f2b17a14ce936da1888ccf2388ec5fbee2bb6c117834aec0f49"
+      },
+      "contract": {
+        "qualification": "APPROXIMATE",
+        "authority": "BENCHMARK_SCENARIO",
+        "use": "SHADOW",
+        "fab_tier": "economy",
+        "required_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "threshold_count": 5,
+        "threshold_grade_counts": {
+          "MANUAL": 0,
+          "PROCESS": 0,
+          "INFERRED": 5
+        },
+        "inferred_threshold_share": 1.0,
+        "inferred_rules": [
+          "A1",
+          "P1",
+          "R1"
+        ],
+        "gate_eligible_inferred_rule": false
+      },
+      "report": {
+        "schema": "nutpcb.report/1",
+        "mode": "SHADOW_OBSERVATION",
+        "task": "pressure-control",
+        "scenario": "shadow-nominal-v1",
+        "spec_sha256": "5d0354dbcf3f5f2b17a14ce936da1888ccf2388ec5fbee2bb6c117834aec0f49",
+        "integrity": "BLOCKED",
+        "hard_gates": "FAIL",
+        "original_l3": "INDETERMINATE",
+        "s2_status": "BLOCKED",
+        "qualification": "APPROXIMATE",
+        "use": "SHADOW",
+        "required": 3,
+        "evaluated": 0,
+        "coverage_num": 0,
+        "coverage_den": 3,
+        "counts": {
+          "PASS": 0,
+          "FAIL": 0,
+          "BLOCKED": 3,
+          "EVALUATOR_ERROR": 0
+        },
+        "rules": [
+          {
+            "id": "A1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "P1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          },
+          {
+            "id": "R1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "S2_VERIFIER_NOT_IMPLEMENTED (spec backfill only; no observed metric)",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false
+          }
+        ],
+        "continuous_metrics": {
+          "integrity_note": "NOT_EVALUATED_IN_SPEC_ONLY_SHADOW_PASS",
+          "s2_verifier_note": "S2 rule verifiers not implemented; rules BLOCKED with no fabricated values",
+          "s1_reference": {
+            "router": "2.6.0",
+            "status": "OK",
+            "raw_drc": false,
+            "hard": false,
+            "l1": "PASS",
+            "l2": "FAIL",
+            "opens": 0,
+            "initial_opens": 260,
+            "drc_errors": 301,
+            "failures": [
+              "L2_DRC_DRILL_OUT_OF_RANGE",
+              "L2_FAB_MIN_TRACK"
+            ],
+            "routed_sha256": "84485f27d9bd7dd685c8f764de637958ef2cf55be465b03b8857f6156fce960a",
+            "craft_score_100": 50,
+            "craft_deduction_points": 50,
+            "craft_violations": 25,
+            "craft_by_severity": {
+              "soft": 25,
+              "hard": 0
+            }
+          }
+        },
+        "evaluator_error": null
+      },
+      "s1_reference": {
+        "router": "2.6.0",
+        "status": "OK",
+        "raw_drc": false,
+        "hard": false,
+        "l1": "PASS",
+        "l2": "FAIL",
+        "opens": 0,
+        "initial_opens": 260,
+        "drc_errors": 301,
+        "failures": [
+          "L2_DRC_DRILL_OUT_OF_RANGE",
+          "L2_FAB_MIN_TRACK"
+        ],
+        "routed_sha256": "84485f27d9bd7dd685c8f764de637958ef2cf55be465b03b8857f6156fce960a",
+        "craft_score_100": 50,
+        "craft_deduction_points": 50,
+        "craft_violations": 25,
+        "craft_by_severity": {
+          "soft": 25,
+          "hard": 0
+        }
+      }
+    }
+  ]
+}

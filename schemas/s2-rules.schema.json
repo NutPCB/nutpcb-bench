@@ -1,0 +1,867 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nutpcb.com/schemas/s2-rules.schema.json",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "nutpcb.rules/1"
+    },
+    "task": {
+      "$ref": "#/$defs/id"
+    },
+    "scenario": {
+      "$ref": "#/$defs/id"
+    },
+    "rules": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "minProperties": 1,
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ampacity"
+          },
+          {
+            "$ref": "#/$defs/decoupling_loop"
+          },
+          {
+            "$ref": "#/$defs/return_reference"
+          },
+          {
+            "$ref": "#/$defs/differential_pair"
+          },
+          {
+            "$ref": "#/$defs/sensitive_exposure"
+          },
+          {
+            "$ref": "#/$defs/power_branch"
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "task",
+    "scenario",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+    },
+    "positive": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "limit": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+        }
+      },
+      "required": [
+        "value",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "stack_layer": {
+      "type": "object",
+      "properties": {
+        "layer": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+        },
+        "copper_um": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "layer",
+        "copper_um"
+      ],
+      "additionalProperties": false
+    },
+    "dielectric": {
+      "type": "object",
+      "properties": {
+        "top": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+        },
+        "bottom": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+        },
+        "h_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "er": {
+          "type": "number",
+          "exclusiveMinimum": 1
+        }
+      },
+      "required": [
+        "top",
+        "bottom",
+        "h_mm",
+        "er"
+      ],
+      "additionalProperties": false
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "signal_layer": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+        },
+        "plane_layer": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+        },
+        "plane_net": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "model": {
+          "enum": [
+            "outer_microstrip_v1",
+            "symmetric_stripline_v1"
+          ]
+        }
+      },
+      "required": [
+        "signal_layer",
+        "plane_layer",
+        "plane_net",
+        "model"
+      ],
+      "additionalProperties": false
+    },
+    "stack": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/id"
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stack_layer"
+          },
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        "dielectrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dielectric"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reference"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "via_plating_um": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "source",
+        "layers",
+        "dielectrics",
+        "references",
+        "via_plating_um"
+      ],
+      "additionalProperties": false
+    },
+    "op": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/id"
+        },
+        "load_a": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "edge_ns": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "copper_resistivity_ohm_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "physical": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "nutpcb.physical/1"
+        },
+        "task": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scenario": {
+          "$ref": "#/$defs/id"
+        },
+        "qualification": {
+          "const": "APPROXIMATE"
+        },
+        "authority": {
+          "enum": [
+            "BENCHMARK_SCENARIO",
+            "DOCUMENTED_REQUIREMENTS"
+          ]
+        },
+        "use": {
+          "enum": [
+            "SHADOW",
+            "FROZEN_EVAL"
+          ]
+        },
+        "fab_tier": {
+          "enum": [
+            "economy",
+            "fine"
+          ]
+        },
+        "fab_source": {
+          "$ref": "#/$defs/id"
+        },
+        "stackup": {
+          "$ref": "#/$defs/stack"
+        },
+        "operating_point": {
+          "$ref": "#/$defs/op"
+        },
+        "included_effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "excluded_effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "required_rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "rules_file": {
+          "const": "s2-rules.json"
+        },
+        "sources_file": {
+          "const": "sources.json"
+        }
+      },
+      "required": [
+        "schema",
+        "task",
+        "revision",
+        "scenario",
+        "qualification",
+        "authority",
+        "use",
+        "fab_tier",
+        "fab_source",
+        "stackup",
+        "operating_point",
+        "included_effects",
+        "excluded_effects",
+        "required_rules",
+        "rules_file",
+        "sources_file"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "grade": {
+              "const": "INFERRED"
+            },
+            "revision": {
+              "$ref": "#/$defs/text"
+            },
+            "locator": {
+              "$ref": "#/$defs/text"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": [
+            "grade",
+            "revision",
+            "locator",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "grade": {
+              "enum": [
+                "PROCESS",
+                "MANUAL"
+              ]
+            },
+            "revision": {
+              "$ref": "#/$defs/text"
+            },
+            "uri": {
+              "type": "string",
+              "pattern": "^https://[^ ]+$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "locator": {
+              "$ref": "#/$defs/text"
+            },
+            "scope": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": [
+            "grade",
+            "revision",
+            "uri",
+            "sha256",
+            "locator",
+            "scope"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "sources": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "nutpcb.sources/1"
+        },
+        "entries": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      },
+      "required": [
+        "schema",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "ampacity": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "ampacity"
+        },
+        "selector": {
+          "type": "object",
+          "properties": {
+            "net": {
+              "$ref": "#/$defs/text"
+            },
+            "source_pin": {
+              "$ref": "#/$defs/text"
+            },
+            "load_pin": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": [
+            "net",
+            "source_pin",
+            "load_pin"
+          ],
+          "additionalProperties": false
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "max_rise_c": {
+              "$ref": "#/$defs/limit"
+            }
+          },
+          "required": [
+            "max_rise_c"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "selector",
+        "depends_on",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "decoupling_loop": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "decoupling_loop"
+        },
+        "selector": {
+          "type": "object",
+          "properties": {
+            "vdd": {
+              "$ref": "#/$defs/text"
+            },
+            "gnd": {
+              "$ref": "#/$defs/text"
+            },
+            "ic_v": {
+              "$ref": "#/$defs/text"
+            },
+            "ic_g": {
+              "$ref": "#/$defs/text"
+            },
+            "cap_v": {
+              "$ref": "#/$defs/text"
+            },
+            "cap_g": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": [
+            "vdd",
+            "gnd",
+            "ic_v",
+            "ic_g",
+            "cap_v",
+            "cap_g"
+          ],
+          "additionalProperties": false
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "max_loop_mm": {
+              "$ref": "#/$defs/limit"
+            },
+            "max_vias": {
+              "$ref": "#/$defs/limit"
+            }
+          },
+          "required": [
+            "max_loop_mm",
+            "max_vias"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "selector",
+        "depends_on",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "return_reference": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "return_reference"
+        },
+        "selector": {
+          "type": "object",
+          "properties": {
+            "nets": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "single_ended": {
+              "type": "object",
+              "properties": {
+                "target_ohm": {
+                  "$ref": "#/$defs/limit"
+                },
+                "tol_pct": {
+                  "$ref": "#/$defs/limit"
+                }
+              },
+              "required": [
+                "target_ohm",
+                "tol_pct"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "nets"
+          ],
+          "additionalProperties": false
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "max_void_mm": {
+              "$ref": "#/$defs/limit"
+            },
+            "max_stitch_mm": {
+              "$ref": "#/$defs/limit"
+            }
+          },
+          "required": [
+            "max_void_mm",
+            "max_stitch_mm"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "selector",
+        "depends_on",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "differential_pair": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "differential_pair"
+        },
+        "selector": {
+          "type": "object",
+          "properties": {
+            "p": {
+              "$ref": "#/$defs/text"
+            },
+            "n": {
+              "$ref": "#/$defs/text"
+            },
+            "p_from": {
+              "$ref": "#/$defs/text"
+            },
+            "p_to": {
+              "$ref": "#/$defs/text"
+            },
+            "n_from": {
+              "$ref": "#/$defs/text"
+            },
+            "n_to": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": [
+            "p",
+            "n",
+            "p_from",
+            "p_to",
+            "n_from",
+            "n_to"
+          ],
+          "additionalProperties": false
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "max_skew_mm": {
+              "$ref": "#/$defs/limit"
+            },
+            "gap_min_mm": {
+              "$ref": "#/$defs/limit"
+            },
+            "gap_max_mm": {
+              "$ref": "#/$defs/limit"
+            },
+            "min_coupled_fraction": {
+              "$ref": "#/$defs/limit"
+            },
+            "z_diff_target_ohm": {
+              "$ref": "#/$defs/limit"
+            },
+            "z_diff_tol_pct": {
+              "$ref": "#/$defs/limit"
+            }
+          },
+          "required": [
+            "max_skew_mm",
+            "gap_min_mm",
+            "gap_max_mm",
+            "min_coupled_fraction",
+            "z_diff_target_ohm",
+            "z_diff_tol_pct"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "selector",
+        "depends_on",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "sensitive_exposure": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "sensitive_exposure"
+        },
+        "selector": {
+          "type": "object",
+          "properties": {
+            "victim": {
+              "$ref": "#/$defs/text"
+            },
+            "aggressors": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "victim",
+            "aggressors"
+          ],
+          "additionalProperties": false
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "near_mm": {
+              "$ref": "#/$defs/limit"
+            },
+            "max_exposed_mm": {
+              "$ref": "#/$defs/limit"
+            }
+          },
+          "required": [
+            "near_mm",
+            "max_exposed_mm"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "selector",
+        "depends_on",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "power_branch": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "power_branch"
+        },
+        "selector": {
+          "type": "object",
+          "properties": {
+            "net": {
+              "$ref": "#/$defs/text"
+            },
+            "source_pin": {
+              "$ref": "#/$defs/text"
+            },
+            "load_pin": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": [
+            "net",
+            "source_pin",
+            "load_pin"
+          ],
+          "additionalProperties": false
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "max_drop_mv": {
+              "$ref": "#/$defs/limit"
+            },
+            "max_path_mm": {
+              "$ref": "#/$defs/limit"
+            }
+          },
+          "required": [
+            "max_drop_mv",
+            "max_path_mm"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "selector",
+        "depends_on",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "nutpcb.rules/1"
+        },
+        "task": {
+          "$ref": "#/$defs/id"
+        },
+        "scenario": {
+          "$ref": "#/$defs/id"
+        },
+        "rules": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ampacity"
+              },
+              {
+                "$ref": "#/$defs/decoupling_loop"
+              },
+              {
+                "$ref": "#/$defs/return_reference"
+              },
+              {
+                "$ref": "#/$defs/differential_pair"
+              },
+              {
+                "$ref": "#/$defs/sensitive_exposure"
+              },
+              {
+                "$ref": "#/$defs/power_branch"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "schema",
+        "task",
+        "scenario",
+        "rules"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

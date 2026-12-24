@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NutPCB · S2 SHADOW 观察榜 (APPROXIMATE)</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --ink:#15181d; --muted:#5c6370; --line:#d9dde5; --accent:#1b5fd3; --warn:#a35b00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#101216; --card:#181b21; --ink:#e7e9ee; --muted:#9aa3b2; --line:#2b303a; --accent:#7fb0ff; --warn:#f0b35c; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .wrap { max-width:1120px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font-size:1.55rem; margin:0 0 6px; }
+  h2 { font-size:1.08rem; margin:28px 0 10px; }
+  .lead { color:var(--muted); margin:0 0 14px; }
+  .banner { border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:10px 12px; margin:14px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin:14px 0; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .stat b { display:block; font-size:1.25rem; }
+  .stat span { color:var(--muted); font-size:.82rem; }
+  .scroll { overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:var(--card); }
+  table { border-collapse:collapse; width:100%; min-width:760px; font-size:.86rem; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; white-space:nowrap; }
+  code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82em; }
+  .pill { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:1px 7px; font-size:.76rem; margin:1px 3px 1px 0; white-space:nowrap; }
+  .muted { color:var(--muted); }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>S2 SHADOW 观察榜 · v1</h1>
+  <p class="lead">独立观察 cohort <code>s2-shadow-v1</code>，judge <code>electrical-judge-v0.4.0</code>。与 S1 原榜分离，不改写历史成绩。</p>
+  <div class="banner">APPROXIMATE · SHADOW · BENCHMARK_SCENARIO — 推定阈值不进门禁，不冒充原厂规格，不替代硬件验证。</div>
+  <div class="grid" id="stats"></div>
+  <div id="note" class="muted"></div>
+  <h2>9 题 spec 回填与规则状态</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr>
+        <th>任务</th><th>规则</th><th>阈值数</th><th>来源等级 (M/P/I)</th><th>推定占比</th>
+        <th>S2 状态</th><th>覆盖率</th><th>S1 参考硬门槛</th><th>Craft 分</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="9" class="muted">加载 data/s2-shadow.json …</td></tr></tbody>
+    </table>
+  </div>
+  <p class="muted" id="foot"></p>
+</div>
+<script>
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+fetch('data/s2-shadow.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
+  const s=d.summary;
+  document.getElementById('stats').innerHTML=[
+    ['任务数',s.n_tasks],['必测规则',s.rules_total],['阈值总数',s.threshold_total],
+    ['推定阈值占比',(s.inferred_threshold_share_weighted*100).toFixed(0)+'%'],
+    ['S2 已评/必测',s.s2_evaluated+'/'+s.rules_total],['S2 状态',Object.entries(s.rule_status_counts).map(([k,v])=>k+' '+v).join(' · ')],
+  ].map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+  document.getElementById('note').textContent=d.note;
+  document.getElementById('rows').innerHTML=d.tasks.map(t=>{
+    const c=t.contract, r=t.report, s1=t.s1_reference;
+    const counts=c.threshold_grade_counts;
+    return `<tr>
+      <td><b>${esc(t.task_id)}</b><br><span class="muted">rev ${esc(t.link.revision)} · ${esc(t.link.scenario)}</span><br><code>${esc(t.link.spec_sha256.slice(0,12))}…</code></td>
+      <td>${c.required_rules.map(x=>`<span class="pill">${esc(x)}</span>`).join('')}</td>
+      <td>${c.threshold_count}</td>
+      <td>${counts.MANUAL}/${counts.PROCESS}/${counts.INFERRED}</td>
+      <td>${(c.inferred_threshold_share*100).toFixed(0)}%</td>
+      <td><b>${esc(r.s2_status)}</b><br><span class="muted">覆盖 ${r.coverage_num}/${r.coverage_den}</span></td>
+      <td>${r.coverage_num}/${r.coverage_den}</td>
+      <td>${esc(String(s1.hard))} · raw DRC ${esc(String(s1.raw_drc))}</td>
+      <td>${s1.craft_score_100==null?'—':esc(String(s1.craft_score_100))} <span class="muted">(${esc(String(s1.craft_violations))} Craft 违规)</span></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('foot').textContent='规则均为 BLOCKED：S2 规则验证器尚未实现，不生成任何 PASS/FAIL 或连续指标；S1 参考仅作对照，不参与 S2 排名。';
+}).catch(e=>{
+  document.getElementById('rows').innerHTML='<tr><td colspan="9" class="muted">无法加载 data/s2-shadow.json：'+esc(e.message)+'</td></tr>';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+{
+ "id": "pico-rgb",
+ "router": "2.6.0",
+ "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+ "judge_version": "electrical-judge-v0.4.0",
+ "initial_opens": 59,
+ "status": "OK",
+ "route_seconds": 3.904,
+ "opens": 0,
+ "raw_drc": true,
+ "hard": false,
+ "length_mm": 759.906,
+ "vias": 12,
+ "track_angle_craft": {
+  "policy": "track-angle-craft-v1",
+  "hard_gate": false,
+  "threshold_deg": 135.0,
+  "normal": {
+   "severity": "soft",
+   "penalty_points": 2
+  },
+  "high_speed_or_diff": {
+   "severity": "hard",
+   "penalty_points": 10
+  },
+  "score_formula": "max(0, 100 - (2 * soft_violations + 10 * hard_violations))",
+  "total_violations": 18,
+  "by_severity": {
+   "soft": 18,
+   "hard": 0
+  },
+  "by_net": {
+   "/L1_PWM_B": 1,
+   "/L1_PWM_G": 1,
+   "/L1_PWM_R": 1,
+   "/L2_PWM_B": 1,
+   "/L2_PWM_R": 1,
+   "/L3_PWM_B": 1,
+   "/L3_PWM_R": 1,
+   "/L4_PWM_B": 1,
+   "/L4_PWM_R": 1,
+   "GND": 9
+  },
+  "by_layer": {
+   "B.Cu": 18
+  },
+  "soft_deduction_points": 36,
+  "hard_deduction_points": 0,
+  "deduction_points": 36,
+  "score_100": 64,
+  "violations": [
+   {
+    "angle_deg": 90.0,
+    "net": "/L1_PWM_B",
+    "layer": "B.Cu",
+    "location_mm": [
+     111.57,
+     85.09
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/L1_PWM_G",
+    "layer": "B.Cu",
+    "location_mm": [
+     106.49,
+     85.09
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/L1_PWM_R",
+    "layer": "B.Cu",
+    "location_mm": [
+     109.03,
+     85.09
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/L2_PWM_B",
+    "layer": "B.Cu",
+    "location_mm": [
+     114.11,
+     85.09
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/L2_PWM_R",
+    "layer": "B.Cu",
+    "location_mm": [
+     119.19,
+     85.09
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/L3_PWM_B",
+    "layer": "B.Cu",
+    "location_mm": [
+     111.57,
+     67.31
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/L3_PWM_R",
+    "layer": "B.Cu",
+    "location_mm": [
+     109.03,
+     67.31
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/L4_PWM_B",
+    "layer": "B.Cu",
+    "location_mm": [
+     114.11,
+     67.31
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/L4_PWM_R",
+    "layer": "B.Cu",
+    "location_mm": [
+     119.19,
+     67.31
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     78.55,
+     67.31
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     78.55,
+     85.09
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     90.17,
+     66.23
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     91.25,
+     85.09
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     101.79,
+     67.31
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     101.79,
+     85.09
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     103.95,
+     67.31
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     114.49,
+     67.31
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     120.42,
+     77.28
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   }
+  ]
+ },
+ "l1": "PASS",
+ "l2": "FAIL",
+ "routed_sha256": "19bc7abfa7a2c260b7046c2abc8a719acdb5ba22a209172f18c9a2cc8afdf0a6",
+ "drc_errors": 0,
+ "failures": [
+  "L2_FAB_MIN_DRILL"
+ ]
+}

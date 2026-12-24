@@ -1,0 +1,318 @@
+{
+ "id": "uni-s3",
+ "router": "2.6.0",
+ "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+ "judge_version": "electrical-judge-v0.4.0",
+ "initial_opens": 82,
+ "status": "OK",
+ "route_seconds": 4.428,
+ "opens": 0,
+ "raw_drc": true,
+ "hard": true,
+ "length_mm": 1700.762,
+ "vias": 30,
+ "track_angle_craft": {
+  "policy": "track-angle-craft-v1",
+  "hard_gate": false,
+  "threshold_deg": 135.0,
+  "normal": {
+   "severity": "soft",
+   "penalty_points": 2
+  },
+  "high_speed_or_diff": {
+   "severity": "hard",
+   "penalty_points": 10
+  },
+  "score_formula": "max(0, 100 - (2 * soft_violations + 10 * hard_violations))",
+  "total_violations": 20,
+  "by_severity": {
+   "soft": 20,
+   "hard": 0
+  },
+  "by_net": {
+   "/+3.3V": 4,
+   "/IO10": 1,
+   "/IO12": 1,
+   "/IO9": 1,
+   "/SCL": 1,
+   "/SDA": 2,
+   "/USB_P": 2,
+   "GND": 8
+  },
+  "by_layer": {
+   "B.Cu": 4,
+   "F.Cu": 16
+  },
+  "soft_deduction_points": 40,
+  "hard_deduction_points": 0,
+  "deduction_points": 40,
+  "score_100": 60,
+  "violations": [
+   {
+    "angle_deg": 90.0,
+    "net": "/+3.3V",
+    "layer": "B.Cu",
+    "location_mm": [
+     131.598,
+     89.0
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/+3.3V",
+    "layer": "F.Cu",
+    "location_mm": [
+     133.402,
+     89.0
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/+3.3V",
+    "layer": "F.Cu",
+    "location_mm": [
+     145.598,
+     89.0
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/+3.3V",
+    "layer": "F.Cu",
+    "location_mm": [
+     175.598,
+     82.0
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/IO10",
+    "layer": "B.Cu",
+    "location_mm": [
+     133.598,
+     89.0
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/IO12",
+    "layer": "F.Cu",
+    "location_mm": [
+     147.598,
+     89.0
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/IO9",
+    "layer": "F.Cu",
+    "location_mm": [
+     135.555,
+     76.202
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/SCL",
+    "layer": "F.Cu",
+    "location_mm": [
+     179.598,
+     56.0
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/SDA",
+    "layer": "F.Cu",
+    "location_mm": [
+     130.198,
+     61.2
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/SDA",
+    "layer": "F.Cu",
+    "location_mm": [
+     177.598,
+     65.0
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/USB_P",
+    "layer": "F.Cu",
+    "location_mm": [
+     138.75,
+     139.982
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "/USB_P",
+    "layer": "F.Cu",
+    "location_mm": [
+     139.75,
+     137.928
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     102.0,
+     76.612
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     174.598,
+     133.55
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "F.Cu",
+    "location_mm": [
+     134.68,
+     141.222
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "F.Cu",
+    "location_mm": [
+     134.68,
+     142.948
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "F.Cu",
+    "location_mm": [
+     135.75,
+     137.928
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "F.Cu",
+    "location_mm": [
+     142.25,
+     137.928
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "F.Cu",
+    "location_mm": [
+     143.32,
+     142.948
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "F.Cu",
+    "location_mm": [
+     174.598,
+     133.55
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   }
+  ]
+ },
+ "l1": "PASS",
+ "l2": "PASS",
+ "routed_sha256": "13bd4cca754c6e26464e907e5f9a08c633e33e88aec2e2fbbb7b9c4df22248f6",
+ "drc_errors": 0,
+ "failures": []
+}

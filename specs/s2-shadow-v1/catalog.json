@@ -1,0 +1,247 @@
+{
+  "schema": "nutpcb.s2-spec-catalog/1",
+  "cohort": "s2-shadow-v1",
+  "judge_revision": "electrical-judge-v0.4.0",
+  "qualification": "APPROXIMATE",
+  "authority": "BENCHMARK_SCENARIO",
+  "use": "SHADOW",
+  "note": "All thresholds INFERRED and gate-ineligible; spec backfill only, no S1 data touched.",
+  "tasks": [
+    {
+      "task_id": "temperature-display",
+      "revision": 1,
+      "scenario": "shadow-nominal-v1",
+      "fab_tier": "economy",
+      "input_sha256": "ecbf582a71de83898744e07ba9b1a9162b19abc87afc0396a854a375b5007cf4",
+      "contract_sha256": "43f9c65ff74f7118558da71dd8ce39e37c5df45c638606c61c1be39a4ede3f6c",
+      "stackup_declared_upstream": true,
+      "threshold_count": 5,
+      "threshold_grade_counts": {
+        "MANUAL": 0,
+        "PROCESS": 0,
+        "INFERRED": 5
+      },
+      "inferred_threshold_share": 1.0,
+      "inferred_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ],
+      "required_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ]
+    },
+    {
+      "task_id": "solar-sensor",
+      "revision": 1,
+      "scenario": "shadow-nominal-v1",
+      "fab_tier": "fine",
+      "input_sha256": "bbce086923d9547fce1a3289f8023776fde750579035e9558f374d043eb54ccc",
+      "contract_sha256": "c4b2d3ec9fa2b9e772327a73599c02a1714a2b392d5cff30fdebf0383f79a17c",
+      "stackup_declared_upstream": true,
+      "threshold_count": 5,
+      "threshold_grade_counts": {
+        "MANUAL": 0,
+        "PROCESS": 0,
+        "INFERRED": 5
+      },
+      "inferred_threshold_share": 1.0,
+      "inferred_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ],
+      "required_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ]
+    },
+    {
+      "task_id": "vpp-maker",
+      "revision": 1,
+      "scenario": "shadow-nominal-v1",
+      "fab_tier": "economy",
+      "input_sha256": "980469a4e1e7ed73e956ad7f87cbc9c165aaf157d139b7f37ec876a5a2ae6131",
+      "contract_sha256": "836e92a5439d5fcd56fff7a9dc4203c5719c45f1d228dca7031d8fcdd0b0ecc2",
+      "stackup_declared_upstream": false,
+      "threshold_count": 5,
+      "threshold_grade_counts": {
+        "MANUAL": 0,
+        "PROCESS": 0,
+        "INFERRED": 5
+      },
+      "inferred_threshold_share": 1.0,
+      "inferred_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ],
+      "required_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ]
+    },
+    {
+      "task_id": "sop-flash",
+      "revision": 1,
+      "scenario": "shadow-nominal-v1",
+      "fab_tier": "economy",
+      "input_sha256": "4e4320f53c0a1ae2d6999ad6facb74bcd1991f55b1d80c0ccaa498582b83ddf9",
+      "contract_sha256": "6c1cb9302465dda156940bcd6176be5a596a762a483b69e6c05c28bcd80266f0",
+      "stackup_declared_upstream": false,
+      "threshold_count": 5,
+      "threshold_grade_counts": {
+        "MANUAL": 0,
+        "PROCESS": 0,
+        "INFERRED": 5
+      },
+      "inferred_threshold_share": 1.0,
+      "inferred_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ],
+      "required_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ]
+    },
+    {
+      "task_id": "pico-rgb",
+      "revision": 1,
+      "scenario": "shadow-nominal-v1",
+      "fab_tier": "economy",
+      "input_sha256": "9df1b064c14fc245b487ca2f577b3ae3a43c48f8c8b132c9e935a402355e55f2",
+      "contract_sha256": "617f9c115a39b87160d5f8d51cf83f514d9625899407ef3644b4d0b7936cb595",
+      "stackup_declared_upstream": true,
+      "threshold_count": 5,
+      "threshold_grade_counts": {
+        "MANUAL": 0,
+        "PROCESS": 0,
+        "INFERRED": 5
+      },
+      "inferred_threshold_share": 1.0,
+      "inferred_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ],
+      "required_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ]
+    },
+    {
+      "task_id": "uni-s3",
+      "revision": 1,
+      "scenario": "shadow-nominal-v1",
+      "fab_tier": "economy",
+      "input_sha256": "277adbbd7abdba1d4be2d2730fd7c5482e86ac6de91cae5613d334b03eda2cd2",
+      "contract_sha256": "a6f0794b4a6e4186ae63aa571c8c32cae13e6ede9c40115c5e21f62a01a4d6cf",
+      "stackup_declared_upstream": true,
+      "threshold_count": 11,
+      "threshold_grade_counts": {
+        "MANUAL": 0,
+        "PROCESS": 0,
+        "INFERRED": 11
+      },
+      "inferred_threshold_share": 1.0,
+      "inferred_rules": [
+        "A1",
+        "D1",
+        "P1",
+        "R1"
+      ],
+      "required_rules": [
+        "A1",
+        "P1",
+        "R1",
+        "D1"
+      ]
+    },
+    {
+      "task_id": "power-mon",
+      "revision": 1,
+      "scenario": "shadow-nominal-v1",
+      "fab_tier": "economy",
+      "input_sha256": "3e3cbe7d3c24bf278fdf329af267ffead5ec7409f1df0a3477f6bc028e220d4f",
+      "contract_sha256": "61c64feb9b4786a623c548c96c476a81856d4a072fa0fad24b1a4fcd6908c0a6",
+      "stackup_declared_upstream": false,
+      "threshold_count": 5,
+      "threshold_grade_counts": {
+        "MANUAL": 0,
+        "PROCESS": 0,
+        "INFERRED": 5
+      },
+      "inferred_threshold_share": 1.0,
+      "inferred_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ],
+      "required_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ]
+    },
+    {
+      "task_id": "drum-io",
+      "revision": 1,
+      "scenario": "shadow-nominal-v1",
+      "fab_tier": "economy",
+      "input_sha256": "9901c3c46f8d476af278bc1ae7f1d6756ba83333c2dc32d8cdb4dbcfb92f866d",
+      "contract_sha256": "bf760b01dd54fb7cb96003b34ede42e56ac7900d98ad91befe55282178950a27",
+      "stackup_declared_upstream": true,
+      "threshold_count": 5,
+      "threshold_grade_counts": {
+        "MANUAL": 0,
+        "PROCESS": 0,
+        "INFERRED": 5
+      },
+      "inferred_threshold_share": 1.0,
+      "inferred_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ],
+      "required_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ]
+    },
+    {
+      "task_id": "pressure-control",
+      "revision": 1,
+      "scenario": "shadow-nominal-v1",
+      "fab_tier": "economy",
+      "input_sha256": "c27284e8b6c1400aea659d48491733a0b8595d9e5f78f7dda343c904ebef9939",
+      "contract_sha256": "5d0354dbcf3f5f2b17a14ce936da1888ccf2388ec5fbee2bb6c117834aec0f49",
+      "stackup_declared_upstream": true,
+      "threshold_count": 5,
+      "threshold_grade_counts": {
+        "MANUAL": 0,
+        "PROCESS": 0,
+        "INFERRED": 5
+      },
+      "inferred_threshold_share": 1.0,
+      "inferred_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ],
+      "required_rules": [
+        "A1",
+        "P1",
+        "R1"
+      ]
+    }
+  ]
+}

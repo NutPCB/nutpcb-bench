@@ -1,0 +1,43 @@
+{
+  "schema": "nutpcb.sources/1",
+  "entries": {
+    "FAB": {
+      "grade": "PROCESS",
+      "revision": "172bc1c4d3f44321c0aba285cdbe02d60da74064",
+      "uri": "https://github.com/NutPCB/nutpcb-bench/blob/172bc1c4d3f44321c0aba285cdbe02d60da74064/data/frozen_bom_snapshot_v0.json",
+      "sha256": "15db78df2984d9bf69ce6f2300937e384e22b97c77100cfe265c5b851c590194",
+      "locator": "/fab_tiers/economy",
+      "scope": "benchmark_fab_floor_only"
+    },
+    "ST": {
+      "grade": "INFERRED",
+      "revision": "shadow-nominal-v1",
+      "locator": "pressure-control/shadow-nominal-v1/stackup",
+      "reason": "KiCad board setup in the upstream project declares 2-layer FR4, 35um copper, 1.51mm dielectric, Er 4.5; not fab-confirmed and no fab stackup document. SHADOW benchmark scenario only. Assumed 20um via plating for the SHADOW scenario; board does not declare it."
+    },
+    "OP": {
+      "grade": "INFERRED",
+      "revision": "shadow-nominal-v1",
+      "locator": "pressure-control/shadow-nominal-v1/operating_point",
+      "reason": "SHADOW scenario assumption: 0.5A single load, 5ns edge, 1.72e-8 ohm-m copper resistivity. Not device ratings or project requirements."
+    },
+    "LIM_A1": {
+      "grade": "INFERRED",
+      "revision": "shadow-nominal-v1",
+      "locator": "pressure-control/shadow-nominal-v1/A1",
+      "reason": "Uncalibrated SHADOW bound (max_rise_c=10C), not a datasheet value."
+    },
+    "LIM_P1": {
+      "grade": "INFERRED",
+      "revision": "shadow-nominal-v1",
+      "locator": "pressure-control/shadow-nominal-v1/P1",
+      "reason": "Uncalibrated SHADOW bounds (max_drop_mv=50, max_path_mm=35), not a project requirement."
+    },
+    "LIM_R1": {
+      "grade": "INFERRED",
+      "revision": "shadow-nominal-v1",
+      "locator": "pressure-control/shadow-nominal-v1/R1",
+      "reason": "Uncalibrated SHADOW bounds (max_void_mm=0.2, max_stitch_mm=1.0), not a project requirement."
+    }
+  }
+}
