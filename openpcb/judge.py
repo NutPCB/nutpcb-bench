@@ -2255,6 +2255,51 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
     }
 
 
+def compute_routing_efficiency_metrics(geom: dict[str, Any]) -> dict[str, Any]:
+    """Compute continuous routing efficiency metrics (fail-closed, order & split invariant).
+
+    Reported alongside hard gates so solvers cannot game connectivity by adding
+    excessive vias or meandering traces. Never alters hard-gate pass/fail.
+    """
+    tracks = geom.get("tracks")
+    vias = geom.get("vias")
+    if not isinstance(tracks, list) or not isinstance(vias, list):
+        return {
+            "status": "BLOCKED",
+            "via_count": None,
+            "track_count": None,
+            "total_track_length_mm": None,
+            "reason": "MISSING_TRACKS_OR_VIAS",
+        }
+    total_len = 0.0
+    for tr in tracks:
+        if not isinstance(tr, dict):
+            return {
+                "status": "BLOCKED",
+                "via_count": None,
+                "track_count": None,
+                "total_track_length_mm": None,
+                "reason": "MALFORMED_TRACK_ENTRY",
+            }
+        ln = tr.get("length_mm")
+        if not _is_finite_number(ln) or float(ln) < 0.0:
+            return {
+                "status": "BLOCKED",
+                "via_count": None,
+                "track_count": None,
+                "total_track_length_mm": None,
+                "reason": "INVALID_TRACK_LENGTH",
+            }
+        total_len += float(ln)
+    return {
+        "status": "OK",
+        "via_count": len(vias),
+        "track_count": len(tracks),
+        "total_track_length_mm": round(total_len, 3),
+        "reason": None,
+    }
+
+
 def evaluate_board(
     pcb_path: Path,
     task_id: str,
@@ -2597,6 +2642,13 @@ def evaluate_board(
     s2_status = "BLOCKED" if integrity_blocked else (
         "PASS" if l3_status == "PASS" else ("FAIL" if l3_status == "FAIL" else "BLOCKED")
     )
+    routing_metrics = compute_routing_efficiency_metrics(geom)
+    continuous_metrics = dict(l3_metrics) if isinstance(l3_metrics, dict) else {}
+    continuous_metrics["routing"] = {
+        "via_count": routing_metrics["via_count"],
+        "track_count": routing_metrics["track_count"],
+        "total_track_length_mm": routing_metrics["total_track_length_mm"],
+    }
     v04_report = {
         "schema": "nutpcb.s1_board_summary/1", "mode": "S1_BOARD_EVALUATION",
         "judge_version": JUDGE_V04_VERSION, "task": task_id, "scenario": task_version,
@@ -2611,7 +2663,7 @@ def evaluate_board(
             "BLOCKED": 1 if s2_status == "BLOCKED" else 0,
             "EVALUATOR_ERROR": 0,
         },
-        "continuous_metrics": l3_metrics if isinstance(l3_metrics, dict) else {},
+        "continuous_metrics": continuous_metrics,
     }
 
     return {
@@ -2639,8 +2691,10 @@ def evaluate_board(
             "routable_net_count": geom["routable_net_count"],
             "track_count": geom["track_count"],
             "via_count": geom["via_count"],
+            "total_track_length_mm": routing_metrics["total_track_length_mm"],
             "zone_count": geom["zone_count"],
         },
+        "routing_metrics": routing_metrics,
         "drc_summary": {
             "ok": drc.get("ok"),
             "error_count": drc.get("error_count"),

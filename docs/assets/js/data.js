@@ -903,7 +903,11 @@ async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
   const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard'||page==='task';
   const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
-  const needBoards=page==='leaderboard';
+  const needV04=page==='index'||page==='leaderboard'||page==='efdp'||page==='history';
+  const v04=needV04?fetchJson('./data/s1-v04-leaderboard.json').catch(()=>null):null;
+  const needS2=page==='index'||page==='leaderboard'||page==='efdp';
+  const s2=needS2?fetchJson('./data/s2-shadow.json').catch(()=>null):null;
+  const needBoards=page==='leaderboard'||page==='history';
   const boards=needBoards?loadBoards().catch(()=>[]):[];
   const tiers=needBoards?fetchJson('./data/s1-tiers.json').catch(()=>null):null;
   D=adaptFromDataJson(await primary);
@@ -913,9 +917,17 @@ async function loadSite() {
   } else if(usesCatalog){
     D.routingTasks=[];
   }
+  if(needV04){
+    const d4=await v04;
+    D.s1V04=d4&&d4.schema==='nutpcb.s1-v04-leaderboard/1'&&Array.isArray(d4.tasks)?d4:null;
+  }
+  if(needS2){
+    const d2=await s2;
+    D.s2Shadow=d2&&d2.schema==='nutpcb.s2-shadow-leaderboard/1'&&Array.isArray(d2.tasks)?d2:null;
+  }
   if(needBoards){
     const rawBoards=await boards;
-    if(page==='leaderboard')enrichLeaderboardFromBoards(D,rawBoards);
+    enrichLeaderboardFromBoards(D,rawBoards);
     const rawTiers=await tiers;
     D.s1Tiers=rawTiers&&rawTiers.schema==='s1-tiers-v1'&&Array.isArray(rawTiers.difficulties)&&rawTiers.rows&&typeof rawTiers.rows==='object'?rawTiers:null;
   }

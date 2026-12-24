@@ -614,16 +614,16 @@ test('P1-1: missing canonical joint_pass_interval removes numeric rank; missing 
     const html = ui.counter(false);
     assert.ok(!html.includes('EFDP 2/3'), 'Top card must not hardcode EFDP 2/3 when efdp_audit_counts is deleted');
     assert.ok(!html.includes('2/3'), 'Rendered counterfactual view must contain zero 2/3 when D4b efdp_audit_counts is deleted');
-    assert.match(html, /EFDP <span class="num">—<\/span>/);
+    assert.match(html, /过检但电气不达标<\/span> <span class="num">—<\/span>/);
   }
-  // Intact data still renders EFDP 2/3 WITH full legacy v0.2.2 + n=3 disclosure and v0.3.x re-eval juxtaposed
+  // Intact data still renders 2/3 WITH full legacy v0.2.2 + n=3 disclosure and v0.3.x re-eval juxtaposed
   {
     const ui = loadRenderRuntime('zh', 'leaderboard');
     const site = ui.adaptFromDataJson(clone(RAW_DATA));
     ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
     ui.__setD(site);
     const html = ui.counter(false);
-    assert.match(html, /EFDP <span class="num">2\/3<\/span> \(<span[^>]*>旧口径 v0\.2\.2 · n=3 · 单 Agent · 单模型<\/span> · 历史板重判 \(v0\.3\.x\) 0\/5\)/);
+    assert.match(html, /过检但电气不达标<\/span> <span class="num">2\/3<\/span> \(<span[^>]*>旧口径 v0\.2\.2 · n=3 · 单 Agent · 单模型<\/span> · 历史板重判 \(v0\.3\.x\) 0\/5\)/);
   }
 });
 
@@ -827,7 +827,7 @@ test('S1 board: D2 baseline comparison, hard-gate DRC, open agents split in LLM 
     assert.ok(html.includes('旧 9 板'), 'Footnote must identify the earlier 9-board baseline');
     assert.ok(html.includes('研究预览'), 'Footnote must carry research preview status');
     assert.ok(html.includes('s1-ih'), 'In-house entries must carry the in-house tag');
-    assert.ok(html.includes('EFDP 审计'), 'S2 audit link must appear concisely in leaderboard strip');
+    assert.ok(html.includes('S2 电气评测'), 'S2 evaluation link must appear concisely in leaderboard strip');
     // E-plan strict copy budgets: footnotes <= 2 items, <= 40 chars each (using actual rendered version string).
     assert.ok(ui.t('s1Footnote').replace('{d2j}', 'judge-v0.2.2').length <= 40, 's1Footnote must stay <= 40 chars');
     assert.ok(ui.t('s1StatusFoot').length <= 40, 's1StatusFoot must stay <= 40 chars');
@@ -1118,7 +1118,8 @@ test('Version updates: 5 entries, two-level versions, additions-only copy, no in
   assert.ok(!/\bD[0-9][a-z]?\b|T[123]_(?:Simple|Medium|Hard)/.test(sv.replace(/data-i18n="[^"]*"/g, '')), 'solver page visible text must use natural language');
   const au = ui.audit();
   assert.ok(!/\bD[0-9][a-z]?\b/.test(au.replace(/data-i18n="[^"]*"/g, '')), 'audit page visible text must use natural language');
-  assert.ok(au.includes(ui.t('canonical')) && au.includes(ui.t('clean')), 'audit page must name baselines in natural language');
+  assert.ok(au.includes('EFDP'), 'method page must define EFDP exactly once');
+  assert.equal((au.match(/EFDP/g) || []).length, 1, 'method page must contain EFDP acronym only once');
 
   // Repository CHANGELOG carries the judging criteria and full version history; README links it.
   const cl = readDoc('CHANGELOG.md');
@@ -1126,6 +1127,74 @@ test('Version updates: 5 entries, two-level versions, additions-only copy, no in
     assert.ok(cl.includes(token), `CHANGELOG.md must record ${token}`);
   }
   assert.ok(readDoc('README.md').includes('(CHANGELOG.md)'), 'README must link CHANGELOG.md');
+});
+
+// 18. Unified v0.4.0 S1 leaderboard, metric matrix, placeholders, History 5 tables, S2 6-family statuses, EFDP single-occurrence & 待接入->未重跑
+test('S1 v0.4.0 leaderboard, matrix view, placeholders, history tables, S2 6-family status, EFDP & 未重跑 rules', () => {
+  const S1_V04_JS = readDoc('docs/assets/js/s1-v04.js');
+  const S1_V04_DATA = JSON.parse(readDoc('docs/data/s1-v04-leaderboard.json'));
+  const S2_SHADOW_DATA = JSON.parse(readDoc('docs/data/s2-shadow.json'));
+  assert.equal(S1_V04_DATA.schema, 'nutpcb.s1-v04-leaderboard/1');
+  assert.equal(S1_V04_DATA.solvers[0].hard_pass, 6);
+  assert.equal(S1_V04_DATA.solvers[0].n_tasks, 9);
+  assert.equal(S1_V04_DATA.s2_summary.rule_families.length, 6);
+
+  const ui = loadRenderRuntime('zh', 'leaderboard');
+  vm.runInContext(S1_V04_JS, ui);
+  const site = ui.adaptFromDataJson(clone(RAW_DATA));
+  ui.enrichLeaderboardFromBoards(site, clone(RAW_BOARDS));
+  site.s1V04 = clone(S1_V04_DATA);
+  site.s2Shadow = clone(S2_SHADOW_DATA);
+  ui.__setD(site);
+
+  // Required exact copy
+  assert.equal(ui.t('indexDesc'), '过检榜已开；电气评测试运行中，尚无结果');
+  assert.equal(ui.t('leaderboardH'), 'S1：能不能过检');
+
+  // Rank view
+  const lb = ui.leaderboardV04();
+  assert.ok(lb.includes('S1：能不能过检'));
+  assert.ok(lb.includes('6/9'));
+  assert.ok(lb.includes('入 3/3 · 中 2/3 · 挑 1/3'));
+  assert.ok(lb.includes('1.00×'));
+  assert.ok(lb.includes('电气见 S2（0/28）'));
+  assert.ok(lb.includes('待测'));
+  assert.ok(lb.includes('issues/new'));
+  assert.ok(!lb.includes('EFDP'));
+
+  // Matrix view
+  vm.runInContext('s1V04View="matrix"', ui);
+  const mx = ui.leaderboardV04();
+  assert.ok(mx.includes('v4-mx-table'));
+  assert.ok(mx.includes('A1 载流') && mx.includes('P1 压降'));
+  assert.ok(mx.includes('未重跑'));
+
+  // History page: 5 separate experiment tables
+  const hist = ui.historyPage();
+  for (const k of ['histExp1', 'histExp2', 'histExp3', 'histExp4', 'histExp5']) {
+    assert.ok(hist.includes(ui.t(k)), `history page missing ${k}`);
+  }
+  assert.ok(!hist.includes('EFDP'));
+
+  // S2 6-family status table
+  const s2Html = ui.audit();
+  for (const code of ['A1', 'P1', 'C1', 'R1', 'D1', 'X1']) {
+    assert.ok(s2Html.includes(`>${code}<`), `S2 page missing ${code}`);
+  }
+  assert.equal((s2Html.match(/EFDP/g) || []).length, 1);
+
+  // Global sweep: zero 待接入 anywhere in docs/, EFDP only in efdpMethodDef in i18n
+  for (const f of ['docs/assets/i18n/zh.js', 'docs/assets/i18n/en.js']) {
+    const txt = readDoc(f);
+    assert.ok(!txt.includes('待接入'), `${f} must replace 待接入 with 未重跑`);
+    assert.equal((txt.match(/EFDP/g) || []).length, 1, `${f} must contain EFDP only once (efdpMethodDef)`);
+  }
+  for (const ent of fs.readdirSync(path.join(ROOT, 'docs'))) {
+    if (!ent.endsWith('.html')) continue;
+    const html = readDoc('docs/' + ent);
+    assert.ok(!html.includes('EFDP'), `docs/${ent} static HTML must not contain EFDP`);
+    assert.ok(!html.includes('待接入'), `docs/${ent} static HTML must not contain 待接入`);
+  }
 });
 
 console.log(`\nALL ${passed} DOCS FAIL-CLOSED, 594-CASE MATRIX & HYGIENE TESTS PASSED!`);

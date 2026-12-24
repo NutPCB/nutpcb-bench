@@ -88,7 +88,7 @@ function boardStats(b){
  ['electric',typeof s.electrical==='boolean'?chip(s.electrical?'pass':'fail'):chip('review'),rules.filter(k=>typeof k==='string'&&k.startsWith('E')).join(' · ')||raw('D4','evidence')],
  ['tier',s.fab_tier?T(s.fab_tier):'<span class="num">—</span>',T('minDrill')+' '+metric(s.min_drill_mm)+(hasDrill?' mm':'')],
  ['cost',metric(s.bom_cost_usd),T('frozen')],['vias',metric(s.via_count),T('length')+' '+metric(s.track_len_mm)+(hasLen?' mm':'')],
- ['histVerdict',metric(s.joint_pass),'EFDP '+chip(efdpChip)],
+ ['histVerdict',metric(s.joint_pass),T('v4ElecFailAfterPass')+' '+chip(efdpChip)],
  ['v030Reeval',rvValid?chip(rv.joint_passed?'pass':'fail'):`<span class="num">—</span> ${chip('review')}`,rvValid&&Array.isArray(rv.failed_rules)&&rv.failed_rules.length?rv.failed_rules.join(' · '):raw('D4','evidence')]
  ];
  return `<div class="row"><b>${esc(b.name||b.id||'—')}</b>${raw('D4','evidence')}</div><div class="stats">${cards.map(([k,v,m])=>`<div class="panel">${T(k,'div','cap')}<strong>${v}</strong><div class="hint">${m}</div></div>`).join('')}</div>`

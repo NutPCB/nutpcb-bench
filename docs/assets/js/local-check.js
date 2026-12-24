@@ -41,7 +41,7 @@ function validateLocal(input){
    else add('D5',[{...v,drc_passed:ls.L1_integrity==='PASS'&&ls.L2_factory_drc==='PASS',electrical_passed:ls.L3_electrical_proxy==='PASS'}])
   }else add('verdicts','verdicts' in input?input.verdicts:[input])
  }else errors.push('JSON');
- return errors.length?T('invalid','h3','err')+'<ul class="err">'+errors.slice(0,40).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':table([T('result'),T('hardCount'),'EFDP',T('joint')],groups)
+ return errors.length?T('invalid','h3','err')+'<ul class="err">'+errors.slice(0,40).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':table([T('result'),T('hardCount'),T('v4ElecFailAfterPass'),T('joint')],groups)
 }
 function initCheck(){
  const drop=$('#drop'),pick=$('#pick'),out=$('#checked');

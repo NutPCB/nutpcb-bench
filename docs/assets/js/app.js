@@ -39,7 +39,7 @@ function head(){
  const kicadMin=typeof m.kicad_version==='string'&&/^\d+\.\d+/.test(m.kicad_version)?m.kicad_version.match(/^\d+\.\d+/)[0]:null;
  $('footer').innerHTML=`<div class="wrap"><div class="footgrid"><div><a class="brand" href="index.html">NutPCB</a> <small class="former">${esc(t('formerly'))}</small>${T('motto','p')}<a class="link" href="${cfg.REPO_URL}/blob/main/SUBMISSIONS.md" target="_blank" rel="noopener noreferrer">${T('submissions')}${icon('ext')}</a></div><nav>${nav()}</nav><div>${T('footerGuide','p')}${btn('challenges','challenges.html')}</div></div>
  <p class="boundary">${T('footBoundary')}</p>
- <small class="versions">${esc(typeof m.bench_version==='string'&&m.bench_version?m.bench_version.replace(/^openpcb-/i,'NutPCB '):'—')} · ${esc(m.judge_version||'—')} · KiCad ≥ ${esc(kicadMin||'—')} · Freerouting ${esc(D.repro.toolchain[1]?.version||'—')} · kct ${esc(D.repro.toolchain[2]?.version||'—')} · ${T('pastJudge')} ${esc(D.raw?.llm_agent_pilot?.judge_version||'—')} · ${esc(t('build'))} ${esc(m.build_date||'—')}</small></div>`
+ <small class="versions">${esc(typeof m.bench_version==='string'&&m.bench_version?m.bench_version.replace(/^openpcb-/i,'NutPCB '):'—')} · ${esc(D.s1V04?.judge_version||m.judge_version||'—')} · KiCad ≥ ${esc(kicadMin||'—')} · Freerouting ${esc(D.repro.toolchain[1]?.version||'—')} · kct ${esc(D.repro.toolchain[2]?.version||'—')} · ${T('pastJudge')} ${esc(D.raw?.llm_agent_pilot?.judge_version||'—')} · ${esc(t('build'))} ${esc(m.build_date||'—')}</small></div>`
 }
 function pageHead(extra='',ov={}){
  const eyebrow=ov.eyebrow??(page==='efdp'?T('auditCap'):'NutPCB &nbsp; / &nbsp; '+T(page));
@@ -48,7 +48,7 @@ function pageHead(extra='',ov={}){
  return `<div class="pagehead" data-fx="calm"><p class="cap eyebrow">${eyebrow}</p><div class="row">${h1}${extra}</div>${lead}</div>`
 }
 function formula(){
- return `<div class="panel formula" data-fx="calm"><p class="cap">${esc(t('formulaCap'))}</p><div class="equation"><b>EFDP</b> ∈ [ N<sub>efdp</sub> / N<sub>hard</sub>, (N<sub>efdp</sub> + N<sub>indet</sub>) / N<sub>hard</sub> ]</div>
+ return `<div class="panel formula" data-fx="calm"><p class="cap">${esc(t('formulaCap'))}</p><div class="equation"><b>${T('v4ElecFailAfterPass')}</b> ∈ [ N<sub>bad</sub> / N<sub>hard</sub>, (N<sub>bad</sub> + N<sub>indet</sub>) / N<sub>hard</sub> ]</div>
  <div class="grid three">${['hard','bad','indet'].map((k,i)=>`<div><b class="mono">N<sub>${['hard','efdp','indet'][i]}</sub></b>${T(k,'p')}</div>`).join('')}</div></div>`
 }
 // Intuitive engineering icons for solver classes and capability tags.
@@ -85,7 +85,7 @@ function reevalPairNote(solverId){
  if(!row)return '';
  const v3j=typeof row.reeval_joint_text==='string'&&row.reeval_joint_text?esc(row.reeval_joint_text):'—';
  const v3e=typeof row.reeval_efdp_text==='string'&&row.reeval_efdp_text?esc(row.reeval_efdp_text):'—';
- return ` · ${esc(t('colReeval'))}: ${T('joint')} <span class="mono">${v3j}</span>, EFDP <span class="mono">${v3e}</span>`;
+ return ` · ${esc(t('colReeval'))}: ${T('joint')} <span class="mono">${v3j}</span>, ${T('v4ElecFailAfterPass')} <span class="mono">${v3e}</span>`;
 }
 function pilotCaption(){
  const r=D.efdp.per_solver.find(r=>r.track==='D4b');
@@ -135,20 +135,22 @@ function home(){
  </div>${heroArt()}</div></section>${heroBelow()}`
 }
 function heroBelow(){
- const fr=D.leaderboard.tracks.canonical.rows.find(x=>x.solver_id==='freerouting')||null;
- const frN=fr&&fr.n_boards&&!fr.n_boards.placeholder?fr.n_boards.value:null;
- const hg=s1HardGate('freerouting');
- // DRC pass is the full hard gate; require its board count to equal the adapted canonical count.
- const drc=hg&&Number.isInteger(frN)&&hg.n===frN?hg:null;
- const drcStrong=drc?`<span class="num">${drc.pass}/${drc.n}</span> <small class="muted">${s1Pct(drc.rate)}</small>`:'<span class="num">—</span>';
- const timeM=fr?.mean_route_time_s,tokM=fr?.api_tokens;
- const timeOk=Boolean(drc&&timeM&&!timeM.placeholder&&timeM.value!=null);
- const tokOk=Boolean(drc&&tokM&&!tokM.placeholder&&tokM.value!=null);
- const frSub=`${esc(t('freerouting'))} · ${T('s1CohortD2')} ${drc?drc.n:'—'} ${esc(t('s1BoardsUnit'))}`;
+ const v4=D.s1V04;
+ const ref=v4?.solvers?.find(s=>s.role==='reference')||null;
+ const n=ref?.n_tasks??null;
+ const p=ref?.hard_pass??null;
+ const drcStrong=p!=null&&n!=null&&n>0?`<span class="num">${p}/${n}</span> <small class="muted">${(100*p/n).toFixed(1).replace(/\.0$/,'')}%</small>`:'<span class="num">—</span>';
+ const bt=ref?.by_tier||{};
+ const tierSub=ref?`${lang==='zh'?'入门':'E'} ${bt.entry?.pass??'—'}/${bt.entry?.n??'—'} · ${lang==='zh'?'中档':'I'} ${bt.intermediate?.pass??'—'}/${bt.intermediate?.n??'—'} · ${lang==='zh'?'挑战':'C'} ${bt.challenge?.pass??'—'}/${bt.challenge?.n??'—'}`:'';
+ const timeStr=Number.isFinite(ref?.mean_route_seconds)?ref.mean_route_seconds.toFixed(2)+' s':'—';
+ const tokStr=Number.isFinite(ref?.tokens)?String(ref.tokens):'—';
+ const s2Eval=D.s2Shadow?.summary?.s2_evaluated??v4?.s2_summary?.evaluated??0;
+ const s2Tot=D.s2Shadow?.summary?.rules_total??v4?.s2_summary?.total??28;
+ const frSub=`${esc(t('v4RefBadge'))} · ${esc(ref?.name||'Freerouting')} · ${esc(tierSub||'9 '+t('heroTasksUnit'))}`;
  return `<section class="hero-below" aria-label="${esc(t('heroBelowLabel'))}" data-i18n-attr="aria-label:heroBelowLabel">
- <a class="panel ev-card" href="leaderboard.html#s1"><div class="cap"><span class="chip measured">${esc(t('s1Badge'))}</span> ${T('s1MetricDrc')}</div><strong>${drcStrong}</strong><small class="ev-sub">${frSub}</small><p>${T('heroEv1Desc')}</p></a>
- <a class="panel ev-card" href="leaderboard.html#s1"><div class="cap"><span class="chip measured">${esc(t('s1Badge'))}</span> ${T('s1MetricTime')} · ${T('s1MetricToken')}</div><strong>${timeOk?metric(timeM):'<span class="num">—</span>'} · ${tokOk?metric(tokM)+' '+esc(t('s1TokUnit')):'<span class="num">—</span>'}</strong><small class="ev-sub">${frSub}</small><p>${T('heroEv2Desc')}</p></a>
- <a class="panel ev-card s2" href="efdp.html#cases"><div class="cap"><span class="chip reference">${esc(t('s2Badge'))}</span> ${T('s2HeroCap')}</div><strong>${T('s2HeroTitle')}</strong><small class="ev-sub">${T('heroS2Sub')}</small><p>${T('heroEv3Desc')}</p></a>
+ <a class="panel ev-card" href="leaderboard.html"><div class="cap"><span class="chip measured">${esc(t('s1Badge'))}</span> ${T('v4PassCount')}</div><strong>${drcStrong}</strong><small class="ev-sub">${frSub}</small><p>${T('heroEv1Desc')}</p></a>
+ <a class="panel ev-card" href="leaderboard.html"><div class="cap"><span class="chip measured">${esc(t('s1Badge'))}</span> ${T('v4MeanTime')} · ${T('s1MetricToken')}</div><strong><span class="num">${timeStr}</span> · <span class="num">${tokStr}</span> ${esc(t('s1TokUnit'))}</strong><small class="ev-sub">${frSub}</small><p>${T('heroEv2Desc')}</p></a>
+ <a class="panel ev-card s2" href="efdp.html"><div class="cap"><span class="chip reference">${esc(t('s2Badge'))}</span> ${T('s2HeroCap')}</div><strong><span class="num">${s2Eval}/${s2Tot}</span></strong><small class="ev-sub">${T('heroS2Sub')}</small><p>${T('heroEv3Desc')}</p></a>
  </section>`
 }
 let solverTagFilter='';
@@ -185,7 +187,7 @@ function countCard(k,n,d,extra=''){
 function baselineSplit(){
  const c=D.comparison;
  if(!c?.rows?.length)return '';
- const pair=(j,e,extra='')=>`<div class="splitCell"><b>${j}</b><small class="muted">EFDP ${e}${extra?' · '+extra:''}</small></div>`;
+ const pair=(j,e,extra='')=>`<div class="splitCell"><b>${j}</b><small class="muted">${T('v4ElecFailAfterPass')} ${e}${extra?' · '+extra:''}</small></div>`;
  const rows=c.rows.map(r=>{
   const hasHistEfdp=Boolean(r.hist_efdp&&(r.hist_efdp.value!=null||r.hist_efdp.lo!=null));
   return [
@@ -233,16 +235,91 @@ function fmtWilson(r){
  return `<span class="num">[${w.lo.toFixed(1)}%, ${w.hi.toFixed(1)}%]</span>`;
 }
 function audit(){
- const a=D.efdp,b=a.per_solver.find(r=>r.track==='D2'&&r.solver_id==='freerouting');
- const stages=['D4c','D4','D4b','D2'].filter(st=>a.per_solver.some(r=>r.track===st));
+ const s2=D.s2Shadow;
+ const v4=D.s1V04;
+ const sum=s2?.summary;
+ const rules=v4?.s2_summary?.rule_families||[];
+ const stages=['planned','developing','shadow_result','gated'];
+ const stageChip=st=>`<span class="chip ${st==='developing'?'compare':st==='gated'?'pass':'pending'}">${esc(t('s2Stage_'+st))}</span>`;
+ const ladder=`<div class="s2-ladder" role="list" aria-label="${esc(t('s2LadderLabel'))}">${stages.map((st,i)=>`<div class="s2-step${i<2?' is-active':''}" role="listitem"><span class="mono">0${i+1}</span><b>${esc(t('s2Stage_'+st))}</b></div>`).join('')}</div>`;
+ const famRows=rules.map(r=>[
+  `<b class="mono">${esc(r.code)}</b> · ${esc(lang==='zh'?r.name_zh:r.name_en)}`,
+  stageChip(r.stage),
+  `<span class="muted">${esc(lang==='zh'?r.note_zh:r.note_en)}</span>`
+ ]);
+ const famTable=table([t('s2ColFamily'),t('s2ColStage'),t('s2ColNote')],famRows,'s2FamTable');
+
+ const shadowTasks=Array.isArray(s2?.tasks)?s2.tasks:[];
+ const shRows=shadowTasks.map(item=>{
+  const c=item.contract||{}, r=item.report||{}, s1=item.s1_reference||{};
+  const gc=c.threshold_grade_counts||{};
+  return [
+   `<a class="link" href="task.html?id=${esc(item.task_id)}"><b>${esc(item.task_id)}</b></a>`,
+   (c.required_rules||[]).map(x=>`<span class="s2-rule-pill">${esc(x)}</span>`).join(''),
+   `<span class="num">${gc.MANUAL??0}/${gc.PROCESS??0}/${gc.INFERRED??0}</span>`,
+   `<span class="chip pending">${esc(t('v4Blocked'))}</span>`,
+   `<span class="num">${r.coverage_num??0}/${r.coverage_den??0}</span>`,
+   s1.hard?`<span class="chip pass">${esc(t('v4Pass'))}</span>`:`<span class="chip fail">${esc(t('v4FailShort'))}</span>`,
+   `<span class="num">${s1.craft_score_100??'—'}</span>`
+  ];
+ });
+ const kpis=sum?`<div class="grid four cards s2-kpis">
+  <div class="panel"><span class="cap">${T('s2KpiCov')}</span><strong>${sum.s2_evaluated}/${sum.rules_total}</strong><small class="muted">${T('s2KpiCovSub')}</small></div>
+  <div class="panel"><span class="cap">${T('s2KpiTasks')}</span><strong>${sum.n_tasks}</strong><small class="muted">${T('s2KpiTasksSub')}</small></div>
+  <div class="panel"><span class="cap">${T('s2KpiInf')}</span><strong>${Math.round((sum.inferred_threshold_share_weighted||0)*100)}%</strong><small class="muted">${T('s2InferredLabel')}</small></div>
+  <div class="panel"><span class="cap">${T('s2KpiMode')}</span><strong>${T('s2ShadowShort')}</strong><small class="muted">${T('s2KpiModeSub')}</small></div>
+ </div>`:'';
+
  return pageHead(chip('unranked','reference'))+
- section('definition',T('g1d','p')+T('g3d','p')+formula()+`<div class="panel axis" data-fx="calm">${T('tipD2')} · ${metric(b?.rate)}<p>${T('hardCount')} ${metric(b?.hard_gates_passed,'dash')} · ${T('unknown')} ${metric(b?.indeterminate,'dash')} · ${T('d2BoundsNote')}</p>${b?.rate?bar(b.rate,'copper'):''}<div class="row mono"><span>${T('lowerBound')}</span><span>${T('upperBound')}</span></div></div>`)+
- section('antiGaming',`<p>${T('antiGamingD')}</p><div class="grid three cards">${[1,2,3].map(i=>`<div class="panel"><div class="cap">0${i} / ${esc(t('auditGuard'))}</div>${T('ag'+i,'h3')+T('ag'+i+'D','p')}</div>`).join('')}</div>`,'','anti-gaming')+
- section('perSolver',`<p>${T('wilsonNote')}</p>`+stages.map(stage=>`<div class="row subhead"><h3>${T(stage==='D4c'?'clean':stage==='D4'?'counterfactual':stage==='D4b'?'pilot':'canonical')}${stage==='D4'||stage==='D4b'?' '+`<span class="chip reference">${T('legacyScopeShort')}</span>`:''}</h3>${raw(stage)}</div>`+(stage==='D4'?'<p class="pilot-note">'+T('d4LegacyNote')+' · <a class="link" href="'+changelogUrl()+'" target="_blank" rel="noopener noreferrer">CHANGELOG'+icon('ext')+'</a></p>':'')+(stage==='D4b'?pilotCaption()+`<p class="muted">${metric(D.meta.api_tokens_spent)} ${esc(t('s1TokUnit'))} · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} ${esc(t('apiCalls'))}</p>`:'')+table(['solver','hardCount','badCount','unknown','auditLabel','wilsonCol'].map(k=>T(k)),a.per_solver.filter(r=>r.track===stage).map(r=>{const hasR=Boolean(r.rate&&(r.rate.value!=null||r.rate.lo!=null));const reRow=(stage==='D4'||stage==='D4b')?D?.comparison?.rows?.find(x=>x.solver_id===r.solver_id):null;const reBadge=reRow&&hasR?` <small class="muted">(${T('colReeval')}: ${esc(reRow.reeval_joint_text||'—')})</small>`:'';return [(r.solver_id?T(r.solver_id):'<b>—</b>')+(stage==='D4b'&&hasR?` <small class="muted">(${T('pilotEfdpBadge')})</small>`:'')+reBadge,metric(r.hard_gates_passed,'dash'),metric(r.efdp_failures,'dash'),metric(r.indeterminate,'dash'),metric(r.rate)+(r.rate?bar(r.rate,'copper'):''),fmtWilson(r)];}))).join('')+`<div class="panel callout-note"><b>${T('frExplainH')}</b><p>${T('frExplain')}</p><b>${T('zeroViaH')}</b><p>${T('zeroViaExplain')}</p></div>`,'','rates')+
- section('checks',`<div class="grid three cards checks">${a.judge_checks.map(r=>countCard(r.key,r.passed,r.total,r.key==='fixture'&&a.clopper_ub_pct!=null?`Clopper-Pearson 95% UB ≤ ${a.clopper_ub_pct}%`:'')).join('')}</div>`,raw('D3'))+
- section('wall',T('location','p')+`<div class="grid three cards cases">${a.cases.map(r=>`<div class="panel"><span class="case-art" data-geometry="${r.board_id}"></span><div class="row"><b>${esc(r.case_id)}</b>${chip(r.gate_status)}</div><p>${stageLabel(r.track_stage)} · ${r.root_cause_key?T(r.root_cause_key):'—'}</p></div>`).join('')}</div>`,'','cases')+
- section('caseTable',table([T('caseId'),...['stage','efdp','root','gate'].map(k=>T(k))],a.cases.map(r=>[`<span class="mono">${esc(r.case_id)}</span>`,stageLabel(r.track_stage),chip(r.efdp),r.root_cause_key?T(r.root_cause_key):'—',chip(r.gate_status)])),raw('D4'))+
- section('method',`<div data-fx="calm">${[1,2,3].map(i=>`<details class="panel"><summary>${T('method'+i)}</summary>${T('method'+i+'D','p')}</details>`).join('')}</div>`)
+  `<div class="panel callout-note s2-banner"><p>${T('s2Banner')}</p></div>`+
+  kpis+
+  section('s2FamTitle',ladder+famTable,'','s2-families')+
+  (shRows.length?section('s2TaskTitle',`<p class="muted">${T('s2TaskDesc')}</p>`+table([t('rtBoard'),t('s2ColRules'),t('s2ColGrades'),t('s2ColStatus'),t('s2ColCov'),t('v4MxPass'),t('v4MxCraft')],shRows,'s2TaskTable'),'','s2-tasks'):'')+
+  section('s2MethodTitle',`<div class="panel s2-method"><p>${T('efdpMethodDef')}</p><p class="muted">${T('s2MethodMore')}</p></div><div class="actions"><a class="link" href="history.html">${esc(t('history'))} →</a><a class="link" href="leaderboard.html">${esc(t('leaderboard'))} →</a></div>`,'','method');
+}
+function historyPage(){
+ const c=D.comparison;
+ const d2Rows=(D.leaderboard.tracks.canonical?.rows||[]).filter(r=>!r.joint_pass?.placeholder).map(r=>[
+  T(r.solver_id,'b'),
+  `<span class="num">${metric(r.drc_clean,'ratio')}</span> <small class="muted">${T('v4RawDrcShort')}</small>`,
+  `<span class="num">${metric(r.hard_gates||r.drc_clean,'ratio')}</span>`,
+  `<span class="num">${metric(r.mean_route_time_s,'dash')}</span>`
+ ]);
+ const d4Rows=(c?.rows||[]).filter(r=>r.solver_id!=='pcbroute').map(r=>[
+  (r.solver_id?T(r.solver_id,'b'):'<b>—</b>')+(r.verification==='reference'?' '+chip('reference'):''),
+  `<div class="splitCell"><b>${metric(r.hist_joint,'ratio')}</b><small class="muted">${T('v4ElecFailAfterPass')} ${metric(r.hist_efdp)}</small></div>`,
+  `<div class="splitCell"><b><span class="num">${esc(r.reeval_joint_text)}</span></b><small class="muted">${T('v4ElecFailAfterPass')} <span class="num">${esc(r.reeval_efdp_text)}</span></small></div>`
+ ]);
+ const d4bRow=(c?.rows||[]).find(r=>r.solver_id==='pcbroute');
+ const d4bRows=d4bRow?[[
+  `<b>PCBRouteAgent + DeepSeek</b> <span class="chip reference">${T('s1InHouse')}</span>`,
+  `<div class="splitCell"><b>${metric(d4bRow.hist_joint,'ratio')}</b><small class="muted">${T('v4ElecFailAfterPass')} ${metric(d4bRow.hist_efdp)} (${T('pilotEfdpBadge')})</small></div>`,
+  `<div class="splitCell"><b><span class="num">${esc(d4bRow.reeval_joint_text)}</span></b><small class="muted">${T('v4ElecFailAfterPass')} <span class="num">${esc(d4bRow.reeval_efdp_text)}</span></small></div>`,
+  `${metric(D.meta.api_tokens_spent)} ${esc(t('s1TokUnit'))} · ${metric(D.meta.api_cost_offpeak_usd)}`
+ ]]:[];
+ const cleanRows=(D.leaderboard.tracks.clean?.rows||[]).map(r=>[
+  (r.solver_id?T(r.solver_id,'b'):'<b>—</b>')+(r.verification==='reference'?' '+chip('reference'):''),
+  metric(r.raw_drc,'ratio'),
+  metric(r.hard_gates,'ratio'),
+  metric(r.joint_count,'ratio'),
+  metric(r.efdp_rate),
+  r.solver_id==='freerouting'?T('reasonFrCleanS'):r.solver_id==='naive_unadapted'?T('reasonNaiveS'):r.solver_id==='physics_oracle'?T('reasonOracle'):T('reasonKctS')
+ ]);
+ const v4Ref=D.s1V04?.solvers?.[0];
+ const v4Comp=v4Ref?[[
+  `<b>${esc(v4Ref.name)}</b> <span class="chip reference">${T('v4RefBadge')}</span>`,
+  `<span class="num">${v4Ref.legacy_v033_hard_pass??'—'}/${v4Ref.n_tasks}</span> <small class="muted">${T('histV033Cause')}</small>`,
+  `<span class="num">${v4Ref.hard_pass}/${v4Ref.n_tasks}</span> <small class="muted">${T('histV040Cause')}</small>`
+ ]]:[];
+
+ return pageHead('',{eyebrow:T('histEyebrow'),h1:T('history','h1'),desc:T('historyDesc','p','lead')})+
+  `<div class="panel callout-note"><p>${T('histRuleNote')}</p></div>`+
+  section('histExp1',`<p class="muted">${T('histExp1Meta')}</p>`+table([T('solver'),T('rawDrc'),T('histThenV022'),T('v4MeanTime')],d2Rows,'histTable'),raw('D2'))+
+  section('histExp2',`<p class="muted">${T('histExp2Meta')}</p>`+table([T('solver'),T('histThenV022'),T('histReevalV03')],d4Rows,'histTable'),raw('D4'))+
+  (d4bRows.length?section('histExp3',`<p class="muted">${T('histExp3Meta')}</p>`+table([T('solver'),T('histThenV022'),T('histReevalV03'),T('v4TokCost')],d4bRows,'histTable'),raw('D4b')):'')+
+  section('histExp4',`<p class="muted">${T('histExp4Meta')}</p>`+table([T('solver'),T('rawDrc'),T('v4MxPass'),T('joint'),T('v4ElecFailAfterPass'),T('failureReason')],cleanRows,'histTable'),raw('D4c'))+
+  (v4Comp.length?section('histExp5',`<p class="muted">${T('histExp5Meta')}</p>`+table([T('solver'),T('histThenV033'),T('histReevalV040')],v4Comp,'histTable')):'')+
+  `<div class="actions hist-back"><a class="btn primary" href="leaderboard.html">${T('histBackBoard')}${icon('arrow')}</a><a class="link" href="${changelogUrl()}" target="_blank" rel="noopener noreferrer">CHANGELOG${icon('ext')}</a></div>`;
 }
 function bankPanel(tasks){
  const list=Array.isArray(tasks)?tasks:[];
@@ -355,7 +432,7 @@ function changelogPage(){
 }
 function target(){
  if(page==='leaderboard'){
-  updateRanks();
+  if(typeof updateRanks==='function')updateRanks();
   const key=location.hash.slice(1);
   if(key){
    const el=document.getElementById(['canonical','clean','counterfactual'].includes(key)?'detail':key);
@@ -410,8 +487,9 @@ function initShelf(){
 }
 function render(){
  observer?.disconnect();document.body.classList.remove('open');$('main').inert=$('footer').inert=false;head();
- $('main').innerHTML=`<div class="wrap bodyWrap">${degraded?'<div class="banner">'+chip('ph')+T('offline')+'</div>':''}${({index:home,leaderboard:()=>leaderboard(),solvers,efdp:audit,data:dataPage,challenges:()=>challenges(),task:()=>taskPage(),reproduce,changelog:changelogPage})[page]()}</div>`;
- if(page==='leaderboard')initRanks();
+ $('main').innerHTML=`<div class="wrap bodyWrap">${degraded?'<div class="banner">'+chip('ph')+T('offline')+'</div>':''}${({index:home,leaderboard:()=>typeof leaderboardV04==='function'?leaderboardV04():leaderboard(),solvers,efdp:audit,history:historyPage,data:dataPage,challenges:()=>challenges(),task:()=>taskPage(),reproduce,changelog:changelogPage})[page]()}</div>`;
+ if(page==='leaderboard'&&typeof initLeaderboardV04==='function')initLeaderboardV04();
+ else if(page==='leaderboard')initRanks();
  if(page==='reproduce'){initCheck();initRepro()}
  if(page==='challenges'||page==='data')initShelf();
  if(page==='task')initTask();

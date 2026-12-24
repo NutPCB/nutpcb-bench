@@ -1,0 +1,475 @@
+{
+  "schema": "nutpcb.s1-v04-leaderboard/1",
+  "judge_version": "electrical-judge-v0.4.0",
+  "cohort": "s1-routing-v1",
+  "n_tasks": 9,
+  "generated_from": {
+    "catalog": "docs/data/routing-tasks.json",
+    "rerun": "results/v0.4/freerouting_rerun.json",
+    "s2_shadow": "docs/data/s2-shadow.json"
+  },
+  "tier_order": [
+    "entry",
+    "intermediate",
+    "challenge"
+  ],
+  "solvers": [
+    {
+      "id": "freerouting",
+      "name": "Freerouting 2.6.0",
+      "role": "reference",
+      "ranking_eligible": false,
+      "self_reported": false,
+      "tokens": 0,
+      "cost_usd_total": 0.0,
+      "hard_pass": 6,
+      "legacy_v033_hard_pass": 0,
+      "n_tasks": 9,
+      "mean_route_seconds": 5.425,
+      "mean_craft_score_100": 73.1,
+      "by_tier": {
+        "entry": {
+          "pass": 3,
+          "n": 3
+        },
+        "intermediate": {
+          "pass": 2,
+          "n": 3
+        },
+        "challenge": {
+          "pass": 1,
+          "n": 3
+        }
+      },
+      "s2_a1_status": "BLOCKED",
+      "s2_p1_status": "BLOCKED",
+      "s2_note": "未重跑（待接实板几何）",
+      "per_task": {
+        "temperature-display": {
+          "status": "OK",
+          "hard": true,
+          "raw_drc": true,
+          "opens": 0,
+          "length_mm": 222.059,
+          "vias": 0,
+          "route_seconds": 3.305,
+          "craft_score_100": 82,
+          "craft_violations": 9,
+          "failures": []
+        },
+        "solar-sensor": {
+          "status": "OK",
+          "hard": true,
+          "raw_drc": true,
+          "opens": 0,
+          "length_mm": 239.832,
+          "vias": 2,
+          "route_seconds": 3.127,
+          "craft_score_100": 94,
+          "craft_violations": 3,
+          "failures": []
+        },
+        "vpp-maker": {
+          "status": "OK",
+          "hard": true,
+          "raw_drc": true,
+          "opens": 0,
+          "length_mm": 413.302,
+          "vias": 4,
+          "route_seconds": 3.587,
+          "craft_score_100": 88,
+          "craft_violations": 6,
+          "failures": []
+        },
+        "sop-flash": {
+          "status": "OK",
+          "hard": true,
+          "raw_drc": true,
+          "opens": 0,
+          "length_mm": 590.59,
+          "vias": 4,
+          "route_seconds": 3.654,
+          "craft_score_100": 94,
+          "craft_violations": 3,
+          "failures": []
+        },
+        "pico-rgb": {
+          "status": "OK",
+          "hard": false,
+          "raw_drc": true,
+          "opens": 0,
+          "length_mm": 759.906,
+          "vias": 12,
+          "route_seconds": 3.904,
+          "craft_score_100": 64,
+          "craft_violations": 18,
+          "failures": [
+            "L2_FAB_MIN_DRILL"
+          ]
+        },
+        "uni-s3": {
+          "status": "OK",
+          "hard": true,
+          "raw_drc": true,
+          "opens": 0,
+          "length_mm": 1700.762,
+          "vias": 30,
+          "route_seconds": 4.428,
+          "craft_score_100": 60,
+          "craft_violations": 20,
+          "failures": []
+        },
+        "power-mon": {
+          "status": "OK",
+          "hard": false,
+          "raw_drc": false,
+          "opens": 0,
+          "length_mm": 2267.806,
+          "vias": 17,
+          "route_seconds": 4.001,
+          "craft_score_100": 94,
+          "craft_violations": 3,
+          "failures": [
+            "L2_DRC_CLEARANCE"
+          ]
+        },
+        "drum-io": {
+          "status": "OK",
+          "hard": true,
+          "raw_drc": true,
+          "opens": 0,
+          "length_mm": 1863.609,
+          "vias": 8,
+          "route_seconds": 7.885,
+          "craft_score_100": 32,
+          "craft_violations": 34,
+          "failures": []
+        },
+        "pressure-control": {
+          "status": "OK",
+          "hard": false,
+          "raw_drc": false,
+          "opens": 0,
+          "length_mm": 2611.736,
+          "vias": 51,
+          "route_seconds": 14.931,
+          "craft_score_100": 50,
+          "craft_violations": 25,
+          "failures": [
+            "L2_DRC_DRILL_OUT_OF_RANGE",
+            "L2_FAB_MIN_TRACK"
+          ]
+        }
+      }
+    }
+  ],
+  "placeholder_models": [
+    {
+      "id": "claude",
+      "name": "Claude",
+      "vendor": "Anthropic",
+      "status": "pending"
+    },
+    {
+      "id": "gpt",
+      "name": "GPT",
+      "vendor": "OpenAI",
+      "status": "pending"
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "vendor": "Google",
+      "status": "pending"
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "vendor": "DeepSeek",
+      "status": "pending"
+    },
+    {
+      "id": "qwen",
+      "name": "Qwen",
+      "vendor": "Alibaba",
+      "status": "pending"
+    }
+  ],
+  "s2_summary": {
+    "evaluated": 0,
+    "total": 28,
+    "inferred_share": 1.0,
+    "rule_families": [
+      {
+        "code": "A1",
+        "kind": "ampacity",
+        "stage": "developing",
+        "name_zh": "载流能力",
+        "name_en": "Ampacity",
+        "note_zh": "验证器已实现，未重跑实板",
+        "note_en": "Verifier ready, board rerun pending"
+      },
+      {
+        "code": "P1",
+        "kind": "power_branch",
+        "stage": "developing",
+        "name_zh": "电源压降",
+        "name_en": "Power branch drop",
+        "note_zh": "验证器已实现，未重跑实板",
+        "note_en": "Verifier ready, board rerun pending"
+      },
+      {
+        "code": "C1",
+        "kind": "decoupling_loop",
+        "stage": "planned",
+        "name_zh": "去耦回路",
+        "name_en": "Decoupling loop",
+        "note_zh": "规划中，缺 IC/电容配对输入",
+        "note_en": "Planned; IC/cap pairs not yet registered"
+      },
+      {
+        "code": "R1",
+        "kind": "return_reference",
+        "stage": "planned",
+        "name_zh": "跨分割回流",
+        "name_en": "Return reference",
+        "note_zh": "规划中，待实现参考面投影核验",
+        "note_en": "Planned; reference-plane verifier pending"
+      },
+      {
+        "code": "D1",
+        "kind": "differential_pair",
+        "stage": "planned",
+        "name_zh": "差分对",
+        "name_en": "Differential pair",
+        "note_zh": "规划中，仅 uni-s3 声明差分网",
+        "note_en": "Planned; declared only on uni-s3"
+      },
+      {
+        "code": "X1",
+        "kind": "sensitive_exposure",
+        "stage": "planned",
+        "name_zh": "敏感信号隔离",
+        "name_en": "Sensitive exposure",
+        "note_zh": "规划中，缺受害/干扰网清单",
+        "note_en": "Planned; victim/aggressor sets pending"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "temperature-display",
+      "name": "Temperature Display",
+      "level": "entry",
+      "layers": 2,
+      "pads": 32,
+      "nets": 8,
+      "parts": 4,
+      "title_zh": "温湿度显示器",
+      "title_en": "Temperature display",
+      "freerouting": {
+        "status": "OK",
+        "hard": true,
+        "raw_drc": true,
+        "opens": 0,
+        "length_mm": 222.059,
+        "vias": 0,
+        "route_seconds": 3.305,
+        "craft_score_100": 82,
+        "craft_violations": 9,
+        "failures": []
+      }
+    },
+    {
+      "id": "solar-sensor",
+      "name": "OreSat Solar Simulator",
+      "level": "entry",
+      "layers": 2,
+      "pads": 38,
+      "nets": 9,
+      "parts": 18,
+      "title_zh": "太阳光模拟器传感板",
+      "title_en": "Solar simulator sensor",
+      "freerouting": {
+        "status": "OK",
+        "hard": true,
+        "raw_drc": true,
+        "opens": 0,
+        "length_mm": 239.832,
+        "vias": 2,
+        "route_seconds": 3.127,
+        "craft_score_100": 94,
+        "craft_violations": 3,
+        "failures": []
+      }
+    },
+    {
+      "id": "vpp-maker",
+      "name": "Bus Pirate VPP Maker",
+      "level": "entry",
+      "layers": 2,
+      "pads": 73,
+      "nets": 19,
+      "parts": 23,
+      "title_zh": "编程电压发生器",
+      "title_en": "Programming voltage generator",
+      "freerouting": {
+        "status": "OK",
+        "hard": true,
+        "raw_drc": true,
+        "opens": 0,
+        "length_mm": 413.302,
+        "vias": 4,
+        "route_seconds": 3.587,
+        "craft_score_100": 88,
+        "craft_violations": 6,
+        "failures": []
+      }
+    },
+    {
+      "id": "sop-flash",
+      "name": "Bus Pirate SOP Flash",
+      "level": "intermediate",
+      "layers": 2,
+      "pads": 86,
+      "nets": 13,
+      "parts": 10,
+      "title_zh": "SOP 闪存转接板",
+      "title_en": "SOP flash adapter",
+      "freerouting": {
+        "status": "OK",
+        "hard": true,
+        "raw_drc": true,
+        "opens": 0,
+        "length_mm": 590.59,
+        "vias": 4,
+        "route_seconds": 3.654,
+        "craft_score_100": 94,
+        "craft_violations": 3,
+        "failures": []
+      }
+    },
+    {
+      "id": "pico-rgb",
+      "name": "Pico 12V RGB HID",
+      "level": "intermediate",
+      "layers": 2,
+      "pads": 163,
+      "nets": 47,
+      "parts": 20,
+      "title_zh": "四路灯带控制器",
+      "title_en": "Four-channel RGB controller",
+      "freerouting": {
+        "status": "OK",
+        "hard": false,
+        "raw_drc": true,
+        "opens": 0,
+        "length_mm": 759.906,
+        "vias": 12,
+        "route_seconds": 3.904,
+        "craft_score_100": 64,
+        "craft_violations": 18,
+        "failures": [
+          "L2_FAB_MIN_DRILL"
+        ]
+      }
+    },
+    {
+      "id": "uni-s3",
+      "name": "Uni-S3",
+      "level": "intermediate",
+      "layers": 2,
+      "pads": 167,
+      "nets": 25,
+      "parts": 31,
+      "title_zh": "通用控制器",
+      "title_en": "Universal controller",
+      "freerouting": {
+        "status": "OK",
+        "hard": true,
+        "raw_drc": true,
+        "opens": 0,
+        "length_mm": 1700.762,
+        "vias": 30,
+        "route_seconds": 4.428,
+        "craft_score_100": 60,
+        "craft_violations": 20,
+        "failures": []
+      }
+    },
+    {
+      "id": "power-mon",
+      "name": "PowerMon",
+      "level": "challenge",
+      "layers": 2,
+      "pads": 241,
+      "nets": 61,
+      "parts": 69,
+      "title_zh": "九路电源监控板",
+      "title_en": "Nine-channel power monitor",
+      "freerouting": {
+        "status": "OK",
+        "hard": false,
+        "raw_drc": false,
+        "opens": 0,
+        "length_mm": 2267.806,
+        "vias": 17,
+        "route_seconds": 4.001,
+        "craft_score_100": 94,
+        "craft_violations": 3,
+        "failures": [
+          "L2_DRC_CLEARANCE"
+        ]
+      }
+    },
+    {
+      "id": "drum-io",
+      "name": "DonCon2040",
+      "level": "challenge",
+      "layers": 2,
+      "pads": 277,
+      "nets": 61,
+      "parts": 106,
+      "title_zh": "电子鼓采集板",
+      "title_en": "Drum input board",
+      "freerouting": {
+        "status": "OK",
+        "hard": true,
+        "raw_drc": true,
+        "opens": 0,
+        "length_mm": 1863.609,
+        "vias": 8,
+        "route_seconds": 7.885,
+        "craft_score_100": 32,
+        "craft_violations": 34,
+        "failures": []
+      }
+    },
+    {
+      "id": "pressure-control",
+      "name": "ESP-12 Pressure Control",
+      "level": "challenge",
+      "layers": 2,
+      "pads": 388,
+      "nets": 84,
+      "parts": 129,
+      "title_zh": "双路压力控制板",
+      "title_en": "Dual pressure controller",
+      "freerouting": {
+        "status": "OK",
+        "hard": false,
+        "raw_drc": false,
+        "opens": 0,
+        "length_mm": 2611.736,
+        "vias": 51,
+        "route_seconds": 14.931,
+        "craft_score_100": 50,
+        "craft_violations": 25,
+        "failures": [
+          "L2_DRC_DRILL_OUT_OF_RANGE",
+          "L2_FAB_MIN_TRACK"
+        ]
+      }
+    }
+  ]
+}
