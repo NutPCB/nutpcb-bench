@@ -442,6 +442,8 @@ body[data-page=challenges] .target strong{font-size:36px}
 .metricsTable table{min-width:980px}
 .metricsTable td,.metricsTable th{padding:11px 9px;font-size:12.5px}
 .metricsTable td:last-child{white-space:normal;min-width:220px;max-width:300px;color:var(--text-2)}
+/* Public continuous-metrics table lists all 9 tasks at once; no inner scroll on desktop. */
+#continuous-metrics .tableWrap{max-height:none}
 /* Dropzone opaque backdrop & embedded privacy note */
 .drop{background:var(--bg-1)}
 .drop-priv{margin:14px auto 0;font-size:12.5px;color:var(--green)}

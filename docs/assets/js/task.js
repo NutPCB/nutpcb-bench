@@ -84,6 +84,31 @@ function renderTaskDetail(task,allTasks=[]){
  const next=idx>=0&&idx<allTasks.length-1?allTasks[idx+1]:null;
  const navLink=(item,dir)=>item&&validId(item)?`<a class="panel td-nav-card ${dir}" href="task.html?id=${esc(item.id)}"><span class="cap">${dir==='prev'?'← '+esc(t('tdPrev')):esc(t('tdNext'))+' →'}</span><b>${text((item[lang]||{}).title||item.name)}</b><small class="mono muted">${text(item.name)}</small></a>`:'<span></span>';
 
+ // Public continuous metrics (non-gating) for this task, if the feed is loaded and valid.
+ const cmRoot = (typeof D !== 'undefined' && D && D.continuousMetrics && D.continuousMetrics.schema === 'nutpcb.continuous-metrics/1' && D.continuousMetrics.tasks && typeof D.continuousMetrics.tasks === 'object') ? D.continuousMetrics.tasks : null;
+ const cm = cmRoot && Object.prototype.hasOwnProperty.call(cmRoot, task.id) ? cmRoot[task.id] : null;
+ const cmVias = cm && Number.isSafeInteger(cm.via_count) && cm.via_count >= 0 ? cm.via_count : null;
+ const cmLen = cm && typeof cm.total_trace_length_mm === 'number' && Number.isFinite(cm.total_trace_length_mm) && cm.total_trace_length_mm >= 0 ? cm.total_trace_length_mm : null;
+ const cmTracks = cm && Number.isSafeInteger(cm.track_count) && cm.track_count >= 0 ? cm.track_count : null;
+ const cmNets = cm && cm.by_net && typeof cm.by_net === 'object' && !Array.isArray(cm.by_net)
+  ? Object.entries(cm.by_net).filter(([,v])=>v&&typeof v==='object'&&typeof v.length_mm==='number'&&Number.isFinite(v.length_mm)&&v.length_mm>=0).sort((a,b)=>b[1].length_mm-a[1].length_mm)
+  : [];
+ const cmHasData = cmVias !== null && cmLen !== null && cmTracks !== null;
+ const cmNetTable = cmNets.length
+  ? `<details class="td-cm-nets"><summary>${T('tdContNets')} (${cmNets.length})</summary><div class="tableWrap"><table><thead><tr><th>${T('tdContNet')}</th><th>${T('tdContLen')}</th><th>${T('tdContVias')}</th><th>${T('tdContTracks')}</th></tr></thead><tbody>${cmNets.map(([net,v])=>`<tr><td class="mono">${esc(net)}</td><td>${v.length_mm.toFixed(2)} mm</td><td>${Number.isSafeInteger(v.via_count)?v.via_count:'—'}</td><td>${Number.isSafeInteger(v.track_count)?v.track_count:'—'}</td></tr>`).join('')}</tbody></table></div></details>`
+  : '';
+ const contSection = `<section class="td-section" id="continuous-metrics">
+   <div class="sectHead"><h2>${T('tdContTitle')}</h2><span class="chip reference">hard_gate = false</span></div>
+   <p class="td-note">${T('tdContNote')}</p>
+   ${cmHasData
+    ? `<div class="td-spec-grid">
+     <div class="panel td-stat"><span class="cap">${T('tdContVias')}</span><strong>${cmVias}</strong></div>
+     <div class="panel td-stat"><span class="cap">${T('tdContLen')}</span><strong>${cmLen.toFixed(2)} mm</strong></div>
+     <div class="panel td-stat"><span class="cap">${T('tdContTracks')}</span><strong>${cmTracks}</strong></div>
+    </div>${cmNetTable}`
+    : `<p class="muted">${T('tdContNoData')}</p>`}
+  </section>`;
+
  const repoBase=typeof cfg!=='undefined'&&cfg?.REPO_URL?cfg.REPO_URL:null;
  const subUrl=repoBase?`${repoBase}/blob/main/SUBMISSIONS.md`:null;
  const ledgerUrl=repoBase?`${repoBase}/blob/main/data/phase2/README.md`:null;
@@ -161,6 +186,8 @@ function renderTaskDetail(task,allTasks=[]){
     ${l2Failures}
    </div>
   </section>
+
+  ${contSection}
 
   <section class="panel td-prov" id="provenance">
    <div class="row"><h2>${T('tdProvenance')}</h2><span class="chip reference">${text(task.license)}</span></div>
