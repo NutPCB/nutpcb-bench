@@ -5,76 +5,197 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NutPCB · S2 SHADOW 观察榜 (APPROXIMATE)</title>
 <style>
-  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --ink:#15181d; --muted:#5c6370; --line:#d9dde5; --accent:#1b5fd3; --warn:#a35b00; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#101216; --card:#181b21; --ink:#e7e9ee; --muted:#9aa3b2; --line:#2b303a; --accent:#7fb0ff; --warn:#f0b35c; } }
+  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --ink:#15181d; --muted:#5c6370; --line:#d9dde5; --accent:#1b5fd3; --warn:#a35b00; --ok:#14703c; --bad:#b3261e; --wait:#7a5b00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#101216; --card:#181b21; --ink:#e7e9ee; --muted:#9aa3b2; --line:#2b303a; --accent:#7fb0ff; --warn:#f0b35c; --ok:#6fd08c; --bad:#ff8a80; --wait:#e7c46b; } }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
-  .wrap { max-width:1120px; margin:0 auto; padding:28px 18px 60px; }
+  .wrap { max-width:1180px; margin:0 auto; padding:28px 18px 60px; }
   h1 { font-size:1.55rem; margin:0 0 6px; }
   h2 { font-size:1.08rem; margin:28px 0 10px; }
+  h3 { font-size:.95rem; margin:0 0 8px; }
   .lead { color:var(--muted); margin:0 0 14px; }
   .banner { border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:10px 12px; margin:14px 0; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin:14px 0; }
   .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
-  .stat b { display:block; font-size:1.25rem; }
+  .stat b { display:block; font-size:1.22rem; }
   .stat span { color:var(--muted); font-size:.82rem; }
+  .classes { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:10px; margin:12px 0 16px; }
+  .class-card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; overflow-wrap:anywhere; }
+  .class-card .row { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+  .class-card code { font-weight:700; font-size:.95rem; overflow-wrap:anywhere; }
+  .class-card p { margin:6px 0 0; color:var(--muted); font-size:.8rem; }
   .scroll { overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:var(--card); }
   table { border-collapse:collapse; width:100%; min-width:760px; font-size:.86rem; }
   th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { color:var(--muted); font-weight:600; white-space:nowrap; }
   code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82em; }
   .pill { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:1px 7px; font-size:.76rem; margin:1px 3px 1px 0; white-space:nowrap; }
+  .pill.PASS { color:var(--ok); border-color:var(--ok); }
+  .pill.FAIL { color:var(--bad); border-color:var(--bad); }
+  .pill.BLOCKED { color:var(--wait); border-color:var(--wait); }
+  .pill.EVALUATOR_ERROR { color:var(--bad); border-color:var(--bad); }
+  .pill.impl { color:var(--ok); border-color:var(--ok); }
+  .pill.pending { color:var(--wait); border-color:var(--wait); }
   .muted { color:var(--muted); }
   a { color:var(--accent); }
+  details.task { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:8px 0; }
+  details.task > summary { cursor:pointer; font-weight:600; }
+  .rule-box { border-top:1px solid var(--line); margin-top:10px; padding-top:10px; }
+  .rule-head { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .kv { margin:6px 0 4px; font-size:.84rem; }
+  .kv b { font-weight:600; }
+  .mini { border-collapse:collapse; width:100%; min-width:0; font-size:.78rem; margin:6px 0; }
+  .mini th, .mini td { padding:4px 6px; }
+  .loc { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.78rem; word-break:break-word; }
+  .nested { max-height:260px; overflow:auto; border:1px solid var(--line); border-radius:8px; margin:6px 0; }
+  .note-line { color:var(--muted); font-size:.82rem; margin:6px 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>S2 SHADOW 观察榜 · v1</h1>
-  <p class="lead">独立观察 cohort <code>s2-shadow-v1</code>，judge <code>electrical-judge-v0.4.0</code>。与 S1 原榜分离，不改写历史成绩。</p>
+  <p class="lead">独立观察 cohort <code>s2-shadow-v1</code>，judge <code>electrical-judge-v0.4.0</code>，S2 验证器 <code id="verifier-rev">s2-verifier-v0.4.0</code>。与 S1 原榜分离，不改写历史成绩。</p>
   <div class="banner">APPROXIMATE · SHADOW · BENCHMARK_SCENARIO — 推定阈值不进门禁，不冒充原厂规格，不替代硬件验证。</div>
   <div class="grid" id="stats"></div>
   <div id="note" class="muted"></div>
-  <h2>9 题 spec 回填与规则状态</h2>
+
+  <h2>六类 S2 指标与验证器状态（已实现 / 待实现）</h2>
+  <div class="classes" id="classes"><p class="muted">加载 data/s2-shadow.json …</p></div>
+
+  <h2>9 题 SHADOW 观察结果</h2>
   <div class="scroll">
     <table>
       <thead><tr>
-        <th>任务</th><th>规则</th><th>阈值数</th><th>来源等级 (M/P/I)</th><th>推定占比</th>
-        <th>S2 状态</th><th>覆盖率</th><th>S1 参考硬门槛</th><th>Craft 分</th>
+        <th>任务</th><th>必测规则</th><th>S2 状态 / 覆盖率</th>
+        <th>连续指标（过孔 / 总线长 / 线迹段）</th>
+        <th>规则结果（计算值 / 四态）</th><th>S1 参考硬门槛</th>
       </tr></thead>
-      <tbody id="rows"><tr><td colspan="9" class="muted">加载 data/s2-shadow.json …</td></tr></tbody>
+      <tbody id="rows"><tr><td colspan="6" class="muted">加载 data/s2-shadow.json …</td></tr></tbody>
     </table>
   </div>
+
+  <h2>逐规则证据（计算值 / 阈值 / 来源 / 位置 / 四态）</h2>
+  <div id="details"><p class="muted">加载 data/s2-shadow.json …</p></div>
   <p class="muted" id="foot"></p>
 </div>
 <script>
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function num(v,d=3){return typeof v==='number'&&Number.isFinite(v)?(Math.abs(v)>=1000?v.toFixed(1):v.toFixed(d)):'—';}
+function pct(n,d){return d>0?(100*n/d).toFixed(0)+'%':'—';}
+function pill(status){return `<span class="pill ${esc(status)}">${esc(status)}</span>`;}
+function metricSummary(r){
+  const m=r.metrics;
+  if(!m) return '<span class="muted">—</span>';
+  if(r.id==='A1') return `温升 <b>${num(m.rise_c,2)}°C</b> / 限值 ${r.thresholds&&r.thresholds[0]?num(r.thresholds[0].value,1):'—'}°C`;
+  if(r.id==='P1') return `压降 <b>${num(m.drop_mv,1)}mV</b> · 路径 <b>${num(m.path_mm,1)}mm</b> · 过孔 ${m.via_count}`;
+  return Object.entries(m).slice(0,3).map(([k,v])=>`${esc(k)}=${typeof v==='number'?num(v):esc(String(v))}`).join(' · ');
+}
+function thresholdTable(thresholds){
+  if(!thresholds||!thresholds.length) return '';
+  return `<table class="mini"><thead><tr><th>阈值</th><th>计算值</th><th>限值</th><th>余量</th><th>来源</th><th>等级</th><th>门禁</th></tr></thead><tbody>${
+    thresholds.map(x=>`<tr>
+      <td><code>${esc(x.limit)} ${esc(x.op)}</code></td>
+      <td>${num(x.observed,3)} ${esc(x.unit||'')}</td>
+      <td>${num(x.value,3)} ${esc(x.unit||'')}</td>
+      <td>${num(x.margin,3)}</td>
+      <td>${esc(x.source)} <span class="muted">${x.source_entry&&x.source_entry.locator?esc(x.source_entry.locator):''}</span>${x.source_entry&&x.source_entry.reason?`<br><span class="muted">${esc(x.source_entry.reason)}</span>`:''}</td>
+      <td>${esc(x.source_grade||'—')}</td>
+      <td>${x.gate_eligible?'yes':'no（仅观察）'}</td>
+    </tr>`).join('')
+  }</tbody></table>`;
+}
+function locationLine(r){
+  const l=r.location;
+  if(!l) {
+    if(r.detail&&r.detail.candidates) return `<div class="note-line">候选焊盘（选择器不唯一，fail-closed）：${r.detail.candidates.map(c=>`${esc(c.ref)}.${esc(c.pad)} @ (${esc(c.x_mm)}, ${esc(c.y_mm)}) ${esc(c.shape||'')}`).join(' ; ')}</div>`;
+    return '';
+  }
+  let line=`<div class="note-line">位置：net <code>${esc(l.net)}</code> · ${esc(l.source_pin)} → ${esc(l.load_pin)} · 层 ${esc((l.layers||[]).join(', '))} · 走线段 ${(l.segments||[]).length} · 过孔 ${l.via_count==null?'—':l.via_count}</div>`;
+  if(l.bottleneck) line+=`<div class="loc">瓶颈段：layer ${esc(l.bottleneck.layer)} (${esc(l.bottleneck.x1)}, ${esc(l.bottleneck.y1)}) → (${esc(l.bottleneck.x2)}, ${esc(l.bottleneck.y2)}) · width ${esc(l.bottleneck.width_mm)}mm · Cu ${esc(l.bottleneck.copper_um)}µm</div>`;
+  if(l.worst_edge) {
+    const e=l.worst_edge;
+    if(e.kind==='track') line+=`<div class="loc">最坏边：走线 layer ${esc(e.layer)} (${esc(e.x1)}, ${esc(e.y1)}) → (${esc(e.x2)}, ${esc(e.y2)}) · width ${esc(e.width_mm)}mm · drop ${num(e.drop_mv,2)}mV (${(100*(e.drop_share_fraction||0)).toFixed(1)}%)</div>`;
+    else line+=`<div class="loc">最坏边：过孔 (${esc(e.x_mm)}, ${esc(e.y_mm)}) · span ${num(e.span_mm,3)}mm · drop ${num(e.drop_mv,2)}mV (${(100*(e.drop_share_fraction||0)).toFixed(1)}%)</div>`;
+  }
+  return line;
+}
 fetch('data/s2-shadow.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
-  const s=d.summary;
+  const s=d.summary, c=d.continuous_metrics_policy||{};
+  if(d.s2_verifier_revision) document.getElementById('verifier-rev').textContent=d.s2_verifier_revision;
   document.getElementById('stats').innerHTML=[
-    ['任务数',s.n_tasks],['必测规则',s.rules_total],['阈值总数',s.threshold_total],
+    ['任务数',s.n_tasks],
+    ['必测规则',s.rules_total],
     ['推定阈值占比',(s.inferred_threshold_share_weighted*100).toFixed(0)+'%'],
-    ['S2 已评/必测',s.s2_evaluated+'/'+s.rules_total],['S2 状态',Object.entries(s.rule_status_counts).map(([k,v])=>k+' '+v).join(' · ')],
+    ['实际覆盖 (PASS+FAIL)',`${s.s2_evaluated}/${s.rules_total} (${pct(s.s2_evaluated,s.rules_total)})`],
+    ['验证器已实现规则',`${s.verifier_implemented_rules}/${s.rules_total}`],
+    ['选择器歧义 fail-closed',`${s.verifier_selector_blocked_rules}`],
+    ['待实现规则',`${s.verifier_pending_rules}`],
+    ['状态分布',Object.entries(s.rule_status_counts).map(([k,v])=>k+' '+v).join(' · ')],
   ].map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
   document.getElementById('note').textContent=d.note;
+
+  const classes=s.rule_classes||[];
+  document.getElementById('classes').innerHTML=classes.map(c=>{
+    const cnt=c.status_counts||{};
+    const impl=c.implementation==='IMPLEMENTED';
+    const stat=impl
+      ? `已实现 · 本 cohort ${c.rules_total} 条 · 已评估 ${c.evaluated} · PASS ${cnt.PASS||0}/FAIL ${cnt.FAIL||0}/BLOCKED ${cnt.BLOCKED||0}`
+      : `待实现 · 本 cohort ${c.rules_total} 条规则 · BLOCKED ${cnt.BLOCKED||0}`;
+    return `<div class="class-card">
+      <div class="row"><code>${esc(c.code)} · ${esc(c.label)}</code><span class="pill ${impl?'impl':'pending'}">${impl?'已实现':'待实现'}</span></div>
+      <p>${esc(stat)}</p>
+      ${c.method?`<p><code>${esc(c.method)}</code></p>`:'<p>S2_VERIFIER_NOT_IMPLEMENTED</p>'}
+    </div>`;
+  }).join('');
+
   document.getElementById('rows').innerHTML=d.tasks.map(t=>{
-    const c=t.contract, r=t.report, s1=t.s1_reference;
-    const counts=c.threshold_grade_counts;
+    const c=t.contract, r=t.report, s1=t.s1_reference, cm=t.continuous_metrics;
+    const rules=r.rules||[];
+    const cont=cm?`过孔 <b>${cm.via_count}</b> · 总线长 <b>${num(cm.total_trace_length_mm,1)}mm</b> · 线迹 ${cm.track_count} 段 · 分网络 ${Object.keys(cm.by_net||{}).length} 个`:'<span class="muted">—</span>';
+    const ruleSummary=rules.map(x=>`${pill(x.status)} <code>${esc(x.id)}</code> ${x.id==='A1'||x.id==='P1'?esc(x.reason):esc(x.reason).split(':')[0]}`).join('<br>');
     return `<tr>
-      <td><b>${esc(t.task_id)}</b><br><span class="muted">rev ${esc(t.link.revision)} · ${esc(t.link.scenario)}</span><br><code>${esc(t.link.spec_sha256.slice(0,12))}…</code></td>
-      <td>${c.required_rules.map(x=>`<span class="pill">${esc(x)}</span>`).join('')}</td>
-      <td>${c.threshold_count}</td>
-      <td>${counts.MANUAL}/${counts.PROCESS}/${counts.INFERRED}</td>
-      <td>${(c.inferred_threshold_share*100).toFixed(0)}%</td>
-      <td><b>${esc(r.s2_status)}</b><br><span class="muted">覆盖 ${r.coverage_num}/${r.coverage_den}</span></td>
-      <td>${r.coverage_num}/${r.coverage_den}</td>
-      <td>${esc(String(s1.hard))} · raw DRC ${esc(String(s1.raw_drc))}</td>
-      <td>${s1.craft_score_100==null?'—':esc(String(s1.craft_score_100))} <span class="muted">(${esc(String(s1.craft_violations))} Craft 违规)</span></td>
+      <td><b>${esc(t.task_id)}</b><br><span class="muted">rev ${esc(t.link.revision)} · ${esc(t.link.scenario)}</span><br><code>${esc((t.link.spec_sha256||'').slice(0,12))}…</code></td>
+      <td>${c.required_rules.map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<br><span class="muted">阈值 ${c.threshold_count} · 推定 ${(c.inferred_threshold_share*100).toFixed(0)}% (M/P/I ${c.threshold_grade_counts.MANUAL}/${c.threshold_grade_counts.PROCESS}/${c.threshold_grade_counts.INFERRED})</span></td>
+      <td><b>${esc(r.s2_status)}</b><br><span class="muted">覆盖率 ${r.coverage_num}/${r.coverage_den} = ${pct(r.coverage_num,r.coverage_den)}</span></td>
+      <td>${cont}</td>
+      <td>${ruleSummary}<br><span class="muted">${rules.filter(x=>x.metrics).slice(0,2).map(metricSummary).join(' · ')}</span></td>
+      <td>${esc(String(s1.hard))} · raw DRC ${esc(String(s1.raw_drc))}<br><span class="muted">硬门槛不参与 S2 判定</span></td>
     </tr>`;
   }).join('');
-  document.getElementById('foot').textContent='规则均为 BLOCKED：S2 规则验证器尚未实现，不生成任何 PASS/FAIL 或连续指标；S1 参考仅作对照，不参与 S2 排名。';
+
+  document.getElementById('details').innerHTML=d.tasks.map(t=>{
+    const cm=t.continuous_metrics, r=t.report;
+    const rules=r.rules||[];
+    const ruleHtml=rules.map(x=>{
+      const impl=x.implementation==='IMPLEMENTED';
+      let body='';
+      if(x.metrics){
+        body+=`<div class="kv">计算值：<b>${esc(metricSummary(x).replace(/<[^>]+>/g,''))}</b></div>`;
+        body+=thresholdTable(x.thresholds);
+      }
+      if(x.method) body+=`<div class="note-line">方法：<code>${esc(x.method)}</code> · verifier <code>${esc(x.verifier_version||'—')}</code> · 来源等级 ${esc(x.source_grade||'—')} · gate_eligible=${x.gate_eligible?'true':'false'} · use ${esc(x.use||'—')}</div>`;
+      body+=locationLine(x);
+      if(!impl) body+=`<div class="note-line">验证器尚未实现，规则如实标 BLOCKED，不生成计算值。</div>`;
+      return `<div class="rule-box">
+        <div class="rule-head"><code>${esc(x.id)}</code>${pill(x.status)}<span>${esc(x.kind||'')}</span><span class="pill ${impl?'impl':'pending'}">${impl?'已实现':'待实现'}</span><span class="muted">${esc(x.reason||'')}</span></div>
+        ${body}
+      </div>`;
+    }).join('');
+    let netTable='';
+    if(cm&&cm.by_net){
+      const entries=Object.entries(cm.by_net).sort((a,b)=>b[1].length_mm-a[1].length_mm);
+      netTable=`<details style="margin-top:8px"><summary>连续指标分网络明细（${entries.length} 网，不进硬门禁）</summary>
+        <div class="nested"><table class="mini"><thead><tr><th>网络</th><th>走线长 (mm)</th><th>过孔数</th><th>线迹段</th></tr></thead><tbody>${
+          entries.map(([net,v])=>`<tr><td><code>${esc(net)}</code></td><td>${num(v.length_mm,2)}</td><td>${v.via_count}</td><td>${v.track_count}</td></tr>`).join('')
+        }</tbody></table></div></details>`;
+    }
+    const sum=`${t.task_id} — S2 ${r.s2_status} · 覆盖 ${r.coverage_num}/${r.coverage_den} · 过孔 ${cm?cm.via_count:'—'} · 总线长 ${cm?num(cm.total_trace_length_mm,1)+'mm':'—'}`;
+    return `<details class="task"><summary>${esc(sum)}</summary>${netTable}${ruleHtml}</details>`;
+  }).join('');
+
+  document.getElementById('foot').textContent='实际覆盖率 = PASS+FAIL / 必测规则；现行 28 条中 A1/P1 已实现，pressure-control 的 U5.2 因板上同名焊盘不唯一按 fail-closed 标 BLOCKED；C1/R1/D1/X1 待实现并如实标 BLOCKED。所有阈值 INFERRED 仅进 SHADOW 观察，gate_eligible=false；连续指标（过孔数 / 总线长 / 分网络）公开可见但不进硬门禁；S1 参考仅作对照，不参与 S2 排名。';
 }).catch(e=>{
-  document.getElementById('rows').innerHTML='<tr><td colspan="9" class="muted">无法加载 data/s2-shadow.json：'+esc(e.message)+'</td></tr>';
+  document.getElementById('rows').innerHTML='<tr><td colspan="6" class="muted">无法加载 data/s2-shadow.json：'+esc(e.message)+'</td></tr>';
 });
 </script>
 </body>

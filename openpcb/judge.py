@@ -2255,6 +2255,59 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
     }
 
 
+def _compute_routing_metrics(geom: dict[str, Any]) -> dict[str, Any]:
+    """Deterministic continuous construction metrics (never part of hard gates).
+
+    Exposes via count and copper trace length overall and per net so routing strategies
+    cannot hide excessive layer changes or detours behind a bare DRC pass.
+    """
+    by_net_acc: dict[str, dict[str, Any]] = {}
+
+    def _slot(net: str) -> dict[str, Any]:
+        return by_net_acc.setdefault(net, {"length_mm": 0.0, "via_count": 0, "track_count": 0})
+
+    total_len = 0.0
+    track_count = 0
+    for tr in geom.get("tracks", []):
+        net = str(tr.get("net_name") or "")
+        if not net:
+            continue
+        dx = float(tr.get("x2", 0.0)) - float(tr.get("x1", 0.0))
+        dy = float(tr.get("y2", 0.0)) - float(tr.get("y1", 0.0))
+        length = float(tr.get("length_mm", 0.0)) if tr.get("is_arc") else math.hypot(dx, dy)
+        if not math.isfinite(length) or length < 0:
+            length = 0.0
+        total_len += length
+        track_count += 1
+        slot = _slot(net)
+        slot["length_mm"] += length
+        slot["track_count"] += 1
+
+    via_count = 0
+    for v in geom.get("vias", []):
+        net = str(v.get("net_name") or "")
+        via_count += 1
+        if net:
+            _slot(net)["via_count"] += 1
+
+    by_net = {
+        net: {
+            "length_mm": round(by_net_acc[net]["length_mm"], 3),
+            "via_count": by_net_acc[net]["via_count"],
+            "track_count": by_net_acc[net]["track_count"],
+        }
+        for net in sorted(by_net_acc)
+    }
+    return {
+        "via_count": via_count,
+        "total_trace_length_mm": round(total_len, 3),
+        "track_count": track_count,
+        "by_net": by_net,
+        "hard_gate": False,
+        "note": "Continuous construction metrics for visibility only; never affects S1 hard gates.",
+    }
+
+
 def evaluate_board(
     pcb_path: Path,
     task_id: str,
@@ -2343,8 +2396,12 @@ def evaluate_board(
             "electrical_passed": None,
             "joint_passed": None,
             "efdp_case": False,
+            "routing_metrics": None,
+            "continuous_metrics": {"routing": None},
             "findings": [asdict(f) for f in findings],
         }
+
+    routing_metrics = _compute_routing_metrics(geom)
 
     # --- L1: Integrity, Closed Outline, Immutable Netlist Parity & Independent Topology ---
     l1_fail = False
@@ -2611,7 +2668,10 @@ def evaluate_board(
             "BLOCKED": 1 if s2_status == "BLOCKED" else 0,
             "EVALUATOR_ERROR": 0,
         },
-        "continuous_metrics": l3_metrics if isinstance(l3_metrics, dict) else {},
+        "continuous_metrics": {
+            **(l3_metrics if isinstance(l3_metrics, dict) else {}),
+            "routing": routing_metrics,
+        },
     }
 
     return {
@@ -2668,6 +2728,11 @@ def evaluate_board(
             "L4_hardware_spot_check": l4_interface["status"],
         },
         "l3_metrics": l3_metrics,
+        "routing_metrics": routing_metrics,
+        "continuous_metrics": {
+            **(l3_metrics if isinstance(l3_metrics, dict) else {}),
+            "routing": routing_metrics,
+        },
         "track_angle_craft": track_angle_craft,
         "craft": {"track_angle": track_angle_craft},
         "l4_spot_check_interface": l4_interface,

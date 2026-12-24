@@ -899,10 +899,37 @@ function loadBoards(){
   });
   return pendingBoards;
 }
+// Fail-closed adapter for the public continuous metrics feed (via count / total trace length /
+// per-net breakdown). Invalid entries are dropped individually; never fabricates a value.
+function sanitizeContinuousMetrics(raw){
+  if(!raw||typeof raw!=='object'||raw.schema!=='nutpcb.continuous-metrics/1')return null;
+  if(!raw.tasks||typeof raw.tasks!=='object'||Array.isArray(raw.tasks))return null;
+  const tasks={};
+  for(const [id,v] of Object.entries(raw.tasks)){
+    if(!/^[a-z0-9-]+$/.test(id)||!v||typeof v!=='object')continue;
+    const via=v.via_count, len=v.total_trace_length_mm, trk=v.track_count;
+    if(!Number.isSafeInteger(via)||via<0)continue;
+    if(typeof len!=='number'||!Number.isFinite(len)||len<0)continue;
+    if(!Number.isSafeInteger(trk)||trk<0)continue;
+    const byNet={};
+    if(v.by_net&&typeof v.by_net==='object'&&!Array.isArray(v.by_net)){
+      for(const [net,b] of Object.entries(v.by_net)){
+        if(!b||typeof b!=='object')continue;
+        const bl=b.length_mm,bv=b.via_count,bt=b.track_count;
+        if(typeof bl!=='number'||!Number.isFinite(bl)||bl<0)continue;
+        if(!Number.isSafeInteger(bv)||bv<0||!Number.isSafeInteger(bt)||bt<0)continue;
+        byNet[net]={length_mm:bl,via_count:bv,track_count:bt};
+      }
+    }
+    tasks[id]={via_count:via,total_trace_length_mm:len,track_count:trk,by_net:byNet,hard_gate:false};
+  }
+  return {schema:raw.schema,hard_gate:false,tasks};
+}
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
   const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard'||page==='task';
   const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
+  const continuous=usesCatalog?fetchJson('./data/continuous-metrics.json').catch(()=>null):null;
   const needBoards=page==='leaderboard';
   const boards=needBoards?loadBoards().catch(()=>[]):[];
   const tiers=needBoards?fetchJson('./data/s1-tiers.json').catch(()=>null):null;
@@ -912,6 +939,11 @@ async function loadSite() {
     D.routingTasks=data?.schema==='routing-v1'&&Array.isArray(data.tasks)?data.tasks:[];
   } else if(usesCatalog){
     D.routingTasks=[];
+  }
+  if(continuous){
+    D.continuousMetrics=sanitizeContinuousMetrics(await continuous);
+  } else if(usesCatalog){
+    D.continuousMetrics=null;
   }
   if(needBoards){
     const rawBoards=await boards;

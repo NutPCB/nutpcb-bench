@@ -62,10 +62,42 @@ function fmtTime(r){
    : ts.all_n!=null?t('timeAllOnly').replace('{all}',ts.all_n):'—';
  return `<div class="splitCell"><b>${hasAll?metric(m,'dash'):'<span class="num">—</span>'}</b><small class="muted">${esc(sub)}</small></div>`
 }
+// Public continuous metrics (via count / total trace length / per-net), never a hard gate.
+function continuousMetricsPanel(){
+ const cm = (typeof D !== 'undefined' && D && D.continuousMetrics && D.continuousMetrics.schema === 'nutpcb.continuous-metrics/1' && D.continuousMetrics.tasks && typeof D.continuousMetrics.tasks === 'object') ? D.continuousMetrics.tasks : null;
+ if(!cm) return '';
+ const ids = Object.keys(cm).filter(id => /^[a-z0-9-]+$/.test(id) && cm[id] && typeof cm[id] === 'object').sort();
+ const fmt = (v,d=2) => typeof v === 'number' && Number.isFinite(v) ? v.toFixed(d) : '—';
+ const rows = ids.map(id => {
+  const v = cm[id];
+  const via = Number.isSafeInteger(v.via_count) && v.via_count >= 0 ? v.via_count : null;
+  const len = typeof v.total_trace_length_mm === 'number' && Number.isFinite(v.total_trace_length_mm) && v.total_trace_length_mm >= 0 ? v.total_trace_length_mm : null;
+  const trk = Number.isSafeInteger(v.track_count) && v.track_count >= 0 ? v.track_count : null;
+  if(via === null || len === null || trk === null) return null;
+  const nets = v.by_net && typeof v.by_net === 'object' && !Array.isArray(v.by_net)
+   ? Object.entries(v.by_net).filter(([,b]) => b && typeof b === 'object' && typeof b.length_mm === 'number' && Number.isFinite(b.length_mm) && b.length_mm >= 0)
+     .sort((a,b) => b[1].length_mm - a[1].length_mm).slice(0,3)
+   : [];
+  const netHtml = nets.length ? nets.map(([n,b]) => `<code>${esc(n)}</code> ${fmt(b.length_mm,1)} mm / ${Number.isSafeInteger(b.via_count)?b.via_count:0} via`).join('<br>') : '—';
+  return [
+   `<a class="link" href="task.html?id=${esc(id)}">${esc(id)}</a>`,
+   String(via),
+   `${fmt(len,2)} mm`,
+   String(trk),
+   netHtml
+  ];
+ }).filter(Boolean);
+ if(!rows.length) return '';
+ return `<section class="panel" id="continuous-metrics" aria-label="${esc(t('cmTitle'))}">
+  <div class="row"><h2>${T('cmTitle')}</h2><span class="chip reference">hard_gate = false</span></div>
+  <p class="s1-note">${esc(t('cmNote'))}</p>
+  ${table([T('cmTask'),T('cmVias'),T('cmLen'),T('cmTracks'),T('cmTopNets')], rows, 'metricsTable')}
+ </section>`;
+}
 function leaderboard(){
  const order=['canonical','clean','counterfactual'].filter(k=>Object.hasOwn(D.leaderboard.tracks,k));
  const desc=`<p class="lead s1-lead">${esc(t('s1Desc'))} <a class="link" href="challenges.html#glossary">${esc(t('s1RulesLink'))} →</a></p>`;
- return pageHead(s1Toggle(),{eyebrow:T('s1Eyebrow'),h1:T('leaderboardH','h1'),desc})+s1Board()+
+ return pageHead(s1Toggle(),{eyebrow:T('s1Eyebrow'),h1:T('leaderboardH','h1'),desc})+s1Board()+continuousMetricsPanel()+
  `<div class="row subhead s1-detail-head" id="detail"><h2>${T('detailTitle')}</h2></div>${T('detailS2Note','p','muted s1-detail-note')}`+
  `<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span><span id="metaSamples">${T('samplesLabel')} ${metric(D.meta.n_boards)}</span> · ${T('judge')} <span class="mono">${esc(D.meta.judge_version||'—')}</span> · ${T('unrankedNote')}</span><span>${T('cap')} ≤ ${D.meta.layer_cap??'—'} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
  <div class="tabs">${order.map(k=>`<a href="#${k}">${T(k)}</a>`).join('')}</div>
