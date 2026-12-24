@@ -921,3 +921,68 @@ body[data-page=leaderboard] .s1-viewdesc{margin:0 0 8px;font-size:12px;line-heig
 /* Subtle theme-aware scrollbar & image framing on light mode */
 .rt-thumb,.bank-thumb,.td-img-wrap{box-shadow:none}
 .lb-stage img{background:var(--board-sub);border-radius:6px}
+
+/* Public home, scores, and methods. */
+.public-home{display:grid;align-items:center;min-height:clamp(440px,68vh,690px);padding:42px 0}
+.public-home .heroGrid{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,76px)}
+.public-home h1{max-width:12ch;font-size:clamp(38px,5.2vw,78px);line-height:1.12;letter-spacing:-.055em}
+:lang(en) .public-home h1{max-width:15ch;font-size:clamp(36px,4.5vw,66px)}
+.public-home .lead{max-width:34ch;margin:20px 0 24px}
+.public-home .actions{margin:0}
+.cover-caption{display:flex;align-items:baseline;gap:10px;justify-content:space-between;padding:10px 2px 0;font-size:14px}
+.cover-caption b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cover-caption span{white-space:nowrap;color:var(--text-2);font-size:12px}
+.public-footer{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap}
+.footer-links{display:flex;gap:8px 24px;flex-wrap:wrap}
+.public-heading{padding:32px 0 22px}
+.public-heading h1{margin:0 0 10px;font-size:clamp(28px,4vw,50px);line-height:1.16}
+.public-heading .lead{margin:0;font-size:16px;line-height:1.6}
+.score-controls{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.score-switch{display:inline-flex;gap:4px;border:1px solid var(--line-2);border-radius:9px;padding:4px;background:var(--bg-2)}
+.score-switch button{border-radius:6px;padding:0 14px;min-height:36px;font-size:13px;color:var(--text-2)}
+.score-switch button[aria-pressed=true]{background:var(--bg-1);color:var(--text-1);box-shadow:inset 0 0 0 1px var(--line-2)}
+.score-note{margin:8px 0 12px;color:var(--text-2);font-size:14px}
+.public-table-wrap{padding:0;overflow:auto}
+.public-table-wrap table{width:100%;font-size:14px;text-align:left}
+.public-table-wrap :is(th,td){padding:14px clamp(10px,2vw,24px);vertical-align:top}
+.public-table-wrap th[scope=row]{color:var(--text-1);font-weight:600}
+.public-table-wrap th small,.public-table-wrap td small{display:block;margin-top:4px;font-size:12px;color:var(--text-2);font-weight:400}
+.public-table-wrap td .score-number{font:650 20px var(--mono);color:var(--green);white-space:nowrap}
+.public-score-group th{background:var(--bg-2);color:var(--text-2);font-weight:600}
+.public-score-pending summary{cursor:pointer;color:var(--text-2)}
+.public-score-pending summary span{margin-left:6px}
+.public-score-pending ul{margin:8px 0 0 20px}
+.history-sections{display:grid;gap:14px}
+.history-sections>details>summary,.method-detail>summary{cursor:pointer;font-weight:650}
+.history-score-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0}
+.method-guide{max-width:720px}
+.method-guide section{margin:0 0 28px}
+.method-guide h2{margin:0 0 8px}
+.method-guide p{margin:8px 0;line-height:1.75}
+.method-detail{padding:14px 18px;margin:14px 0 0}
+#electrical-history .sectHead{margin-top:22px}
+body[data-page=index] footer,body[data-page=leaderboard] footer,body[data-page=reproduce] footer{padding:16px 0 max(12px,env(safe-area-inset-bottom))}
+@media(max-width:840px){
+ .public-home .heroGrid{grid-template-columns:1fr;gap:28px}
+ .public-home{padding:28px 0;min-height:auto}
+ .public-home h1{max-width:15ch}
+}
+@media(max-width:580px){
+ :root{--nav:54px}
+ .top{align-items:center;padding-top:0}
+ .public-heading{padding:22px 0 16px}
+ .cover-caption{font-size:13px}
+ .cover-caption span{font-size:11px}
+ .public-home .actions .btn{width:auto}
+ .public-table-wrap table{table-layout:fixed;white-space:normal;font-size:12px}
+ .public-table-wrap thead th:first-child{width:36%}
+ .public-table-wrap :is(th,td){padding:10px 7px;overflow-wrap:anywhere}
+ .public-table-wrap :is(th,td) small{font-size:11px}
+ .public-table-wrap .num{white-space:normal}
+ .public-table-wrap td .score-number{font-size:17px}
+}
+.public-home:lang(zh-CN) h1 span{display:block;white-space:nowrap}
+.public-scoreboard{padding-block:8px 30px}
+.method-guide section{padding:16px 0 8px;margin:0 0 12px}
+.method-guide section+section{padding-top:22px}
+body[data-page=challenges] #routing-tasks{padding-top:6px}

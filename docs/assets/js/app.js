@@ -28,21 +28,24 @@ const delivery=id=>D.repro.deliverables.find(d=>d.id===id);
 const raw=(id,k='source')=>link(delivery(id)?.raw_json,T(k));
 const cal=(m,c='')=>`<div class="cap">${T(c)}</div><strong>${metric(m)}</strong>`;
 const copy=val=>`<button class="copy" type="button" data-copy="${esc(val)}" ${label('copy')} data-tip="${t('copy')}">${icon('copy')}</button>`;
-const nav=()=>navKeys.map(k=>`<a href="${k}.html" ${(page===k||(page==='task'&&k==='challenges'))?'aria-current="page"':''}>${T(k)}</a>`).join('');
+const navLabels={index:'navHome',leaderboard:'navBoard',challenges:'navBank',changelog:'navHistory',reproduce:'navMethods'};
+const nav=()=>navKeys.map(k=>`<a href="${k}.html" ${(page===k||(page==='task'&&k==='challenges'))?'aria-current="page"':''}>${T(navLabels[k])}</a>`).join('');
 function head(){
- $('header').innerHTML=`<div class="wrap top">${brand()}<button class="badge" aria-expanded="false" aria-controls="preview"><i></i>${T('badge')}</button>
- <div id="preview" class="panel" hidden>${T('preview')}</div><nav id="nav" ${label('menu')}>${nav()}</nav>
+ $('header').innerHTML=`<div class="wrap top">${brand()}<nav id="nav" ${label('menu')}>${nav()}</nav>
  <div class="tools"><div class="theme-sw" role="group" ${label('themeLabel')}>${['light','dark'].map(m=>`<button type="button" data-theme-set="${m}" aria-pressed="${(typeof window.opbTheme==='function'?window.opbTheme():'light')===m}" ${label(m==='light'?'themeLight':'themeDark')}>${icon(m==='light'?'sun':'moon')}<span class="theme-lbl">${esc(t(m==='light'?'themeLight':'themeDark'))}</span></button>`).join('')}</div><div class="lang" role="group" ${label('lang')}>${['zh','en'].map((l,i)=>`<button data-lang="${l}" aria-pressed="${l===lang}">${i?'EN':'中'}</button>`).join('')}</div>
  ${cfg.REPO_URL?`<a class="repo" href="${cfg.REPO_URL}" target="_blank" rel="noopener noreferrer" ${label('repo')} data-tip="GitHub"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.08c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.58 1.2 3.2.92.1-.71.38-1.2.69-1.48-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.6 10.6 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.22 2.63.11 2.91a4.3 4.3 0 0 1 1.13 2.95c0 4.23-2.57 5.16-5.02 5.43.4.34.74 1.01.74 2.04v3.05c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>`:''}
  <button id="burger" aria-controls="nav" aria-expanded="false" ${label('menu')}>${icon('menu')}</button></div></div>`;
- const m=D.meta;
- const kicadMin=typeof m.kicad_version==='string'&&/^\d+\.\d+/.test(m.kicad_version)?m.kicad_version.match(/^\d+\.\d+/)[0]:null;
- $('footer').innerHTML=`<div class="wrap"><div class="footgrid"><div><a class="brand" href="index.html">NutPCB</a> <small class="former">${esc(t('formerly'))}</small>${T('motto','p')}<a class="link" href="${cfg.REPO_URL}/blob/main/SUBMISSIONS.md" target="_blank" rel="noopener noreferrer">${T('submissions')}${icon('ext')}</a></div><nav>${nav()}</nav><div>${T('footerGuide','p')}${btn('challenges','challenges.html')}</div></div>
- <p class="boundary">${T('footBoundary')}</p>
- <small class="versions">${esc(typeof m.bench_version==='string'&&m.bench_version?m.bench_version.replace(/^openpcb-/i,'NutPCB '):'—')} · ${esc(m.judge_version||'—')} · KiCad ≥ ${esc(kicadMin||'—')} · Freerouting ${esc(D.repro.toolchain[1]?.version||'—')} · kct ${esc(D.repro.toolchain[2]?.version||'—')} · ${T('pastJudge')} ${esc(D.raw?.llm_agent_pilot?.judge_version||'—')} · ${esc(t('build'))} ${esc(m.build_date||'—')}</small></div>`
+ $('footer').innerHTML=`<div class="wrap public-footer">
+  <a class="brand" href="index.html">NutPCB</a>
+  <div class="footer-links">${cfg.REPO_URL?btn('submissions',cfg.REPO_URL+'/blob/main/SUBMISSIONS.md','ghost','ext'):''}
+  ${btn('footerTrial','s2-shadow.html','ghost','')}</div>
+ </div>`;
+}
+function publicPageHeading(title,description){
+ return `<div class="public-heading">${T(title,'h1')}${T(description,'p','lead')}</div>`;
 }
 function pageHead(extra='',ov={}){
- const eyebrow=ov.eyebrow??(page==='efdp'?T('auditCap'):'NutPCB &nbsp; / &nbsp; '+T(page));
+ const eyebrow=ov.eyebrow??('NutPCB &nbsp; / &nbsp; '+T(page));
  const h1=ov.h1??T(page==='solvers'?'solversH':page,'h1');
  const lead=ov.desc??T(page+'Desc','p','lead');
  return `<div class="pagehead" data-fx="calm"><p class="cap eyebrow">${eyebrow}</p><div class="row">${h1}${extra}</div>${lead}</div>`
@@ -121,38 +124,17 @@ function rsiLabel(s){
  }
  return out.length?out.join(' · '):'—';
 }
-// Hero-only home page: no repeated blocks below the fold; two buttons (Challenges + Leaderboard) and concise route guide.
 function home(){
- return `<section class="hero hero-only"><div class="heroGrid"><div class="intro" data-fx="calm"><div class="cap eyebrow">${T('caption')}</div>
- <h1>${T('headline')}<br>${T('headline2')}${lang==='en'?'<br>':''}${T('accent','em')}</h1>
- ${T('indexDesc','p','lead')}
- <div class="actions">${btn('enterChallenges','challenges.html','primary')+btn('view','leaderboard.html','secondary')}</div>
- <div class="hero-routes">
-  <a href="challenges.html"><span class="mono">01</span><b>${T('routeQ1')}</b><small>${T('routeQ1D')}</small></a>
-  <a href="solvers.html"><span class="mono">02</span><b>${T('routeQ2')}</b><small>${T('routeQ2D')}</small></a>
-  <a href="leaderboard.html"><span class="mono">03</span><b>${T('routeQ3')}</b><small>${T('routeQ3D')}</small></a>
- </div>
- </div>${heroArt()}</div></section>${heroBelow()}`
-}
-function heroBelow(){
- const fr=D.leaderboard.tracks.canonical.rows.find(x=>x.solver_id==='freerouting')||null;
- const frN=fr&&fr.n_boards&&!fr.n_boards.placeholder?fr.n_boards.value:null;
- const hg=s1HardGate('freerouting');
- // DRC pass is the full hard gate; require its board count to equal the adapted canonical count.
- const drc=hg&&Number.isInteger(frN)&&hg.n===frN?hg:null;
- const drcStrong=drc?`<span class="num">${drc.pass}/${drc.n}</span> <small class="muted">${s1Pct(drc.rate)}</small>`:'<span class="num">—</span>';
- const timeM=fr?.mean_route_time_s,tokM=fr?.api_tokens;
- const timeOk=Boolean(drc&&timeM&&!timeM.placeholder&&timeM.value!=null);
- const tokOk=Boolean(drc&&tokM&&!tokM.placeholder&&tokM.value!=null);
- const frSub=`${esc(t('freerouting'))} · ${T('s1CohortD2')} ${drc?drc.n:'—'} ${esc(t('s1BoardsUnit'))}`;
- return `<section class="hero-below" aria-label="${esc(t('heroBelowLabel'))}" data-i18n-attr="aria-label:heroBelowLabel">
- <a class="panel ev-card" href="leaderboard.html#s1"><div class="cap"><span class="chip measured">${esc(t('s1Badge'))}</span> ${T('s1MetricDrc')}</div><strong>${drcStrong}</strong><small class="ev-sub">${frSub}</small><p>${T('heroEv1Desc')}</p></a>
- <a class="panel ev-card" href="leaderboard.html#s1"><div class="cap"><span class="chip measured">${esc(t('s1Badge'))}</span> ${T('s1MetricTime')} · ${T('s1MetricToken')}</div><strong>${timeOk?metric(timeM):'<span class="num">—</span>'} · ${tokOk?metric(tokM)+' '+esc(t('s1TokUnit')):'<span class="num">—</span>'}</strong><small class="ev-sub">${frSub}</small><p>${T('heroEv2Desc')}</p></a>
- <a class="panel ev-card s2" href="efdp.html#cases"><div class="cap"><span class="chip reference">${esc(t('s2Badge'))}</span> ${T('s2HeroCap')}</div><strong>${T('s2HeroTitle')}</strong><small class="ev-sub">${T('heroS2Sub')}</small><p>${T('heroEv3Desc')}</p></a>
- </section>`
+ const title=t('homeQuestion');
+ const heading=lang==='zh'?`<span>${esc(title.slice(0,title.indexOf('，')+1))}</span><span>${esc(title.slice(title.indexOf('，')+1))}</span>`:esc(title);
+ return `<section class="hero public-home"><div class="heroGrid">
+  <div class="intro"><h1 aria-label="${esc(title)}">${heading}</h1>${T('homeSentence','p','lead')}
+  <div class="actions">${btn('publicViewBoard','leaderboard.html','primary')}</div></div>
+  ${heroArt()}
+ </div></section>`;
 }
 let solverTagFilter='';
-function solvers(){
+function solvers(inHistory=false){
  const tagBtns=['','rsi','byo'].map(tg=>`<button class="tag-btn" data-solver-tag="${tg}" aria-pressed="${solverTagFilter===tg}">${tg?'#'+t('tag_'+tg):t('allTags')}</button>`).join('');
  const matchTag=r=>!solverTagFilter||(r.tags||[]).includes(solverTagFilter);
  const sections=cats.map((k,i)=>{
@@ -172,7 +154,7 @@ function solvers(){
  </div>
  <div class="panel callout-note"><p>${T('paperHoldNote')}</p></div>
  <div class="panel trail"><div class="cap">${esc(t('auditLogCap'))}</div>${T('auditLog','h3')+T('trace','p')+T('history','p')}<ol>${D.funnel.rsi_records.map(r=>`<li><span class="mono">${esc(r.date)} · ${rsiStage(r.stage)}</span> ${link('rsi/failure_pool.jsonl',esc(r.case_id))}<p class="mono">${rsiLabel(r.original_label)}</p>${r.current_status==='PENDING_HUMAN_REVIEW'?T('candidate'):esc(r.current_status)}</li>`).join('')}</ol></div>`,'','tags');
- return pageHead()+`<div class="solver-filter-bar"><span class="cap">${T('filterByTag')}</span>${tagBtns}</div>`+sections+tagSection+section('join',`<div class="grid three steps">${[1,2,3].map(i=>`<div class="panel">${i===3?btn('join3','reproduce.html#check'):T('join'+i)}</div>`).join('')}</div>`)
+ return (inHistory?'':pageHead())+`<div class="solver-filter-bar"><span class="cap">${T('filterByTag')}</span>${tagBtns}</div>`+sections+tagSection+section('join',`<div class="grid three steps">${[1,2,3].map(i=>`<div class="panel">${i===3?btn('join3','reproduce.html#check'):T('join'+i)}</div>`).join('')}</div>`)
 }
 function table(headers,rows,cl=''){
  return `<div class="tableWrap ${cl}" data-fx="calm" tabindex="0"><table><thead><tr>${headers.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map((v,i)=>i?'<td>'+v+'</td>':'<th scope="row">'+v+'</th>').join('')+'</tr>').join('')}</tbody></table></div>`
@@ -235,8 +217,7 @@ function fmtWilson(r){
 function audit(){
  const a=D.efdp,b=a.per_solver.find(r=>r.track==='D2'&&r.solver_id==='freerouting');
  const stages=['D4c','D4','D4b','D2'].filter(st=>a.per_solver.some(r=>r.track===st));
- return pageHead(chip('unranked','reference'))+
- section('definition',T('g1d','p')+T('g3d','p')+formula()+`<div class="panel axis" data-fx="calm">${T('tipD2')} · ${metric(b?.rate)}<p>${T('hardCount')} ${metric(b?.hard_gates_passed,'dash')} · ${T('unknown')} ${metric(b?.indeterminate,'dash')} · ${T('d2BoundsNote')}</p>${b?.rate?bar(b.rate,'copper'):''}<div class="row mono"><span>${T('lowerBound')}</span><span>${T('upperBound')}</span></div></div>`)+
+ return section('definition',T('g1d','p')+T('g3d','p')+formula()+`<div class="panel axis" data-fx="calm">${T('tipD2')} · ${metric(b?.rate)}<p>${T('hardCount')} ${metric(b?.hard_gates_passed,'dash')} · ${T('unknown')} ${metric(b?.indeterminate,'dash')} · ${T('d2BoundsNote')}</p>${b?.rate?bar(b.rate,'copper'):''}<div class="row mono"><span>${T('lowerBound')}</span><span>${T('upperBound')}</span></div></div>`)+
  section('antiGaming',`<p>${T('antiGamingD')}</p><div class="grid three cards">${[1,2,3].map(i=>`<div class="panel"><div class="cap">0${i} / ${esc(t('auditGuard'))}</div>${T('ag'+i,'h3')+T('ag'+i+'D','p')}</div>`).join('')}</div>`,'','anti-gaming')+
  section('perSolver',`<p>${T('wilsonNote')}</p>`+stages.map(stage=>`<div class="row subhead"><h3>${T(stage==='D4c'?'clean':stage==='D4'?'counterfactual':stage==='D4b'?'pilot':'canonical')}${stage==='D4'||stage==='D4b'?' '+`<span class="chip reference">${T('legacyScopeShort')}</span>`:''}</h3>${raw(stage)}</div>`+(stage==='D4'?'<p class="pilot-note">'+T('d4LegacyNote')+' · <a class="link" href="'+changelogUrl()+'" target="_blank" rel="noopener noreferrer">CHANGELOG'+icon('ext')+'</a></p>':'')+(stage==='D4b'?pilotCaption()+`<p class="muted">${metric(D.meta.api_tokens_spent)} ${esc(t('s1TokUnit'))} · ${metric(D.meta.api_cost_offpeak_usd)} (${T('offpeak')}) · ${metric(D.meta.api_calls)} ${esc(t('apiCalls'))}</p>`:'')+table(['solver','hardCount','badCount','unknown','auditLabel','wilsonCol'].map(k=>T(k)),a.per_solver.filter(r=>r.track===stage).map(r=>{const hasR=Boolean(r.rate&&(r.rate.value!=null||r.rate.lo!=null));const reRow=(stage==='D4'||stage==='D4b')?D?.comparison?.rows?.find(x=>x.solver_id===r.solver_id):null;const reBadge=reRow&&hasR?` <small class="muted">(${T('colReeval')}: ${esc(reRow.reeval_joint_text||'—')})</small>`:'';return [(r.solver_id?T(r.solver_id):'<b>—</b>')+(stage==='D4b'&&hasR?` <small class="muted">(${T('pilotEfdpBadge')})</small>`:'')+reBadge,metric(r.hard_gates_passed,'dash'),metric(r.efdp_failures,'dash'),metric(r.indeterminate,'dash'),metric(r.rate)+(r.rate?bar(r.rate,'copper'):''),fmtWilson(r)];}))).join('')+`<div class="panel callout-note"><b>${T('frExplainH')}</b><p>${T('frExplain')}</p><b>${T('zeroViaH')}</b><p>${T('zeroViaExplain')}</p></div>`,'','rates')+
  section('checks',`<div class="grid three cards checks">${a.judge_checks.map(r=>countCard(r.key,r.passed,r.total,r.key==='fixture'&&a.clopper_ub_pct!=null?`Clopper-Pearson 95% UB ≤ ${a.clopper_ub_pct}%`:'')).join('')}</div>`,raw('D3'))+
@@ -337,7 +318,14 @@ function initRepro(){
 }
 function reproduce(){
  const steps=D.repro.steps||[];
- return pageHead()+`<section class="timeline" data-fx="calm">${T('setup','p')}${reproPlatformSwitch()}<ol>${steps.map((s,i)=>`<li>${T('step'+i,'h3')}${i===1?T('fetchNote','p'):''}<div class="terminal"><pre tabindex="0"><code>${esc(reproCmd(s))}</code></pre>${copy(reproCmd(s))}</div></li>`).join('')}</ol></section>`+
+ return publicPageHeading('methodsTitle','methodsIntro')+
+  `<div class="method-guide">
+   <section id="how-scores"><h2>${T('methodsScores')}</h2><p>${T('methodsScoresD')}</p><p>${T('methodsCompare')}</p><p>${T('methodsTime')}</p></section>
+   <section id="electrical-checks"><h2>${T('methodsElectrical')}</h2><p>${T('methodsElectricalD')}</p>
+     <details class="panel method-detail"><summary>${T('methodsFormula')}</summary>${T('g1d','p')+T('g3d','p')+formula()}</details>
+     <a class="link" href="changelog.html#electrical-history">${T('methodsSeeCases')}${icon('arrow')}</a>
+   </section>
+  </div>`+glossary()+`<section class="timeline" id="local-replay" data-fx="calm"><h2>${T('methodsReplay')}</h2>${T('setup','p')}${reproPlatformSwitch()}<ol>${steps.map((s,i)=>`<li>${T('step'+i,'h3')}${i===1?T('fetchNote','p'):''}<div class="terminal"><pre tabindex="0"><code>${esc(reproCmd(s))}</code></pre>${copy(reproCmd(s))}</div></li>`).join('')}</ol></section>`+
  section('toolchain',`<div class="grid three cards">${D.repro.toolchain.map(r=>`<div class="panel"><h3>${r.name}</h3>${T(r.note,'p')}</div>`).join('')}</div>`+T('pns','p')+T('pilotRepro','p'))+
  section('delivery',table(['delivery','script','report','source'].map(k=>T(k)),D.repro.deliverables.map(d=>[T(d.title_key),link(d.script,T('script')),link(d.report,T('report')),link(d.raw_json,'JSON')])) )+
  section('validator',`<div class="drop panel" id="drop">${icon('folder')+T('drop','h3')}<input type="file" hidden accept=".json,application/json" id="pick"><button class="btn primary" id="choose">${T('choose')}</button>${T('schema','p')}<p class="drop-priv">${T('private')}</p></div><div id="checked" aria-live="polite"></div>`,'','check')+localStrip()
@@ -351,19 +339,35 @@ function changelogPage(){
   return `<article class="panel cl-card"><div class="row"><div class="cl-head"><span class="chip measured">${esc(ver)}</span>${title?`<b class="cl-title">${esc(title)}</b>`:''}<span class="mono muted">${esc(item.date)}</span></div>${cLink}</div><ul class="cl-list">${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></article>`;
  }).join('');
  const repoLink=cfg.REPO_URL?`<p class="cl-repo"><a class="link" href="${cfg.REPO_URL}/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">${esc(t('clChangelogLink'))}${icon('ext')}</a></p>`:'';
- return pageHead()+`<p class="cl-note muted">${esc(t('clChangelogNote'))}</p><section class="cl-timeline">${list}</section>${repoLink}`;
+ return publicPageHeading('navHistory','historyIntro')+
+  `<div class="history-sections">
+   <details id="past-results" class="panel"><summary>${T('historyResultsTitle')}</summary>${historyResults()}<div id="versions">${baselineSplit()}</div>${humanOraclesSection()}</details>
+   <details id="electrical-history" class="panel"><summary>${T('historyElectricalTitle')}</summary>${audit()}</details>
+   <details id="routing-tools" class="panel"><summary>${T('historyTools')}</summary>${solvers(true)}</details>
+   <details id="site-changes" class="panel"><summary>${T('historyUpdates')}</summary>
+   <p class="cl-note muted">${esc(t('clChangelogNote'))}</p><section class="cl-timeline">${list}</section>${repoLink}</details></div>`;
 }
 function target(){
- if(page==='leaderboard'){
-  updateRanks();
-  const key=location.hash.slice(1);
-  if(key){
-   const el=document.getElementById(['canonical','clean','counterfactual'].includes(key)?'detail':key);
-   if(el&&typeof el.scrollIntoView==='function')el.scrollIntoView();
-  }
-  return
+ const key=location.hash.slice(1);
+ const oldResults=['canonical','clean','counterfactual','detail','continuous-metrics','drc-matrix'];
+ if(page==='leaderboard'&&oldResults.includes(key)){
+  location.replace(langURL('changelog.html#'+key));
+  return;
  }
- const anchor=document.getElementById(location.hash.slice(1));if(anchor)anchor.scrollIntoView()
+ if(page==='challenges'&&key==='glossary'){
+  location.replace(langURL('reproduce.html#glossary'));
+  return;
+ }
+ if(page==='changelog'&&oldResults.includes(key)){
+  const past=$('#past-results');
+  if(past)past.open=true;
+  updateRanks();
+ }
+ const anchor=document.getElementById(['canonical','clean','counterfactual'].includes(key)&&page==='changelog'?'detail':key);
+ if(anchor){
+  for(let node=anchor;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
+  anchor.scrollIntoView();
+ }
 }
 function initShelf(){
  const shelf=$('.rt-shelf');if(!shelf)return;
@@ -410,17 +414,14 @@ function initShelf(){
 }
 function render(){
  observer?.disconnect();document.body.classList.remove('open');$('main').inert=$('footer').inert=false;head();
- $('main').innerHTML=`<div class="wrap bodyWrap">${degraded?'<div class="banner">'+chip('ph')+T('offline')+'</div>':''}${({index:home,leaderboard:()=>leaderboard(),solvers,efdp:audit,data:dataPage,challenges:()=>challenges(),task:()=>taskPage(),reproduce,changelog:changelogPage})[page]()}</div>`;
- if(page==='leaderboard')initRanks();
+ $('main').innerHTML=`<div class="wrap bodyWrap">${degraded?'<div class="banner">'+chip('ph')+T('offline')+'</div>':''}${({index:home,leaderboard:()=>leaderboard(),solvers,data:dataPage,challenges:()=>challenges(),task:()=>taskPage(),reproduce,changelog:changelogPage})[page]()}</div>`;
+ if(page==='leaderboard')initPublicBoard();
+ if(page==='changelog')initRanks();
  if(page==='reproduce'){initCheck();initRepro()}
  if(page==='challenges'||page==='data')initShelf();
  if(page==='task')initTask();
  $$('.drawing path').forEach((p,i)=>p.style.setProperty('--order',(i*.12).toFixed(2)+'s'));
  translate();enhance();progress();observeArt();
-}
-function popup(open,focus=false){
- $('#preview').hidden=!open;$('.badge').setAttribute('aria-expanded',open);
- if(focus)$('.badge').focus()
 }
 function drawer(open){
  document.body.classList.toggle('open',open);$('#burger').setAttribute('aria-expanded',open);
@@ -439,24 +440,27 @@ async function copyText(btn){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');
- if(!$('#preview'))return;
- if(b?.matches('.badge'))popup($('#preview').hidden);
- else if(!e.target.closest('#preview'))popup(false);
+ if(!$('#burger'))return;
  if(b?.id==='burger')drawer(!document.body.classList.contains('open'));
  else if(document.body.classList.contains('open')&&e.target.closest('a,button'))drawer(false);
  if(b?.dataset.lang)setLang(b.dataset.lang);
  if(b?.dataset.themeSet&&typeof window.opbSetTheme==='function')window.opbSetTheme(b.dataset.themeSet);
  if(b?.dataset.copy)copyText(b);
- if(b?.dataset.solverTag!==undefined){solverTagFilter=b.dataset.solverTag;render();$$('section,.cards>.panel').forEach(x=>x.classList.add('shown'))}
+ if(b?.dataset.solverTag!==undefined){
+  solverTagFilter=b.dataset.solverTag;
+  render();
+  const tools=$('#routing-tools');
+  if(tools){tools.open=true;tools.querySelector('[data-solver-tag="'+solverTagFilter+'"]')?.focus({preventScroll:true})}
+  $$('section,.cards>.panel').forEach(x=>x.classList.add('shown'));
+ }
  const tt=e.target.closest('[data-tip]');
  $$('.tipOn').forEach(x=>x.classList.remove('tipOn'));if(tt){tt.classList.add('tipOn');setTimeout(()=>tt.classList.remove('tipOn'),1600)}
 });
 document.addEventListener('keydown',e=>{
- if(!$('#preview'))return;
+ if(!$('#burger'))return;
  if(e.key==='Escape'){
   $$('.tipOn').forEach(x=>x.classList.remove('tipOn'));
-  if(!$('#preview').hidden)popup(false,true);
-  else if(document.body.classList.contains('open'))drawer(false)
+  if(document.body.classList.contains('open'))drawer(false)
  }
  if(e.key==='Tab'&&document.body.classList.contains('open')){
   const items=$$('header a,header button').filter(x=>x.offsetWidth);
@@ -518,7 +522,7 @@ document.addEventListener('error',e=>{
 function staticFallback(){
  const hd=$('header');
  if(hd)hd.innerHTML=`<div class="wrap top">${brand()}<nav id="nav">${nav()}</nav></div>`;
- return `<div class="wrap bodyWrap"><section class="panel static-fallback"><p class="cap eyebrow">${T('fallbackEyebrow')}</p><h1>${T('fallbackTitle')}</h1><p>${T('fallbackLead')}</p><div class="actions"><a class="btn ghost" href="challenges.html">${T('challenges')}${icon('arrow')}</a><a class="btn ghost" href="leaderboard.html">${T('leaderboard')}${icon('arrow')}</a><a class="btn ghost" href="data.html">${T('data')}${icon('arrow')}</a>${cfg.REPO_URL?`<a class="btn ghost" href="${cfg.REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub${icon('ext')}</a>`:''}</div><p class="muted">${T('offline')}</p></section></div>`;
+ return `<div class="wrap bodyWrap"><section class="panel static-fallback"><p class="cap eyebrow">${T('fallbackEyebrow')}</p><h1>${T('fallbackTitle')}</h1><p>${T('fallbackLead')}</p><div class="actions"><a class="btn ghost" href="challenges.html">${T('challenges')}${icon('arrow')}</a><a class="btn ghost" href="leaderboard.html">${T('leaderboard')}${icon('arrow')}</a><a class="btn ghost" href="challenges.html">${T('navBank')}${icon('arrow')}</a>${cfg.REPO_URL?`<a class="btn ghost" href="${cfg.REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub${icon('ext')}</a>`:''}</div><p class="muted">${T('offline')}</p></section></div>`;
 }
 loadSite().then(()=>{
  render();

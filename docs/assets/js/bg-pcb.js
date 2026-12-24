@@ -22,54 +22,16 @@ function pcbBackground(){
 }
 const HERO_BOARD_ID='drum-io';
 function heroArt(){
- const tasks=Array.isArray(D?.routingTasks)?D.routingTasks:[];
- const task=tasks.find(x=>x?.id===HERO_BOARD_ID)||null;
- const num=v=>Number.isSafeInteger(v)&&v>0?v:'—';
- const txt=v=>typeof v==='string'&&v.trim()?esc(v):'—';
- const gate=v=>v==='PASS'?T('rtPass'):v==='FAIL'?T('rtFail'):'—';
- const pads=tasks.map(x=>x?.pads).filter(v=>Number.isSafeInteger(v)&&v>0);
- const lo=pads.length?Math.min(...pads):null,hi=pads.length?Math.max(...pads):null;
- const tiers=new Set(tasks.map(x=>x?.level).filter(v=>['entry','intermediate','challenge'].includes(v))).size;
- const strip=`${tasks.length||'—'} ${T('heroTasksUnit')} · ${tiers||'—'} ${T('heroTiersUnit')} · ${lo!=null?lo+'–'+hi:'—'} ${T('rt_pads')} · ${T('heroJudge')}`;
- const fallback=(hidden)=>`<div class="hero-fallback"${hidden?' hidden':''}>
-  <div class="panel"><div class="cap">${T('heroFb1Cap')}</div><b>${task?txt(task.name)+' · '+txt((task[lang]||{}).title):'—'}</b><p>${T('heroFb1Desc')}</p></div>
-  <div class="panel"><div class="cap">${T('heroFb2Cap')}</div><b>${task?`${num(task.layers)} ${T('rt_layers')} · ${num(task.pads)} ${T('rt_pads')} · ${num(task.nets)} ${T('rt_nets')} · ${num(task.parts)} ${T('rt_parts')}`:'—'}</b><p>${T('heroFb2Desc')}</p></div>
-  <div class="panel"><div class="cap">${T('heroFb3Cap')}</div><b><a class="link" href="challenges.html#routing-tasks">${T('rtTitle')}</a></b><p>${T('heroFb3Desc')}</p></div>
- </div>`;
- if(!task){
-  return `<figure class="hero-board" data-hero-board="none">
-   <div class="hero-stage is-fallback">${fallback(false)}</div>
-   <div class="hero-strip"><span class="mono">${strip}</span></div>
-  </figure>`
- }
- const tierKey=['entry','intermediate','challenge'].includes(task.level)?'rt_'+task.level:null;
- const loc=task[lang]||{};
- const o=task.oracle||{};
- const repo=typeof task.url==='string'&&/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(task.url)?task.url.split('/').slice(3).join('/'):null;
- const srcUrl=repo&&typeof task.commit==='string'&&/^[a-f0-9]{40}$/.test(task.commit)?`${task.url}/tree/${task.commit}`:null;
- const l3=o.l3==='INDETERMINATE'?T('rtIndet'):'—';
- const l4=o.l4==='NOT_EXECUTED_IN_V0_SIM_ONLY'?T('rtSkip'):'—';
+ const task=(D.routingTasks||[]).find(t=>t.id===HERO_BOARD_ID);
+ if(!task)return '';
+ const title=task[lang]?.title||task.name||'—';
+ const levels={entry:'s1BoardEntry',intermediate:'s1BoardIntermediate',challenge:'s1BoardChallenge'};
+ const level=Object.hasOwn(levels,task.level)?t(levels[task.level]):'—';
+ const pads=Number.isSafeInteger(task.pads)&&task.pads>0?task.pads:'—';
  const theme=typeof window.opbTheme==='function'?window.opbTheme():'light';
  return `<figure class="hero-board" data-hero-board="${esc(task.id)}">
- <div class="hero-stage">
-  <img class="hero-render" src="assets/img/hero-board-${theme}.svg" width="1200" height="616" alt="${esc(t('heroAlt'))}" data-i18n-attr="alt:heroAlt" decoding="async" fetchpriority="high">
-  ${fallback(true)}
- </div>
- <figcaption class="titleblock">
-  <div class="tb-head"><b class="mono">${txt(task.name)}</b><span>${txt(loc.title)}</span>${tierKey?`<span class="chip reference">${T(tierKey)}</span>`:''}</div>
-  <dl class="tb-grid">
-   <div><dt>${T('rt_layers')}</dt><dd>${num(task.layers)}</dd></div>
-   <div><dt>${T('rt_pads')}</dt><dd>${num(task.pads)}</dd></div>
-   <div><dt>${T('rt_nets')}</dt><dd>${num(task.nets)}</dd></div>
-   <div><dt>${T('rt_parts')}</dt><dd>${num(task.parts)}</dd></div>
-  </dl>
-  <div class="tb-gate"><span class="cap">${T('rtRef')}</span> L1 ${gate(o.l1)} · L2 ${gate(o.l2)} · <span class="cap">${T('heroElectrical')}</span> L3 ${l3} · L4 ${l4}</div>
-  <div class="tb-src">${srcUrl?`<a class="link" href="${srcUrl}" target="_blank" rel="noopener noreferrer">${esc(repo)} @ ${esc(task.commit.slice(0,10))}</a>`:'—'} · ${txt(task.license)}</div>
-  <p class="tb-note">${T('heroNote')}</p>
- </figcaption>
- <div class="hero-strip">
-  <span class="hero-legend"><i class="sw-fc"></i>F.Cu <i class="sw-bc"></i>B.Cu <i class="sw-via"></i>${T('heroVia')}</span>
-  <span class="mono">${strip}</span>
- </div>
-</figure>`;
+  <div class="hero-stage"><img class="hero-render" src="assets/img/hero-board-${theme}.svg" width="1200" height="616"
+    alt="${esc(title)}" decoding="async" fetchpriority="high"></div>
+  <figcaption class="cover-caption"><b>${esc(title)}</b><span>${esc(level)} · ${pads} ${T('rt_pads')}</span></figcaption>
+ </figure>`;
 }

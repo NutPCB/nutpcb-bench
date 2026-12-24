@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NutPCB · S2 SHADOW 观察榜 (APPROXIMATE)</title>
+<title>电气检查试运行 · NutPCB</title>
 <style>
   :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --ink:#15181d; --muted:#5c6370; --line:#d9dde5; --accent:#1b5fd3; --warn:#a35b00; --ok:#14703c; --bad:#b3261e; --wait:#7a5b00; }
   @media (prefers-color-scheme: dark) { :root { --bg:#101216; --card:#181b21; --ink:#e7e9ee; --muted:#9aa3b2; --line:#2b303a; --accent:#7fb0ff; --warn:#f0b35c; --ok:#6fd08c; --bad:#ff8a80; --wait:#e7c46b; } }
@@ -53,22 +53,22 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>S2 SHADOW 观察榜 · v1</h1>
-  <p class="lead">独立观察 cohort <code>s2-shadow-v1</code>，judge <code>electrical-judge-v0.4.0</code>，S2 验证器 <code id="verifier-rev">s2-verifier-v0.4.1</code>。与 S1 原榜分离，不改写历史成绩。</p>
-  <div class="banner">APPROXIMATE · SHADOW · BENCHMARK_SCENARIO — 推定阈值不进门禁，不冒充原厂规格，不替代硬件验证。</div>
+  <p><a href="reproduce.html#electrical-checks">电气检查方法</a></p>
+  <h1>电气检查试运行</h1>
+  <p class="lead">用布线图估算载流、压降和回流等问题。这里的结果用于观察，不计入布线榜单。</p>
+  <p class="banner">判定阈值来自试验设定。结果仍需实物验证。</p>
   <div class="grid" id="stats"></div>
-  <div id="note" class="muted"></div>
 
-  <h2>六类 S2 指标与验证器状态（六类均已实现并试运行出结果）</h2>
+  <h2>检查项目</h2>
   <div class="classes" id="classes"><p class="muted">加载 data/s2-shadow.json …</p></div>
 
-  <h2>9 题 SHADOW 观察结果</h2>
+  <h2>逐题结果</h2>
   <div class="scroll">
     <table>
       <thead><tr>
-        <th>任务</th><th>必测规则</th><th>S2 状态 / 覆盖率</th>
+        <th>任务</th><th>必测规则</th><th>判定 / 已检查项</th>
         <th>连续指标（过孔 / 总线长 / 线迹段）</th>
-        <th>规则结果（计算值 / 四态）</th><th>S1 参考硬门槛</th>
+        <th>规则结果（计算值 / 四态）</th><th>原布线检查</th>
       </tr></thead>
       <tbody id="rows"><tr><td colspan="6" class="muted">加载 data/s2-shadow.json …</td></tr></tbody>
     </table>
@@ -142,7 +142,6 @@ function locationLine(r){
 }
 fetch('data/s2-shadow.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
   const s=d.summary, c=d.continuous_metrics_policy||{};
-  if(d.s2_verifier_revision) document.getElementById('verifier-rev').textContent=d.s2_verifier_revision;
   const blocked = new Map();
   for (const task of d.tasks) {
     for (const rule of task.report.rules) {
@@ -167,7 +166,6 @@ fetch('data/s2-shadow.json').then(r=>{if(!r.ok)throw new Error(r.status);return 
     ['待实现规则',`${s.verifier_pending_rules}`],
     ['状态分布',Object.entries(s.rule_status_counts).map(([k,v])=>k+' '+v).join(' · ')],
   ].map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
-  document.getElementById('note').textContent=d.note;
 
   const classes=s.rule_classes||[];
   document.getElementById('classes').innerHTML=classes.map(c=>{
@@ -210,7 +208,7 @@ fetch('data/s2-shadow.json').then(r=>{if(!r.ok)throw new Error(r.status);return 
       } else if(x.status==='BLOCKED'&&x.detail){
         body+=`<div class="kv muted">fail-closed 阻断：${esc(x.reason||'')} ${x.detail.plane_layer?`· 参考层 ${esc(x.detail.plane_layer)} 参考网 ${esc(x.detail.plane_net)}`:''}</div>`;
       }
-      if(x.method) body+=`<div class="note-line">方法：<code>${esc(x.method)}</code> · verifier <code>${esc(x.verifier_version||'—')}</code> · 来源等级 ${esc(x.source_grade||'—')} · gate_eligible=${x.gate_eligible?'true':'false'} · use ${esc(x.use||'—')}</div>`;
+      if(x.method) body+=`<div class="note-line">检查依据见<a href="reproduce.html#electrical-checks">方法页</a>。</div>`;
       body+=locationLine(x);
       if(!impl) body+=`<div class="note-line">验证器尚未实现，规则如实标 BLOCKED，不生成计算值。</div>`;
       return `<div class="rule-box">
@@ -233,7 +231,7 @@ fetch('data/s2-shadow.json').then(r=>{if(!r.ok)throw new Error(r.status);return 
   const d1 = d.tasks.find(task => task.task_id === 'uni-s3')?.report.rules.find(rule => rule.id === 'D1');
   const d1Note = d1 ? `uni-s3 的 D1 判定为 ${d1.status}（${d1.reason || '—'}），差分阻抗读数见逐题证据。 ` : '';
   document.getElementById('foot').textContent = '实际覆盖率 = PASS+FAIL / 必测规则。' + d1Note +
-    '推定阈值仅用于 SHADOW 观察。过孔、线长和分网络指标不进入硬门槛。S1 参考仅作对照。';
+    '过孔数、线长和电气估算仅用于对照，不计入布线榜单。';
 }).catch(e=>{
   document.getElementById('rows').innerHTML='<tr><td colspan="6" class="muted">无法加载 data/s2-shadow.json：'+esc(e.message)+'</td></tr>';
 });

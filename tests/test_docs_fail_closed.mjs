@@ -27,6 +27,7 @@ const DATA_JS = readDoc('docs/assets/js/data.js');
 const TABLE_JS = readDoc('docs/assets/js/table.js');
 const CHALLENGES_JS = readDoc('docs/assets/js/challenges.js');
 const BOARD_VIEW_JS = readDoc('docs/assets/js/board-view.js');
+const BG_PCB_JS = readDoc('docs/assets/js/bg-pcb.js');
 const APP_JS = readDoc('docs/assets/js/app.js');
 
 const RAW_DATA = JSON.parse(readDoc('docs/data.json'));
@@ -106,6 +107,7 @@ function loadRenderRuntime(lang = 'zh', pageName = 'leaderboard') {
   vm.runInContext(TABLE_JS, ctx);
   vm.runInContext(CHALLENGES_JS, ctx);
   vm.runInContext(BOARD_VIEW_JS, ctx);
+  vm.runInContext(BG_PCB_JS, ctx);
   // Strip trailing loadSite() auto-invocation from app.js so we can inject synthetic D directly.
   const appWithoutBoot = APP_JS.replace(/loadSite\(\)\.then\([\s\S]*$/, '');
   vm.runInContext(appWithoutBoot + '\nthis.__setD = v => { D = v; }; this.__ranked = () => ranked();', ctx);
@@ -749,7 +751,7 @@ test('P1-3: missing fab_tier, tier/drill mismatch, missing solver/variant IDs, m
     const efdpHtml = ui.audit();
     assert.ok(efdpHtml.length > 500);
     const chalHtml = ui.challenges();
-    assert.ok(chalHtml.length > 500);
+    assert.ok(chalHtml.includes('routing-tasks'));
     assert.equal(ui.__warnings.length, 0);
   }
   // Missing boards[0].stats.min_drill_mm and missing per_board_flips[0].v030_joint -> zero crashes, v030Reeval shows — / 待判 (never 失败)
@@ -818,7 +820,7 @@ test('S1 board: D2 baseline comparison, hard-gate DRC, open agents split in LLM 
   };
   {
     const ui = setup();
-    const html = ui.leaderboard();
+    const html = ui.historyResults();
     assert.ok(html.includes(ui.t('s1CohortD2')), 'Canonical baseline rows must be labelled in natural language');
     assert.ok(!html.includes('D2 规范基线'), 'Internal codename D2 must not leak into the leaderboard copy');
     assert.ok(!/\bD[0-9][a-z]?\b|KCT_OK|T[123]_(?:Simple|Medium|Hard)/.test(html), 'Leaderboard must not render internal codenames');
@@ -827,7 +829,7 @@ test('S1 board: D2 baseline comparison, hard-gate DRC, open agents split in LLM 
     assert.ok(html.includes('旧 9 板'), 'Footnote must identify the earlier 9-board baseline');
     assert.ok(html.includes('研究预览'), 'Footnote must carry research preview status');
     assert.ok(html.includes('s1-ih'), 'In-house entries must carry the in-house tag');
-    assert.ok(html.includes('EFDP 审计'), 'S2 audit link must appear concisely in leaderboard strip');
+    assert.ok(!html.includes('efdp.html'), 'Historical score tables must link to the method page');
     // E-plan strict copy budgets: footnotes <= 2 items, <= 40 chars each (using actual rendered version string).
     assert.ok(ui.t('s1Footnote').replace('{d2j}', 'judge-v0.2.2').length <= 40, 's1Footnote must stay <= 40 chars');
     assert.ok(ui.t('s1StatusFoot').length <= 40, 's1StatusFoot must stay <= 40 chars');
@@ -839,7 +841,7 @@ test('S1 board: D2 baseline comparison, hard-gate DRC, open agents split in LLM 
     homeUi.enrichLeaderboardFromBoards(homeSite, clone(RAW_BOARDS));
     homeSite.routingTasks = clone(RAW_RT.tasks);
     homeUi.__setD(homeSite);
-    const heroHtml = homeUi.heroBelow();
+    const heroHtml = homeUi.home();
     assert.ok(!heroHtml.includes('2/3'), 'Homepage hero cards must not showcase EFDP 2/3');
     const rows = vm.runInContext('s1BuildRows()', ui);
     const pilot = rows.find(r => r.cohort === 'D4b');
@@ -873,7 +875,7 @@ test('S1 board: D2 baseline comparison, hard-gate DRC, open agents split in LLM 
   {
     const ui = setup();
     vm.runInContext('s1Mode="model"', ui);
-    const html = ui.leaderboard();
+    const html = ui.historyResults();
     const groups = vm.runInContext('s1Groups(s1BuildRows())', ui);
     const open = groups.find(g => g.key === '__pending__');
     assert.ok(open && open.rows.length === 2 && open.rows.every(r => r.status === 'pending'), 'Open agents need a dedicated group');
@@ -923,12 +925,12 @@ test('S1 multi-board: metric + difficulty views, re-ranking, fail-closed tier da
   // Default view: overall ordering, 7 view buttons, glossary link, multi-board note.
   {
     const ui = setup();
-    const html = ui.leaderboard();
+    const html = ui.historyResults();
     for (const v of ['overall', 'drc', 'time', 'token', 'entry', 'intermediate', 'challenge']) {
       assert.ok(html.includes(`data-s1-view="${v}"`), `view button ${v} must render`);
     }
     assert.ok(html.includes('id="s1ViewDesc"'), 'view description must render');
-    assert.ok(html.includes('challenges.html#glossary'), 'leaderboard must link to on-site definitions');
+    assert.ok(html.includes('reproduce.html#glossary'), 'leaderboard must link to on-site definitions');
     assert.ok(html.includes(ui.t('s1StatusFoot')), 'concise status footnote must render');
     assert.ok(html.includes(ui.t('s1SortOverall')));
     const descEntry = vm.runInContext('s1ViewDesc("entry")', ui);
@@ -1025,8 +1027,8 @@ test('Task shelf, glossary, solvers cleanup, reproduce platforms, KiCad >= 9.0 d
     assert.ok(gl.includes(ui.t(k)), `glossary must define ${k}`);
   }
   const ch = ui.challenges();
-  assert.ok(ch.includes('id="glossary"'), 'challenges page must include the glossary');
-  assert.ok(ch.includes('href="#glossary"'), 'spec card must link to the glossary');
+  assert.ok(!ch.includes('id="glossary"'), 'the task bank should focus on the tasks');
+  assert.ok(!ch.includes('<table'), 'historical scores no longer render in the task bank');
   assert.equal(vm.runInContext('typeof auctionDiagram', ui), 'undefined', 'multi-agent auction diagram must be removed');
   assert.equal(vm.runInContext('typeof pitstopDiagram', ui), 'undefined', 'RSI pit-stop diagram must be removed');
   const sv = ui.solvers();
@@ -1037,6 +1039,8 @@ test('Task shelf, glossary, solvers cleanup, reproduce platforms, KiCad >= 9.0 d
   assert.ok(rp.includes('data-plat="posix"') && rp.includes('data-plat="win"'), 'platform switch must render');
   assert.ok(rp.includes('.venv/bin/python'), 'POSIX commands are the default');
   assert.ok(rp.includes(ui.t('platNote')));
+  assert.ok(rp.includes('id="glossary"') && rp.includes('id="electrical-checks"'));
+  assert.ok(rp.includes(ui.t('methodsElectricalD')));
   vm.runInContext('reproPlatform="win"', ui);
   const rw = ui.reproduce();
   assert.ok(rw.includes('.venv\\Scripts\\python.exe'), 'Windows commands must use Scripts\\\\python.exe');
@@ -1044,8 +1048,8 @@ test('Task shelf, glossary, solvers cleanup, reproduce platforms, KiCad >= 9.0 d
   const shared = { innerHTML: '', setAttribute() {}, focus() {}, hidden: false, querySelector() { return null; } };
   ui.document.querySelector = () => shared;
   ui.head();
-  assert.ok(shared.innerHTML.includes('KiCad ≥ 9.0'), 'footer must state KiCad >= 9.0');
-  assert.ok(!shared.innerHTML.includes('9.0.9'), 'footer must not pin 9.0.9');
+  assert.ok(!shared.innerHTML.includes('KiCad'), 'tool versions belong with the methods');
+  assert.ok(shared.innerHTML.includes('s2-shadow.html'), 'the electrical trial should be reachable from the footer');
 });
 
 // 17. Version updates page: 5 merged entries, two-level versions only, additions-only copy, natural-language codenames, localized badges, repo CHANGELOG.
@@ -1061,9 +1065,9 @@ test('Version updates: 5 entries, two-level versions, additions-only copy, no in
   assert.ok(!/DESIGN|BENCHMARK|PREVIEW/i.test(zh.caption), 'zh caption must be localized (no English tagline)');
   assert.ok(zh.formerly.includes('OpenPCB'), 'former project name stays disclosed in zh');
   const idxHtml = readDoc('docs/index.html');
-  assert.ok(idxHtml.includes('<title>S1 看 DRC 与成本，S2 看电气 · NutPCB · 板栗</title>'), 'static index title must match S1/S2 positioning');
+  assert.ok(idxHtml.includes('<title>DRC 能过，电气够好吗 · NutPCB · 板栗</title>'));
   const clHtml = readDoc('docs/changelog.html');
-  assert.ok(clHtml.includes('<title>版本更新 · NutPCB · 板栗</title>'), 'static changelog title must be 版本更新');
+  assert.ok(clHtml.includes('<title>历史 · NutPCB · 板栗</title>'));
 
   // Merged release data: five entries in order, major.minor versions only.
   const ui = loadRenderRuntime('zh', 'changelog');
@@ -1087,9 +1091,9 @@ test('Version updates: 5 entries, two-level versions, additions-only copy, no in
   // Rendered page: 5 cards, no patch-level versions, no internal rectification wording, links to repo CHANGELOG.
   const html = ui.changelogPage();
   assert.equal((html.match(/class="panel cl-card"/g) || []).length, 5, 'updates page must render 5 release cards');
-  assert.ok(!/\d+\.\d+\.\d+/.test(html), 'patch-level version numbers must not appear on the updates page');
-  assert.ok(!/v0\.\d\.\d|Web v|beta|rc\d/i.test(html), 'only major.minor version labels are shown');
-  assert.ok(!/\bD[0-9][a-z]?\b|KCT_OK|T[123]_(?:Simple|Medium|Hard)/.test(html), 'updates page must not render internal codenames');
+  const updates = html.split('id="site-changes"')[1];
+  assert.ok(!/\d+\.\d+\.\d+/.test(updates), 'release cards keep their major.minor labels');
+  assert.ok(!/\bD[0-9][a-z]?\b|KCT_OK|T[123]_(?:Simple|Medium|Hard)/.test(updates), 'release cards use public names');
   const fixWords = /修正|修复|去掉|删除|不再|回退|整改|下线|废弃/;
   for (const it of items) {
     for (const k of [it.ver, it.titleKey, it.key]) {
@@ -1133,6 +1137,32 @@ test('Version updates: 5 entries, two-level versions, additions-only copy, no in
     assert.ok(cl.includes(token), `CHANGELOG.md must record ${token}`);
   }
   assert.ok(readDoc('README.md').includes('(CHANGELOG.md)'), 'README must link CHANGELOG.md');
+});
+
+test('Public navigation, single score table, matrix and archive placement', () => {
+  for (const lang of ['zh', 'en']) {
+    const ui = loadRenderRuntime(lang, 'leaderboard');
+    const site = ui.adaptFromDataJson(clone(RAW_DATA));
+    site.routingTasks = clone(RAW_RT.tasks);
+    site.drcMatrix = ui.sanitizeDrcMatrix(JSON.parse(readDoc('docs/data/benchmark-drc.json')));
+    ui.__setD(site);
+    assert.equal(vm.runInContext('navKeys.join("/")', ui), 'index/leaderboard/challenges/changelog/reproduce');
+    assert.doesNotMatch(vm.runInContext('nav()', ui), /efdp|s2-shadow/);
+    const page = ui.leaderboard();
+    assert.equal((page.match(/<table\b/g)||[]).length, 1);
+    assert.match(page, /deepseek-flash[\s\S]*1\/5[\s\S]*3\/5/);
+    assert.equal((page.match(/deepseek-flash/g)||[]).length, 1);
+    assert.match(page, /class="public-score-pending"[\s\S]*<details>/);
+    assert.doesNotMatch(page, /efdp|s2-shadow|electrical-judge|id="ranked"/i);
+    vm.runInContext('publicView="matrix"', ui);
+    const matrix = ui.leaderboard();
+    assert.equal((matrix.match(/<table\b/g)||[]).length, 1);
+    assert.match(matrix, /16[\s\S]*29/);
+    const history = ui.changelogPage();
+    assert.match(history, /id="past-results"[\s\S]*id="ranked"/);
+    assert.match(history, /id="electrical-history"/);
+    assert.equal(ui.__warnings.length, 0);
+  }
 });
 
 console.log(`\nALL ${passed} DOCS FAIL-CLOSED, 594-CASE MATRIX & HYGIENE TESTS PASSED!`);
