@@ -359,8 +359,10 @@ def main() -> None:
     print("\n=== v0.3.0 Clean 135° Counterfactual Summary ===")
     for k, m in agg.items():
         efdp = m["meta_audit_efdp"]
+        raw_n = m["kicad_raw_drc_decided_n"]
+        raw = f"{m['kicad_raw_drc_pass_count']}/{raw_n}" if raw_n else "N/A"
         print(
-            f"  {k}: RawDRC={m['kicad_raw_drc_pass_count']}/{m['n_tasks']} "
+            f"  {k}: RawDRC={raw} "
             f"Hard={m['hard_gate_pass_count']}/{m['n_tasks']} "
             f"Joint={m['joint_pass_definite']}/{m['n_tasks']} "
             f"EFDP={efdp['efdp_failures_n']}/{efdp['drc_passed_n']} ({efdp['efdp_rate_interval']})"

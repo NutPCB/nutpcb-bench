@@ -325,6 +325,8 @@ def run_kicad_drc(
             req_keys = ("violations", "unconnected_items", "schematic_parity") if schematic_parity else ("violations", "unconnected_items")
             if not isinstance(raw, dict) or not all(isinstance(raw.get(key), list) for key in req_keys):
                 raise ValueError(f"missing required DRC JSON arrays: {req_keys}")
+            if in_sandbox and raw.get("kicad_version") != KICAD_VERSION_PIN:
+                raise ValueError("DRC JSON must report the pinned KiCad version")
             canon = canonicalize_drc(raw, schematic_parity_checked=schematic_parity)
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             return {
@@ -616,6 +618,8 @@ for z in b.Zones():
             try:
                 fset = z.GetFilledPolysList(lid)
             except TypeError:
+                if len(list(z.GetLayerSet().CuStack())) != 1:
+                    continue  # Cannot attribute unlabelled fill to a layer.
                 fset = z.GetFilledPolysList()
             for oi in range(fset.OutlineCount()):
                 ext = fset.Outline(oi)

@@ -20,6 +20,7 @@ All v1 thresholds are INFERRED, so every rule stays gate_eligible=false and SHAD
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import sys
@@ -29,12 +30,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from openpcb.contract import (  # noqa: E402
-    ContractError,
     build_report,
     canonical_json_sha256,
     compile_contract,
     load_bundle,
-    make_rule_result,
 )
 from openpcb.judge import _compute_routing_metrics  # noqa: E402
 from openpcb.kicad_runner import inspect_board_pcbnew  # noqa: E402
@@ -42,19 +41,13 @@ from openpcb.s2_verifier import (  # noqa: E402
     IMPLEMENTED_KINDS,
     S2_VERIFIER_VERSION,
     evaluate_s2,
-    load_geometry_error_report_rule,
     summarize_rules,
 )
-from openpcb.versions import JUDGE_V04_VERSION  # noqa: E402
+from openpcb.versions import FREEROUTING_VERSION, JUDGE_V04_VERSION  # noqa: E402
 
 SPEC_ROOT = ROOT / "specs" / "s2-shadow-v1"
 CATALOG = ROOT / "docs" / "data" / "routing-tasks.json"
-RERUN = ROOT / "results" / "v0.4" / "freerouting_rerun.json"
-OUT_RESULTS = ROOT / "results" / "v0.4" / "s2-shadow-leaderboard.json"
-OUT_DOCS = ROOT / "docs" / "data" / "s2-shadow.json"
-OUT_CM_RESULTS = ROOT / "results" / "v0.4" / "continuous-metrics.json"
-OUT_CM_DOCS = ROOT / "docs" / "data" / "continuous-metrics.json"
-RERUN_BOARD_GLOB = "data/samples/v04_rerun/**/scored/*.kicad_pcb"
+
 COHORT = "s2-shadow-v1"
 
 # Six S2 rule classes fixed by the 2026-12-23 design, in presentation order.
@@ -66,15 +59,6 @@ RULE_CLASS_ORDER = [
     ("sensitive_exposure", "X1", "Sensitive exposure (X1)"),
     ("power_branch", "P1", "Power branch (P1)"),
 ]
-
-
-def effective_grade(rule_id: str, compiled: dict) -> str:
-    grades = [x["grade"] for x in compiled["threshold_index"] if x["rule"] == rule_id]
-    if "INFERRED" in grades:
-        return "INFERRED"
-    if "PROCESS" in grades:
-        return "PROCESS"
-    return "MANUAL" if grades else "INFERRED"
 
 
 def _sha256_file(path: Path) -> str:
@@ -115,16 +99,39 @@ def build_rule_classes(task_rows: list[dict], required_counts: dict[str, int]) -
     return classes
 
 
-def main() -> None:
-    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
-    rerun_doc = json.loads(RERUN.read_text(encoding="utf-8"))
-    rerun_rows = {r["id"]: r for r in rerun_doc["tasks"]}
+def read_evidence(run_dir: Path) -> dict[str, tuple[dict, Path]]:
+    root = run_dir.resolve()
+    ledger = json.loads((root / "freerouting_rerun.json").read_text(encoding="utf-8"))
+    if (ledger.get("schema") != "nutpcb.v04.freerouting_rerun/1"
+            or ledger.get("judge_version") != JUDGE_V04_VERSION
+            or ledger.get("router") != FREEROUTING_VERSION
+            or ledger.get("n_tasks") != len(ledger.get("tasks", []))):
+        raise ValueError("Incompatible routed evidence ledger")
+    evidence = {}
+    seen_paths = set()
+    for row in ledger["tasks"]:
+        task = row["id"]
+        if (not isinstance(task, str) or task in evidence or row.get("status") != "OK"
+                or row.get("judge_version") != JUDGE_V04_VERSION or type(row.get("raw_drc")) is not bool):
+            raise ValueError(f"Missing or duplicate routing evidence for {task}")
+        board = (root / row["artifact"]).resolve()
+        if (not board.is_relative_to(root) or board in seen_paths or board.suffix != ".kicad_pcb"
+                or not board.is_file() or _sha256_file(board) != row.get("routed_sha256")):
+            raise ValueError(f"Missing, duplicate or mismatched routed board for {task}")
+        evidence[task] = (row, board)
+        seen_paths.add(board)
+    return evidence
 
-    # Map routed_sha256 -> scored board path once. No reliance on directory naming.
-    scored_boards = sorted(ROOT.glob(RERUN_BOARD_GLOB))
-    sha_to_boards: dict[str, list[Path]] = {}
-    for p in scored_boards:
-        sha_to_boards.setdefault(_sha256_file(p), []).append(p)
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True, help="New directory for regenerated feeds")
+    args = parser.parse_args()
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    evidence = read_evidence(args.run_dir)
+    if set(evidence) != {entry["id"] for entry in catalog["tasks"]}:
+        raise ValueError("Routed evidence must cover the complete catalog")
 
     task_rows: list[dict] = []
     total_thresholds = 0
@@ -142,64 +149,25 @@ def main() -> None:
     for entry in catalog["tasks"]:
         task = entry["id"]
         base = SPEC_ROOT / task
-        spec_sha = None
-        rules: list[dict] = []
-        compiled = None
-        bundle = None
-        try:
-            bundle = load_bundle(
-                base / "physical-contract.json", base / "sources.json", base / "s2-rules.json"
-            )
-            compiled = compile_contract(bundle)
-            spec_sha = canonical_json_sha256(bundle)
-        except (ContractError, OSError, ValueError) as exc:
-            rules = load_geometry_error_report_rule(task, f"{type(exc).__name__}: {exc}")
-
-        rr = rerun_rows[task]
-        routing_metrics = None
-        geometry_note = None
-        if compiled is not None:
-            routed_sha = rr.get("routed_sha256")
-            hits = sha_to_boards.get(routed_sha or "", [])
-            if len(hits) != 1:
-                err = f"expected 1 scored board for routed_sha256={routed_sha}, found {len(hits)}"
-                rules = [
-                    make_rule_result(
-                        rid, "EVALUATOR_ERROR", metrics=None, reason=f"EVALUATOR_GEOMETRY_FAILURE: {err}",
-                        evidence=[], source_grade=effective_grade(rid, compiled), gate_eligible=False,
-                    )
-                    for rid in compiled["required_rules"]
-                ]
-            else:
-                board = hits[0]
-                try:
-                    geom = inspect_board_pcbnew(board)
-                    if not isinstance(geom, dict) or not geom.get("load_ok"):
-                        err = geom.get("error") if isinstance(geom, dict) else "invalid geometry"
-                        rules = [
-                            make_rule_result(
-                                rid, "EVALUATOR_ERROR", metrics=None,
-                                reason=f"GEOMETRY_EXTRACTION_FAILED: {err}",
-                                evidence=[], source_grade=effective_grade(rid, compiled),
-                                gate_eligible=False,
-                            )
-                            for rid in compiled["required_rules"]
-                        ]
-                    else:
-                        routing_metrics = _compute_routing_metrics(geom)
-                        rules = evaluate_s2(geom, bundle, compiled)
-                        geometry_note = f"scored board {board.relative_to(ROOT)}"
-                except Exception as exc:  # noqa: BLE001 - geometry env failure is evaluator error
-                    rules = [
-                        make_rule_result(
-                            rid, "EVALUATOR_ERROR", metrics=None,
-                            reason=f"EVALUATOR_GEOMETRY_FAILURE: {type(exc).__name__}: {exc}",
-                            evidence=[], source_grade=effective_grade(rid, compiled), gate_eligible=False,
-                        )
-                        for rid in compiled["required_rules"]
-                    ]
-            for rule_doc in bundle["rules"]["rules"].values():
-                kind_required_counts[rule_doc["kind"]] = kind_required_counts.get(rule_doc["kind"], 0) + 1
+        bundle = load_bundle(
+            base / "physical-contract.json", base / "sources.json", base / "s2-rules.json"
+        )
+        compiled = compile_contract(bundle)
+        spec_sha = canonical_json_sha256(bundle)
+        rr, board = evidence[task]
+        geom = inspect_board_pcbnew(board)
+        if geom.get("load_ok") is not True:
+            raise RuntimeError(f"Unable to inspect routed board for {task}: {geom.get('error')}")
+        rules = evaluate_s2(geom, bundle, compiled)
+        if any(rule["status"] == "EVALUATOR_ERROR" for rule in rules):
+            raise RuntimeError(f"S2 evaluator error for {task}")
+        routing_metrics = _compute_routing_metrics(geom)
+        if (routing_metrics["via_count"] != rr["vias"]
+                or routing_metrics["total_trace_length_mm"] != rr["length_mm"]):
+            raise ValueError(f"Routed geometry metrics disagree with the run ledger for {task}")
+        geometry_note = f"scored board {rr['artifact']}"
+        for rule_doc in bundle["rules"]["rules"].values():
+            kind_required_counts[rule_doc["kind"]] = kind_required_counts.get(rule_doc["kind"], 0) + 1
 
         required_ids = compiled["required_rules"] if compiled is not None else [r["id"] for r in rules]
         if compiled is not None:
@@ -321,8 +289,8 @@ def main() -> None:
         "s2_verifier_revision": S2_VERIFIER_VERSION,
         "generated_from": {
             "spec_catalog": "specs/s2-shadow-v1/catalog.json",
-            "rerun_reference": "results/v0.4/freerouting_rerun.json",
-            "geometry_source": "routed scored boards matched by routed_sha256 under data/samples/v04_rerun",
+            "rerun_reference": "freerouting_rerun.json from --run-dir",
+            "geometry_source": "routed scored boards matched by routed_sha256 under --run-dir",
         },
         "qualification": "APPROXIMATE",
         "authority": "BENCHMARK_SCENARIO",
@@ -383,17 +351,15 @@ def main() -> None:
         }],
         "tasks": task_rows,
     }
-    text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
-    OUT_RESULTS.parent.mkdir(parents=True, exist_ok=True)
-    OUT_RESULTS.write_text(text, encoding="utf-8")
-    OUT_DOCS.write_text(text, encoding="utf-8")
+    text = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+
 
     # Public continuous-metrics feed (separate file so frozen S1 routing-tasks data is untouched).
     cm_payload = {
         "schema": "nutpcb.continuous-metrics/1",
         "cohort": "v04-freerouting",
         "judge_revision": JUDGE_V04_VERSION,
-        "source": "results/v0.4/freerouting_rerun.json + routed scored boards (same geometry as judge)",
+        "source": "freerouting_rerun.json from --run-dir + routed scored boards (same geometry as judge)",
         "hard_gate": False,
         "note": (
             "Continuous construction metrics exposed for visibility only (via count, total trace "
@@ -408,10 +374,10 @@ def main() -> None:
         ],
         "tasks": continuous_tasks,
     }
-    cm_text = json.dumps(cm_payload, ensure_ascii=False, indent=2) + "\n"
-    OUT_CM_RESULTS.parent.mkdir(parents=True, exist_ok=True)
-    OUT_CM_RESULTS.write_text(cm_text, encoding="utf-8")
-    OUT_CM_DOCS.write_text(cm_text, encoding="utf-8")
+    cm_text = json.dumps(cm_payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    args.output_dir.mkdir(parents=True, exist_ok=False)
+    (args.output_dir / "s2-shadow.json").write_text(text, encoding="utf-8")
+    (args.output_dir / "continuous-metrics.json").write_text(cm_text, encoding="utf-8")
     print(json.dumps({
         "rule_status_counts": status_totals,
         "s2_coverage": payload["summary"]["s2_coverage"],
@@ -422,7 +388,7 @@ def main() -> None:
             for c in rule_classes
         ],
     }, ensure_ascii=False, indent=2))
-    print(f"wrote {OUT_RESULTS}, {OUT_DOCS}, {OUT_CM_RESULTS}, {OUT_CM_DOCS}")
+    print(f"wrote feeds to {args.output_dir}")
 
 
 if __name__ == "__main__":

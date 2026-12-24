@@ -364,7 +364,12 @@
         "judge_version",
         "kicad_version",
         "task_id",
-        "continuous_metrics"
+        "continuous_metrics",
+        "integrity",
+        "hard_gates_status",
+        "drc_passed",
+        "kicad_raw_drc_passed",
+        "drc_summary"
       ],
       "properties": {
         "judge_version": {
@@ -390,6 +395,59 @@
           "properties": {
             "drc": {
               "$ref": "#/$defs/drc"
+            }
+          }
+        },
+        "integrity": {
+          "enum": [
+            "PASS",
+            "BLOCKED"
+          ]
+        },
+        "hard_gates_status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "drc_passed": {
+          "type": "boolean"
+        },
+        "kicad_raw_drc_passed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "drc_summary": {
+          "type": "object",
+          "required": [
+            "ok",
+            "kicad_version",
+            "error_count",
+            "unconnected_count"
+          ],
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "kicad_version": {
+              "type": "string"
+            },
+            "error_count": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "unconnected_count": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
             }
           }
         }

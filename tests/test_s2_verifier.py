@@ -23,7 +23,8 @@ Acceptance coverage:
 from __future__ import annotations
 
 import copy
-import hashlib
+import os
+from importlib import import_module
 import json
 import math
 import unittest
@@ -45,30 +46,24 @@ from openpcb.s2_verifier import (
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC_ROOT = ROOT / "specs" / "s2-shadow-v1"
-RERUN = ROOT / "results" / "v0.4" / "freerouting_rerun.json"
+S2_RUN = os.environ.get("NUTPCB_S2_RUN")
 CONTINUOUS = ROOT / "docs" / "data" / "continuous-metrics.json"
 GOOD_TASK = "temperature-display"
 
 
 @lru_cache(maxsize=1)
-def _rerun_rows() -> dict[str, dict]:
-    data = json.loads(RERUN.read_text(encoding="utf-8"))
-    return {t["id"]: t for t in data["tasks"]}
-
-
-def _find_board(task_id: str) -> Path:
-    sha = _rerun_rows()[task_id]["routed_sha256"]
-    for path in sorted((ROOT / "data" / "samples" / "v04_rerun").rglob("*.kicad_pcb")):
-        if "scored" not in path.parts:
-            continue
-        if hashlib.sha256(path.read_bytes()).hexdigest() == sha:
-            return path
-    raise AssertionError(f"routed board for {task_id} not found (sha {sha})")
+def _evidence() -> dict:
+    if not S2_RUN:
+        raise unittest.SkipTest("Set NUTPCB_S2_RUN to a generated routed-evidence directory")
+    return import_module("scripts.14_v04_s2_shadow_leaderboard").read_evidence(Path(S2_RUN))
 
 
 @lru_cache(maxsize=4)
 def _geometry(task_id: str) -> dict:
-    return inspect_board_pcbnew(_find_board(task_id))
+    geom = inspect_board_pcbnew(_evidence()[task_id][1])
+    if geom.get("load_ok") is not True:
+        raise AssertionError(f"Routed evidence cannot be loaded for {task_id}: {geom.get('error')}")
+    return geom
 
 
 def _bundle(task_id: str) -> tuple[dict, dict]:
@@ -1103,6 +1098,42 @@ class ContinuousMetricsConsistencyTests(unittest.TestCase):
         for net, block in computed["by_net"].items():
             self.assertAlmostEqual(block["length_mm"], feed["by_net"][net]["length_mm"], places=2)
             self.assertEqual(block["via_count"], feed["by_net"][net]["via_count"])
+
+
+class ContractRuleIdentityTests(unittest.TestCase):
+    def test_distinct_ids_and_dependencies_in_reverse_order(self):
+        from openpcb.contract import build_report
+        bundle, _ = _bundle("uni-s3")
+        rules = bundle["rules"]["rules"]
+        rules["A2"] = copy.deepcopy(rules["A1"])
+        bundle["physical"]["required_rules"].append("A2")
+        bundle["physical"]["required_rules"].remove("P1")
+        bundle["physical"]["required_rules"].insert(0, "P1")
+        rules["P1"]["depends_on"] = ["A1"]
+        rules["A1"]["limits"]["max_rise_c"]["value"] = 0.001
+        results = evaluate_s2(_s2_board(), bundle)
+        indexed = _by_id(results)
+        self.assertEqual(indexed["A1"]["status"], "FAIL")
+        self.assertEqual(indexed["A2"]["status"], "PASS")
+        self.assertEqual(indexed["P1"]["reason"], "DEPENDENCY:A1:FAIL")
+        kwargs = dict(task="uni-s3", scenario="test", spec_sha256="a"*64, integrity="PASS",
+                      hard_gates="PASS", original_l3="INDETERMINATE")
+        self.assertEqual(build_report(rules=results, **kwargs)["s2_status"], "FAIL")
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            build_report(rules=results + [{**indexed["A2"], "id": "A1"}], **kwargs)
+
+    def test_inferred_inputs_and_authoritative_grade(self):
+        from openpcb.contract import run_verifier
+        bundle, _ = _bundle("uni-s3")
+        bundle["rules"]["rules"]["A1"]["limits"]["max_rise_c"]["source"] = "FAB"
+        r = _by_id(evaluate_s2(_s2_board(), bundle))["A1"]
+        self.assertEqual(r["source_grade"], "INFERRED")
+        self.assertFalse(r["gate_eligible"])
+        self.assertTrue(all(not t["gate_eligible"] for t in r["thresholds"]))
+        res = run_verifier("A1", lambda: {"id": "wrong", "status": "PASS",
+                                         "source_grade": "PROCESS", "gate_eligible": True},
+                           source_grade="INFERRED")
+        self.assertEqual((res["id"], res["source_grade"], res["gate_eligible"]), ("A1", "INFERRED", False))
 
 
 if __name__ == "__main__":

@@ -88,7 +88,7 @@ def replay(entry):
             reference = routing.extract_reference_manifest(original)
             self.assertEqual(routing.digest(routing.manifest_bytes(reference)),
                              entry['manifest_sha256'])
-            self.assertEqual(routing.judge(original, entry, reference), entry['oracle'])
+            self.assertEqual(routing.frozen_oracle(original, entry, reference), entry['oracle'])
             for attempt in ['a', 'b']:
                 board = routing.strip(original, tmp/attempt)
                 self.assertEqual(routing.digest(board.read_bytes()), entry['stripped_sha256'])
@@ -101,7 +101,30 @@ def replay(entry):
 
 @unittest.skipUnless(os.getenv("OPENPCB_ROUTING_WORK"), "Set OPENPCB_ROUTING_WORK for pinned KiCad replay")
 class LiveRoutingTasks(unittest.TestCase):
-    pass
+    def test_solar_sensor_rotated_fixed_rectangular_pad(self):
+        from openpcb.judge import evaluate_board, extract_reference_manifest_v04, manifest_canonical_sha256
+        work = Path(os.environ["OPENPCB_ROUTING_WORK"]).resolve()
+        entry = next(e for e in tasks if e["id"] == "solar-sensor")
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            board = routing.materialize(entry, work / "git", Path(tmp) / "upstream")
+            reference = extract_reference_manifest_v04(board)
+            kwargs = dict(task_id=entry["id"], task_version="routing-v1",
+                          reference_manifest=reference, expected_manifest_sha256=manifest_canonical_sha256(reference),
+                          schematic_parity=True, fab_tier=entry["fab_tier"])
+            original = evaluate_board(board, **kwargs)
+            self.assertEqual(original["hard_gates_status"], "PASS")
+            board_text = board.read_text()
+            needle = '(at 2.4257 0 180)\n\t\t\t(size 0.8636 4.2418)'
+            self.assertEqual(board_text.count(needle), 1)
+            board.write_text(board_text.replace(needle, needle.replace("180", "90")))
+            modified = extract_reference_manifest_v04(board)
+            d1_pad_2 = next(p for p in modified["footprint_geometry"]["D1"]["pads"] if p["pad"] == "2")
+            self.assertEqual(d1_pad_2["orientation_deg"], 90.0)
+            verdict = evaluate_board(board, **kwargs)
+            self.assertEqual(verdict["integrity"], "BLOCKED")
+            self.assertEqual(verdict["hard_gates_status"], "BLOCKED")
+            self.assertIsNone(verdict["kicad_raw_drc_passed"])
+
 
 
 for task in tasks:

@@ -112,6 +112,21 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 
 ---
 
+### Rebuild the S2 Shadow evidence
+
+Use Docker and the repository's Python dependencies. Install the pinned Freerouting binary, then run:
+
+```bash
+python -m openpcb.routers --fetch-freerouting
+python scripts/12_v04_freerouting_rerun.py --run-dir data/samples/s2-replay
+python scripts/14_v04_s2_shadow_leaderboard.py --run-dir data/samples/s2-replay --output-dir data/samples/s2-replay-feeds
+NUTPCB_S2_RUN="$PWD/data/samples/s2-replay" python -m unittest discover -s tests -p 'test_s2_verifier.py' -v
+```
+
+The first script fetches pinned upstream commits and checks the task's file, reference manifest and stripped PCB hashes. Pass `--cache /path/to/git-objects` to reuse an upstream object cache. The second script verifies every routed PCB against the new run ledger before exporting either feed. Fresh KiCad serialization can assign new UUIDs. The new ledger records the exact hashes for that run. Use new directories for each run and export.
+
+The public task command replays the historical oracle from Git commit `172bc1c`. Checkouts need that commit in their Git history. New benchmark verdicts report judge v0.4.1. A physical contract may declare `"differential_pairs": [{"p": "/USB_P", "n": "/USB_N"}]` for Craft classification. Electrical evaluation of a pair still uses a separate D1 rule and its limits.
+
 ## Deliverables Index
 
 | Deliverable | Report / Artifact | Raw Results JSON | Reproducible Script |

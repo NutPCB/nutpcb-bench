@@ -36,7 +36,7 @@ def _plane(net: str, layer: str, bounds: tuple[float, float, float, float]) -> d
     x1, y1, x2, y2 = bounds
     return {
         "is_keepout": False, "net_name": net, "layers": [layer],
-        "filled_polygons_mm": [{"exterior": [[x1, y1], [x2, y1], [x2, y2], [x1, y2]], "holes": []}],
+        "filled_polygons_mm": [{"layer": layer, "exterior": [[x1, y1], [x2, y1], [x2, y2], [x1, y2]], "holes": []}],
     }
 
 
@@ -212,6 +212,54 @@ class L3PerLayerReferenceTests(unittest.TestCase):
         self.assertEqual(per["F.Cu"]["status"], "PASS")
         self.assertEqual(per["B.Cu"]["status"], "INDETERMINATE")
         self.assertEqual(per["B.Cu"]["reason"], "MISSING_LAYER_REFERENCE_MAP")
+
+    def test_missing_fill_is_not_outline_or_other_layer_copper(self):
+        spec = self._spec(layer_references={
+            "F.Cu": {"plane_layer": "In1.Cu", "plane_net": "GND"},
+            "B.Cu": {"plane_layer": "In2.Cu", "plane_net": "GND"},
+        })
+        for filled_elsewhere in (False, True):
+            with self.subTest(filled_elsewhere=filled_elsewhere):
+                g = self._multi_layer_geom()
+                zone = g["zones"][0]
+                zone["outline_mm"] = zone["filled_polygons_mm"][0]["exterior"]
+                if filled_elsewhere:
+                    zone["layers"].append("In2.Cu")
+                    zone["filled_polygons_mm"][0]["layer"] = "In2.Cu"
+                else:
+                    zone["filled_polygons_mm"].clear()
+                self.assertEqual(_evaluate_layer3_electrical(g, spec)[0], "INDETERMINATE")
+
+    def test_only_copper_keepout_on_reference_layer_creates_split(self):
+        spec = self._spec(layer_references={
+            "F.Cu": {"plane_layer": "In1.Cu", "plane_net": "GND"},
+            "B.Cu": {"plane_layer": "In2.Cu", "plane_net": "GND"},
+        })
+        for layer, copper, expected in (
+            ("F.Cu", True, "PASS"), ("In1.Cu", False, "PASS"), ("In1.Cu", True, "FAIL"),
+        ):
+            with self.subTest(layer=layer, copper=copper):
+                g = self._multi_layer_geom()
+                g["zones"].append({"is_keepout": True, "keepout_copper": copper, "layers": [layer],
+                                   "outline_mm": [[3,-2], [6,-2], [6,2], [3,2]]})
+                _, _, one = _evaluate_layer3_electrical(g, spec)
+                g["tracks"] = [_track("CLK", "F.Cu", i / 11.5, 0, (i + 1) / 11.5, 0)
+                               for i in range(115)] + [g["tracks"][1]]
+                status, _, many = _evaluate_layer3_electrical(g, spec)
+                self.assertEqual(status, expected)
+                self.assertEqual(one["details"]["return_path"], many["details"]["return_path"])
+
+    def test_invalid_numeric_electrical_inputs_are_indeterminate(self):
+        for value in (None, "abc", float("inf")):
+            self.assertEqual(_evaluate_layer3_electrical(
+                _geom(), {"power_nets": [{"net": "V", "current_a": value}]})[0], "INDETERMINATE")
+        pads = [_pad("U1", "1", "A", 0, 0), _pad("U2", "1", "B", 0, 1)]
+        g = _geom(pads=pads, tracks=[_track("A", "F.Cu", 0, 0, 10, 0), _track("B", "F.Cu", 0, 1, 10, 1)])
+        pair = {"aggressor": "A", "victim": "B", "edge_rate_ns": 1.0, "min_spacing_mm": 0.6, "max_next_pct": 5}
+        for field in ("edge_rate_ns", "min_spacing_mm", "max_next_pct"):
+            spec = {"stackup": {"dielectric_h_mm": 0.2},
+                    "crosstalk_pairs": [{k: v for k, v in pair.items() if k != field}]}
+            self.assertEqual(_evaluate_layer3_electrical(g, spec)[0], "INDETERMINATE")
 
 
 if __name__ == "__main__":

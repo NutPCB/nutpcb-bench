@@ -272,6 +272,26 @@
         },
         "sources_file": {
           "const": "sources.json"
+        },
+        "differential_pairs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": [
+              "p",
+              "n"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "p": {
+                "$ref": "#/$defs/text"
+              },
+              "n": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
         }
       },
       "required": [

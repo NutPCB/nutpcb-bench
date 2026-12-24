@@ -1,4 +1,5 @@
 """Regression checks for independent DRC metrics and submission artifact intake."""
+import copy
 import json
 import tempfile
 import unittest
@@ -50,3 +51,40 @@ class StandardizedRunTests(unittest.TestCase):
         self.assertIsNone(result["rows"][0]["error_count"])
         self.assertEqual(result["rows"][1]["error_count"], 0)
         self.assertEqual(result["rows"][1]["unconnected_count"], 2)
+
+    def test_recompute_mismatch_refuses_matrix(self):
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            runner.matrix({"tasks": [{"recompute_match": False}]})
+
+    def test_schema_semantics_check_task_environment_and_drc_ratio(self):
+        catalog = {"demo": {"stripped_sha256": "abc", "pads": 32}}
+        report = {
+            "task_count": 1,
+            "environment": {
+                "judge_version": runner.JUDGE_V04_VERSION,
+                "kicad_version": runner.KICAD_VERSION_PIN,
+                "kicad_base_image": runner.KICAD_IMAGE,
+                "freerouting_reference_version": runner.FREEROUTING_VERSION,
+            },
+            "tasks": [{
+                "task_id": "demo", "input_sha256": "abc", "judge_status": "COMPLETED",
+                "verdict": {
+                    "task_id": "demo", "judge_version": runner.JUDGE_V04_VERSION,
+                    "kicad_version": runner.KICAD_VERSION_PIN,
+                    "integrity": "PASS", "hard_gates_status": "FAIL",
+                    "drc_passed": False, "kicad_raw_drc_passed": False,
+                    "drc_summary": {"ok": True, "kicad_version": runner.KICAD_VERSION_PIN,
+                                    "error_count": 1, "unconnected_count": 0},
+                    "continuous_metrics": {"drc": drc_continuous_metrics({"ok": True, "error_count": 1}, 32)},
+                },
+            }],
+        }
+        runner.validate_run_evidence(report, catalog)
+        for field, invalid in (("task_id", "other"), ("judge_version", "old"), ("kicad_version", "other")):
+            broken = copy.deepcopy(report)
+            broken["tasks"][0]["verdict"][field] = invalid
+            with self.assertRaisesRegex(ValueError, "Judge identity"):
+                runner.validate_run_evidence(broken, catalog)
+        report["tasks"][0]["verdict"]["continuous_metrics"]["drc"]["errors_per_pad"] = 0.0
+        with self.assertRaisesRegex(ValueError, "Inconsistent DRC"):
+            runner.validate_run_evidence(report, catalog)

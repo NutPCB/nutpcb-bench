@@ -2,6 +2,7 @@
 """Build public routing inputs from pinned Git objects. No upstream designs are bundled."""
 import argparse
 import hashlib
+import io
 import json
 import math
 import re
@@ -9,7 +10,9 @@ import uuid
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +23,7 @@ from openpcb.routers import run_freerouting, verify_freerouting_binary
 from openpcb.versions import FREEROUTING_VERSION, JUDGE_VERSION, KICAD_IMAGE
 
 CATALOG = ROOT / 'docs/data/routing-tasks.json'
+FROZEN_ORACLE_COMMIT = '172bc1c4d3f44321c0aba285cdbe02d60da74064'
 BUDGET = dict(timeout_s=45, max_passes=15, threads=1)
 
 
@@ -50,6 +54,32 @@ def judge(board, entry, reference):
                 parity_errors=d['schematic_parity_error_count'],
                 parity_warnings=d['schematic_parity_warning_count'],
                 failures=sorted({f['rule_id'] for f in v['findings'] if f['status'] == 'FAIL'}))
+
+
+def frozen_oracle(board, entry, reference):
+    """Replay the exact v0.3.3 source used by the frozen routing catalog."""
+    paths = ('openpcb', 'data/frozen_bom_snapshot_v0.json', 'scripts/09_routing_tasks.py')
+    archive = subprocess.run(
+        ['git', '-C', str(ROOT), 'archive', FROZEN_ORACLE_COMMIT, *paths],
+        capture_output=True, check=False,
+    )
+    require(archive.returncode == 0, f'Frozen oracle source unavailable. Fetch history containing {FROZEN_ORACLE_COMMIT}.')
+    with tempfile.TemporaryDirectory(prefix='nutpcb-frozen-oracle-') as tmp:
+        with tarfile.open(fileobj=io.BytesIO(archive.stdout), mode='r:') as tree:
+            tree.extractall(tmp, filter='data')
+        code = """
+import json
+import runpy
+import sys
+from pathlib import Path
+board, entry, reference = json.load(sys.stdin)
+module = runpy.run_path('scripts/09_routing_tasks.py')
+print(json.dumps(module['judge'](Path(board), entry, reference)))
+"""
+        result = subprocess.run([sys.executable, '-c', code], cwd=tmp, check=True,
+                                input=json.dumps([str(board.resolve()), entry, reference]),
+                                text=True, stdout=subprocess.PIPE)
+        return json.loads(result.stdout)
 
 
 def calibrate(board, entry, reference, initial_opens, out):
@@ -131,8 +161,8 @@ def strip(original, destination):
     return board
 
 
-def materialize(entry, cache, folder):
-    """Read only listed files from Git objects, never from a mutable checkout."""
+def fetch_source_commit(entry, cache):
+    """Ensure the pinned upstream commit exists in the bare object cache."""
     commit = entry['commit']
     database = cache / commit
     database.mkdir(parents=True, exist_ok=True)
@@ -144,13 +174,27 @@ def materialize(entry, cache, folder):
         git('init', '-q', '--bare')
     if subprocess.run(['git', '-C', database, 'cat-file', '-e', commit],
                       stderr=subprocess.DEVNULL).returncode:
-        git('fetch', '--quiet', '--no-tags', '--depth=1', entry['url'], commit, timeout=300)
+        for attempt in range(3):
+            try:
+                git('fetch', '--quiet', '--no-tags', '--depth=1', entry['url'], commit, timeout=120)
+                break
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                if attempt == 2:
+                    raise
+                time.sleep(2 ** attempt)
     require(git('rev-parse', commit + '^{commit}', stdout=subprocess.PIPE).stdout.decode().strip()
             == commit, 'Source commit mismatch')
+    return database
+
+
+def materialize(entry, cache, folder):
+    """Read only listed files from Git objects, never from a mutable checkout."""
+    database = fetch_source_commit(entry, cache)
+    commit = entry['commit']
     folder.mkdir(parents=True, exist_ok=False)
     board = Path(entry['pcb'])
     for rel, expected in entry['files'].items():
-        payload = git('cat-file', 'blob', commit + ':' + rel, stdout=subprocess.PIPE).stdout
+        payload = subprocess.check_output(['git', '-C', database, 'cat-file', 'blob', commit + ':' + rel])
         require(digest(payload) == expected, 'SHA-256 mismatch: ' + rel)
         if rel != entry['license_path']:
             require(Path(rel).parent == board.parent, 'Unexpected project directory')
@@ -195,7 +239,7 @@ def prepare(entry, work, route=False):
         original = materialize(entry, work / 'git', tmp / 'source')
         manifest = extract_reference_manifest(original)
         require(digest(manifest_bytes(manifest)) == entry['manifest_sha256'], 'Manifest mismatch')
-        oracle = judge(original, entry, manifest)
+        oracle = frozen_oracle(original, entry, manifest)
         require(oracle['parity_errors'] == 0 and oracle == entry['oracle'], 'Oracle drift')
         board = strip(original, tmp / 'unrouted')
         require(digest(board.read_bytes()) == entry['stripped_sha256'], 'Stripped board drift')

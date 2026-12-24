@@ -10,7 +10,7 @@ BENCH_VERSION = "openpcb-v0.3.3-preview"
 # catalogs, ledgers and pause/overwrite guards keep their original v0.3.3 meaning.
 JUDGE_VERSION = "electrical-judge-v0.3.3"
 SCHEMA_VERSION = "openpcb-schema-v0.3"
-JUDGE_V04_VERSION = "electrical-judge-v0.4.0"
+JUDGE_V04_VERSION = "electrical-judge-v0.4.1"
 SCHEMA_VERSION_V04 = "openpcb-schema-v0.4"
 LEGACY_JUDGE_VERSION = JUDGE_VERSION
 BOM_SNAPSHOT_VERSION = "frozen-bom-2026-12-19-v0.2.2"

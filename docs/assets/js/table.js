@@ -218,7 +218,9 @@ function s1BuildRows(view='overall'){
    id:r.solver_id,ident:s1Identity(r.solver_id),cohort:r.solver_id==='pcbroute'?'D4b':'D4',n,
    status:reference?'reference':'pilot',
    // Historical variant rows expose the hard-gate count as hard_gates; never fall back to raw DRC here.
-   drc:s1DrcOf(r.hard_gates,n),time:s1Num(r.mean_route_time_s),tokens,
+   drc:s1DrcOf(r.repro_ref==='D4b'?r.joint_count:r.hard_gates,n),
+   pilotRouted:r.repro_ref==='D4b'?r.time_split?.routed_n:null,
+   time:s1Num(r.mean_route_time_s),tokens,
    cost:tokens===0?0:s1Num(r.api_cost_usd),timeSplit:r.time_split||null,diff:null
   });
  }
@@ -312,8 +314,10 @@ function s1Cells(r,cmpRank){
  const entry=`<div class="s1-entry"><div class="s1-entry-top"><b>${esc(t(r.id))}</b>${ih}</div><small class="s1-cohort-tag">${esc(cs)}</small></div>`;
  const title=`${rank} · ${esc(t(r.id))}${ih}`;
  const cohort=`<div class="s1-cohort"><small class="muted">${esc(cs)}</small></div>`;
+ const pilotSub=r.cohort==='D4b'
+  ?`<small class="muted">${esc(t('s1PilotJointPass'))} · ${esc(t('s1PilotRouted'))} ${r.pilotRouted==null||r.n==null?'—':r.pilotRouted+'/'+r.n}</small>`:'';
  const drc=r.drc
-  ?`<div class="s1-drc"><div class="s1-drc-line"><b>${r.drc.pass}/${r.drc.n}</b><small class="muted">${s1Pct(r.drc.rate)}</small></div>${bar(real(Math.round(r.drc.rate*1000)/10))}</div>`
+  ?`<div class="s1-drc"><div class="s1-drc-line"><b>${r.drc.pass}/${r.drc.n}</b>${r.cohort==='D4b'?'':`<small class="muted">${s1Pct(r.drc.rate)}</small>`}</div>${pilotSub}${bar(real(Math.round(r.drc.rate*1000)/10))}</div>`
   :`<span class="num s1-dash">—</span>`;
  const time=r.time!=null?`<div class="s1-time">${metric(mSec(r.time))}${s1TimeSub(r)}</div>`:'<span class="num s1-dash">—</span>';
  const tok=r.tokens!=null?`<div class="s1-tok">${metric(mTok(r.tokens))}${r.tokens===0?`<small class="muted">${esc(t('s1LocalRun'))}</small>`:''}</div>`:'<span class="num s1-dash">—</span>';
