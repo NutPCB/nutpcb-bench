@@ -1,0 +1,134 @@
+{
+ "id": "vpp-maker",
+ "router": "2.6.0",
+ "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+ "judge_version": "electrical-judge-v0.4.0",
+ "initial_opens": 53,
+ "status": "OK",
+ "route_seconds": 3.587,
+ "opens": 0,
+ "raw_drc": true,
+ "hard": true,
+ "length_mm": 413.302,
+ "vias": 4,
+ "track_angle_craft": {
+  "policy": "track-angle-craft-v1",
+  "hard_gate": false,
+  "threshold_deg": 135.0,
+  "normal": {
+   "severity": "soft",
+   "penalty_points": 2
+  },
+  "high_speed_or_diff": {
+   "severity": "hard",
+   "penalty_points": 10
+  },
+  "score_formula": "max(0, 100 - (2 * soft_violations + 10 * hard_violations))",
+  "total_violations": 6,
+  "by_severity": {
+   "soft": 6,
+   "hard": 0
+  },
+  "by_net": {
+   "IO6": 1,
+   "VPP": 1,
+   "VPP_HIGH": 1,
+   "VPP_LOW": 1,
+   "VPP_PWM": 1,
+   "VPP_SW": 1
+  },
+  "by_layer": {
+   "B.Cu": 1,
+   "F.Cu": 5
+  },
+  "soft_deduction_points": 12,
+  "hard_deduction_points": 0,
+  "deduction_points": 12,
+  "score_100": 88,
+  "violations": [
+   {
+    "angle_deg": 90.0,
+    "net": "IO6",
+    "layer": "B.Cu",
+    "location_mm": [
+     142.25,
+     94.532
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "VPP",
+    "layer": "F.Cu",
+    "location_mm": [
+     161.875,
+     79.302
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "VPP_HIGH",
+    "layer": "F.Cu",
+    "location_mm": [
+     142.25,
+     81.832
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "VPP_LOW",
+    "layer": "F.Cu",
+    "location_mm": [
+     138.4,
+     79.267
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "VPP_PWM",
+    "layer": "F.Cu",
+    "location_mm": [
+     143.427,
+     83.195
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "VPP_SW",
+    "layer": "F.Cu",
+    "location_mm": [
+     161.875,
+     81.842
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   }
+  ]
+ },
+ "l1": "PASS",
+ "l2": "PASS",
+ "routed_sha256": "65ef674ac714ee980f812661a6ccdedffbb7382854c75a71d91023fc4493ef9c",
+ "drc_errors": 0,
+ "failures": []
+}

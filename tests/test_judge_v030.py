@@ -388,8 +388,13 @@ class JudgeV030LiveKiCadTests(unittest.TestCase):
             p_90 = tdp / "adv_right_angle.kicad_pcb"
             build_kicad9_pcb(p_90, 52.0, 34.0, 2, nets, self._base_fps(), bad_angle_tracks, [], [])
             v_90 = evaluate_board(p_90, "test::v030_right_angle")
-            self.assertFalse(v_90["gates"]["l2_fab_rules_passed"])
-            self.assertIn("L2_FAB_TRACK_ANGLE", {f["rule_id"] for f in v_90["findings"] if f["status"] == "FAIL"})
+            # v0.4: <135° bends are Craft-only and must no longer fail the S1/L2 hard gate.
+            self.assertTrue(v_90["gates"]["l2_fab_rules_passed"])
+            self.assertFalse(v_90["track_angle_craft"]["hard_gate"])
+            self.assertEqual(v_90["track_angle_craft"]["by_severity"]["soft"], 4)
+            self.assertGreater(v_90["track_angle_craft"]["deduction_points"], 0)
+            self.assertNotIn("L2_FAB_TRACK_ANGLE", {f["rule_id"] for f in v_90["findings"] if f["status"] == "FAIL"})
+            self.assertIn("CRAFT_TRACK_ANGLE_SOFT", {f["rule_id"] for f in v_90["findings"]})
 
             # 3) Adversarial Case B: Duplicate refdes (two U1 footprints) -> caught by L1_DUPLICATE_REFDES & strict DRC
             dup_fps = self._base_fps()

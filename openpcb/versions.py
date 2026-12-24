@@ -6,8 +6,13 @@ import json
 from pathlib import Path
 
 BENCH_VERSION = "openpcb-v0.3.3-preview"
+# Frozen S1 / historical judge version. New evaluator output carries JUDGE_V04_VERSION so old
+# catalogs, ledgers and pause/overwrite guards keep their original v0.3.3 meaning.
 JUDGE_VERSION = "electrical-judge-v0.3.3"
 SCHEMA_VERSION = "openpcb-schema-v0.3"
+JUDGE_V04_VERSION = "electrical-judge-v0.4.0"
+SCHEMA_VERSION_V04 = "openpcb-schema-v0.4"
+LEGACY_JUDGE_VERSION = JUDGE_VERSION
 BOM_SNAPSHOT_VERSION = "frozen-bom-2026-12-19-v0.2.2"
 # Immutable SHA-256 digest pin for KiCad 9.0.9 (linux/amd64)
 KICAD_IMAGE = "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729"

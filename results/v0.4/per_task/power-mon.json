@@ -1,0 +1,94 @@
+{
+ "id": "power-mon",
+ "router": "2.6.0",
+ "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+ "judge_version": "electrical-judge-v0.4.0",
+ "initial_opens": 159,
+ "status": "OK",
+ "route_seconds": 4.001,
+ "opens": 0,
+ "raw_drc": false,
+ "hard": false,
+ "length_mm": 2267.806,
+ "vias": 17,
+ "track_angle_craft": {
+  "policy": "track-angle-craft-v1",
+  "hard_gate": false,
+  "threshold_deg": 135.0,
+  "normal": {
+   "severity": "soft",
+   "penalty_points": 2
+  },
+  "high_speed_or_diff": {
+   "severity": "hard",
+   "penalty_points": 10
+  },
+  "score_formula": "max(0, 100 - (2 * soft_violations + 10 * hard_violations))",
+  "total_violations": 3,
+  "by_severity": {
+   "soft": 3,
+   "hard": 0
+  },
+  "by_net": {
+   "+3V3": 1,
+   "GND": 1,
+   "P5": 1
+  },
+  "by_layer": {
+   "B.Cu": 2,
+   "F.Cu": 1
+  },
+  "soft_deduction_points": 6,
+  "hard_deduction_points": 0,
+  "deduction_points": 6,
+  "score_100": 94,
+  "violations": [
+   {
+    "angle_deg": 90.0,
+    "net": "+3V3",
+    "layer": "F.Cu",
+    "location_mm": [
+     37.732,
+     70.13
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "GND",
+    "layer": "B.Cu",
+    "location_mm": [
+     30.453,
+     82.12
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "P5",
+    "layer": "B.Cu",
+    "location_mm": [
+     122.428,
+     105.528
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   }
+  ]
+ },
+ "l1": "PASS",
+ "l2": "FAIL",
+ "routed_sha256": "2fa5f396a76b36a996bc341bd1a60e672a4f7258ee7e9c5f5e81f71347e2c739",
+ "drc_errors": 1,
+ "failures": [
+  "L2_DRC_CLEARANCE"
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "id": "solar-sensor",
+ "router": "2.6.0",
+ "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+ "judge_version": "electrical-judge-v0.4.0",
+ "initial_opens": 29,
+ "status": "OK",
+ "route_seconds": 3.127,
+ "opens": 0,
+ "raw_drc": true,
+ "hard": true,
+ "length_mm": 239.832,
+ "vias": 2,
+ "track_angle_craft": {
+  "policy": "track-angle-craft-v1",
+  "hard_gate": false,
+  "threshold_deg": 135.0,
+  "normal": {
+   "severity": "soft",
+   "penalty_points": 2
+  },
+  "high_speed_or_diff": {
+   "severity": "hard",
+   "penalty_points": 10
+  },
+  "score_formula": "max(0, 100 - (2 * soft_violations + 10 * hard_violations))",
+  "total_violations": 3,
+  "by_severity": {
+   "soft": 3,
+   "hard": 0
+  },
+  "by_net": {
+   "Net-(D1-K)": 1,
+   "Net-(J3-Pin_2)": 1,
+   "Net-(J4-Pin_2)": 1
+  },
+  "by_layer": {
+   "B.Cu": 1,
+   "F.Cu": 2
+  },
+  "soft_deduction_points": 6,
+  "hard_deduction_points": 0,
+  "deduction_points": 6,
+  "score_100": 94,
+  "violations": [
+   {
+    "angle_deg": 90.0,
+    "net": "Net-(D1-K)",
+    "layer": "F.Cu",
+    "location_mm": [
+     110.126,
+     70.4
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "Net-(J3-Pin_2)",
+    "layer": "F.Cu",
+    "location_mm": [
+     107.564,
+     62.7
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   },
+   {
+    "angle_deg": 90.0,
+    "net": "Net-(J4-Pin_2)",
+    "layer": "B.Cu",
+    "location_mm": [
+     138.3,
+     64.379
+    ],
+    "kind": "right_angle",
+    "severity": "soft",
+    "penalty_points": 2,
+    "reason": "ORDINARY_NET"
+   }
+  ]
+ },
+ "l1": "PASS",
+ "l2": "PASS",
+ "routed_sha256": "30b1cca9d2123461cf11f8a545f5790c43cc09f51712a2438a840d3c5139cc1a",
+ "drc_errors": 0,
+ "failures": []
+}

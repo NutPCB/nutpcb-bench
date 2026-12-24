@@ -1,0 +1,82 @@
+{
+  "schema": "nutpcb.compiled-contract/1",
+  "spec_sha256": "6c1cb9302465dda156940bcd6176be5a596a762a483b69e6c05c28bcd80266f0",
+  "task": "sop-flash",
+  "revision": 1,
+  "scenario": "shadow-nominal-v1",
+  "qualification": "APPROXIMATE",
+  "authority": "BENCHMARK_SCENARIO",
+  "use": "SHADOW",
+  "required_rules": [
+    "A1",
+    "P1",
+    "R1"
+  ],
+  "threshold_index": [
+    {
+      "pointer": "/rules/A1/limits/max_rise_c",
+      "rule": "A1",
+      "limit": "max_rise_c",
+      "value": 10.0,
+      "unit": "max_rise_c",
+      "source": "LIM_A1",
+      "grade": "INFERRED"
+    },
+    {
+      "pointer": "/rules/P1/limits/max_drop_mv",
+      "rule": "P1",
+      "limit": "max_drop_mv",
+      "value": 50.0,
+      "unit": "max_drop_mv",
+      "source": "LIM_P1",
+      "grade": "INFERRED"
+    },
+    {
+      "pointer": "/rules/P1/limits/max_path_mm",
+      "rule": "P1",
+      "limit": "max_path_mm",
+      "value": 35.0,
+      "unit": "max_path_mm",
+      "source": "LIM_P1",
+      "grade": "INFERRED"
+    },
+    {
+      "pointer": "/rules/R1/limits/max_void_mm",
+      "rule": "R1",
+      "limit": "max_void_mm",
+      "value": 0.2,
+      "unit": "max_void_mm",
+      "source": "LIM_R1",
+      "grade": "INFERRED"
+    },
+    {
+      "pointer": "/rules/R1/limits/max_stitch_mm",
+      "rule": "R1",
+      "limit": "max_stitch_mm",
+      "value": 1.0,
+      "unit": "max_stitch_mm",
+      "source": "LIM_R1",
+      "grade": "INFERRED"
+    }
+  ],
+  "threshold_count": 5,
+  "threshold_grade_counts": {
+    "MANUAL": 0,
+    "PROCESS": 0,
+    "INFERRED": 5
+  },
+  "inferred_threshold_share": 1.0,
+  "inferred_rules": [
+    "A1",
+    "P1",
+    "R1"
+  ],
+  "referenced_inferred_sources": [
+    "LIM_A1",
+    "LIM_P1",
+    "LIM_R1",
+    "OP",
+    "ST"
+  ],
+  "gate_eligible_inferred_rule": false
+}

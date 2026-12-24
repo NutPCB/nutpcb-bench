@@ -1,0 +1,60 @@
+{
+  "schema": "nutpcb.rules/1",
+  "task": "pressure-control",
+  "scenario": "shadow-nominal-v1",
+  "rules": {
+    "A1": {
+      "kind": "ampacity",
+      "selector": {
+        "net": "+3.3V",
+        "source_pin": "U4.1",
+        "load_pin": "U5.2"
+      },
+      "depends_on": [],
+      "limits": {
+        "max_rise_c": {
+          "value": 10,
+          "source": "LIM_A1"
+        }
+      }
+    },
+    "P1": {
+      "kind": "power_branch",
+      "selector": {
+        "net": "+3.3V",
+        "source_pin": "U4.1",
+        "load_pin": "U5.2"
+      },
+      "depends_on": [],
+      "limits": {
+        "max_drop_mv": {
+          "value": 50,
+          "source": "LIM_P1"
+        },
+        "max_path_mm": {
+          "value": 35,
+          "source": "LIM_P1"
+        }
+      }
+    },
+    "R1": {
+      "kind": "return_reference",
+      "selector": {
+        "nets": [
+          "RST"
+        ]
+      },
+      "depends_on": [],
+      "limits": {
+        "max_void_mm": {
+          "value": 0.2,
+          "source": "LIM_R1"
+        },
+        "max_stitch_mm": {
+          "value": 1.0,
+          "source": "LIM_R1"
+        }
+      }
+    }
+  }
+}
