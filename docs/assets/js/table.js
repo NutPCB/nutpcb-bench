@@ -106,10 +106,86 @@ function drcMatrixPanel(){
   ${table(['cmTask','drcMatrixCount','drcMatrixPads','drcMatrixRatio','drcMatrixOpens'].map(k=>T(k)),rows,'metricsTable')}
  </section>`;
 }
+let publicView='scores';
+
+function publicScoreRows(){
+ const rows=s1BuildRows();
+ const pilot=D.raw?.llm_agent_pilot?.solver;
+ const model=typeof pilot?.model==='string'?pilot.model.trim():'';
+ const framework=typeof pilot?.agent_framework==='string'?pilot.agent_framework.trim():'';
+ const measured=model?rows.filter(r=>r.cohort==='D4b').slice(0,1).map(r=>({...r,model,framework})):[];
+ const references=rows.filter(r=>r.status==='compare')
+  .sort((a,b)=>s1CmpKey(s1OrderKey(a),s1OrderKey(b)));
+ return {measured,references,pending:rows.filter(r=>r.status==='pending')};
+}
+
+function publicScoreTable(){
+ const {measured,references,pending}=publicScoreRows();
+ const val=(value,make)=>value==null?'—':metric(make(value));
+ const formatRow=(r,isModel)=>`<tr>
+  <th scope="row"><b>${isModel?esc(r.model):T(r.id)}</b>${isModel&&r.framework?`<small>${esc(r.framework)}</small>`:''}</th>
+  <td><strong class="score-number">${r.drc?`${r.drc.pass}/${r.drc.n}`:'—'}</strong>
+   ${isModel&&r.pilotRouted!=null&&r.n!=null?`<small>${T('s1PilotRouted')} ${r.pilotRouted}/${r.n}</small>`:''}</td>
+  <td>${val(r.time,mSec)}</td><td>${val(r.tokens,mTok)}</td>
+ </tr>`;
+ const group=(rows,key,isModel)=>rows.length?`<tbody><tr class="public-score-group"><th scope="rowgroup" colspan="4">${T(key)}</th></tr>
+ ${rows.map(r=>formatRow(r,isModel)).join('')}</tbody>`:'';
+ const pendingGroup=pending.length?`<tbody><tr class="public-score-pending"><td colspan="4">
+  <details><summary>${T('publicPending')} <span>${pending.length}</span></summary><ul>${pending.map(r=>`<li>${T(r.id)}</li>`).join('')}</ul></details>
+ </td></tr></tbody>`:'';
+ const head=['publicEntry','publicPass','publicTime','publicTokens'].map(k=>`<th scope="col">${T(k)}</th>`).join('');
+ return {head,body:group(measured,'publicModels',true)+group(references,'publicRouters',false)+pendingGroup};
+}
+
+function publicMatrixTable(){
+ const m=D.drcMatrix;
+ const catalog=new Map((D.routingTasks||[]).map(task=>[task.id,task]));
+ const rows=m?.rows||[];
+ const unique=rows.filter((r,i)=>rows.findIndex(row=>row.id===r.id)===i);
+ const head=`<th scope="col">${T('publicEntry')}</th>`+unique.map(r=>{
+  const task=catalog.get(r.id);
+  return `<th scope="col">${esc(task?.[lang]?.title||task?.name||r.id)}</th>`;
+ }).join('');
+ const body=unique.length?`<tbody><tr><th scope="row">${m.solver==='Sandbox probe'?T('publicProbe'):esc(m.solver)}</th>
+ ${unique.map(r=>`<td><b>${r.errors??'—'} ${T('publicMatrixErrors')}</b>
+ <small>${r.opens??'—'} ${T('publicMatrixOpens')}</small>
+ <small>${T('publicMatrixRatio')} ${r.ratio==null?'—':(r.ratio*100).toFixed(2)+'%'}</small></td>`).join('')}</tr></tbody>`
+ :`<tbody><tr><td>${T('publicMatrixEmpty')}</td></tr></tbody>`;
+ return {head,body};
+}
+
+function publicTableCells(){
+ const {head,body}=publicView==='matrix'?publicMatrixTable():publicScoreTable();
+ return `<thead><tr>${head}</tr></thead>${body}`;
+}
+function publicViewNote(){
+ return t(publicView==='matrix'?'publicMatrixNote':'publicBoardNote');
+}
 function leaderboard(){
+ return publicPageHeading('publicBoardTitle','publicBoardIntro')+`
+ <section id="s1" class="public-scoreboard">
+  <div class="score-controls"><div class="score-switch" role="group" ${label('publicViews')}>
+   ${['scores','matrix'].map(view=>`<button type="button" data-public-view="${view}" aria-pressed="${view===publicView}">${T(view==='scores'?'publicScoresView':'publicMatrixView')}</button>`).join('')}
+  </div><a class="link" href="reproduce.html#how-scores">${T('publicHow')}${icon('arrow')}</a></div>
+  <p class="score-note" id="public-view-note">${esc(publicViewNote())}</p>
+  <div class="tableWrap public-table-wrap" tabindex="0" role="region" ${label('publicBoardTitle')}>
+   <table id="public-scores" aria-describedby="public-view-note">${publicTableCells()}</table>
+  </div>
+ </section>`;
+}
+function initPublicBoard(){
+ $$('[data-public-view]').forEach(button=>button.onclick=()=>{
+  publicView=button.dataset.publicView;
+  $$('[data-public-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  $('#public-scores').innerHTML=publicTableCells();
+  $('#public-view-note').textContent=publicViewNote();
+ });
+}
+
+function historyResults(){
  const order=['canonical','clean','counterfactual'].filter(k=>Object.hasOwn(D.leaderboard.tracks,k));
- const desc=`<p class="lead s1-lead">${esc(t('s1Desc'))} <a class="link" href="challenges.html#glossary">${esc(t('s1RulesLink'))} →</a></p>`;
- return pageHead(s1Toggle(),{eyebrow:T('s1Eyebrow'),h1:T('leaderboardH','h1'),desc})+s1Board()+drcMatrixPanel()+continuousMetricsPanel()+
+ const desc=`<p class="lead s1-lead">${esc(t('s1Desc'))} <a class="link" href="reproduce.html#glossary">${esc(t('s1RulesLink'))} →</a></p>`;
+ return `<div class="history-score-head">${desc}${s1Toggle()}</div>`+s1Board()+drcMatrixPanel()+continuousMetricsPanel()+
  `<div class="row subhead s1-detail-head" id="detail"><h2>${T('detailTitle')}</h2></div>${T('detailS2Note','p','muted s1-detail-note')}`+
  `<div class="metaRow">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<span><span id="metaSamples">${T('samplesLabel')} ${metric(D.meta.n_boards)}</span> · ${T('judge')} <span class="mono">${esc(D.meta.judge_version||'—')}</span> · ${T('unrankedNote')}</span><span>${T('cap')} ≤ ${D.meta.layer_cap??'—'} · ${T('frozen')} · <span id="budgetLabel"></span> ${T('budget')} <span id="budget"></span></span></div>
  <div class="tabs">${order.map(k=>`<a href="#${k}">${T(k)}</a>`).join('')}</div>
@@ -121,7 +197,7 @@ function leaderboard(){
   <input id="query" type="search" placeholder="${t('search')}" data-i18n-attr="placeholder:search" aria-label="${t('search')}" value="${esc(filters.query)}"><button id="reset">${T('reset')}</button>
  </div>
  <div id="ranked" data-fx="calm" aria-live="polite"></div>
- <div class="notes">${T('tierHelp','p')}${T('costNote','p')+T('pns','p')}<p><a class="link" href="challenges.html#glossary">${T('rtGlossaryLink')}</a></p></div>`
+ <div class="notes">${T('tierHelp','p')}${T('costNote','p')+T('pns','p')}<p><a class="link" href="reproduce.html#glossary">${T('rtGlossaryLink')}</a></p></div>`
 }
 // ---- S1 season board: S1 three-tier bank (open) + D2 canonical comparison, DRC -> time -> token ----
 function s1DrcOf(m,n){
@@ -384,7 +460,6 @@ function s1BoardTabs(){
 function s1Board(){
  const s1Strip=`<div class="s1-strip" data-fx="calm">
   <span class="s1-strip-item"><span class="chip measured">${esc(t('s1Badge'))}</span>${esc(t('s1StripDef'))}</span>
-  <a class="s1-strip-item s1-strip-s2" href="efdp.html"><span class="chip reference">${esc(t('s2Badge'))}</span><span>${esc(t('s1S2Line'))}</span><b>${esc(t('s1S2Link'))} →</b></a>
  </div>`;
  return `<section class="s1-board" id="s1" data-fx="calm" aria-label="${esc(t('s1Board'))}" data-i18n-attr="aria-label:s1Board">
  ${s1Strip}

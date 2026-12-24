@@ -942,10 +942,10 @@ async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
   const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard'||page==='task';
   const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
-  const continuous=usesCatalog?fetchJson('./data/continuous-metrics.json').catch(()=>null):null;
-  const needBoards=page==='leaderboard';
+  const continuous=(page==='task'||page==='changelog')?fetchJson('./data/continuous-metrics.json').catch(()=>null):null;
+  const needBoards=page==='changelog';
   const boards=needBoards?loadBoards().catch(()=>[]):[];
-  const drcMatrix=needBoards?fetchJson('./data/benchmark-drc.json').catch(()=>null):null;
+  const drcMatrix=(needBoards||page==='leaderboard')?fetchJson('./data/benchmark-drc.json').catch(()=>null):null;
   const tiers=needBoards?fetchJson('./data/s1-tiers.json').catch(()=>null):null;
   D=adaptFromDataJson(await primary);
   if(catalog){
@@ -959,10 +959,10 @@ async function loadSite() {
   } else if(usesCatalog){
     D.continuousMetrics=null;
   }
+  if(drcMatrix)D.drcMatrix=sanitizeDrcMatrix(await drcMatrix);
   if(needBoards){
-    D.drcMatrix=sanitizeDrcMatrix(await drcMatrix);
     const rawBoards=await boards;
-    if(page==='leaderboard')enrichLeaderboardFromBoards(D,rawBoards);
+    enrichLeaderboardFromBoards(D,rawBoards);
     const rawTiers=await tiers;
     D.s1Tiers=rawTiers&&rawTiers.schema==='s1-tiers-v1'&&Array.isArray(rawTiers.difficulties)&&rawTiers.rows&&typeof rawTiers.rows==='object'?rawTiers:null;
   }

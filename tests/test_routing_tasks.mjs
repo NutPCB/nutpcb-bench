@@ -59,7 +59,7 @@ for (const lang of ['zh', 'en']) {
   const broken = render([{...base, level:null, id:null, url:null, oracle:null,
                           fab_tier:null, license:null, ic_refs:null}]);
   assert.ok(broken.includes(base[lang].title));
-  assert.match(broken, /L1 — · L2 —<br>\s*L3 — · L4 —/);
+  assert.doesNotMatch(broken, /L1|L2|L3|L4|oracle/);
   assert.doesNotMatch(broken, /09_routing_tasks|economy|MIT|undefined|null/);
   assert.doesNotMatch(render(undefined), /rt-card/);
 }

@@ -50,7 +50,6 @@ function renderTaskDetail(task,allTasks=[]){
  const licUrl=treeUrl&&licPath?`${repoUrl}/blob/${commit}/${licPath}`:null;
  const mSha=safeHex64(task.manifest_sha256);
  const sSha=safeHex64(task.stripped_sha256);
- const kicadMin=typeof D!=='undefined'&&typeof D?.meta?.kicad_version==='string'&&/^\d+\.\d+/.test(D.meta.kicad_version)?D.meta.kicad_version.match(/^\d+\.\d+/)[0]:'9.0';
  const fabDetail=fabTier==='economy'?t('tdFabEcon'):fabTier==='fine'?t('tdFabFine'):'—';
 
  const specItems=[
@@ -71,9 +70,6 @@ function renderTaskDetail(task,allTasks=[]){
   {code:'L4',label:t('tdGateL4'),val:o.l4==='NOT_EXECUTED_IN_V0_SIM_ONLY'?T('rtSkip'):'—',cls:'pending'}
  ];
 
- const l2Failures=o.l2==='FAIL'&&Array.isArray(o.failures)&&o.failures.length
-  ?`<div class="td-fail-list"><b>${T('tdL2Failures')}</b><div class="td-codes">${o.failures.map(f=>`<code>${text(f)}</code>`).join('')}</div></div>`
-  :'';
 
  const parityLine=o.parity_errors!=null&&Number.isSafeInteger(o.parity_errors)&&o.parity_errors>=0
   ?`<p class="td-note">${T('tdParityErrors')}: <span class="mono">${o.parity_errors}</span></p>`
@@ -98,7 +94,7 @@ function renderTaskDetail(task,allTasks=[]){
   ? `<details class="td-cm-nets"><summary>${T('tdContNets')} (${cmNets.length})</summary><div class="tableWrap"><table><thead><tr><th>${T('tdContNet')}</th><th>${T('tdContLen')}</th><th>${T('tdContVias')}</th><th>${T('tdContTracks')}</th></tr></thead><tbody>${cmNets.map(([net,v])=>`<tr><td class="mono">${esc(net)}</td><td>${v.length_mm.toFixed(2)} mm</td><td>${Number.isSafeInteger(v.via_count)?v.via_count:'—'}</td><td>${Number.isSafeInteger(v.track_count)?v.track_count:'—'}</td></tr>`).join('')}</tbody></table></div></details>`
   : '';
  const contSection = `<section class="td-section" id="continuous-metrics">
-   <div class="sectHead"><h2>${T('tdContTitle')}</h2><span class="chip reference">hard_gate = false</span></div>
+   <div class="sectHead"><h2>${T('tdContTitle')}</h2></div>
    <p class="td-note">${T('tdContNote')}</p>
    ${cmHasData
     ? `<div class="td-spec-grid">
@@ -154,7 +150,7 @@ function renderTaskDetail(task,allTasks=[]){
       <dt>${T('tdGoal')}</dt><dd>${T('tdGoalV')}</dd>
       <dt>${T('tdInput')}</dt><dd>${T('tdInputV')}</dd>
       <dt>${T('tdSubmit')}</dt><dd>${T('tdSubmitV')}</dd>
-      <dt>${T('tdConstraints')}</dt><dd>${esc(layers==='—'?'—':layers+'L')} · ${esc(fabDetail)} · KiCad ≥ ${esc(kicadMin)}</dd>
+      <dt>${T('tdConstraints')}</dt><dd>${esc(layers==='—'?'—':layers+'L')} · ${esc(fabDetail)}</dd>
       <dt>${T('tdReason')}</dt><dd>${text(loc.reason)}</dd>
      </dl>
     </article>
@@ -173,17 +169,16 @@ function renderTaskDetail(task,allTasks=[]){
   </section>
 
   <section class="td-section">
-   <div class="sectHead"><h2>${T('tdMetrics')}</h2><a class="link" href="challenges.html#glossary">${T('glossaryLink')} →</a></div>
+   <div class="sectHead"><h2>${T('tdMetrics')}</h2><a class="link" href="reproduce.html#glossary">${T('glossaryLink')} →</a></div>
    <div class="td-spec-grid">
     ${specItems.map(([k,v])=>`<div class="panel td-stat"><span class="cap">${T(k)}</span><strong>${v}</strong></div>`).join('')}
    </div>
    <div class="panel td-checks">
     <div class="row"><h3>${T('rtChecks')}</h3><span class="muted">${T('tdOracleNote')}</span></div>
     <div class="td-gate-grid">
-     ${gateItems.map(g=>`<div class="td-gate-item"><span class="mono cap">${g.code} · ${esc(g.label)}</span><span class="chip ${g.cls}">${g.val}</span></div>`).join('')}
+     ${gateItems.map(g=>`<div class="td-gate-item"><span class="mono cap">${esc(g.label)}</span><span class="chip ${g.cls}">${g.val}</span></div>`).join('')}
     </div>
     ${parityLine}
-    ${l2Failures}
    </div>
   </section>
 

@@ -2,7 +2,7 @@
 const $=(q,el=document)=>el.querySelector(q), $$=(q,el=document)=>Array.from(el.querySelectorAll(q));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const page=document.body.dataset.page, cfg=window.OPB_CONFIG;
-const navKeys=['index','challenges','data','solvers','reproduce','leaderboard','efdp','changelog'];
+const navKeys=['index','leaderboard','challenges','changelog','reproduce'];
 let lang='zh';
 function language(){
  let saved;try{saved=localStorage.getItem('opb.lang')}catch(e){}
@@ -28,7 +28,7 @@ function langURL(href){
 function localizeLinks(){$$('a[href]').forEach(a=>{const h=a.getAttribute('href');const n=langURL(h);if(n!==h)a.setAttribute('href',n)})}
 function translate(){
  document.documentElement.lang=lang==='zh'?'zh-CN':'en';
- const titleKey=page==='index'?'indexTitle':page==='leaderboard'?'leaderboardH':page==='task'?'taskTitle':page;
+ const titleKey=({index:'homeQuestion',leaderboard:'publicBoardTitle',challenges:'navBank',changelog:'navHistory',reproduce:'navMethods',task:'taskTitle'})[page]||page;
  document.title=t(titleKey)+(lang==='zh'?' · NutPCB · 板栗':' · NutPCB');
  $('meta[property="og:title"]').content=document.title;
  for(const m of $$('meta[name="description"],meta[property="og:description"]'))m.content=t(page+'Desc');

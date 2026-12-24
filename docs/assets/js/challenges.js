@@ -1,91 +1,6 @@
 'use strict';
-// Intuitive engineering icons for Routing, Audit, and Annotation challenges.
-function challengeArt(i){
- const diagrams=[
-  // 0: 135-degree PCB routing lanes with hollow vias
-  '<path d="M7 19H31L52 40H92L110 22H136M7 31H26L47 52H96L114 34H136M7 43H20L41 64H101L119 46H136"/><circle cx="52" cy="40" r="4.2"/><circle cx="96" cy="52" r="4.2"/>',
-  // 1: Oscilloscope/magnifier electrical probe over trace
-  '<circle cx="67" cy="35" r="24"/><path d="M85 52L109 76M45 36H56L62 23L70 47L76 35H89M8 24H27L37 34M98 36L110 24H135"/><circle cx="8" cy="24" r="4"/><circle cx="135" cy="24" r="4"/>',
-  // 2: Spec tag + electrical constraint label on board
-  '<path d="M10 62H37L61 38H91M10 48H32L56 24H91M90 13H124L138 27L124 41H90ZM60 55H111L126 70"/><circle cx="124" cy="27" r="3"/><circle cx="10" cy="48" r="4"/><circle cx="10" cy="62" r="4"/><circle cx="60" cy="55" r="4"/>'
- ];
- return `<svg viewBox="0 0 148 84" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2" aria-hidden="true">${diagrams[i]}</svg>`
-}
 function challenges(){
- const clean=D.leaderboard.tracks.clean;
- const baseline=clean?.rows.find(r=>r.solver_id==='naive_unadapted');
- const target='leaderboard.html#clean';
- const tracks=[
-  ['routeTrack',target,'quick','publicTrack'],
-  ['auditTrack','efdp.html#cases','auditCases','prepTrack'],
-  ['labelTrack','data.html','openData','prepTrack']
- ];
- const reasonKey=id=>id==='physics_oracle'?'reasonOracleS':id==='naive_unadapted'?'reasonNaiveS':id==='freerouting'?'reasonFrCleanS':'reasonKctS';
- const cleanRows=(clean?.rows||[]).map(r=>{
-  const reasonOk=Boolean(!r.degraded&&r.solver_id&&r.raw_drc?.value!=null&&r.hard_gates?.value!=null&&r.joint_count?.value!=null);
-  return [
-   (r.solver_id?T(r.solver_id,'b'):'<b>—</b>')+(r.verification==='reference'?' '+chip('reference'):''),
-   metric(r.raw_drc,'ratio'),
-   metric(r.hard_gates,'ratio'),
-   metric(r.joint_count,'ratio'),
-   reasonOk?T(reasonKey(r.solver_id)):'<span class="num">—</span>'
-  ];
- });
- const quickCmd='.venv/bin/python scripts/04_signature_counterfactual_v030.py\n.venv/bin/python scripts/08_human_oracle_funnel.py';
- return `<div class="challenge-head">
-  <div><p class="cap eyebrow">NutPCB / ${T('challenges')}</p>${T('challengeTitle','h1')}${T('challengesDesc','p','lead')}
-  <div class="scope-pills">${chip('routingActive','measured')}${chip('placementPlanned','pending')}<a class="link" href="#routing-tasks">${T('rtTitle')} ↓</a><a class="link" href="#glossary">${T('glossaryLink')} ↓</a></div></div>
-  <a class="target panel" href="${target}">
-   <span class="cap">135° · Naive</span>
-   <strong>${metric(baseline?.joint_count,'ratio')}</strong>
-   <span>${T('joint')} · ${T('economy')} · ${metric(D.meta.cf_budget_s)} ${T('perBoard')}</span>
-   <b>${T('beatIt')} ${icon('arrow')}</b>
-  </a>
- </div>
- <section class="workbench grid two" aria-label="${t('challengeBoard')}">
-  <div class="panel spec-card">
-   <div class="row"><span class="cap">${esc(t('capSpec'))}</span>${chip('routingActive','measured')}</div>
-   ${T('taskParams','h2')}
-   <dl class="param-list">
-    ${[
-     ['paramScope',T('paramScopeV')],
-     ['paramBoard',`4L FR4 · 62 × 44 mm · ${metric(D.meta.n_variants)} ${T('variant')} + ${D.human_oracles?.admitted?D.human_oracles.admitted.length:'—'} ${T('hoAdmitted')} (${T('hoScopeShort')})`],
-     ['paramGates',`${T('paramGatesV')} <a class="link gl-link" href="#glossary">${esc(t('paramGlossary'))}</a>`],
-     ['paramBudget',`${esc(t('counterfactual'))} ${metric(D.meta.cf_budget_s)} · ${esc(t('canonical'))} ${metric(D.meta.budget_s)} · ${T('cap')} ≤ ${D.meta.layer_cap??'—'}`],
-     ['paramTier',T('tierHelp')]
-    ].map(([k,v])=>T(k,'dt')+'<dd>'+v+'</dd>').join('')}
-   </dl>
-   <div class="quick-steps">
-    <span class="cap">${esc(t('capQuick'))}</span>
-    <ol>
-     <li>${T('qs1')}</li>
-     <li>${T('qs2')}</li>
-     <li>${T('qs3')}</li>
-    </ol>
-    <div class="terminal compact-term"><pre tabindex="0"><code>${esc(quickCmd)}</code></pre>${copy(quickCmd)}</div>
-    <div class="actions">${btn('openData','data.html','ghost')}${btn('join3','reproduce.html#check','ghost')}</div>
-   </div>
-  </div>
-  <div class="panel board-snap">
-   <div class="row"><span class="cap">${esc(t('capLive'))}</span>${btn('allRanks',target,'ghost')}</div>
-   ${T('clean','h2')}
-   ${table([T('solver'),T('rawDrc'),T('hardShort'),T('joint'),T('failureReason')],cleanRows,'miniTable')}
-   <p class="fr-note">${T('frExplain')}</p>
-  </div>
- </section>
- ${routingBank(D.routingTasks)}
- ${glossary()}
- <section class="grid three tracks" aria-label="${t('challenges')}">
- ${tracks.map(([key,url,action,state],i)=>`<article class="panel" id="${key}">
-  <div class="row"><span class="cap">${esc(t(['capTrackRoute','capTrackAudit','capTrackLabel'][i]))}</span>${chip(state,i?'pending':'measured')}</div>
-  <div class="circuit">${challengeArt(i)}</div>
-  ${T(key,'h2')}${T(key+'Task','p')}
-  <div class="track-rule">${T('rules','b')}${T(key+'Rules','p')}</div>
-  ${btn(action,url,'ghost')}
- </article>`).join('')}
- </section>
- <div class="entry-panel panel"><div>${T('entryTitle','h2')}${T('entryGuide','p')}</div>
- ${btn('submissions',cfg.REPO_URL+'/blob/main/SUBMISSIONS.md','primary','ext')}</div>`
+ return publicPageHeading('navBank','bankIntro')+routingBank(D.routingTasks);
 }
 
 // Keep unscored, public routing tasks independent of all historical tracks.
@@ -96,14 +11,13 @@ function routingBank(tasks){
  const list=Array.isArray(tasks)?tasks:[];
  const text=v=>typeof v==='string'&&v.trim()?esc(v):'—';
  const count=(n,min=1)=>Number.isSafeInteger(n)&&n>=min?n:'—';
- const gate=v=>v==='PASS'?T('rtPass'):v==='FAIL'?T('rtFail'):'—';
  const levels=['entry','intermediate','challenge'];
  const fabTiers=['economy','fine'];
  const validId=t=>typeof t?.id==='string'&&/^[a-z0-9-]+$/.test(t.id);
  const levelOf=t=>levels.includes(t?.level)?t.level:null;
  const fabOf=t=>fabTiers.includes(t?.fab_tier)?t.fab_tier:null;
  function card(task){
-  const local=task?.[lang]||{}, otherLocal=task?.[lang==='zh'?'en':'zh']||{}, o=task?.oracle;
+  const local=task?.[lang]||{}, otherLocal=task?.[lang==='zh'?'en':'zh']||{};
   const idOk=validId(task);
   const level=levelOf(task), fabTier=fabOf(task);
   const title=typeof local?.title==='string'&&local.title.trim()?local.title:null;
@@ -132,8 +46,6 @@ function routingBank(tasks){
     </div>
     <p class="rt-purpose">${text(local?.purpose)}</p>
     <dl>${stats}</dl>
-    <div class="rt-gates">${T('rtRef')} · L1 ${gate(o?.l1)} · L2 ${gate(o?.l2)}<br>
-    L3 ${o?.l3==='INDETERMINATE'?T('rtIndet'):'—'} · L4 ${o?.l4==='NOT_EXECUTED_IN_V0_SIM_ONLY'?T('rtSkip'):'—'}</div>
     <div class="rt-foot">${detailHref?`<span class="rt-cta">${T('rtViewDetail')}${icon('arrow')}</span>`:'<span class="muted">—</span>'}</div>
    </article>`
  }
@@ -159,9 +71,7 @@ function routingBank(tasks){
  }).join('');
  const unknown=list.filter(x=>!levelOf(x));
  const rest=unknown.length?`<div class="rt-group" data-rt-group="__other__"><h3>—</h3><div class="grid three rt-grid">${unknown.map(card).join('')}</div></div>`:'';
- return `<section id="routing-tasks"><div class="row">${T('rtTitle','h2')}
-   ${btn('rtLedger',cfg.REPO_URL+'/blob/main/data/phase2/README.md','ghost','ext')}</div>
-   ${T('rtGuide','p','rt-guide')}${shelf}${groups}${rest}</section>`
+ return `<section id="routing-tasks">${shelf}${groups}${rest}</section>`
 }
 // On-site definitions for L1-L4, L1/L2 structural reference, Naive and the S1/S2 boundary.
 function glossary(){
