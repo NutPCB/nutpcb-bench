@@ -59,7 +59,7 @@ from .contract import (
     run_verifier,
 )
 
-S2_VERIFIER_VERSION = "s2-verifier-v0.4.1"
+S2_VERIFIER_VERSION = "s2-verifier-v0.4.2"
 IMPLEMENTED_KINDS: dict[str, str] = {
     "ampacity": "A1_ampacity_ipc2221_proxy_v1",
     "power_branch": "P1_power_branch_dc_series_v1",
@@ -103,20 +103,20 @@ def load_spec_bundle(spec_dir: Path | str) -> tuple[dict[str, Any], dict[str, An
     return bundle, compile_contract(bundle)
 
 
-def _rule_grade(rule: dict[str, Any], sources: dict[str, Any]) -> str:
-    grades: set[str] = set()
-    for limit in (rule.get("limits") or {}).values():
-        if isinstance(limit, dict):
-            entry = sources.get(limit.get("source"))
-            if isinstance(entry, dict) and entry.get("grade"):
-                grades.add(entry["grade"])
-    if "INFERRED" in grades:
-        return "INFERRED"
-    if "PROCESS" in grades:
-        return "PROCESS"
-    if "MANUAL" in grades:
-        return "MANUAL"
-    return "INFERRED"  # fail-closed default: unknown grade is never gate-eligible
+def _rule_grade(rule: dict[str, Any], physical: dict[str, Any], sources: dict[str, Any]) -> str:
+    limits = list((rule.get("limits") or {}).values())
+    single_ended = (rule.get("selector") or {}).get("single_ended")
+    if isinstance(single_ended, dict):
+        limits.extend(single_ended.values())
+    source_ids = [limit.get("source") for limit in limits if isinstance(limit, dict)]
+    source_ids.extend([physical.get("fab_source"), (physical.get("stackup") or {}).get("source")])
+    if rule.get("kind") in {"ampacity", "power_branch"}:
+        source_ids.append((physical.get("operating_point") or {}).get("source"))
+    grades = {(sources.get(sid) or {}).get("grade", "INFERRED") for sid in source_ids}
+    for grade in ("INFERRED", "PROCESS", "MANUAL"):
+        if grade in grades:
+            return grade
+    return "INFERRED"
 
 
 def _source_evidence(source_id: str, entry: dict[str, Any]) -> dict[str, Any]:
@@ -1949,64 +1949,55 @@ def evaluate_s2(geom: dict[str, Any], bundle: dict[str, Any],
     physical = bundle.get("physical") or {}
     sources = ((bundle.get("sources") or {}).get("entries")) or {}
     rules_doc = (bundle.get("rules") or {}).get("rules") or {}
-    out: list[dict[str, Any]] = []
-    result_map: dict[str, dict[str, Any]] = {}
-    for rid in compiled["required_rules"]:
+    results: dict[str, dict[str, Any]] = {}
+    visiting: set[str] = set()
+
+    def evaluate_rule(rid: str) -> dict[str, Any]:
+        if rid in results:
+            return results[rid]
         rule = rules_doc.get(rid)
-        if not isinstance(rule, dict):
-            out.append(_blocked_result(rid, None, "INFERRED", f"SPEC_MISSING_RULE:{rid}",
-                                       bundle=bundle, implementation="PENDING"))
-            continue
+        if not isinstance(rule, dict) or rid in visiting:
+            return _blocked_result(rid, None, "INFERRED", f"SPEC_INVALID_RULE:{rid}",
+                                   bundle=bundle, implementation="PENDING")
         kind = rule.get("kind")
-        grade = _rule_grade(rule, sources)
+        grade = _rule_grade(rule, physical, sources)
         if kind not in IMPLEMENTED_KINDS:
-            res = make_rule_result(
-                rid, "BLOCKED", metrics=None,
-                reason=f"S2_VERIFIER_NOT_IMPLEMENTED:{kind}",
-                evidence=[], source_grade=grade, gate_eligible=False,
-            )
-            res.update({
-                "kind": kind,
-                "implementation": "PENDING",
-                "method": None,
-                "verifier_version": None,
-                "thresholds": [],
-                "location": None,
-                "detail": {"pending_kind": kind, "implemented_kinds": sorted(IMPLEMENTED_KINDS)},
-                "authority": physical.get("authority"),
-                "use": physical.get("use"),
-                "qualification": physical.get("qualification"),
-                "gate_eligible": False,
-            })
-            out.append(res)
-            continue
-        if physical.get("use") != "SHADOW" and "INFERRED" in {
-            (sources.get(l.get("source")) or {}).get("grade") for l in (rule.get("limits") or {}).values()
-            if isinstance(l, dict)
-        }:
-            out.append(_blocked_result(
-                rid, kind, grade, "INFERRED_RULE_REQUIRES_SHADOW", bundle=bundle,
-            ))
-            continue
+            return _blocked_result(rid, kind, grade, f"S2_VERIFIER_NOT_IMPLEMENTED:{kind}",
+                                   bundle=bundle, implementation="PENDING")
+        if physical.get("use") != "SHADOW" and grade == "INFERRED":
+            return _blocked_result(rid, kind, grade, "INFERRED_RULE_REQUIRES_SHADOW", bundle=bundle)
 
-        def _run(r=rule, k=kind, g=grade, prior=dict(result_map)) -> dict[str, Any]:
-            try:
-                return _evaluate_implemented_rule(geom, bundle, rid, r, g, prior)
-            except SpecGap as gap:
-                return _blocked_result(rid, k, g, gap.reason, gap.detail, bundle=bundle)
+        visiting.add(rid)
+        dependencies = {dep: evaluate_rule(dep) for dep in rule.get("depends_on", [])}
+        visiting.remove(rid)
+        failed_dep = next(((dep, result["status"]) for dep, result in dependencies.items()
+                           if result["status"] != "PASS"), None)
+        if failed_dep and kind != "differential_pair":
+            dep, status = failed_dep
+            res = _blocked_result(rid, kind, grade, f"DEPENDENCY:{dep}:{status}", bundle=bundle)
+        else:
+            # D1 can prove a geometric violation even if a dependency prevents a full pass.
+            def run() -> dict[str, Any]:
+                try:
+                    return _evaluate_implemented_rule(geom, bundle, rid, rule, grade, dependencies)
+                except SpecGap as gap:
+                    return _blocked_result(rid, kind, grade, gap.reason, gap.detail, bundle=bundle)
 
-        res = run_verifier(rid, _run, source_grade=grade)
+            res = run_verifier(rid, run, source_grade=grade)
         if res.get("implementation") is None:
             res["implementation"] = "IMPLEMENTED"
         res.setdefault("kind", kind)
         res.setdefault("thresholds", [])
         res.setdefault("location", None)
         res.setdefault("method", IMPLEMENTED_KINDS.get(kind))
-        if grade == "INFERRED":
+        if grade == "INFERRED" or physical.get("use") == "SHADOW" or failed_dep:
             res["gate_eligible"] = False
-        result_map[rid] = res
-        out.append(res)
-    return out
+            for threshold in res["thresholds"]:
+                threshold["gate_eligible"] = False
+        results[rid] = res
+        return res
+
+    return [evaluate_rule(rid) for rid in compiled["required_rules"]]
 
 
 def summarize_rules(rules: list[dict[str, Any]], *, required_ids: list[str] | None = None) -> dict[str, Any]:

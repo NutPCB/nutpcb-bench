@@ -143,13 +143,27 @@ function locationLine(r){
 fetch('data/s2-shadow.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
   const s=d.summary, c=d.continuous_metrics_policy||{};
   if(d.s2_verifier_revision) document.getElementById('verifier-rev').textContent=d.s2_verifier_revision;
+  const blocked = new Map();
+  for (const task of d.tasks) {
+    for (const rule of task.report.rules) {
+      if (rule.status !== 'BLOCKED') continue;
+      const code = String(rule.reason || '').split(':')[0];
+      const label = ({
+        NO_REFERENCE_COPPER_FILL: '缺少参考面填铜',
+        NO_TRACKS_ON_NET: '指定网络无走线',
+        PIN_AMBIGUOUS: '焊盘标识歧义',
+        Z_DIFF_MODEL_UNAVAILABLE: '缺少已验证的差分阻抗模型',
+      })[code] || code || '未提供原因';
+      blocked.set(label, (blocked.get(label) || 0) + 1);
+    }
+  }
   document.getElementById('stats').innerHTML=[
     ['任务数',s.n_tasks],
     ['必测规则',s.rules_total],
     ['推定阈值占比',(s.inferred_threshold_share_weighted*100).toFixed(0)+'%'],
     ['实际覆盖 (PASS+FAIL)',`${s.s2_evaluated}/${s.rules_total} (${pct(s.s2_evaluated,s.rules_total)})`],
     ['验证器已实现规则',`${s.verifier_implemented_rules}/${s.rules_total}`],
-    ['选择器歧义 fail-closed',`${s.verifier_selector_blocked_rules}`],
+    ...Array.from(blocked, ([reason, count]) => [reason, count]),
     ['待实现规则',`${s.verifier_pending_rules}`],
     ['状态分布',Object.entries(s.rule_status_counts).map(([k,v])=>k+' '+v).join(' · ')],
   ].map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
@@ -216,7 +230,10 @@ fetch('data/s2-shadow.json').then(r=>{if(!r.ok)throw new Error(r.status);return 
     return `<details class="task"><summary>${esc(sum)}</summary>${netTable}${ruleHtml}</details>`;
   }).join('');
 
-  document.getElementById('foot').textContent='实际覆盖率 = PASS+FAIL / 必测规则；六类验证器均已实现并试运行出结果（A1/P1/C1/R1/D1/X1）。R1 在 9 题 2 层走线板上因无真实填铜参考面（dist 只有离散 GND 走线，未把区外框当铜）按 fail-closed 标 BLOCKED；pressure-control 的 U5.2 同名焊盘歧义、pico-rgb 的 /UART_TX 无走线、uni-s3 无经验证 Zdiff 求解器/查表均如实标 BLOCKED（D1 几何诊断仍输出但不伪造阻抗读数）。所有阈值 INFERRED 仅进 SHADOW 观察，gate_eligible=false；连续指标（过孔数 / 总线长 / 分网络）公开可见但不进硬门禁；S1 参考仅作对照，不参与 S2 排名。';
+  const d1 = d.tasks.find(task => task.task_id === 'uni-s3')?.report.rules.find(rule => rule.id === 'D1');
+  const d1Note = d1 ? `uni-s3 的 D1 判定为 ${d1.status}（${d1.reason || '—'}），差分阻抗读数见逐题证据。 ` : '';
+  document.getElementById('foot').textContent = '实际覆盖率 = PASS+FAIL / 必测规则。' + d1Note +
+    '推定阈值仅用于 SHADOW 观察。过孔、线长和分网络指标不进入硬门槛。S1 参考仅作对照。';
 }).catch(e=>{
   document.getElementById('rows').innerHTML='<tr><td colspan="6" class="muted">无法加载 data/s2-shadow.json：'+esc(e.message)+'</td></tr>';
 });

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from openpcb.contract import compile_contract, load_bundle
-from openpcb.versions import JUDGE_V04_VERSION
+PUBLISHED_JUDGE_REVISION = "electrical-judge-v0.4.0"
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC_ROOT = ROOT / "specs" / "s2-shadow-v1"
@@ -83,7 +83,7 @@ class ShadowLeaderboardTests(unittest.TestCase):
         self.assertFalse(data["merged_with_s1"])
         self.assertEqual(data["use"], "SHADOW")
         self.assertEqual(data["qualification"], "APPROXIMATE")
-        self.assertEqual(data["judge_revision"], JUDGE_V04_VERSION)
+        self.assertEqual(data["judge_revision"], PUBLISHED_JUDGE_REVISION)
         self.assertEqual(data["s2_verifier_revision"], "s2-verifier-v0.4.1")
         summary = data["summary"]
         self.assertEqual(summary["n_tasks"], 9)
@@ -189,7 +189,7 @@ class ContinuousMetricsTests(unittest.TestCase):
         self.assertEqual(data, json.loads(CONTINUOUS_RESULTS.read_text(encoding="utf-8")))
         self.assertEqual(data["schema"], "nutpcb.continuous-metrics/1")
         self.assertFalse(data["hard_gate"])
-        self.assertEqual(data["judge_revision"], JUDGE_V04_VERSION)
+        self.assertEqual(data["judge_revision"], PUBLISHED_JUDGE_REVISION)
         self.assertFalse(any(f["hard_gate"] for f in data["fields"]))
         rerun = {t["id"]: t for t in json.loads(RERUN.read_text(encoding="utf-8"))["tasks"]}
         self.assertEqual(set(data["tasks"]), set(rerun))

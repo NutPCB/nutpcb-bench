@@ -208,7 +208,7 @@ def compile_contract(bundle: Any) -> dict[str, Any]:
         {"schema", "task", "revision", "scenario", "qualification", "authority", "use", "fab_tier",
          "fab_source", "stackup", "operating_point", "included_effects", "excluded_effects",
          "required_rules", "rules_file", "sources_file"},
-        set(), "physical",
+        {"differential_pairs"}, "physical",
     )
     if physical["schema"] != "nutpcb.physical/1":
         _fail("physical.schema must be 'nutpcb.physical/1'")
@@ -231,6 +231,19 @@ def compile_contract(bundle: Any) -> dict[str, Any]:
         _fail("physical.sources_file must be 'sources.json'")
     if not isinstance(physical["fab_source"], str) or physical["fab_source"] not in entries:
         _fail("physical.fab_source: unresolved source pointer")
+
+    pairs = physical.get("differential_pairs", [])
+    if not isinstance(pairs, list):
+        _fail("physical.differential_pairs: expected an array")
+    seen_nets = set()
+    for pair in pairs:
+        _require_keys(pair, {"p", "n"}, set(), "physical.differential_pairs[]")
+        p_net, n_net = pair["p"], pair["n"]
+        if not _nonempty_str(p_net) or not _nonempty_str(n_net) or p_net == n_net:
+            _fail("physical.differential_pairs: expected two distinct net names")
+        if {p_net, n_net} & seen_nets:
+            _fail("physical.differential_pairs: a net may only belong to one pair")
+        seen_nets.update((p_net, n_net))
 
     included = physical["included_effects"]
     excluded = physical["excluded_effects"]
@@ -491,12 +504,14 @@ def run_verifier(rule_id: str, verifier: Callable[[], dict[str, Any]], *, source
         if not isinstance(result, dict) or result.get("status") not in REPORT_STATES:
             raise VerifierError("verifier returned no valid four-state result")
         result = dict(result)
-        result.setdefault("id", rule_id)
+        result["id"] = rule_id
         if source_grade is not None:
-            result.setdefault("source_grade", source_grade)
-            result.setdefault("gate_eligible", source_grade in {"MANUAL", "PROCESS"})
-        if result.get("source_grade") == "INFERRED":
-            result["gate_eligible"] = False
+            result["source_grade"] = source_grade
+        result["gate_eligible"] = (
+            result.get("gate_eligible", True) is True
+            and result.get("source_grade") in {"MANUAL", "PROCESS"}
+            and result["status"] in {"PASS", "FAIL"}
+        )
         return result
     except Exception as exc:  # noqa: BLE001 - verifier crash must stay evaluator fault
         return make_rule_result(
@@ -546,8 +561,10 @@ def build_report(*, task: str, scenario: str, spec_sha256: str, integrity: str,
     if hard_gates not in {"PASS", "FAIL", "BLOCKED", "EVALUATOR_ERROR"}:
         raise ValueError("invalid hard_gates status")
     by_id = {r["id"]: r for r in rules}
+    if len(by_id) != len(rules):
+        raise ValueError("duplicate reported rule IDs")
     if required_ids is not None:
-        if set(required_ids) != set(by_id):
+        if len(set(required_ids)) != len(required_ids) or set(required_ids) != set(by_id):
             raise ValueError("required rules and reported rules must match exactly")
     required = list(required_ids) if required_ids is not None else sorted(by_id)
     ordered = [by_id[rid] for rid in required]
@@ -561,8 +578,7 @@ def build_report(*, task: str, scenario: str, spec_sha256: str, integrity: str,
         s2_status = "EVALUATOR_ERROR"
     evaluated = counts["PASS"] + counts["FAIL"]
     for r in ordered:
-        if r.get("source_grade") == "INFERRED":
-            # Inferred rules remain observation-only in every report state; never gate proof.
+        if use == "SHADOW" or r.get("source_grade") == "INFERRED":
             r["gate_eligible"] = False
     return {
         "schema": "nutpcb.report/1",

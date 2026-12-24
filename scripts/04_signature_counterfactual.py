@@ -425,7 +425,9 @@ def main(*, output_json: Path | None = None, work_dir: Path | None = None) -> No
         efdp = a["meta_audit_efdp"]
         efdp_str = f"{efdp['efdp_failures_n']}/{efdp['drc_passed_n']} ({efdp['efdp_rate_interval'][0]*100:.0f}%)" if efdp["efdp_rate_interval"] else "N/A"
         jp = a["joint_pass_rate_interval"]
-        return f"| **{name}** | {a['kicad_raw_drc_pass_count']}/{a['n_tasks']} | {a['drc_pass_count']}/{a['n_tasks']} ({a['drc_pass_rate']*100:.0f}%) | **{a['joint_pass_definite']}/{a['n_tasks']} ({jp[0]*100:.0f}%)** | {efdp_str} |"
+        raw_n = a["kicad_raw_drc_decided_n"]
+        raw = f"{a['kicad_raw_drc_pass_count']}/{raw_n}" if raw_n else "N/A"
+        return f"| **{name}** | {raw} | {a['drc_pass_count']}/{a['n_tasks']} ({a['drc_pass_rate']*100:.0f}%) | **{a['joint_pass_definite']}/{a['n_tasks']} ({jp[0]*100:.0f}%)** | {efdp_str} |"
 
     md = f"""# Deliverable 4: Signature Track Prototype Report — Counterfactual Physics Variants (v0.2.1)
 

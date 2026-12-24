@@ -412,8 +412,8 @@ def check_site(catalog_path=CATALOG, root=ROOT):
     hero_id = hero_id.group(1) if hero_id else None
     if hero_id not in ids:
         errors.append(f'hero board id {hero_id!r} not in catalog')
-    if 'assets/img/hero-board.svg' not in bg:
-        errors.append('bg-pcb.js does not reference the static hero render')
+    if 'assets/img/hero-board-${theme}.svg' not in bg:
+        errors.append('bg-pcb.js does not reference the theme-specific hero renders')
     if 'data-hero-board' not in bg:
         errors.append('bg-pcb.js does not mark the hero board')
     pages = {p.name: p.read_text(encoding='utf-8') for p in sorted(docs.glob('*.html'))}
@@ -428,32 +428,33 @@ def check_site(catalog_path=CATALOG, root=ROOT):
         elif 'cursor-fx.js' in raw or 'id="fx"' in raw:
             errors.append(f'{name}: cursor-fx must stay limited to index/challenges')
 
-    hero = docs / 'assets/img/hero-board.svg'
     task_id = None
     hole_count = 0
-    if not hero.is_file():
-        errors.append('missing assets/img/hero-board.svg')
-    else:
-        svg = hero.read_text(encoding='utf-8')
-        tm = re.search(r'<svg\b[^>]*\bdata-task="([^"]*)"', svg)
-        task_id = tm.group(1) if tm else None
-        if task_id != hero_id:
-            errors.append(f'hero render task {task_id!r} != hero board id {hero_id!r}')
-        if not re.search(r'<svg\b[^>]*\bviewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"', svg):
-            errors.append('hero render missing numeric viewBox')
-        for cls in ('layer-bc', 'layer-fc', 'layer-edge', 'layer-hole', 'tick', 'frame'):
-            if f'class="{cls}"' not in svg:
-                errors.append(f'hero render missing {cls}')
-        hole_count = len(re.findall(r'class="hole"', svg))
-        if hole_count == 0:
-            errors.append('hero render has no drill holes')
-            hole_count = 0
-        if '<script' in svg or re.search(r'(?:xlink:)?href="(?:https?:)?//', svg) or re.search(r'\son[a-z]+="', svg):
-            errors.append('hero render must stay passive (no scripts, handlers or remote refs)')
-        if not re.search(r'class="fc"', svg) or not re.search(r'class="bc"', svg):
-            errors.append('hero render has no copper geometry')
-        if re.search(r'<text[^>]*>[^<]*走线示意', svg):
-            errors.append('hero render must not call itself an illustration')
+    for theme in ('light', 'dark'):
+        hero = docs / f'assets/img/hero-board-{theme}.svg'
+        if not hero.is_file():
+            errors.append(f'missing {hero.name}')
+        else:
+            svg = hero.read_text(encoding='utf-8')
+            tm = re.search(r'<svg\b[^>]*\bdata-task="([^"]*)"', svg)
+            task_id = tm.group(1) if tm else None
+            if task_id != hero_id:
+                errors.append(f'hero render task {task_id!r} != hero board id {hero_id!r}')
+            if not re.search(r'<svg\b[^>]*\bviewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"', svg):
+                errors.append('hero render missing numeric viewBox')
+            for cls in ('layer-bc', 'layer-fc', 'layer-edge', 'layer-hole', 'tick', 'frame'):
+                if f'class="{cls}"' not in svg:
+                    errors.append(f'hero render missing {cls}')
+            hole_count = len(re.findall(r'class="hole"', svg))
+            if hole_count == 0:
+                errors.append('hero render has no drill holes')
+                hole_count = 0
+            if '<script' in svg or re.search(r'(?:xlink:)?href="(?:https?:)?//', svg) or re.search(r'\son[a-z]+="', svg):
+                errors.append('hero render must stay passive (no scripts, handlers or remote refs)')
+            if not re.search(r'class="fc"', svg) or not re.search(r'class="bc"', svg):
+                errors.append('hero render has no copper geometry')
+            if re.search(r'<text[^>]*>[^<]*走线示意', svg):
+                errors.append('hero render must not call itself an illustration')
     if '走线示意' in bg:
         errors.append('bg-pcb.js still says 走线示意')
     return {'tasks': len(tasks), 'tiers': counts, 'hero_task': task_id, 'hero_holes': hole_count, 'errors': errors}

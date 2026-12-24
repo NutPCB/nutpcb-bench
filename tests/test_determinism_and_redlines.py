@@ -60,7 +60,6 @@ def main() -> None:
     # 3. P0-2 LIVE TEST: Adversarial net deletion caught by BOTH L1 parity & L3 fail-closed
     val_dir = ROOT / "data" / "judge_validation"
     kg1_manifest = extract_reference_manifest(val_dir / "kg1_4l_mixed_clean.kicad_pcb")
-    mut12_spec = json.loads((ROOT / "results" / "03_judge_validation.json").read_text(encoding="utf-8"))
     del_spec = {
         "stackup": {"copper_oz": 1.0, "er": 4.4, "dielectric_h_mm": 0.20, "ref_plane_layer": "In1.Cu", "ref_plane_net": "GND"},
         "crosstalk_pairs": [{"aggressor": "CLK_100M", "victim": "SIG_ADC", "edge_rate_ns": 0.5, "min_spacing_mm": 0.60, "max_next_pct": 5.0}],
@@ -68,22 +67,24 @@ def main() -> None:
     v_del = evaluate_board(val_dir / "mut12_adv_net_deletion.kicad_pcb", "test::net_del", electrical_spec=del_spec, reference_manifest=kg1_manifest)
     del_rules = {f["rule_id"] for f in v_del["findings"] if f["status"] == "FAIL"}
     assert "L1_REF_NETLIST_TAMPERED" in del_rules, f"L1 failed to catch net deletion: {del_rules}"
-    assert "E5_CROSSTALK_NET_MISSING" in del_rules, f"L3 failed to fail-closed on missing net: {del_rules}"
-    assert v_del["joint_passed"] is False
-    print("[PASS] P0-2 Live: Adversarial net deletion blocked by BOTH L1_REF_NETLIST_TAMPERED & E5_CROSSTALK_NET_MISSING")
+    assert v_del["joint_passed"] is None and v_del["hard_gates_status"] == "BLOCKED"
+    assert v_del["layers"]["L3_electrical_proxy"] == "BLOCKED"
+    assert v_del["kicad_raw_drc_passed"] is None
+    v_isolated = evaluate_board(val_dir / "mut12_adv_net_deletion.kicad_pcb",
+                               "test::missing_net_l3", electrical_spec=del_spec)
+    assert any(f["rule_id"] == "E5_CROSSTALK_NET_MISSING" for f in v_isolated["findings"])
+    print("[PASS] Net deletion blocks Integrity and is detected by L3 when run independently")
 
-    # 4. P0-3 LIVE TEST: 115-segment subdivision produces IDENTICAL uncovered split length
+    # Legacy split fixtures have no filled copper. Neither segment count proves a return path.
     split_spec = {
         "stackup": {"copper_oz": 1.0, "er": 4.4, "dielectric_h_mm": 0.20, "ref_plane_layer": "In1.Cu", "ref_plane_net": "GND"},
         "high_speed_nets": [{"net": "CLK_100M", "edge_rate_ns": 1.0, "target_z0_ohm": 50.0, "require_solid_ref_plane": True}],
     }
-    v_1seg = evaluate_board(val_dir / "mut07_return_plane_split.kicad_pcb", "test::1seg", electrical_spec=split_spec)
-    v_115seg = evaluate_board(val_dir / "mut13_adv_subdivided_split.kicad_pcb", "test::115seg", electrical_spec=split_spec)
-    u1 = v_1seg["l3_metrics"]["details"]["return_path"][0]["uncovered_mm"]
-    u115 = v_115seg["l3_metrics"]["details"]["return_path"][0]["uncovered_mm"]
-    assert abs(u1 - u115) < 1e-3 and u1 >= 2.5, f"Subdivision invariance broken: 1seg={u1}mm vs 115seg={u115}mm"
-    assert v_115seg["efdp_case"] is True
-    print(f"[PASS] P0-3 Live: Segment subdivision invariant (1-seg={u1} mm == 115-seg={u115} mm, E2 FAIL)")
+    for name in ("mut07_return_plane_split", "mut13_adv_subdivided_split"):
+        verdict = evaluate_board(val_dir / f"{name}.kicad_pcb", "test::unfilled_split", electrical_spec=split_spec)
+        path = verdict["l3_metrics"]["details"]["return_path"][0]
+        assert path["status"] == "INDETERMINATE" and path["uncovered_mm"] is None
+    print("[PASS] Unfilled return-plane fixtures remain INDETERMINATE at both segment counts")
 
     # 5. P0-4 & P0-R1 LIVE TEST: Stale outputs are NEVER reused in KiCad DRC, kct router, or Freerouting
     with tempfile.TemporaryDirectory(dir=ROOT, prefix=".tmp_drc_test_") as td:
@@ -146,7 +147,7 @@ def main() -> None:
 
     # 7. P1-R2 LIVE TEST: D2 unannotated mode STILL blocks net deletion via reference_manifest
     v_d2_del = evaluate_board(val_dir / "mut12_adv_net_deletion.kicad_pcb", "test::d2_net_del", electrical_spec=None, reference_manifest=kg1_manifest)
-    assert v_d2_del["drc_passed"] is False and v_d2_del["joint_passed"] is False
+    assert v_d2_del["drc_passed"] is False and v_d2_del["joint_passed"] is None
     assert "L1_REF_NETLIST_TAMPERED" in [f["rule_id"] for f in v_d2_del["findings"] if f["status"] == "FAIL"]
     print("[PASS] P1-R2 Live: Unannotated D2 path blocks net deletion at L1_REF_NETLIST_TAMPERED (cannot inflate upper bound)")
 
@@ -189,7 +190,7 @@ def main() -> None:
     data_js = (ROOT / "docs" / "assets" / "js" / "data.js").read_text(encoding="utf-8")
     cfg_js = (ROOT / "docs" / "config.js").read_text(encoding="utf-8")
     data_txt = (ROOT / "docs" / "data.json").read_text(encoding="utf-8")
-    assert '"badge":"UNSEALED PREVIEW"' in zh_i18n and '"badge":"UNSEALED PREVIEW"' in en_i18n
+    assert '"badge": "公开预览"' in zh_i18n and '"badge": "UNSEALED PREVIEW"' in en_i18n
     assert "00.0%" not in count_js and "0.0 s" not in count_js, "Placeholder digits still rendered in count-up.js!"
     assert "DATA_URL: './data.json'" in cfg_js and "cfg.DATA_URL" in data_js, "data.js must read single-source ./data.json!"
     assert not (ROOT / "docs" / "data" / "fallback.js").exists(), "Legacy duplicate data/fallback.js must not coexist with data.json!"
@@ -229,10 +230,11 @@ def main() -> None:
         expanded_pcb.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
         v_exp = evaluate_board(expanded_pcb, "test::adv_outline_expand", reference_manifest=kg1_manifest)
         exp_fails = {f["rule_id"] for f in v_exp["findings"] if f["status"] == "FAIL"}
-        assert v_exp["gates"]["kicad_raw_drc_passed"] is True, f"Expected raw KiCad DRC PASS on expanded outline: {v_exp['drc_summary']}"
+        assert v_exp["drc_summary"]["error_count"] == 0
+        assert v_exp["gates"]["kicad_raw_drc_passed"] is None
         assert v_exp["gates"]["l1_integrity_passed"] is False
         assert "L1_OUTLINE_TAMPERED" in exp_fails, f"L1 failed to catch expanded Edge.Cuts outline: {exp_fails}"
-        assert v_exp["joint_passed"] is False
+        assert v_exp["joint_passed"] is None
         print("[PASS] L1 Live Anti-Cheat: Expanded Edge.Cuts outline (dodge congestion) passes raw DRC but blocked by L1_OUTLINE_TAMPERED")
 
         # 12. LIVE L1 ANTI-CHEAT: Keepout, Mounting Hole, and Courtyard locking on a real KiCad 9 board
@@ -407,9 +409,10 @@ def main() -> None:
         ]
         cf0_exp.write_text("\n".join(cf0_lines) + "\n", encoding="utf-8")
         v_cf0_exp = evaluate_board(cf0_exp, "test::cf0_committed_manifest_expand", electrical_spec=spec_50ns, reference_manifest=cf0_ref_committed)
-        assert v_cf0_exp["gates"]["kicad_raw_drc_passed"] is True
+        assert v_cf0_exp["drc_summary"]["error_count"] == 0
+        assert v_cf0_exp["gates"]["kicad_raw_drc_passed"] is None
         assert "L1_OUTLINE_TAMPERED" in {f["rule_id"] for f in v_cf0_exp["findings"] if f["status"] == "FAIL"}
-        assert v_cf0_exp["joint_passed"] is False
+        assert v_cf0_exp["joint_passed"] is None
         legacy_m = {k: cf0_ref_committed[k] for k in ("copper_layers", "footprint_pad_nets", "routable_nets")}
         v_legacy = evaluate_board(cf0_exp, "test::legacy_manifest_fail_closed", electrical_spec=spec_50ns, reference_manifest=legacy_m)
         assert "L1_REF_MANIFEST_INCOMPLETE" in {f["rule_id"] for f in v_legacy["findings"] if f["status"] == "FAIL"}

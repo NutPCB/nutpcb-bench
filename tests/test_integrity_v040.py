@@ -199,6 +199,36 @@ class IntegrityGateTests(unittest.TestCase):
         geom_rules = {f["rule_id"] for f in v["findings"] if f["status"] == "FAIL"}
         self.assertIn("INTEGRITY_DESIGN_PRESERVATION", geom_rules)
 
+    def test_same_number_pads_match_one_to_one(self):
+        from copy import deepcopy
+        from openpcb.judge import _check_v04_extended_preservation
+        from openpcb.kicad_runner import inspect_board_pcbnew
+
+        path = self.ref
+        geom = inspect_board_pcbnew(path)
+        first = next(p for p in geom["pads"] if p["ref"] == "J1" and p["pad"] == "1")
+        second = {**first, "x_mm": first["x_mm"] + 0.2}
+        geom["pads"].append(second)
+        manifest = extract_reference_manifest_v04(geom)
+        self.assertFalse(_check_v04_extended_preservation(geom, manifest, path))
+        geom["pads"].reverse()
+        self.assertFalse(_check_v04_extended_preservation(geom, manifest, path))
+        missing = deepcopy(geom)
+        missing["pads"].remove(first)
+        self.assertTrue(_check_v04_extended_preservation(missing, manifest, path))
+        first["orientation_deg"] += 90
+        self.assertTrue(_check_v04_extended_preservation(geom, manifest, path))
+
+    def test_blocked_excluded_from_raw_drc_denominator(self):
+        from openpcb.judge import aggregate_meta_metrics
+        yes = {"drc_passed": True, "joint_passed": True, "electrical_passed": True,
+               "efdp_case": False, "kicad_raw_drc_passed": True}
+        blocked = {"hard_gates_status": "BLOCKED", "drc_passed": False,
+                   "joint_passed": None, "kicad_raw_drc_passed": None}
+        self.assertEqual(aggregate_meta_metrics([yes, blocked])["kicad_raw_drc_decided_n"], 1)
+        self.assertEqual(aggregate_meta_metrics([yes, blocked])["kicad_raw_drc_pass_rate"], 1.0)
+        self.assertIsNone(aggregate_meta_metrics([blocked])["kicad_raw_drc_pass_rate"])
+
     def test_pad_net_mapping_tamper_blocks(self) -> None:
         sub = build_board(self.td / "pad_net_tamper.kicad_pcb", j1_pad1_net=(2, "GND"))
         v = self._eval(sub)
@@ -330,7 +360,7 @@ class IntegrityGateTests(unittest.TestCase):
     def test_default_manifest_is_historical_v022_compatible(self) -> None:
         self.assertEqual(JUDGE_VERSION, "electrical-judge-v0.3.3")
         self.assertEqual(LEGACY_JUDGE_VERSION, JUDGE_VERSION)
-        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.0")
+        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.1")
         self.assertEqual(SCHEMA_VERSION_V04, "openpcb-schema-v0.4")
         default = extract_reference_manifest(self.ref)
         self.assertEqual(default["manifest_version"], "ref-manifest-v0.2.2")
@@ -341,7 +371,7 @@ class IntegrityGateTests(unittest.TestCase):
             (cf_pcb.parent / "CF0_Baseline_Nominal_ref_manifest.json").read_text(encoding="utf-8")
         )
         self.assertEqual(extract_reference_manifest(cf_pcb), cf_manifest)
-        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.0")
+        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.1")
 
 
 if __name__ == "__main__":

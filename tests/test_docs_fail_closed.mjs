@@ -842,6 +842,13 @@ test('S1 board: D2 baseline comparison, hard-gate DRC, open agents split in LLM 
     const heroHtml = homeUi.heroBelow();
     assert.ok(!heroHtml.includes('2/3'), 'Homepage hero cards must not showcase EFDP 2/3');
     const rows = vm.runInContext('s1BuildRows()', ui);
+    const pilot = rows.find(r => r.cohort === 'D4b');
+    assert.equal(pilot.drc.pass, 1);
+    assert.equal(pilot.drc.n, 5);
+    assert.equal(pilot.pilotRouted, 3);
+    const pilotScore = vm.runInContext("s1Cells(s1BuildRows().find(r=>r.cohort==='D4b')).drc", ui);
+    assert.match(pilotScore, /1\/5/);
+    assert.match(pilotScore, /3\/5/);
     const fr = rows.find(r => r.id === 'freerouting' && r.cohort === 'D2');
     assert.equal(fr.drc.pass, 2); assert.equal(fr.drc.n, 9);
     assert.equal(fr.status, 'compare'); assert.equal(fr.rank, undefined);

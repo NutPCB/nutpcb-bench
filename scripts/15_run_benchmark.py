@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from openpcb.judge import extract_reference_manifest_v04, manifest_canonical_sha256
+from openpcb.judge import drc_continuous_metrics, extract_reference_manifest_v04, manifest_canonical_sha256
 from openpcb.versions import FREEROUTING_VERSION, JUDGE_V04_VERSION, KICAD_IMAGE, KICAD_VERSION_PIN
 
 spec = importlib.util.spec_from_file_location("routing_tasks", ROOT / "scripts/09_routing_tasks.py")
@@ -117,6 +117,39 @@ def stable_verdict(verdict):
     return copy
 
 
+def validate_run_evidence(result, catalog):
+    """Validate relationships that JSON Schema cannot express."""
+    rows = result["tasks"]
+    ids = {r["task_id"] for r in rows}
+    if len(rows) != result["task_count"] or len(ids) != len(rows) or not ids <= catalog.keys():
+        raise ValueError("Run task count or identity mismatch")
+    env = result["environment"]
+    if (env["judge_version"] != JUDGE_V04_VERSION or env["kicad_version"] != KICAD_VERSION_PIN
+            or env["kicad_base_image"] != KICAD_IMAGE
+            or env["freerouting_reference_version"] != FREEROUTING_VERSION):
+        raise ValueError("Run environment differs from pinned benchmark")
+    for row in rows:
+        task = catalog[row["task_id"]]
+        if row["input_sha256"] != task["stripped_sha256"]:
+            raise ValueError(f"Input hash mismatch for {row['task_id']}")
+        v = row["verdict"]
+        if row["judge_status"] != "COMPLETED":
+            continue
+        d = v["drc_summary"]
+        m = v["continuous_metrics"]["drc"]
+        if (v["task_id"] != row["task_id"] or v["judge_version"] != env["judge_version"]
+                or v["kicad_version"] != env["kicad_version"] or d["kicad_version"] != env["kicad_version"]):
+            raise ValueError(f"Judge identity mismatch for {row['task_id']}")
+        if (m["reference_pad_count"] != task["pads"]
+                or m != drc_continuous_metrics(d, task["pads"])):
+            raise ValueError(f"Inconsistent DRC evidence for {row['task_id']}")
+        expected_pass = v["hard_gates_status"] == "PASS"
+        if (v["drc_passed"] is not expected_pass
+                or (v["integrity"] == "BLOCKED") != (v["hard_gates_status"] == "BLOCKED")
+                or (v["hard_gates_status"] == "BLOCKED" and v["kicad_raw_drc_passed"] is not None)):
+            raise ValueError(f"Inconsistent gate status for {row['task_id']}")
+
+
 def score(image, trusted, timeout):
     rc, raw, elapsed = container(image, [], mount(trusted, "/judge-input"), timeout)
     if rc != 0:
@@ -171,6 +204,8 @@ def run_task(entry, cache, solver_image, judge_image, command, timeout, verify_t
 
 
 def matrix(result):
+    if any(task.get("recompute_match") is False for task in result["tasks"]):
+        raise ValueError("Cannot export a matrix after inconsistent judge recomputation")
     rows = []
     for task in result["tasks"]:
         verdict = task["verdict"] or {}
@@ -245,15 +280,17 @@ def main():
         rows.append(row)
         print(f"{task}: {row['solver_status']} / {row['judge_status']}", flush=True)
     validator.validate(result)
+    validate_run_evidence(result, entries)
+    failed = any(row["judge_status"] != "COMPLETED" or
+                 (args.verify_twice and row["recompute_match"] is not True) for row in rows)
     with args.output.open("x") as stream:
         json.dump(result, stream, allow_nan=False, ensure_ascii=False, indent=2)
         stream.write("\n")
-    if args.matrix_output:
+    if args.matrix_output and not failed:
         with args.matrix_output.open("x") as stream:
             json.dump(matrix(result), stream, allow_nan=False, ensure_ascii=False, indent=2)
             stream.write("\n")
-    if any(row["judge_status"] != "COMPLETED" or
-           (args.verify_twice and row["recompute_match"] is not True) for row in rows):
+    if failed:
         sys.exit(1)
 
 

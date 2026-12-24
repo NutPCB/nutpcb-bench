@@ -121,6 +121,14 @@ class ContractSchemaTests(unittest.TestCase):
         self.assertEqual(compiled["inferred_rules"], ["A1"])
         self.assertEqual({x["grade"] for x in compiled["threshold_index"]}, {"MANUAL", "INFERRED"})
 
+    def test_differential_pair_declarations_require_distinct_nets(self):
+        bundle = valid_bundle()
+        bundle["physical"]["differential_pairs"] = [{"p": "/USB_P", "n": "/USB_N"}]
+        compile_contract(bundle)
+        bundle["physical"]["differential_pairs"].append({"p": "/USB_N", "n": "/USB_P"})
+        with self.assertRaisesRegex(ContractError, "one pair"):
+            compile_contract(bundle)
+
     def test_power_branch_uses_max_drop_mv_limit(self) -> None:
         b = valid_bundle()
         b["physical"]["required_rules"] = ["P1"]

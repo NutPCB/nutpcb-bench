@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 from .judge import evaluate_board, manifest_canonical_sha256
-from .versions import KICAD_VERSION_PIN
+from .versions import JUDGE_V04_VERSION, KICAD_VERSION_PIN
 
 
 def main() -> None:
@@ -36,8 +36,10 @@ def main() -> None:
         reference_pad_count=task["reference_pad_count"],
     )
     observed = (verdict.get("drc_summary") or {}).get("kicad_version")
-    if observed is not None and observed != version:
+    if observed != version or verdict.get("kicad_version") != version:
         raise RuntimeError(f"unexpected DRC engine version: {observed}")
+    if verdict.get("judge_version") != JUDGE_V04_VERSION:
+        raise RuntimeError("unexpected judge version")
     print(json.dumps(verdict, allow_nan=False, sort_keys=True))
 
 

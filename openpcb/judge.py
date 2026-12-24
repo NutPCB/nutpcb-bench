@@ -550,11 +550,13 @@ def _drill_hole_polygon(hole: dict[str, Any]) -> Any:
     return Point(x, y).buffer(max(dx, dy) / 2.0)
 
 
-def _zone_geometry(z: dict[str, Any]) -> Any | None:
+def _zone_geometry(z: dict[str, Any], *, filled_layer: str | None = None) -> Any | None:
     """Prefer actual KiCad filled copper polygons (with holes!) over raw zone outline."""
     polys = []
     if z.get("filled_polygons_mm"):
         for fp in z["filled_polygons_mm"]:
+            if filled_layer is not None and fp.get("layer") != filled_layer:
+                continue
             ext = fp.get("exterior", [])
             if len(ext) >= 3:
                 holes = [h for h in fp.get("holes", []) if len(h) >= 3]
@@ -563,7 +565,7 @@ def _zone_geometry(z: dict[str, Any]) -> Any | None:
                     poly = poly.buffer(0)
                 if not poly.is_empty and poly.area > 0:
                     polys.append(poly)
-    if not polys and len(z.get("outline_mm", [])) >= 3:
+    if filled_layer is None and not polys and len(z.get("outline_mm", [])) >= 3:
         poly = Polygon(z["outline_mm"])
         if not poly.is_valid:
             poly = poly.buffer(0)
@@ -853,20 +855,39 @@ def _check_v04_extended_preservation(
             d_rot = abs((float(exp.get("orientation_deg", 0.0)) - float(act.get("orientation_deg", 0.0)) + 180.0) % 360.0 - 180.0)
             if d_rot > 0.25:
                 _bad(ref, f"Footprint '{ref}' rotation changed by {d_rot:.2f} deg.")
-            exp_pads = {p["pad"]: p for p in exp.get("pads", [])}
-            act_pads = {p["pad"]: p for p in act.get("pads", [])}
-            if set(exp_pads) != set(act_pads):
-                _bad(ref, f"Footprint '{ref}' pad set changed ({sorted(exp_pads)} -> {sorted(act_pads)}).")
-            for pn in sorted(set(exp_pads) & set(act_pads)):
-                ep, ap = exp_pads[pn], act_pads[pn]
+            # KiCad permits multiple physical pads with the same logical number.
+            expected_pads = exp.get("pads", [])
+            actual_pads = act.get("pads", [])
+            if Counter(p["pad"] for p in expected_pads) != Counter(p["pad"] for p in actual_pads):
+                _bad(ref, f"Footprint '{ref}' pad numbers or multiplicities changed.")
+                continue
+
+            def matches(ep: dict[str, Any], ap: dict[str, Any]) -> bool:
                 for key, tol in (("x_mm", 0.05), ("y_mm", 0.05), ("w_mm", 0.02), ("h_mm", 0.02),
                                  ("drill_mm", 0.02), ("drill_x_mm", 0.02), ("drill_y_mm", 0.02)):
-                    if abs(float(ep.get(key, 0.0)) - float(ap.get(key, 0.0))) > tol:
-                        _bad(f"{ref}.{pn}", f"Pad geometry '{ref}.{pn}.{key}' altered ({ep.get(key)} -> {ap.get(key)}).")
-                if ep.get("shape") != ap.get("shape") or ep.get("is_th") != ap.get("is_th") or ep.get("is_npth") != ap.get("is_npth"):
-                    _bad(f"{ref}.{pn}", f"Pad type/shape '{ref}.{pn}' altered.")
-                if ep.get("layer_set") != ap.get("layer_set"):
-                    _bad(f"{ref}.{pn}", f"Pad layer set '{ref}.{pn}' altered ({ep.get('layer_set')} -> {ap.get('layer_set')}).")
+                    if not _is_finite_number(ep.get(key)) or abs(float(ep[key]) - float(ap[key])) > tol:
+                        return False
+                if not _is_finite_number(ep.get("orientation_deg")):
+                    return False
+                rotation = abs((float(ep["orientation_deg"]) - float(ap["orientation_deg"]) + 180) % 360 - 180)
+                return rotation <= 0.25 and all(ep.get(key) == ap[key] for key in
+                    ("pad", "shape", "is_th", "is_npth", "layer_set"))
+
+            actual_by_number = {}
+            for j, pad in enumerate(actual_pads):
+                actual_by_number.setdefault(pad["pad"], []).append(j)
+            graph = nx.Graph()
+            left = [("expected", i) for i in range(len(expected_pads))]
+            graph.add_nodes_from(left)
+            for i, ep in enumerate(expected_pads):
+                for j in actual_by_number[ep["pad"]]:
+                    if matches(ep, actual_pads[j]):
+                        graph.add_edge(left[i], ("actual", j))
+            assigned = nx.bipartite.maximum_matching(graph, top_nodes=left) if left else {}
+            for node, ep in zip(left, expected_pads):
+                if node not in assigned:
+                    _bad(f"{ref}.{ep['pad']}", "Fixed pad geometry or orientation changed.",
+                         [ep["x_mm"], ep["y_mm"]])
 
     ref_stack = ref_manifest.get("stackup")
     if isinstance(ref_stack, dict):
@@ -1796,16 +1817,15 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
             pads_by_net.setdefault(p["net_name"], []).append(p)
 
     # Effective reference-plane geometry, resolved separately for every (layer, net).
-    keepout_polys: list[Any] = []
+    copper_keepouts: dict[str, list[Any]] = {}
     for z in geom["zones"]:
-        zg = _zone_geometry(z)
-        if zg is None:
-            continue
-        if z["is_keepout"] and z["layers"]:
-            keepout_polys.append(zg)
-    for split_box in stackup.get("plane_split_slots_mm", []):
-        x1, y1, x2, y2 = split_box
-        keepout_polys.append(box(x1, y1, x2, y2))
+        if z.get("is_keepout") and z.get("keepout_copper"):
+            shape = _zone_geometry(z)
+            if shape is not None:
+                for layer in z["layers"]:
+                    copper_keepouts.setdefault(layer, []).append(shape)
+    # Explicit scenario-wide plane slots are separate from KiCad layer-specific keepouts.
+    split_slots = [box(*bounds) for bounds in stackup.get("plane_split_slots_mm", [])]
     plane_cache: dict[tuple[str, str], Any | None] = {}
 
     def _ref_plane(layer: str, net: str) -> Any | None:
@@ -1815,11 +1835,12 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
         polys = [
             zg for z in geom["zones"]
             if (not z["is_keepout"]) and z["net_name"] == net and layer in z["layers"]
-            for zg in [_zone_geometry(z)] if zg is not None
+            for zg in [_zone_geometry(z, filled_layer=layer)] if zg is not None
         ]
         g = unary_union(polys) if polys else None
-        if g is not None and keepout_polys:
-            g = g.difference(unary_union(keepout_polys))
+        exclusions = copper_keepouts.get(layer, []) + split_slots
+        if g is not None and exclusions:
+            g = g.difference(unary_union(exclusions))
         plane_cache[key] = g
         return g
 
@@ -1831,12 +1852,13 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
     # --- E1: IPC-2221 Ampacity Proxy & KCL Nodal IR Drop ---
     for pspec in spec.get("power_nets", []):
         net = pspec["net"]
-        i_amps = float(pspec.get("current_a", 0.0))
+        raw_current = pspec.get("current_a")
+        i_amps = float(raw_current) if _is_finite_number(raw_current) else None
         max_dt = float(pspec["max_delta_t_c"]) if _is_finite_number(pspec.get("max_delta_t_c")) and float(pspec["max_delta_t_c"]) > 0 else None
         max_ir_v = float(pspec["max_ir_drop_v"]) if _is_finite_number(pspec.get("max_ir_drop_v")) and float(pspec["max_ir_drop_v"]) > 0 else None
         trs = tracks_by_net.get(net, [])
         npads = pads_by_net.get(net, [])
-        if not _is_finite_number(pspec.get("current_a")) or i_amps <= 0:
+        if i_amps is None or i_amps <= 0:
             decidable += 1
             indeterminate += 1
             findings.append(AttributionFinding("L3", "E1_CURRENT_INVALID", "INDETERMINATE", net, str(pspec.get("current_a")), ">0", "A", f"Power net '{net}' has invalid required current; cannot evaluate."))
@@ -1980,7 +2002,7 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
                     continue
                 plane_layer, plane_net = ref
                 ref_geom = _ref_plane(plane_layer, plane_net)
-                if ref_geom is None or ref_geom.is_empty:
+                if ref_geom is None:
                     missing_plane_layers.append(ly)
                     per_layer.append({"signal_layer": ly, "ref_layer": plane_layer, "ref_net": plane_net,
                                       "status": "INDETERMINATE", "reason": "MISSING_REFERENCE_COPPER",
@@ -2162,30 +2184,31 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
 
     # --- E5b: Edge-Rate-Dependent Crosstalk NEXT Proxy (Fail-Closed & Subdivision-Invariant) ---
     for xt in spec.get("crosstalk_pairs", []):
-        agg = xt["aggressor"]
-        vic = xt["victim"]
-        edge_ns = float(xt.get("edge_rate_ns", 1.0))
-        max_next_pct = float(xt.get("max_next_pct", 5.0))
-        raw_min_spacing = xt.get("min_spacing_mm")
-        min_spacing_mm = float(raw_min_spacing) if _is_finite_number(raw_min_spacing) else (3.0 * h_mm if h_mm is not None else None)
+        xt = xt if isinstance(xt, dict) else {}
+        agg, vic = xt.get("aggressor"), xt.get("victim")
+        required = {key: xt.get(key) for key in ("edge_rate_ns", "max_next_pct", "min_spacing_mm")}
+        invalid = [key for key, val in required.items() if not _is_finite_number(val) or val <= 0]
+        invalid += [key for key in ("aggressor", "victim")
+                    if not isinstance(xt.get(key), str) or not xt[key].strip()]
+        if h_mm is None:
+            invalid.append("stackup.dielectric_h_mm")
         decidable += 1
+        if invalid:
+            indeterminate += 1
+            metrics["crosstalk"].append({"pair": f"{agg}<->{vic}", "status": "INDETERMINATE",
+                                         "reason": "MISSING_OR_INVALID_CROSSTALK_PARAMETERS",
+                                         "parameters": invalid})
+            findings.append(AttributionFinding("L3", "E5_CROSSTALK_NEXT_PROXY", "INDETERMINATE",
+                f"{agg}<->{vic}", ", ".join(invalid), None, None,
+                "Crosstalk proxy requires explicit, positive values for every model parameter."))
+            continue
+        edge_ns, max_next_pct, min_spacing_mm = map(float, required.values())
 
         trs_a = tracks_by_net.get(agg, [])
         trs_b = tracks_by_net.get(vic, [])
-        # P0-2 FIX: Fail CLOSED if aggressor or victim net is missing or unrouted!
         if not pads_by_net.get(agg) or not pads_by_net.get(vic) or not trs_a or not trs_b:
             failed += 1
             findings.append(AttributionFinding("L3", "E5_CROSSTALK_NET_MISSING", "FAIL", f"{agg}<->{vic}", "missing_net", f"<={max_next_pct}%", "%", f"Declared crosstalk net pair ({agg}, {vic}) missing or unrouted (fail-closed)."))
-            continue
-        if h_mm is None:
-            indeterminate += 1
-            metrics["crosstalk"].append({"pair": f"{agg}<->{vic}", "status": "INDETERMINATE", "reason": "MISSING_STACKUP_DIELECTRIC_H_MM"})
-            findings.append(AttributionFinding("L3", "E5_CROSSTALK_NEXT_PROXY", "INDETERMINATE", f"{agg}<->{vic}", "missing_dielectric_h_mm", max_next_pct, "%", "Crosstalk proxy cannot be evaluated: stackup.dielectric_h_mm is missing or invalid (no silent 0.20 mm default)."))
-            continue
-        if min_spacing_mm is None:
-            indeterminate += 1
-            metrics["crosstalk"].append({"pair": f"{agg}<->{vic}", "status": "INDETERMINATE", "reason": "MISSING_MIN_SPACING"})
-            findings.append(AttributionFinding("L3", "E5_CROSSTALK_NEXT_PROXY", "INDETERMINATE", f"{agg}<->{vic}", "missing_min_spacing_mm", max_next_pct, "%", "Crosstalk proxy cannot be evaluated: min_spacing_mm missing and dielectric_h_mm unavailable."))
             continue
 
         # Merge net traces per layer so coupled length & clearance are invariant to segment subdivision!
@@ -2399,13 +2422,14 @@ def evaluate_board(
                 "counts": {"PASS": 0, "FAIL": 0, "BLOCKED": 1, "EVALUATOR_ERROR": 0},
             },
             "gates": {
-                "kicad_raw_drc_passed": False,
+                "kicad_raw_drc_passed": None,
                 "l1_integrity_passed": False,
                 "l2_fab_rules_passed": None,
                 "l3_electrical_proxy": "BLOCKED",
                 "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY",
             },
             "layers": {"L1_integrity": "BLOCKED", "L2_factory_drc": "BLOCKED", "L3_electrical_proxy": "BLOCKED", "L4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"},
+            "kicad_raw_drc_passed": None,
             "drc_passed": False,
             "electrical_passed": None,
             "joint_passed": None,
@@ -2553,6 +2577,9 @@ def evaluate_board(
             }
             integrity_reasons.append("SCHEMATIC_PARITY_FAILED")
     integrity_blocked = any(c.get("status") == "BLOCKED" for c in integrity_checks.values())
+
+    if integrity_blocked or not drc.get("ok"):
+        kicad_raw_ok = None
 
     l2_fab_ok = False
     track_angle_craft: dict[str, Any]
@@ -2768,7 +2795,10 @@ def aggregate_meta_metrics(verdicts: list[dict[str, Any]]) -> dict[str, Any]:
     n = len(verdicts)
     if n == 0:
         return {"n": 0}
-    raw_drc_pass = sum(1 for v in verdicts if v.get("kicad_raw_drc_passed", v["drc_passed"]))
+    raw_results = [v.get("kicad_raw_drc_passed", v["drc_passed"]) for v in verdicts
+                   if v.get("hard_gates_status") != "BLOCKED" and not v.get("blocked")]
+    raw_decided = [value for value in raw_results if type(value) is bool]
+    raw_drc_pass = raw_decided.count(True)
     drc_pass = [v for v in verdicts if v["drc_passed"]]
     joint_true = sum(1 for v in verdicts if v["joint_passed"] is True)
     joint_indet = sum(1 for v in verdicts if v["joint_passed"] is None)
@@ -2781,7 +2811,8 @@ def aggregate_meta_metrics(verdicts: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "n_tasks": n,
         "kicad_raw_drc_pass_count": raw_drc_pass,
-        "kicad_raw_drc_pass_rate": round(raw_drc_pass / n, 4),
+        "kicad_raw_drc_decided_n": len(raw_decided),
+        "kicad_raw_drc_pass_rate": round(raw_drc_pass / len(raw_decided), 4) if raw_decided else None,
         "hard_gate_pass_count": len(drc_pass),
         "drc_pass_count": len(drc_pass),
         "drc_pass_rate": round(len(drc_pass) / n, 4),
