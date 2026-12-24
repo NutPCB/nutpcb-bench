@@ -1089,9 +1089,9 @@ test('Version updates: 5 entries, two-level versions, additions-only copy, no in
   }
 
   // Rendered page: 5 cards, no patch-level versions, no internal rectification wording, links to repo CHANGELOG.
-  const html = ui.changelogPage();
+  const html = ui.releaseNotes();
   assert.equal((html.match(/class="panel cl-card"/g) || []).length, 5, 'updates page must render 5 release cards');
-  const updates = html.split('id="site-changes"')[1];
+  const updates = html.split('id="changelog"')[1];
   assert.ok(!/\d+\.\d+\.\d+/.test(updates), 'release cards keep their major.minor labels');
   assert.ok(!/\bD[0-9][a-z]?\b|KCT_OK|T[123]_(?:Simple|Medium|Hard)/.test(updates), 'release cards use public names');
   const fixWords = /修正|修复|去掉|删除|不再|回退|整改|下线|废弃/;
@@ -1145,11 +1145,13 @@ test('Public navigation, single score table, matrix and archive placement', () =
     const site = ui.adaptFromDataJson(clone(RAW_DATA));
     site.routingTasks = clone(RAW_RT.tasks);
     site.drcMatrix = ui.sanitizeDrcMatrix(JSON.parse(readDoc('docs/data/benchmark-drc.json')));
+    site.routingExperiments = ui.sanitizeRoutingExperiments(JSON.parse(readDoc('docs/data/routing-experiments.json')), site.routingTasks);
     ui.__setD(site);
-    assert.equal(vm.runInContext('navKeys.join("/")', ui), 'index/leaderboard/challenges/changelog/reproduce');
+    assert.equal(vm.runInContext('navKeys.join("/")', ui), 'challenges/leaderboard/reproduce');
     assert.doesNotMatch(vm.runInContext('nav()', ui), /efdp|s2-shadow/);
     const page = ui.leaderboard();
     assert.equal((page.match(/<table\b/g)||[]).length, 1);
+    assert.match(page, /Step-5[\s\S]*CodeBuddy[\s\S]*7\/9[\s\S]*301[\s\S]*1,596/);
     assert.match(page, /deepseek-flash[\s\S]*1\/5[\s\S]*3\/5/);
     assert.equal((page.match(/deepseek-flash/g)||[]).length, 1);
     assert.match(page, /class="public-score-pending"[\s\S]*<details>/);
@@ -1161,8 +1163,44 @@ test('Public navigation, single score table, matrix and archive placement', () =
     const history = ui.changelogPage();
     assert.match(history, /id="past-results"[\s\S]*id="ranked"/);
     assert.match(history, /id="electrical-history"/);
+    assert.match(history, /id="run-step5"[\s\S]*WorkBuddy[\s\S]*0\.254 mm[\s\S]*0\.5 mm/);
+    assert.doesNotMatch(history, /id="changelog"/);
+    const guide = ui.reproduce();
+    assert.match(guide, /guide-query/);
+    assert.match(guide, /data-guide-target="changelog"/);
+    assert.match(guide, /id="changelog"/);
+    assert.match(guide, /EFDP/);
     assert.equal(ui.__warnings.length, 0);
   }
+});
+
+test('Routing experiments retain actual figures and fail closed on partial evidence', () => {
+  const ui = loadRenderRuntime('en', 'leaderboard');
+  const evidence = JSON.parse(readDoc('docs/data/routing-experiments.json'));
+  const sanitize = input => ui.sanitizeRoutingExperiments(input, RAW_RT.tasks);
+  const [step, router] = sanitize(evidence);
+  assert.deepEqual([step.pass, step.tasks.length, step.errors, step.opens, step.vias, step.seconds, step.tokens],
+    [7, 9, 301, 0, 128, 1596, null]);
+  assert.equal(step.length.toFixed(3), '10669.745');
+  assert.equal(step.craft.toFixed(1), '72.9');
+  assert.match(evidence.runs[0].tasks[0].candidate_sha256, /^[a-f0-9]{64}$/);
+  assert.deepEqual([router.pass, router.errors, router.opens, router.vias], [6, 302, 0, 128]);
+  const baseline = JSON.parse(readDoc('results/v0.4/freerouting_rerun.json'));
+  for (const row of evidence.runs[1].tasks) {
+    const actual = baseline.tasks.find(task=>task.id===row.task_id);
+    assert.deepEqual([row.passed,row.drc_errors,row.unconnected,row.length_mm,row.vias,row.craft,row.seconds,row.candidate_sha256],
+      [actual.hard,actual.drc_errors,actual.opens,actual.length_mm,actual.vias,actual.track_angle_craft.score_100,actual.route_seconds,actual.routed_sha256]);
+  }
+  const missing = clone(evidence);
+  delete missing.runs[0].tasks[0].drc_errors;
+  delete missing.runs[0].tasks[1].passed;
+  const [incomplete] = sanitize(missing);
+  assert.equal(incomplete.tasks.length, 9);
+  assert.equal(incomplete.pass, null);
+  assert.equal(incomplete.errors, null);
+  assert.equal(incomplete.seconds, 1596);
+  missing.runs[0].tasks.pop();
+  assert.equal(sanitize(missing).some(run=>run.id==='step5'), false);
 });
 
 console.log(`\nALL ${passed} DOCS FAIL-CLOSED, 594-CASE MATRIX & HYGIENE TESTS PASSED!`);

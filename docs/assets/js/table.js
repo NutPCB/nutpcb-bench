@@ -108,33 +108,76 @@ function drcMatrixPanel(){
 }
 let publicView='scores';
 
-function publicScoreRows(){
- const rows=s1BuildRows();
- const pilot=D.raw?.llm_agent_pilot?.solver;
- const model=typeof pilot?.model==='string'?pilot.model.trim():'';
- const framework=typeof pilot?.agent_framework==='string'?pilot.agent_framework.trim():'';
- const measured=model?rows.filter(r=>r.cohort==='D4b').slice(0,1).map(r=>({...r,model,framework})):[];
- const references=rows.filter(r=>r.status==='compare')
-  .sort((a,b)=>s1CmpKey(s1OrderKey(a),s1OrderKey(b)));
- return {measured,references,pending:rows.filter(r=>r.status==='pending')};
-}
-
+const runLabels={step5:'Step-5',freerouting:'Freerouting'};
+const formatRunValue=(value,digits=0)=>value==null?'—':new Intl.NumberFormat(lang==='zh'?'zh-CN':'en',{
+ maximumFractionDigits:digits,minimumFractionDigits:0
+}).format(value);
+const formatRunUnit=(value,digits,unit)=>value==null?'—':`${formatRunValue(value,digits)} ${unit}`;
+const runPass=(pass,n)=>pass==null?'—':`${pass}/${n}`;
+const makerBadge=maker=>maker==='stepfun'?'<span class="maker-badge stepfun">StepFun</span>'
+ :maker==='deepseek'?'<span class="maker-badge deepseek">DeepSeek</span>':'';
 function publicScoreTable(){
- const {measured,references,pending}=publicScoreRows();
- const val=(value,make)=>value==null?'—':metric(make(value));
- const formatRow=(r,isModel)=>`<tr>
-  <th scope="row"><b>${isModel?esc(r.model):T(r.id)}</b>${isModel&&r.framework?`<small>${esc(r.framework)}</small>`:''}</th>
-  <td><strong class="score-number">${r.drc?`${r.drc.pass}/${r.drc.n}`:'—'}</strong>
-   ${isModel&&r.pilotRouted!=null&&r.n!=null?`<small>${T('s1PilotRouted')} ${r.pilotRouted}/${r.n}</small>`:''}</td>
-  <td>${val(r.time,mSec)}</td><td>${val(r.tokens,mTok)}</td>
- </tr>`;
- const group=(rows,key,isModel)=>rows.length?`<tbody><tr class="public-score-group"><th scope="rowgroup" colspan="4">${T(key)}</th></tr>
- ${rows.map(r=>formatRow(r,isModel)).join('')}</tbody>`:'';
- const pendingGroup=pending.length?`<tbody><tr class="public-score-pending"><td colspan="4">
+ const runs=D.routingExperiments||[];
+ const step5=runs.find(run=>run.id==='step5');
+ const router=runs.find(run=>run.id==='freerouting');
+ const deepseek=s1BuildRows().find(row=>row.cohort==='D4b');
+ const legacyModel=D.raw?.llm_agent_pilot?.solver?.model;
+ const columns=['publicEntry','publicPass','runErrors','runOpens','runLength','cmVias','runCraft','runTotalTime','runElectrical'];
+ const group=(row,title)=>row?`<tbody><tr class="public-score-group"><th scope="rowgroup" colspan="${columns.length}">${T(title)}</th></tr>${row}</tbody>`:'';
+ function scoreRow(run){
+  if(!run)return '';
+  return `<tr data-run="${run.id}">
+   <th scope="row"><div class="run-name"><a href="changelog.html#run-${run.id}">${runLabels[run.id]}</a>${run.id==='step5'?makerBadge('stepfun'):''}</div>
+    <small>${run.id==='step5'?esc(run.harness||'—')+' · '+T('runInternal')+ ' · '+(run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens)):T('runClassic')}</small></th>
+   <td><strong class="score-number">${runPass(run.pass,run.tasks.length)}</strong></td>
+   <td>${formatRunValue(run.errors)}</td><td>${formatRunValue(run.opens)}</td>
+   <td>${formatRunUnit(run.length,3,'mm')}</td><td>${formatRunValue(run.vias)}</td>
+   <td>${run.craft==null?'—':formatRunValue(run.craft,1)+'/100'}</td>
+   <td>${formatRunUnit(run.seconds,3,'s')}</td><td><span class="run-electric">${T('runS2Pending')}</span></td>
+  </tr>`;
+ }
+ const legacySeconds=deepseek?.time!=null&&deepseek.timeSplit?.all_n===deepseek.n?deepseek.time*deepseek.n:null;
+ const legacy=deepseek&&typeof legacyModel==='string'&&legacyModel.trim()?`<tr data-run="deepseek">
+   <th scope="row"><div class="run-name"><a href="changelog.html#counterfactual">${esc(legacyModel.trim())}</a>${makerBadge('deepseek')}</div>
+   <small>PCBRouteAgent</small></th>
+   <td><strong class="score-number">${runPass(deepseek.drc?.pass,deepseek.n)}</strong>
+   ${deepseek.pilotRouted==null||deepseek.n==null?'':`<small>${T('s1PilotRouted')} ${deepseek.pilotRouted}/${deepseek.n}</small>`}</td>
+   <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>${formatRunUnit(legacySeconds,3,'s')}</td>
+   <td><span class="run-electric">${T('runS2Pending')}</span></td>
+ </tr>`:'';
+ const pending=s1BuildRows().filter(r=>r.status==='pending');
+ const pendingGroup=pending.length?`<tbody><tr class="public-score-pending"><td colspan="${columns.length}">
   <details><summary>${T('publicPending')} <span>${pending.length}</span></summary><ul>${pending.map(r=>`<li>${T(r.id)}</li>`).join('')}</ul></details>
  </td></tr></tbody>`:'';
- const head=['publicEntry','publicPass','publicTime','publicTokens'].map(k=>`<th scope="col">${T(k)}</th>`).join('');
- return {head,body:group(measured,'publicModels',true)+group(references,'publicRouters',false)+pendingGroup};
+ const head=columns.map(k=>`<th scope="col">${T(k)}</th>`).join('');
+ return {head,body:group(scoreRow(step5),'publicModels')+group(scoreRow(router),'publicRouters')+
+  group(legacy,'runLegacy')+pendingGroup};
+}
+function routingRunDetails(run){
+ const catalog=new Map((D.routingTasks||[]).map(task=>[task.id,task]));
+ const title=task=>catalog.get(task.id)?.[lang]?.title||task.id;
+ const drill=task=>{
+  if(!task.drill)return '—';
+  const type=task.drill.scope==='project'?'runDrillProject':'runDrillFab';
+  return esc(t(type).replace('{measured}',String(task.drill.measured)).replace('{minimum}',String(task.drill.minimum)));
+ };
+ const rows=run.tasks.map(task=>[
+  `<a href="task.html?id=${esc(task.id)}">${esc(title(task))}</a>`,
+  task.pass===null?'—':T(task.pass?'pass':'fail'),
+  formatRunValue(task.errors),formatRunValue(task.opens),formatRunUnit(task.length,3,'mm'),
+  formatRunValue(task.vias),formatRunValue(task.craft),formatRunUnit(task.seconds,3,'s'),drill(task)
+ ]);
+ const fields=['cmTask','publicPass','runErrors','runOpens','runLength','cmVias','runCraft','runTotalTime','failureReason'];
+ const harnessNote=run.id==='step5'&&run.harness&&run.harnessReported&&run.harness!==run.harnessReported
+  ?`<p>${esc(t('runHarnessNote').replace('{listing}',run.harness).replace('{source}',run.harnessReported))}</p>`:'';
+ const provenance=run.id==='freerouting'
+  ?`<a class="link" href="${cfg.REPO_URL}/blob/3511302/results/v0.4/freerouting_rerun.json" target="_blank" rel="noopener noreferrer">${T('source')}${icon('ext')}</a>`
+  :`<a class="link" href="data/routing-experiments.json">${T('source')}</a>`;
+ return `<details id="run-${run.id}" class="panel run-detail"><summary>${runLabels[run.id]} · ${runPass(run.pass,run.tasks.length)}</summary>
+  <p>${run.id==='step5'?T(run.recomputed?'runStepNote':'runInternal'):T('runRouterNote')}</p>
+  <p>${T('runTotalTime')} ${formatRunUnit(run.seconds,3,'s')} · ${run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens)}</p>
+  ${harnessNote}<p class="muted">${T('judge')} ${esc(run.judge||'—')} · KiCad ${esc(run.kicad||'—')} · ${provenance}</p>
+  ${table(fields.map(k=>T(k)),rows,'run-detail-table')}</details>`;
 }
 
 function publicMatrixTable(){
@@ -168,8 +211,9 @@ function leaderboard(){
    ${['scores','matrix'].map(view=>`<button type="button" data-public-view="${view}" aria-pressed="${view===publicView}">${T(view==='scores'?'publicScoresView':'publicMatrixView')}</button>`).join('')}
   </div><a class="link" href="reproduce.html#how-scores">${T('publicHow')}${icon('arrow')}</a></div>
   <p class="score-note" id="public-view-note">${esc(publicViewNote())}</p>
+  <p class="table-swipe-hint">${T('runScroll')}</p>
   <div class="tableWrap public-table-wrap" tabindex="0" role="region" ${label('publicBoardTitle')}>
-   <table id="public-scores" aria-describedby="public-view-note">${publicTableCells()}</table>
+   <table id="public-scores" data-view="${publicView}" aria-describedby="public-view-note">${publicTableCells()}</table>
   </div>
  </section>`;
 }
@@ -177,6 +221,7 @@ function initPublicBoard(){
  $$('[data-public-view]').forEach(button=>button.onclick=()=>{
   publicView=button.dataset.publicView;
   $$('[data-public-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  $('#public-scores').dataset.view=publicView;
   $('#public-scores').innerHTML=publicTableCells();
   $('#public-view-note').textContent=publicViewNote();
  });

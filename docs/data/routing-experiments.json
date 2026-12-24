@@ -1,0 +1,255 @@
+{
+  "schema": "nutpcb.routing-experiments/1",
+  "task_ids": [
+    "temperature-display",
+    "solar-sensor",
+    "vpp-maker",
+    "sop-flash",
+    "pico-rgb",
+    "uni-s3",
+    "power-mon",
+    "drum-io",
+    "pressure-control"
+  ],
+  "runs": [
+    {
+      "id": "step5",
+      "harness": "CodeBuddy",
+      "harness_reported": "WorkBuddy",
+      "tokens": null,
+      "source_revision": "c7d5d5c9bac40a742980defee94debea42e3d132",
+      "judge_version": "electrical-judge-v0.4.1",
+      "recomputed": true,
+      "kicad_version": "9.0.9",
+      "tasks": [
+        {
+          "task_id": "temperature-display",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 222.059,
+          "vias": 0,
+          "craft": 82,
+          "seconds": 176,
+          "candidate_sha256": "72462722becdaf1d1a560fb4fbc77b6d9ee09b62c92bc5ded857d24a645fc338",
+          "drc_hash": "84b29a9c4084542f"
+        },
+        {
+          "task_id": "solar-sensor",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 239.832,
+          "vias": 2,
+          "craft": 94,
+          "seconds": 221,
+          "candidate_sha256": "ceabe9ff94ad4e81a97162fc6c4b678a2865ec3be8d79d883a729a4f6f2cdf50",
+          "drc_hash": "93ec0e9047d7a6de"
+        },
+        {
+          "task_id": "vpp-maker",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 413.302,
+          "vias": 4,
+          "craft": 88,
+          "seconds": 70,
+          "candidate_sha256": "a70aaff81a85c2c21e41e4b1bebe3e6204b1d4fe31e63719ed35ab0da763adac",
+          "drc_hash": "b4a426db549a5e56"
+        },
+        {
+          "task_id": "sop-flash",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 590.59,
+          "vias": 4,
+          "craft": 94,
+          "seconds": 156,
+          "candidate_sha256": "1f54235b1553581c3a26742b5cb789639b6d3d2f577395ee89b210ff2d31b0a4",
+          "drc_hash": "8d14c0a4d4dcb8d3"
+        },
+        {
+          "task_id": "pico-rgb",
+          "passed": false,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 759.906,
+          "vias": 12,
+          "craft": 64,
+          "seconds": 162,
+          "candidate_sha256": "69559f035d2064eab48984beae26a428c1f876111acda3a75bf4e0b06b506834",
+          "drc_hash": "bbe226e34b1f48a1",
+          "drill_failure": {
+            "scope": "fabrication",
+            "measured_mm": 0.254,
+            "minimum_mm": 0.3
+          }
+        },
+        {
+          "task_id": "uni-s3",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 1700.762,
+          "vias": 30,
+          "craft": 60,
+          "seconds": 169,
+          "candidate_sha256": "553a79ba66115fc6c8f86c3d4505a2c4bf24ffb03aafd2317d02e6d25e902507",
+          "drc_hash": "785a2f604e0f7ad5"
+        },
+        {
+          "task_id": "power-mon",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 2267.949,
+          "vias": 17,
+          "craft": 92,
+          "seconds": 170,
+          "candidate_sha256": "b2aa25c17aa4c8ad12d71d18441a8d5dbdc25363a76c2d98e3319356eac99f09",
+          "drc_hash": "57b0e67fdfb1b4f8"
+        },
+        {
+          "task_id": "drum-io",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 1863.609,
+          "vias": 8,
+          "craft": 32,
+          "seconds": 120,
+          "candidate_sha256": "d2fe9e1c98481a72b53614c08472ae7a93ec3b852520d480d052db0eb8d3c0e1",
+          "drc_hash": "0cde9966bfd8c3d7"
+        },
+        {
+          "task_id": "pressure-control",
+          "passed": false,
+          "drc_errors": 301,
+          "unconnected": 0,
+          "length_mm": 2611.736,
+          "vias": 51,
+          "craft": 50,
+          "seconds": 352,
+          "candidate_sha256": "e05bbfd47af4544ac96f80ad3e9c7b907a018256cafa5c7c263145db5c3c793f",
+          "drc_hash": "05bf53ddbc669693",
+          "drill_failure": {
+            "scope": "project",
+            "measured_mm": 0.3,
+            "minimum_mm": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "freerouting",
+      "harness": null,
+      "tokens": 0,
+      "source_path": "results/v0.4/freerouting_rerun.json",
+      "judge_version": "electrical-judge-v0.4.0",
+      "kicad_version": "9.0.9",
+      "tasks": [
+        {
+          "task_id": "temperature-display",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 222.059,
+          "vias": 0,
+          "craft": 82,
+          "seconds": 3.305,
+          "candidate_sha256": "1bca4edb5e20d535364f88ae3866572a55c71d1641f5007ecc4ce11af2599310"
+        },
+        {
+          "task_id": "solar-sensor",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 239.832,
+          "vias": 2,
+          "craft": 94,
+          "seconds": 3.127,
+          "candidate_sha256": "30b1cca9d2123461cf11f8a545f5790c43cc09f51712a2438a840d3c5139cc1a"
+        },
+        {
+          "task_id": "vpp-maker",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 413.302,
+          "vias": 4,
+          "craft": 88,
+          "seconds": 3.587,
+          "candidate_sha256": "65ef674ac714ee980f812661a6ccdedffbb7382854c75a71d91023fc4493ef9c"
+        },
+        {
+          "task_id": "sop-flash",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 590.59,
+          "vias": 4,
+          "craft": 94,
+          "seconds": 3.654,
+          "candidate_sha256": "971e0ca46e4f83448910c94e90a3be861b44f2243800eb3ce70a11e1b9040ef5"
+        },
+        {
+          "task_id": "pico-rgb",
+          "passed": false,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 759.906,
+          "vias": 12,
+          "craft": 64,
+          "seconds": 3.904,
+          "candidate_sha256": "19bc7abfa7a2c260b7046c2abc8a719acdb5ba22a209172f18c9a2cc8afdf0a6"
+        },
+        {
+          "task_id": "uni-s3",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 1700.762,
+          "vias": 30,
+          "craft": 60,
+          "seconds": 4.428,
+          "candidate_sha256": "13bd4cca754c6e26464e907e5f9a08c633e33e88aec2e2fbbb7b9c4df22248f6"
+        },
+        {
+          "task_id": "power-mon",
+          "passed": false,
+          "drc_errors": 1,
+          "unconnected": 0,
+          "length_mm": 2267.806,
+          "vias": 17,
+          "craft": 94,
+          "seconds": 4.001,
+          "candidate_sha256": "2fa5f396a76b36a996bc341bd1a60e672a4f7258ee7e9c5f5e81f71347e2c739"
+        },
+        {
+          "task_id": "drum-io",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 1863.609,
+          "vias": 8,
+          "craft": 32,
+          "seconds": 7.885,
+          "candidate_sha256": "f9f7a41ad75f7190e8d2b0b31f32267c94ab047d25f985a66becfd40cc0c83d8"
+        },
+        {
+          "task_id": "pressure-control",
+          "passed": false,
+          "drc_errors": 301,
+          "unconnected": 0,
+          "length_mm": 2611.736,
+          "vias": 51,
+          "craft": 50,
+          "seconds": 14.931,
+          "candidate_sha256": "84485f27d9bd7dd685c8f764de637958ef2cf55be465b03b8857f6156fce960a"
+        }
+      ]
+    }
+  ]
+}
