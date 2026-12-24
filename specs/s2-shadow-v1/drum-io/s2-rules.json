@@ -56,6 +56,48 @@
           "source": "LIM_R1"
         }
       }
+    },
+    "C1": {
+      "kind": "decoupling_loop",
+      "selector": {
+        "vdd": "+12V",
+        "gnd": "GND",
+        "ic_v": "U2.8",
+        "ic_g": "U2.3",
+        "cap_v": "C11.1",
+        "cap_g": "C11.2"
+      },
+      "depends_on": [],
+      "limits": {
+        "max_loop_mm": {
+          "value": 6,
+          "source": "LIM_C1"
+        },
+        "max_vias": {
+          "value": 2,
+          "source": "LIM_C1"
+        }
+      }
+    },
+    "X1": {
+      "kind": "sensitive_exposure",
+      "selector": {
+        "victim": "SCL",
+        "aggressors": [
+          "SDA"
+        ]
+      },
+      "depends_on": [],
+      "limits": {
+        "near_mm": {
+          "value": 0.4,
+          "source": "LIM_X1"
+        },
+        "max_exposed_mm": {
+          "value": 2.0,
+          "source": "LIM_X1"
+        }
+      }
     }
   }
 }

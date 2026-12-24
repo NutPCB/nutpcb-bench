@@ -8,8 +8,13 @@ This pass actually runs the implemented S2 rule verifiers on the routed boards f
 v0.4 Freerouting rerun:
   * A1 ampacity proxy (IPC-2221 steady-state, tracks only)
   * P1 power-branch DC path budget (shortest copper path, track + via resistance)
-The other four kinds (C1 decoupling_loop, R1 return_reference, D1 differential_pair,
-X1 sensitive_exposure) remain BLOCKED with S2_VERIFIER_NOT_IMPLEMENTED.
+  * C1 decoupling loop (two-leg copper path + via count)
+  * R1 return reference (projected signal path vs filled reference copper + return via)
+  * D1 differential pair (3D skew, same-layer parallel coupling, spacing; no fabricated Zdiff)
+  * X1 sensitive exposure (same-layer edge clearance exposure length)
+All six classes are implemented and executed in trial-run SHADOW mode; where evidence is
+missing (e.g. no filled reference copper on the routed 2-layer boards) a rule fails closed
+as BLOCKED with a machine-readable reason instead of inventing a PASS/FAIL.
 
 All v1 thresholds are INFERRED, so every rule stays gate_eligible=false and SHADOW-only.
 """
@@ -99,7 +104,8 @@ def build_rule_classes(task_rows: list[dict], required_counts: dict[str, int]) -
             "label": label,
             "implementation": "IMPLEMENTED" if implemented else "PENDING",
             "implemented": implemented,
-            "status_label": "IMPLEMENTED" if implemented else "PENDING",
+            "trial_run": implemented,
+            "status_label": "TRIAL_RUN" if implemented else "PENDING",
             "method": IMPLEMENTED_KINDS.get(kind),
             "rules_total": int(required_counts.get(kind, 0)),
             "rule_ids": rule_ids,
@@ -224,8 +230,9 @@ def main() -> None:
         continuous_metrics: dict[str, object] = {
             "integrity_note": "INTEGRITY_NOT_RERUN_IN_SHADOW_GEOMETRY_PASS",
             "s2_verifier_note": (
-                "A1/P1 evaluated on extracted routed-board geometry; C1/R1/D1/X1 remain BLOCKED "
-                "(S2_VERIFIER_NOT_IMPLEMENTED). All thresholds INFERRED and gate_eligible=false."
+                "All six S2 classes (A1/P1/C1/R1/D1/X1) are implemented and trial-run on extracted "
+                "routed-board geometry; rules with missing evidence fail closed as BLOCKED with a "
+                "machine-readable reason. All thresholds INFERRED and gate_eligible=false."
             ),
             "geometry_source": geometry_note,
             "s1_reference": s1_ref,
@@ -325,11 +332,13 @@ def main() -> None:
         "note": (
             "Independent S2 SHADOW observation board. Not merged with S1 rankings, not a hard gate, "
             "not a datasheet/fab requirement. All v1 thresholds are INFERRED and gate-ineligible. "
-            "A1 ampacity and P1 power-branch verifiers are implemented and executed on extracted "
-            "routed-board geometry; C1/R1/D1/X1 remain BLOCKED because their verifiers are not "
-            "implemented yet. Where a selector is ambiguous on the board (e.g. duplicate pad number), "
-            "the rule fails closed as BLOCKED instead of guessing. Continuous metrics (via count, "
-            "total trace length, per-net breakdown) are reported separately and never gate."
+            "All six S2 verifiers (A1/P1/C1/R1/D1/X1) are implemented and trial-run in SHADOW mode "
+            "on extracted routed-board geometry. Where evidence is missing (no filled reference "
+            "copper on routed 2-layer boards, ambiguous duplicate pad numbers, missing tracks on a "
+            "declared net, no verified Zdiff solver/lookup table) the rule fails closed as BLOCKED "
+            "with a machine-readable reason instead of guessing or fabricating a reading. Continuous "
+            "metrics (via count, total trace length, per-net breakdown) are reported separately and "
+            "never gate."
         ),
         "continuous_metrics_policy": {
             "hard_gate": False,
@@ -368,8 +377,8 @@ def main() -> None:
             "s2_evaluated": evaluated,
             "ranking_eligible": False,
             "note": (
-                "Reference baseline only: A1/P1 are measured under SHADOW observation; R1 (and D1 on "
-                "uni-s3) remain pending, so no SHADOW ranking is produced."
+                "Reference baseline only: all six S2 classes are trial-run under SHADOW observation; "
+                "blocked rules stay visibly blocked, so no SHADOW ranking is produced."
             ),
         }],
         "tasks": task_rows,

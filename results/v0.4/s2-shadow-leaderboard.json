@@ -2,7 +2,7 @@
   "schema": "nutpcb.s2-shadow-leaderboard/1",
   "cohort": "s2-shadow-v1",
   "judge_revision": "electrical-judge-v0.4.0",
-  "s2_verifier_revision": "s2-verifier-v0.4.0",
+  "s2_verifier_revision": "s2-verifier-v0.4.1",
   "generated_from": {
     "spec_catalog": "specs/s2-shadow-v1/catalog.json",
     "rerun_reference": "results/v0.4/freerouting_rerun.json",
@@ -13,7 +13,7 @@
   "use": "SHADOW",
   "mode": "SHADOW_OBSERVATION",
   "merged_with_s1": false,
-  "note": "Independent S2 SHADOW observation board. Not merged with S1 rankings, not a hard gate, not a datasheet/fab requirement. All v1 thresholds are INFERRED and gate-ineligible. A1 ampacity and P1 power-branch verifiers are implemented and executed on extracted routed-board geometry; C1/R1/D1/X1 remain BLOCKED because their verifiers are not implemented yet. Where a selector is ambiguous on the board (e.g. duplicate pad number), the rule fails closed as BLOCKED instead of guessing. Continuous metrics (via count, total trace length, per-net breakdown) are reported separately and never gate.",
+  "note": "Independent S2 SHADOW observation board. Not merged with S1 rankings, not a hard gate, not a datasheet/fab requirement. All v1 thresholds are INFERRED and gate-ineligible. All six S2 verifiers (A1/P1/C1/R1/D1/X1) are implemented and trial-run in SHADOW mode on extracted routed-board geometry. Where evidence is missing (no filled reference copper on routed 2-layer boards, ambiguous duplicate pad numbers, missing tracks on a declared net, no verified Zdiff solver/lookup table) the rule fails closed as BLOCKED with a machine-readable reason instead of guessing or fabricating a reading. Continuous metrics (via count, total trace length, per-net breakdown) are reported separately and never gate.",
   "continuous_metrics_policy": {
     "hard_gate": false,
     "exposed_fields": [
@@ -27,33 +27,33 @@
   "summary": {
     "n_tasks": 9,
     "tasks_with_compiled_contract": 9,
-    "rules_total": 28,
-    "threshold_total": 51,
+    "rules_total": 41,
+    "threshold_total": 77,
     "threshold_grade_counts": {
       "MANUAL": 0,
       "PROCESS": 0,
-      "INFERRED": 51
+      "INFERRED": 77
     },
-    "inferred_threshold_total": 51,
+    "inferred_threshold_total": 77,
     "inferred_threshold_share_weighted": 1.0,
     "tasks_with_any_inferred": 9,
     "rule_status_counts": {
-      "PASS": 10,
-      "FAIL": 6,
+      "PASS": 14,
+      "FAIL": 15,
       "BLOCKED": 12,
       "EVALUATOR_ERROR": 0
     },
-    "s2_evaluated": 16,
+    "s2_evaluated": 29,
     "s2_coverage": {
-      "num": 16,
-      "den": 28
+      "num": 29,
+      "den": 41
     },
-    "verifier_implemented_rules": 18,
-    "verifier_pending_rules": 10,
-    "verifier_selector_blocked_rules": 2,
+    "verifier_implemented_rules": 41,
+    "verifier_pending_rules": 0,
+    "verifier_selector_blocked_rules": 12,
     "verifier_implementation_coverage": {
-      "num": 18,
-      "den": 28
+      "num": 41,
+      "den": 41
     },
     "rule_classes": [
       {
@@ -62,7 +62,8 @@
         "label": "Ampacity (A1)",
         "implementation": "IMPLEMENTED",
         "implemented": true,
-        "status_label": "IMPLEMENTED",
+        "trial_run": true,
+        "status_label": "TRIAL_RUN",
         "method": "A1_ampacity_ipc2221_proxy_v1",
         "rules_total": 9,
         "rule_ids": [
@@ -80,16 +81,19 @@
         "kind": "decoupling_loop",
         "code": "C1",
         "label": "Decoupling loop (C1)",
-        "implementation": "PENDING",
-        "implemented": false,
-        "status_label": "PENDING",
-        "method": null,
-        "rules_total": 0,
-        "rule_ids": [],
-        "evaluated": 0,
+        "implementation": "IMPLEMENTED",
+        "implemented": true,
+        "trial_run": true,
+        "status_label": "TRIAL_RUN",
+        "method": "C1_decoupling_loop_copper_path_v1",
+        "rules_total": 4,
+        "rule_ids": [
+          "C1"
+        ],
+        "evaluated": 4,
         "status_counts": {
           "PASS": 0,
-          "FAIL": 0,
+          "FAIL": 4,
           "BLOCKED": 0,
           "EVALUATOR_ERROR": 0
         }
@@ -98,10 +102,11 @@
         "kind": "return_reference",
         "code": "R1",
         "label": "Return reference (R1)",
-        "implementation": "PENDING",
-        "implemented": false,
-        "status_label": "PENDING",
-        "method": null,
+        "implementation": "IMPLEMENTED",
+        "implemented": true,
+        "trial_run": true,
+        "status_label": "TRIAL_RUN",
+        "method": "R1_return_reference_projected_void_v1",
         "rules_total": 9,
         "rule_ids": [
           "R1"
@@ -118,19 +123,20 @@
         "kind": "differential_pair",
         "code": "D1",
         "label": "Differential pair (D1)",
-        "implementation": "PENDING",
-        "implemented": false,
-        "status_label": "PENDING",
-        "method": null,
+        "implementation": "IMPLEMENTED",
+        "implemented": true,
+        "trial_run": true,
+        "status_label": "TRIAL_RUN",
+        "method": "D1_differential_pair_geometry_v1",
         "rules_total": 1,
         "rule_ids": [
           "D1"
         ],
-        "evaluated": 0,
+        "evaluated": 1,
         "status_counts": {
           "PASS": 0,
-          "FAIL": 0,
-          "BLOCKED": 1,
+          "FAIL": 1,
+          "BLOCKED": 0,
           "EVALUATOR_ERROR": 0
         }
       },
@@ -138,17 +144,20 @@
         "kind": "sensitive_exposure",
         "code": "X1",
         "label": "Sensitive exposure (X1)",
-        "implementation": "PENDING",
-        "implemented": false,
-        "status_label": "PENDING",
-        "method": null,
-        "rules_total": 0,
-        "rule_ids": [],
-        "evaluated": 0,
+        "implementation": "IMPLEMENTED",
+        "implemented": true,
+        "trial_run": true,
+        "status_label": "TRIAL_RUN",
+        "method": "X1_sensitive_exposure_edge_clearance_v1",
+        "rules_total": 9,
+        "rule_ids": [
+          "X1"
+        ],
+        "evaluated": 8,
         "status_counts": {
-          "PASS": 0,
-          "FAIL": 0,
-          "BLOCKED": 0,
+          "PASS": 4,
+          "FAIL": 4,
+          "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         }
       },
@@ -158,7 +167,8 @@
         "label": "Power branch (P1)",
         "implementation": "IMPLEMENTED",
         "implemented": true,
-        "status_label": "IMPLEMENTED",
+        "trial_run": true,
+        "status_label": "TRIAL_RUN",
         "method": "P1_power_branch_dc_series_v1",
         "rules_total": 9,
         "rule_ids": [
@@ -184,14 +194,14 @@
       "n_tasks": 9,
       "s1_hard_gates_pass": 6,
       "s2_status_counts": {
-        "PASS": 10,
-        "FAIL": 6,
+        "PASS": 14,
+        "FAIL": 15,
         "BLOCKED": 12,
         "EVALUATOR_ERROR": 0
       },
-      "s2_evaluated": 16,
+      "s2_evaluated": 29,
       "ranking_eligible": false,
-      "note": "Reference baseline only: A1/P1 are measured under SHADOW observation; R1 (and D1 on uni-s3) remain pending, so no SHADOW ranking is produced."
+      "note": "Reference baseline only: all six S2 classes are trial-run under SHADOW observation; blocked rules stay visibly blocked, so no SHADOW ranking is produced."
     }
   ],
   "tasks": [
@@ -204,8 +214,8 @@
         "scenario": "shadow-nominal-v1",
         "input_sha256": "ecbf582a71de83898744e07ba9b1a9162b19abc87afc0396a854a375b5007cf4",
         "judge_revision": "electrical-judge-v0.4.0",
-        "s2_verifier_revision": "s2-verifier-v0.4.0",
-        "spec_sha256": "43f9c65ff74f7118558da71dd8ce39e37c5df45c638606c61c1be39a4ede3f6c"
+        "s2_verifier_revision": "s2-verifier-v0.4.1",
+        "spec_sha256": "c5cde44aeabb9ac20fa1c863867ce4e6c8e7822f3856004795d722a59dc69d5b"
       },
       "contract": {
         "qualification": "APPROXIMATE",
@@ -215,19 +225,21 @@
         "required_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
-        "threshold_count": 5,
+        "threshold_count": 7,
         "threshold_grade_counts": {
           "MANUAL": 0,
           "PROCESS": 0,
-          "INFERRED": 5
+          "INFERRED": 7
         },
         "inferred_threshold_share": 1.0,
         "inferred_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
         "gate_eligible_inferred_rule": false
       },
@@ -236,19 +248,19 @@
         "mode": "SHADOW_OBSERVATION",
         "task": "temperature-display",
         "scenario": "shadow-nominal-v1",
-        "spec_sha256": "43f9c65ff74f7118558da71dd8ce39e37c5df45c638606c61c1be39a4ede3f6c",
+        "spec_sha256": "c5cde44aeabb9ac20fa1c863867ce4e6c8e7822f3856004795d722a59dc69d5b",
         "integrity": "BLOCKED",
         "hard_gates": "PASS",
         "original_l3": "INDETERMINATE",
         "s2_status": "BLOCKED",
         "qualification": "APPROXIMATE",
         "use": "SHADOW",
-        "required": 3,
-        "evaluated": 2,
-        "coverage_num": 2,
-        "coverage_den": 3,
+        "required": 4,
+        "evaluated": 3,
+        "coverage_num": 3,
+        "coverage_den": 4,
         "counts": {
-          "PASS": 2,
+          "PASS": 3,
           "FAIL": 0,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
@@ -281,7 +293,7 @@
             "kind": "ampacity",
             "implementation": "IMPLEMENTED",
             "method": "A1_ampacity_ipc2221_proxy_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_rise_c",
@@ -538,7 +550,7 @@
             "kind": "power_branch",
             "implementation": "IMPLEMENTED",
             "method": "P1_power_branch_dc_series_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_drop_mv",
@@ -763,31 +775,111 @@
             "id": "R1",
             "status": "BLOCKED",
             "metrics": null,
-            "reason": "S2_VERIFIER_NOT_IMPLEMENTED:return_reference",
+            "reason": "NO_REFERENCE_COPPER_FILL:/GND:B.Cu",
             "evidence": [],
             "source_grade": "INFERRED",
             "gate_eligible": false,
             "kind": "return_reference",
-            "implementation": "PENDING",
-            "method": null,
-            "verifier_version": null,
+            "implementation": "IMPLEMENTED",
+            "method": "R1_return_reference_projected_void_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [],
             "location": null,
             "detail": {
-              "pending_kind": "return_reference",
-              "implemented_kinds": [
-                "ampacity",
-                "power_branch"
-              ]
+              "plane_net": "/GND",
+              "plane_layer": "B.Cu",
+              "note": "no filled reference-net copper polygon on the declared plane layer; zone outline is not copper and explicit tracks are not a plane"
             },
             "authority": "BENCHMARK_SCENARIO",
             "use": "SHADOW",
             "qualification": "APPROXIMATE"
+          },
+          {
+            "id": "X1",
+            "status": "PASS",
+            "metrics": {
+              "exposed_mm": 0.0,
+              "min_clearance_mm": 1.5649999999999977,
+              "victim_length_mm": 6.132099999999999,
+              "exposed_interval_count": 0,
+              "aggressor_count": 1,
+              "nearest_aggressor": "/RX",
+              "victim": "/TX"
+            },
+            "reason": "IN_RANGE",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "method": "X1_sensitive_exposure_edge_clearance_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_exposed_mm",
+                "observed": 0.0,
+                "value": 2.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": 2.0,
+                "passed": true,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "temperature-display/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "near_mm",
+                "observed": 1.5649999999999977,
+                "value": 0.4,
+                "unit": "mm",
+                "op": ">=",
+                "margin": 1.1649999999999978,
+                "passed": true,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "temperature-display/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false,
+                "role": "exposure_radius",
+                "verdict_limit": "max_exposed_mm"
+              }
+            ],
+            "location": {
+              "victim": "/TX",
+              "aggressors": [
+                "/RX"
+              ],
+              "min_clearance_mm": 1.5649999999999977,
+              "nearest_aggressor": "/RX",
+              "nearest_layer": "F.Cu",
+              "intervals": []
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
           }
         ],
         "continuous_metrics": {
           "integrity_note": "INTEGRITY_NOT_RERUN_IN_SHADOW_GEOMETRY_PASS",
-          "s2_verifier_note": "A1/P1 evaluated on extracted routed-board geometry; C1/R1/D1/X1 remain BLOCKED (S2_VERIFIER_NOT_IMPLEMENTED). All thresholds INFERRED and gate_eligible=false.",
+          "s2_verifier_note": "All six S2 classes (A1/P1/C1/R1/D1/X1) are implemented and trial-run on extracted routed-board geometry; rules with missing evidence fail closed as BLOCKED with a machine-readable reason. All thresholds INFERRED and gate_eligible=false.",
           "geometry_source": "scored board data/samples/v04_rerun/run_temperature-display_6zmqwd7r/scored/Temperature Display.kicad_pcb",
           "s1_reference": {
             "router": "2.6.0",
@@ -931,21 +1023,21 @@
         "note": "Continuous construction metrics for visibility only; never affects S1 hard gates."
       },
       "verifier_summary": {
-        "required": 3,
+        "required": 4,
         "counts": {
-          "PASS": 2,
+          "PASS": 3,
           "FAIL": 0,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         },
-        "evaluated": 2,
+        "evaluated": 3,
         "coverage": {
-          "num": 2,
-          "den": 3
+          "num": 3,
+          "den": 4
         },
-        "implemented_rules": 2,
-        "pending_rules": 1,
-        "blocked_by_spec_or_geometry": 0,
+        "implemented_rules": 4,
+        "pending_rules": 0,
+        "blocked_by_spec_or_geometry": 1,
         "by_kind": {
           "ampacity": {
             "kind": "ampacity",
@@ -971,7 +1063,7 @@
           },
           "return_reference": {
             "kind": "return_reference",
-            "implementation": "PENDING",
+            "implementation": "IMPLEMENTED",
             "rules": [
               "R1"
             ],
@@ -979,9 +1071,20 @@
             "FAIL": 0,
             "BLOCKED": 1,
             "EVALUATOR_ERROR": 0
+          },
+          "sensitive_exposure": {
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "X1"
+            ],
+            "PASS": 1,
+            "FAIL": 0,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
           }
         },
-        "s2_verifier_version": "s2-verifier-v0.4.0"
+        "s2_verifier_version": "s2-verifier-v0.4.1"
       }
     },
     {
@@ -993,8 +1096,8 @@
         "scenario": "shadow-nominal-v1",
         "input_sha256": "bbce086923d9547fce1a3289f8023776fde750579035e9558f374d043eb54ccc",
         "judge_revision": "electrical-judge-v0.4.0",
-        "s2_verifier_revision": "s2-verifier-v0.4.0",
-        "spec_sha256": "c4b2d3ec9fa2b9e772327a73599c02a1714a2b392d5cff30fdebf0383f79a17c"
+        "s2_verifier_revision": "s2-verifier-v0.4.1",
+        "spec_sha256": "9e07a2f0de8b0a7efb97f67334dcb92d7716afff1a5988e5653a43f5bdcee483"
       },
       "contract": {
         "qualification": "APPROXIMATE",
@@ -1004,19 +1107,23 @@
         "required_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "C1",
+          "X1"
         ],
-        "threshold_count": 5,
+        "threshold_count": 9,
         "threshold_grade_counts": {
           "MANUAL": 0,
           "PROCESS": 0,
-          "INFERRED": 5
+          "INFERRED": 9
         },
         "inferred_threshold_share": 1.0,
         "inferred_rules": [
           "A1",
+          "C1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
         "gate_eligible_inferred_rule": false
       },
@@ -1025,20 +1132,20 @@
         "mode": "SHADOW_OBSERVATION",
         "task": "solar-sensor",
         "scenario": "shadow-nominal-v1",
-        "spec_sha256": "c4b2d3ec9fa2b9e772327a73599c02a1714a2b392d5cff30fdebf0383f79a17c",
+        "spec_sha256": "9e07a2f0de8b0a7efb97f67334dcb92d7716afff1a5988e5653a43f5bdcee483",
         "integrity": "BLOCKED",
         "hard_gates": "PASS",
         "original_l3": "INDETERMINATE",
-        "s2_status": "BLOCKED",
+        "s2_status": "FAIL",
         "qualification": "APPROXIMATE",
         "use": "SHADOW",
-        "required": 3,
-        "evaluated": 2,
-        "coverage_num": 2,
-        "coverage_den": 3,
+        "required": 5,
+        "evaluated": 4,
+        "coverage_num": 4,
+        "coverage_den": 5,
         "counts": {
-          "PASS": 2,
-          "FAIL": 0,
+          "PASS": 3,
+          "FAIL": 1,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         },
@@ -1070,7 +1177,7 @@
             "kind": "ampacity",
             "implementation": "IMPLEMENTED",
             "method": "A1_ampacity_ipc2221_proxy_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_rise_c",
@@ -1222,7 +1329,7 @@
             "kind": "power_branch",
             "implementation": "IMPLEMENTED",
             "method": "P1_power_branch_dc_series_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_drop_mv",
@@ -1356,31 +1463,287 @@
             "id": "R1",
             "status": "BLOCKED",
             "metrics": null,
-            "reason": "S2_VERIFIER_NOT_IMPLEMENTED:return_reference",
+            "reason": "NO_REFERENCE_COPPER_FILL:GND:B.Cu",
             "evidence": [],
             "source_grade": "INFERRED",
             "gate_eligible": false,
             "kind": "return_reference",
-            "implementation": "PENDING",
-            "method": null,
-            "verifier_version": null,
+            "implementation": "IMPLEMENTED",
+            "method": "R1_return_reference_projected_void_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [],
             "location": null,
             "detail": {
-              "pending_kind": "return_reference",
-              "implemented_kinds": [
-                "ampacity",
-                "power_branch"
-              ]
+              "plane_net": "GND",
+              "plane_layer": "B.Cu",
+              "note": "no filled reference-net copper polygon on the declared plane layer; zone outline is not copper and explicit tracks are not a plane"
             },
             "authority": "BENCHMARK_SCENARIO",
             "use": "SHADOW",
             "qualification": "APPROXIMATE"
+          },
+          {
+            "id": "C1",
+            "status": "FAIL",
+            "metrics": {
+              "loop_mm": 12.4294,
+              "legs_mm": [
+                3.395,
+                9.0344
+              ],
+              "vdd_leg_mm": 3.395,
+              "gnd_leg_mm": 9.0344,
+              "via_count": 0,
+              "vdd_via_count": 0,
+              "gnd_via_count": 0,
+              "vias": 0,
+              "vdd": "+3.3V",
+              "gnd": "GND"
+            },
+            "reason": "LOOP_TOO_LONG",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "decoupling_loop",
+            "implementation": "IMPLEMENTED",
+            "method": "C1_decoupling_loop_copper_path_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_loop_mm",
+                "observed": 12.4294,
+                "value": 6.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": -6.429399999999999,
+                "passed": false,
+                "source": "LIM_C1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_C1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "solar-sensor/shadow-nominal-v1/C1",
+                  "reason": "Uncalibrated SHADOW bounds (max_loop_mm=6, max_vias=2) for the copper-path decoupling loop proxy; not a datasheet value."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "max_vias",
+                "observed": 0.0,
+                "value": 2.0,
+                "unit": "count",
+                "op": "<=",
+                "margin": 2.0,
+                "passed": true,
+                "source": "LIM_C1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_C1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "solar-sensor/shadow-nominal-v1/C1",
+                  "reason": "Uncalibrated SHADOW bounds (max_loop_mm=6, max_vias=2) for the copper-path decoupling loop proxy; not a datasheet value."
+                },
+                "gate_eligible": false
+              }
+            ],
+            "location": {
+              "vdd": "+3.3V",
+              "gnd": "GND",
+              "pins": {
+                "ic_v": "U1.8",
+                "ic_g": "U1.4",
+                "cap_v": "C3.2",
+                "cap_g": "C3.1"
+              },
+              "legs_mm": [
+                3.395,
+                9.0344
+              ],
+              "legs": {
+                "vdd": {
+                  "length_mm": 3.395,
+                  "track_length_mm": 3.395,
+                  "via_length_mm": 0.0,
+                  "via_count": 0,
+                  "segment_count": 1,
+                  "layers": [
+                    "B.Cu"
+                  ],
+                  "segments": [
+                    {
+                      "track_index": 3,
+                      "layer": "B.Cu",
+                      "width_mm": 0.25,
+                      "x1": 122.705,
+                      "y1": 62.13,
+                      "x2": 122.705,
+                      "y2": 65.525,
+                      "length_mm": 3.395,
+                      "is_arc": false
+                    }
+                  ],
+                  "vias": []
+                },
+                "gnd": {
+                  "length_mm": 9.0344,
+                  "track_length_mm": 9.0344,
+                  "via_length_mm": 0.0,
+                  "via_count": 0,
+                  "segment_count": 4,
+                  "layers": [
+                    "B.Cu"
+                  ],
+                  "segments": [
+                    {
+                      "track_index": 1,
+                      "layer": "B.Cu",
+                      "width_mm": 0.25,
+                      "x1": 118.895,
+                      "y1": 68.9721,
+                      "x2": 118.895,
+                      "y2": 70.475,
+                      "length_mm": 1.5029,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 8,
+                      "layer": "B.Cu",
+                      "width_mm": 0.25,
+                      "x1": 120.8145,
+                      "y1": 66.6304,
+                      "x2": 120.8145,
+                      "y2": 62.4105,
+                      "length_mm": 4.2199,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 9,
+                      "layer": "B.Cu",
+                      "width_mm": 0.25,
+                      "x1": 121.0256,
+                      "y1": 66.8415,
+                      "x2": 118.895,
+                      "y2": 68.9721,
+                      "length_mm": 3.0131,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 10,
+                      "layer": "B.Cu",
+                      "width_mm": 0.25,
+                      "x1": 121.0256,
+                      "y1": 66.8415,
+                      "x2": 120.8145,
+                      "y2": 66.6304,
+                      "length_mm": 0.2985,
+                      "is_arc": false
+                    }
+                  ],
+                  "vias": []
+                }
+              },
+              "layers": [
+                "B.Cu"
+              ]
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
+          },
+          {
+            "id": "X1",
+            "status": "PASS",
+            "metrics": {
+              "exposed_mm": 0.0,
+              "min_clearance_mm": 3.966640868893535,
+              "victim_length_mm": 20.6891,
+              "exposed_interval_count": 0,
+              "aggressor_count": 1,
+              "nearest_aggressor": "+3.3V",
+              "victim": "Net-(D1-K)"
+            },
+            "reason": "IN_RANGE",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "method": "X1_sensitive_exposure_edge_clearance_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_exposed_mm",
+                "observed": 0.0,
+                "value": 2.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": 2.0,
+                "passed": true,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "solar-sensor/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "near_mm",
+                "observed": 3.966640868893535,
+                "value": 0.4,
+                "unit": "mm",
+                "op": ">=",
+                "margin": 3.566640868893535,
+                "passed": true,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "solar-sensor/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false,
+                "role": "exposure_radius",
+                "verdict_limit": "max_exposed_mm"
+              }
+            ],
+            "location": {
+              "victim": "Net-(D1-K)",
+              "aggressors": [
+                "+3.3V"
+              ],
+              "min_clearance_mm": 3.966640868893535,
+              "nearest_aggressor": "+3.3V",
+              "nearest_layer": "B.Cu",
+              "intervals": []
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
           }
         ],
         "continuous_metrics": {
           "integrity_note": "INTEGRITY_NOT_RERUN_IN_SHADOW_GEOMETRY_PASS",
-          "s2_verifier_note": "A1/P1 evaluated on extracted routed-board geometry; C1/R1/D1/X1 remain BLOCKED (S2_VERIFIER_NOT_IMPLEMENTED). All thresholds INFERRED and gate_eligible=false.",
+          "s2_verifier_note": "All six S2 classes (A1/P1/C1/R1/D1/X1) are implemented and trial-run on extracted routed-board geometry; rules with missing evidence fail closed as BLOCKED with a machine-readable reason. All thresholds INFERRED and gate_eligible=false.",
           "geometry_source": "scored board data/samples/v04_rerun/run_solar-sensor_i3474jzp/scored/sensor-board.kicad_pcb",
           "s1_reference": {
             "router": "2.6.0",
@@ -1534,21 +1897,21 @@
         "note": "Continuous construction metrics for visibility only; never affects S1 hard gates."
       },
       "verifier_summary": {
-        "required": 3,
+        "required": 5,
         "counts": {
-          "PASS": 2,
-          "FAIL": 0,
+          "PASS": 3,
+          "FAIL": 1,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         },
-        "evaluated": 2,
+        "evaluated": 4,
         "coverage": {
-          "num": 2,
-          "den": 3
+          "num": 4,
+          "den": 5
         },
-        "implemented_rules": 2,
-        "pending_rules": 1,
-        "blocked_by_spec_or_geometry": 0,
+        "implemented_rules": 5,
+        "pending_rules": 0,
+        "blocked_by_spec_or_geometry": 1,
         "by_kind": {
           "ampacity": {
             "kind": "ampacity",
@@ -1574,7 +1937,7 @@
           },
           "return_reference": {
             "kind": "return_reference",
-            "implementation": "PENDING",
+            "implementation": "IMPLEMENTED",
             "rules": [
               "R1"
             ],
@@ -1582,9 +1945,31 @@
             "FAIL": 0,
             "BLOCKED": 1,
             "EVALUATOR_ERROR": 0
+          },
+          "decoupling_loop": {
+            "kind": "decoupling_loop",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "C1"
+            ],
+            "PASS": 0,
+            "FAIL": 1,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
+          },
+          "sensitive_exposure": {
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "X1"
+            ],
+            "PASS": 1,
+            "FAIL": 0,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
           }
         },
-        "s2_verifier_version": "s2-verifier-v0.4.0"
+        "s2_verifier_version": "s2-verifier-v0.4.1"
       }
     },
     {
@@ -1596,8 +1981,8 @@
         "scenario": "shadow-nominal-v1",
         "input_sha256": "980469a4e1e7ed73e956ad7f87cbc9c165aaf157d139b7f37ec876a5a2ae6131",
         "judge_revision": "electrical-judge-v0.4.0",
-        "s2_verifier_revision": "s2-verifier-v0.4.0",
-        "spec_sha256": "836e92a5439d5fcd56fff7a9dc4203c5719c45f1d228dca7031d8fcdd0b0ecc2"
+        "s2_verifier_revision": "s2-verifier-v0.4.1",
+        "spec_sha256": "bc883120583de087e2de331ac42e6e60db4b4a99fe1bbbfe1d135b9aa5d7c5a2"
       },
       "contract": {
         "qualification": "APPROXIMATE",
@@ -1607,19 +1992,21 @@
         "required_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
-        "threshold_count": 5,
+        "threshold_count": 7,
         "threshold_grade_counts": {
           "MANUAL": 0,
           "PROCESS": 0,
-          "INFERRED": 5
+          "INFERRED": 7
         },
         "inferred_threshold_share": 1.0,
         "inferred_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
         "gate_eligible_inferred_rule": false
       },
@@ -1628,20 +2015,20 @@
         "mode": "SHADOW_OBSERVATION",
         "task": "vpp-maker",
         "scenario": "shadow-nominal-v1",
-        "spec_sha256": "836e92a5439d5fcd56fff7a9dc4203c5719c45f1d228dca7031d8fcdd0b0ecc2",
+        "spec_sha256": "bc883120583de087e2de331ac42e6e60db4b4a99fe1bbbfe1d135b9aa5d7c5a2",
         "integrity": "BLOCKED",
         "hard_gates": "PASS",
         "original_l3": "INDETERMINATE",
         "s2_status": "FAIL",
         "qualification": "APPROXIMATE",
         "use": "SHADOW",
-        "required": 3,
-        "evaluated": 2,
-        "coverage_num": 2,
-        "coverage_den": 3,
+        "required": 4,
+        "evaluated": 3,
+        "coverage_num": 3,
+        "coverage_den": 4,
         "counts": {
           "PASS": 1,
-          "FAIL": 1,
+          "FAIL": 2,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         },
@@ -1673,7 +2060,7 @@
             "kind": "ampacity",
             "implementation": "IMPLEMENTED",
             "method": "A1_ampacity_ipc2221_proxy_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_rise_c",
@@ -1945,7 +2332,7 @@
             "kind": "power_branch",
             "implementation": "IMPLEMENTED",
             "method": "P1_power_branch_dc_series_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_drop_mv",
@@ -2183,31 +2570,156 @@
             "id": "R1",
             "status": "BLOCKED",
             "metrics": null,
-            "reason": "S2_VERIFIER_NOT_IMPLEMENTED:return_reference",
+            "reason": "NO_REFERENCE_COPPER_FILL:GND:B.Cu",
             "evidence": [],
             "source_grade": "INFERRED",
             "gate_eligible": false,
             "kind": "return_reference",
-            "implementation": "PENDING",
-            "method": null,
-            "verifier_version": null,
+            "implementation": "IMPLEMENTED",
+            "method": "R1_return_reference_projected_void_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [],
             "location": null,
             "detail": {
-              "pending_kind": "return_reference",
-              "implemented_kinds": [
-                "ampacity",
-                "power_branch"
-              ]
+              "plane_net": "GND",
+              "plane_layer": "B.Cu",
+              "note": "no filled reference-net copper polygon on the declared plane layer; zone outline is not copper and explicit tracks are not a plane"
             },
             "authority": "BENCHMARK_SCENARIO",
             "use": "SHADOW",
             "qualification": "APPROXIMATE"
+          },
+          {
+            "id": "X1",
+            "status": "FAIL",
+            "metrics": {
+              "exposed_mm": 2.5136326216116,
+              "min_clearance_mm": 0.2017000000000166,
+              "victim_length_mm": 26.898699999999998,
+              "exposed_interval_count": 4,
+              "aggressor_count": 1,
+              "nearest_aggressor": "VOUT",
+              "victim": "VPP_SW"
+            },
+            "reason": "EXPOSURE_EXCEEDED",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "method": "X1_sensitive_exposure_edge_clearance_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_exposed_mm",
+                "observed": 2.5136326216116,
+                "value": 2.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": -0.5136326216115998,
+                "passed": false,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "vpp-maker/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "near_mm",
+                "observed": 0.2017000000000166,
+                "value": 0.4,
+                "unit": "mm",
+                "op": ">=",
+                "margin": -0.19829999999998343,
+                "passed": false,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "vpp-maker/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false,
+                "role": "exposure_radius",
+                "verdict_limit": "max_exposed_mm"
+              }
+            ],
+            "location": {
+              "victim": "VPP_SW",
+              "aggressors": [
+                "VOUT"
+              ],
+              "min_clearance_mm": 0.2017000000000166,
+              "nearest_aggressor": "VOUT",
+              "nearest_layer": "F.Cu",
+              "intervals": [
+                {
+                  "layer": "F.Cu",
+                  "x1": 160.6983,
+                  "y1": 82.6506,
+                  "x2": 160.6983,
+                  "y2": 83.91436575714911,
+                  "length_mm": 1.263765757149116,
+                  "aggressors": [
+                    "VOUT"
+                  ]
+                },
+                {
+                  "layer": "F.Cu",
+                  "x1": 161.45170530942067,
+                  "y1": 81.89719469057934,
+                  "x2": 160.6983,
+                  "y2": 82.6506,
+                  "length_mm": 1.0654760065466113,
+                  "aggressors": [
+                    "VOUT"
+                  ]
+                },
+                {
+                  "layer": "F.Cu",
+                  "x1": 161.875,
+                  "y1": 81.8306323854923,
+                  "x2": 161.875,
+                  "y2": 81.8417,
+                  "length_mm": 0.011067614507709322,
+                  "aggressors": [
+                    "VOUT"
+                  ]
+                },
+                {
+                  "layer": "F.Cu",
+                  "x1": 161.875,
+                  "y1": 81.8417,
+                  "x2": 161.70167675659184,
+                  "y2": 81.8417,
+                  "length_mm": 0.17332324340816285,
+                  "aggressors": [
+                    "VOUT"
+                  ]
+                }
+              ]
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
           }
         ],
         "continuous_metrics": {
           "integrity_note": "INTEGRITY_NOT_RERUN_IN_SHADOW_GEOMETRY_PASS",
-          "s2_verifier_note": "A1/P1 evaluated on extracted routed-board geometry; C1/R1/D1/X1 remain BLOCKED (S2_VERIFIER_NOT_IMPLEMENTED). All thresholds INFERRED and gate_eligible=false.",
+          "s2_verifier_note": "All six S2 classes (A1/P1/C1/R1/D1/X1) are implemented and trial-run on extracted routed-board geometry; rules with missing evidence fail closed as BLOCKED with a machine-readable reason. All thresholds INFERRED and gate_eligible=false.",
           "geometry_source": "scored board data/samples/v04_rerun/run_vpp-maker_s7tfcezk/scored/vpp-maker-rev6-ian.kicad_pcb",
           "s1_reference": {
             "router": "2.6.0",
@@ -2461,21 +2973,21 @@
         "note": "Continuous construction metrics for visibility only; never affects S1 hard gates."
       },
       "verifier_summary": {
-        "required": 3,
+        "required": 4,
         "counts": {
           "PASS": 1,
-          "FAIL": 1,
+          "FAIL": 2,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         },
-        "evaluated": 2,
+        "evaluated": 3,
         "coverage": {
-          "num": 2,
-          "den": 3
+          "num": 3,
+          "den": 4
         },
-        "implemented_rules": 2,
-        "pending_rules": 1,
-        "blocked_by_spec_or_geometry": 0,
+        "implemented_rules": 4,
+        "pending_rules": 0,
+        "blocked_by_spec_or_geometry": 1,
         "by_kind": {
           "ampacity": {
             "kind": "ampacity",
@@ -2501,7 +3013,7 @@
           },
           "return_reference": {
             "kind": "return_reference",
-            "implementation": "PENDING",
+            "implementation": "IMPLEMENTED",
             "rules": [
               "R1"
             ],
@@ -2509,9 +3021,20 @@
             "FAIL": 0,
             "BLOCKED": 1,
             "EVALUATOR_ERROR": 0
+          },
+          "sensitive_exposure": {
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "X1"
+            ],
+            "PASS": 0,
+            "FAIL": 1,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
           }
         },
-        "s2_verifier_version": "s2-verifier-v0.4.0"
+        "s2_verifier_version": "s2-verifier-v0.4.1"
       }
     },
     {
@@ -2523,8 +3046,8 @@
         "scenario": "shadow-nominal-v1",
         "input_sha256": "4e4320f53c0a1ae2d6999ad6facb74bcd1991f55b1d80c0ccaa498582b83ddf9",
         "judge_revision": "electrical-judge-v0.4.0",
-        "s2_verifier_revision": "s2-verifier-v0.4.0",
-        "spec_sha256": "6c1cb9302465dda156940bcd6176be5a596a762a483b69e6c05c28bcd80266f0"
+        "s2_verifier_revision": "s2-verifier-v0.4.1",
+        "spec_sha256": "23c9aa7ccdda19e864aa713ef168ae57bb6fa50c2707829ae81b3a3027cae520"
       },
       "contract": {
         "qualification": "APPROXIMATE",
@@ -2534,19 +3057,21 @@
         "required_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
-        "threshold_count": 5,
+        "threshold_count": 7,
         "threshold_grade_counts": {
           "MANUAL": 0,
           "PROCESS": 0,
-          "INFERRED": 5
+          "INFERRED": 7
         },
         "inferred_threshold_share": 1.0,
         "inferred_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
         "gate_eligible_inferred_rule": false
       },
@@ -2555,19 +3080,19 @@
         "mode": "SHADOW_OBSERVATION",
         "task": "sop-flash",
         "scenario": "shadow-nominal-v1",
-        "spec_sha256": "6c1cb9302465dda156940bcd6176be5a596a762a483b69e6c05c28bcd80266f0",
+        "spec_sha256": "23c9aa7ccdda19e864aa713ef168ae57bb6fa50c2707829ae81b3a3027cae520",
         "integrity": "BLOCKED",
         "hard_gates": "PASS",
         "original_l3": "INDETERMINATE",
         "s2_status": "FAIL",
         "qualification": "APPROXIMATE",
         "use": "SHADOW",
-        "required": 3,
-        "evaluated": 2,
-        "coverage_num": 2,
-        "coverage_den": 3,
+        "required": 4,
+        "evaluated": 3,
+        "coverage_num": 3,
+        "coverage_den": 4,
         "counts": {
-          "PASS": 1,
+          "PASS": 2,
           "FAIL": 1,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
@@ -2600,7 +3125,7 @@
             "kind": "ampacity",
             "implementation": "IMPLEMENTED",
             "method": "A1_ampacity_ipc2221_proxy_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_rise_c",
@@ -2826,7 +3351,7 @@
             "kind": "power_branch",
             "implementation": "IMPLEMENTED",
             "method": "P1_power_branch_dc_series_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_drop_mv",
@@ -3024,31 +3549,111 @@
             "id": "R1",
             "status": "BLOCKED",
             "metrics": null,
-            "reason": "S2_VERIFIER_NOT_IMPLEMENTED:return_reference",
+            "reason": "NO_REFERENCE_COPPER_FILL:GND:B.Cu",
             "evidence": [],
             "source_grade": "INFERRED",
             "gate_eligible": false,
             "kind": "return_reference",
-            "implementation": "PENDING",
-            "method": null,
-            "verifier_version": null,
+            "implementation": "IMPLEMENTED",
+            "method": "R1_return_reference_projected_void_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [],
             "location": null,
             "detail": {
-              "pending_kind": "return_reference",
-              "implemented_kinds": [
-                "ampacity",
-                "power_branch"
-              ]
+              "plane_net": "GND",
+              "plane_layer": "B.Cu",
+              "note": "no filled reference-net copper polygon on the declared plane layer; zone outline is not copper and explicit tracks are not a plane"
             },
             "authority": "BENCHMARK_SCENARIO",
             "use": "SHADOW",
             "qualification": "APPROXIMATE"
+          },
+          {
+            "id": "X1",
+            "status": "PASS",
+            "metrics": {
+              "exposed_mm": 0.0,
+              "min_clearance_mm": 1.5649999999999977,
+              "victim_length_mm": 62.9469,
+              "exposed_interval_count": 0,
+              "aggressor_count": 1,
+              "nearest_aggressor": "CS",
+              "victim": "SCLK"
+            },
+            "reason": "IN_RANGE",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "method": "X1_sensitive_exposure_edge_clearance_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_exposed_mm",
+                "observed": 0.0,
+                "value": 2.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": 2.0,
+                "passed": true,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "sop-flash/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "near_mm",
+                "observed": 1.5649999999999977,
+                "value": 0.4,
+                "unit": "mm",
+                "op": ">=",
+                "margin": 1.1649999999999978,
+                "passed": true,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "sop-flash/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false,
+                "role": "exposure_radius",
+                "verdict_limit": "max_exposed_mm"
+              }
+            ],
+            "location": {
+              "victim": "SCLK",
+              "aggressors": [
+                "CS"
+              ],
+              "min_clearance_mm": 1.5649999999999977,
+              "nearest_aggressor": "CS",
+              "nearest_layer": "B.Cu",
+              "intervals": []
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
           }
         ],
         "continuous_metrics": {
           "integrity_note": "INTEGRITY_NOT_RERUN_IN_SHADOW_GEOMETRY_PASS",
-          "s2_verifier_note": "A1/P1 evaluated on extracted routed-board geometry; C1/R1/D1/X1 remain BLOCKED (S2_VERIFIER_NOT_IMPLEMENTED). All thresholds INFERRED and gate_eligible=false.",
+          "s2_verifier_note": "All six S2 classes (A1/P1/C1/R1/D1/X1) are implemented and trial-run on extracted routed-board geometry; rules with missing evidence fail closed as BLOCKED with a machine-readable reason. All thresholds INFERRED and gate_eligible=false.",
           "geometry_source": "scored board data/samples/v04_rerun/run_sop-flash_hycf6gbs/scored/flash-sop-rev3.kicad_pcb",
           "s1_reference": {
             "router": "2.6.0",
@@ -3242,21 +3847,21 @@
         "note": "Continuous construction metrics for visibility only; never affects S1 hard gates."
       },
       "verifier_summary": {
-        "required": 3,
+        "required": 4,
         "counts": {
-          "PASS": 1,
+          "PASS": 2,
           "FAIL": 1,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         },
-        "evaluated": 2,
+        "evaluated": 3,
         "coverage": {
-          "num": 2,
-          "den": 3
+          "num": 3,
+          "den": 4
         },
-        "implemented_rules": 2,
-        "pending_rules": 1,
-        "blocked_by_spec_or_geometry": 0,
+        "implemented_rules": 4,
+        "pending_rules": 0,
+        "blocked_by_spec_or_geometry": 1,
         "by_kind": {
           "ampacity": {
             "kind": "ampacity",
@@ -3282,7 +3887,7 @@
           },
           "return_reference": {
             "kind": "return_reference",
-            "implementation": "PENDING",
+            "implementation": "IMPLEMENTED",
             "rules": [
               "R1"
             ],
@@ -3290,9 +3895,20 @@
             "FAIL": 0,
             "BLOCKED": 1,
             "EVALUATOR_ERROR": 0
+          },
+          "sensitive_exposure": {
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "X1"
+            ],
+            "PASS": 1,
+            "FAIL": 0,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
           }
         },
-        "s2_verifier_version": "s2-verifier-v0.4.0"
+        "s2_verifier_version": "s2-verifier-v0.4.1"
       }
     },
     {
@@ -3304,8 +3920,8 @@
         "scenario": "shadow-nominal-v1",
         "input_sha256": "9df1b064c14fc245b487ca2f577b3ae3a43c48f8c8b132c9e935a402355e55f2",
         "judge_revision": "electrical-judge-v0.4.0",
-        "s2_verifier_revision": "s2-verifier-v0.4.0",
-        "spec_sha256": "617f9c115a39b87160d5f8d51cf83f514d9625899407ef3644b4d0b7936cb595"
+        "s2_verifier_revision": "s2-verifier-v0.4.1",
+        "spec_sha256": "4d33c4a373bdde74cf09dc7d8af9f67ec1ac3ff96190c038eb4739149949548c"
       },
       "contract": {
         "qualification": "APPROXIMATE",
@@ -3315,19 +3931,21 @@
         "required_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
-        "threshold_count": 5,
+        "threshold_count": 7,
         "threshold_grade_counts": {
           "MANUAL": 0,
           "PROCESS": 0,
-          "INFERRED": 5
+          "INFERRED": 7
         },
         "inferred_threshold_share": 1.0,
         "inferred_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
         "gate_eligible_inferred_rule": false
       },
@@ -3336,21 +3954,21 @@
         "mode": "SHADOW_OBSERVATION",
         "task": "pico-rgb",
         "scenario": "shadow-nominal-v1",
-        "spec_sha256": "617f9c115a39b87160d5f8d51cf83f514d9625899407ef3644b4d0b7936cb595",
+        "spec_sha256": "4d33c4a373bdde74cf09dc7d8af9f67ec1ac3ff96190c038eb4739149949548c",
         "integrity": "BLOCKED",
         "hard_gates": "FAIL",
         "original_l3": "INDETERMINATE",
         "s2_status": "FAIL",
         "qualification": "APPROXIMATE",
         "use": "SHADOW",
-        "required": 3,
+        "required": 4,
         "evaluated": 2,
         "coverage_num": 2,
-        "coverage_den": 3,
+        "coverage_den": 4,
         "counts": {
           "PASS": 1,
           "FAIL": 1,
-          "BLOCKED": 1,
+          "BLOCKED": 2,
           "EVALUATOR_ERROR": 0
         },
         "rules": [
@@ -3381,7 +3999,7 @@
             "kind": "ampacity",
             "implementation": "IMPLEMENTED",
             "method": "A1_ampacity_ipc2221_proxy_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_rise_c",
@@ -3638,7 +4256,7 @@
             "kind": "power_branch",
             "implementation": "IMPLEMENTED",
             "method": "P1_power_branch_dc_series_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_drop_mv",
@@ -3863,23 +4481,36 @@
             "id": "R1",
             "status": "BLOCKED",
             "metrics": null,
-            "reason": "S2_VERIFIER_NOT_IMPLEMENTED:return_reference",
+            "reason": "NO_TRACKS_ON_NET:/UART_TX",
             "evidence": [],
             "source_grade": "INFERRED",
             "gate_eligible": false,
             "kind": "return_reference",
-            "implementation": "PENDING",
-            "method": null,
-            "verifier_version": null,
+            "implementation": "IMPLEMENTED",
+            "method": "R1_return_reference_projected_void_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [],
             "location": null,
-            "detail": {
-              "pending_kind": "return_reference",
-              "implemented_kinds": [
-                "ampacity",
-                "power_branch"
-              ]
-            },
+            "detail": {},
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE"
+          },
+          {
+            "id": "X1",
+            "status": "BLOCKED",
+            "metrics": null,
+            "reason": "NO_TRACKS_ON_NET:/UART_TX",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "method": "X1_sensitive_exposure_edge_clearance_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [],
+            "location": null,
+            "detail": {},
             "authority": "BENCHMARK_SCENARIO",
             "use": "SHADOW",
             "qualification": "APPROXIMATE"
@@ -3887,7 +4518,7 @@
         ],
         "continuous_metrics": {
           "integrity_note": "INTEGRITY_NOT_RERUN_IN_SHADOW_GEOMETRY_PASS",
-          "s2_verifier_note": "A1/P1 evaluated on extracted routed-board geometry; C1/R1/D1/X1 remain BLOCKED (S2_VERIFIER_NOT_IMPLEMENTED). All thresholds INFERRED and gate_eligible=false.",
+          "s2_verifier_note": "All six S2 classes (A1/P1/C1/R1/D1/X1) are implemented and trial-run on extracted routed-board geometry; rules with missing evidence fail closed as BLOCKED with a machine-readable reason. All thresholds INFERRED and gate_eligible=false.",
           "geometry_source": "scored board data/samples/v04_rerun/run_pico-rgb_sqcm310q/scored/pico_12vrgb_controller.kicad_pcb",
           "s1_reference": {
             "router": "2.6.0",
@@ -4235,21 +4866,21 @@
         "note": "Continuous construction metrics for visibility only; never affects S1 hard gates."
       },
       "verifier_summary": {
-        "required": 3,
+        "required": 4,
         "counts": {
           "PASS": 1,
           "FAIL": 1,
-          "BLOCKED": 1,
+          "BLOCKED": 2,
           "EVALUATOR_ERROR": 0
         },
         "evaluated": 2,
         "coverage": {
           "num": 2,
-          "den": 3
+          "den": 4
         },
-        "implemented_rules": 2,
-        "pending_rules": 1,
-        "blocked_by_spec_or_geometry": 0,
+        "implemented_rules": 4,
+        "pending_rules": 0,
+        "blocked_by_spec_or_geometry": 2,
         "by_kind": {
           "ampacity": {
             "kind": "ampacity",
@@ -4275,7 +4906,7 @@
           },
           "return_reference": {
             "kind": "return_reference",
-            "implementation": "PENDING",
+            "implementation": "IMPLEMENTED",
             "rules": [
               "R1"
             ],
@@ -4283,9 +4914,20 @@
             "FAIL": 0,
             "BLOCKED": 1,
             "EVALUATOR_ERROR": 0
+          },
+          "sensitive_exposure": {
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "X1"
+            ],
+            "PASS": 0,
+            "FAIL": 0,
+            "BLOCKED": 1,
+            "EVALUATOR_ERROR": 0
           }
         },
-        "s2_verifier_version": "s2-verifier-v0.4.0"
+        "s2_verifier_version": "s2-verifier-v0.4.1"
       }
     },
     {
@@ -4297,8 +4939,8 @@
         "scenario": "shadow-nominal-v1",
         "input_sha256": "277adbbd7abdba1d4be2d2730fd7c5482e86ac6de91cae5613d334b03eda2cd2",
         "judge_revision": "electrical-judge-v0.4.0",
-        "s2_verifier_revision": "s2-verifier-v0.4.0",
-        "spec_sha256": "a6f0794b4a6e4186ae63aa571c8c32cae13e6ede9c40115c5e21f62a01a4d6cf"
+        "s2_verifier_revision": "s2-verifier-v0.4.1",
+        "spec_sha256": "fdeecbe35c75adfd17e7df377363b77c7faddf072871707a1f46b4de82ecf5c2"
       },
       "contract": {
         "qualification": "APPROXIMATE",
@@ -4309,20 +4951,24 @@
           "A1",
           "P1",
           "R1",
-          "D1"
+          "D1",
+          "C1",
+          "X1"
         ],
-        "threshold_count": 11,
+        "threshold_count": 15,
         "threshold_grade_counts": {
           "MANUAL": 0,
           "PROCESS": 0,
-          "INFERRED": 11
+          "INFERRED": 15
         },
         "inferred_threshold_share": 1.0,
         "inferred_rules": [
           "A1",
+          "C1",
           "D1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
         "gate_eligible_inferred_rule": false
       },
@@ -4331,21 +4977,21 @@
         "mode": "SHADOW_OBSERVATION",
         "task": "uni-s3",
         "scenario": "shadow-nominal-v1",
-        "spec_sha256": "a6f0794b4a6e4186ae63aa571c8c32cae13e6ede9c40115c5e21f62a01a4d6cf",
+        "spec_sha256": "fdeecbe35c75adfd17e7df377363b77c7faddf072871707a1f46b4de82ecf5c2",
         "integrity": "BLOCKED",
         "hard_gates": "PASS",
         "original_l3": "INDETERMINATE",
         "s2_status": "FAIL",
         "qualification": "APPROXIMATE",
         "use": "SHADOW",
-        "required": 4,
-        "evaluated": 2,
-        "coverage_num": 2,
-        "coverage_den": 4,
+        "required": 6,
+        "evaluated": 5,
+        "coverage_num": 5,
+        "coverage_den": 6,
         "counts": {
           "PASS": 1,
-          "FAIL": 1,
-          "BLOCKED": 2,
+          "FAIL": 4,
+          "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         },
         "rules": [
@@ -4376,7 +5022,7 @@
             "kind": "ampacity",
             "implementation": "IMPLEMENTED",
             "method": "A1_ampacity_ipc2221_proxy_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_rise_c",
@@ -4764,7 +5410,7 @@
             "kind": "power_branch",
             "implementation": "IMPLEMENTED",
             "method": "P1_power_branch_dc_series_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_drop_mv",
@@ -5106,22 +5752,20 @@
             "id": "R1",
             "status": "BLOCKED",
             "metrics": null,
-            "reason": "S2_VERIFIER_NOT_IMPLEMENTED:return_reference",
+            "reason": "NO_REFERENCE_COPPER_FILL:GND:B.Cu",
             "evidence": [],
             "source_grade": "INFERRED",
             "gate_eligible": false,
             "kind": "return_reference",
-            "implementation": "PENDING",
-            "method": null,
-            "verifier_version": null,
+            "implementation": "IMPLEMENTED",
+            "method": "R1_return_reference_projected_void_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [],
             "location": null,
             "detail": {
-              "pending_kind": "return_reference",
-              "implemented_kinds": [
-                "ampacity",
-                "power_branch"
-              ]
+              "plane_net": "GND",
+              "plane_layer": "B.Cu",
+              "note": "no filled reference-net copper polygon on the declared plane layer; zone outline is not copper and explicit tracks are not a plane"
             },
             "authority": "BENCHMARK_SCENARIO",
             "use": "SHADOW",
@@ -5129,33 +5773,964 @@
           },
           {
             "id": "D1",
-            "status": "BLOCKED",
-            "metrics": null,
-            "reason": "S2_VERIFIER_NOT_IMPLEMENTED:differential_pair",
+            "status": "FAIL",
+            "metrics": {
+              "skew_mm": 4.9221,
+              "p_length_mm": 74.7416,
+              "n_length_mm": 79.6637,
+              "min_gap_mm": 0.30000000000000004,
+              "min_coupled_gap_mm": null,
+              "max_coupled_gap_mm": null,
+              "matched_length_mm": 0.0,
+              "coupled_fraction": 0.0,
+              "p_via_count": 2,
+              "n_via_count": 2,
+              "violations": [
+                "SKEW_EXCEEDED",
+                "COUPLING_TOO_LOW"
+              ],
+              "p": "/USB_P",
+              "n": "/USB_N"
+            },
+            "reason": "SKEW_EXCEEDED+COUPLING_TOO_LOW",
             "evidence": [],
             "source_grade": "INFERRED",
             "gate_eligible": false,
             "kind": "differential_pair",
-            "implementation": "PENDING",
-            "method": null,
-            "verifier_version": null,
-            "thresholds": [],
-            "location": null,
+            "implementation": "IMPLEMENTED",
+            "method": "D1_differential_pair_geometry_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_skew_mm",
+                "observed": 4.9221,
+                "value": 0.5,
+                "unit": "mm",
+                "op": "<=",
+                "margin": -4.4221,
+                "passed": false,
+                "source": "LIM_D1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_D1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "uni-s3/shadow-nominal-v1/D1",
+                  "reason": "Uncalibrated SHADOW differential bounds; not a USB/project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "gap_min_mm",
+                "observed": 0.30000000000000004,
+                "value": 0.15,
+                "unit": "mm",
+                "op": ">=",
+                "margin": 0.15000000000000005,
+                "passed": true,
+                "source": "LIM_D1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_D1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "uni-s3/shadow-nominal-v1/D1",
+                  "reason": "Uncalibrated SHADOW differential bounds; not a USB/project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "gap_max_mm",
+                "observed": null,
+                "value": 0.25,
+                "unit": "mm",
+                "op": "<=",
+                "margin": null,
+                "passed": null,
+                "applicable": false,
+                "note": "no same-layer parallel P/N pair within the coupling gap window",
+                "source": "LIM_D1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_D1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "uni-s3/shadow-nominal-v1/D1",
+                  "reason": "Uncalibrated SHADOW differential bounds; not a USB/project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "min_coupled_fraction",
+                "observed": 0.0,
+                "value": 0.8,
+                "unit": "fraction",
+                "op": ">=",
+                "margin": -0.8,
+                "passed": false,
+                "source": "LIM_D1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_D1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "uni-s3/shadow-nominal-v1/D1",
+                  "reason": "Uncalibrated SHADOW differential bounds; not a USB/project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "z_diff_target_ohm",
+                "observed": null,
+                "value": 100.0,
+                "unit": "ohm",
+                "op": "<=",
+                "margin": null,
+                "passed": null,
+                "applicable": false,
+                "note": "Z_DIFF_MODEL_UNAVAILABLE: no verified 2D solver or locked lookup table; no reading fabricated",
+                "source": "LIM_D1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_D1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "uni-s3/shadow-nominal-v1/D1",
+                  "reason": "Uncalibrated SHADOW differential bounds; not a USB/project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "z_diff_tol_pct",
+                "observed": null,
+                "value": 10.0,
+                "unit": "pct",
+                "op": "<=",
+                "margin": null,
+                "passed": null,
+                "applicable": false,
+                "note": "Z_DIFF_MODEL_UNAVAILABLE: no verified 2D solver or locked lookup table; no reading fabricated",
+                "source": "LIM_D1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_D1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "uni-s3/shadow-nominal-v1/D1",
+                  "reason": "Uncalibrated SHADOW differential bounds; not a USB/project requirement."
+                },
+                "gate_eligible": false
+              }
+            ],
+            "location": {
+              "p": "/USB_P",
+              "n": "/USB_N",
+              "pins": {
+                "p_from": "U1.14",
+                "p_to": "J1.A6",
+                "n_from": "U1.13",
+                "n_to": "J1.A7"
+              },
+              "legs": {
+                "p": {
+                  "length_mm": 74.7416,
+                  "track_length_mm": 71.6516,
+                  "via_length_mm": 3.09,
+                  "via_count": 2,
+                  "segment_count": 13,
+                  "layers": [
+                    "B.Cu",
+                    "F.Cu"
+                  ],
+                  "segments": [
+                    {
+                      "track_index": 0,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 132.5526,
+                      "y1": 74.1492,
+                      "x2": 132.3034,
+                      "y2": 73.9,
+                      "length_mm": 0.3524,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 1,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 132.5526,
+                      "y1": 80.8503,
+                      "x2": 132.5526,
+                      "y2": 74.1492,
+                      "length_mm": 6.7011,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 2,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 132.7051,
+                      "y1": 81.0028,
+                      "x2": 132.5526,
+                      "y2": 80.8503,
+                      "length_mm": 0.2157,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 3,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 132.7051,
+                      "y1": 84.169,
+                      "x2": 132.7051,
+                      "y2": 81.0028,
+                      "length_mm": 3.1662,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 4,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 135.4403,
+                      "y1": 86.9042,
+                      "x2": 132.7051,
+                      "y2": 84.169,
+                      "length_mm": 3.8682,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 5,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 135.4403,
+                      "y1": 115.8353,
+                      "x2": 135.4403,
+                      "y2": 86.9042,
+                      "length_mm": 28.9311,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 6,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 138.4148,
+                      "y1": 140.1836,
+                      "x2": 138.8244,
+                      "y2": 139.774,
+                      "length_mm": 0.5793000000000001,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 7,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 138.8244,
+                      "y1": 119.2194,
+                      "x2": 135.4403,
+                      "y2": 115.8353,
+                      "length_mm": 4.7858,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 8,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 138.8244,
+                      "y1": 139.774,
+                      "x2": 138.8244,
+                      "y2": 119.2194,
+                      "length_mm": 20.5546,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 9,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 131.25,
+                      "y1": 73.9,
+                      "x2": 132.3017,
+                      "y2": 73.9,
+                      "length_mm": 1.0517,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 11,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 138.4148,
+                      "y1": 140.1836,
+                      "x2": 138.6167,
+                      "y2": 139.9817,
+                      "length_mm": 0.2855,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 12,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 138.6167,
+                      "y1": 139.9817,
+                      "x2": 138.75,
+                      "y2": 139.9817,
+                      "length_mm": 0.1333,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 15,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 138.75,
+                      "y1": 138.955,
+                      "x2": 138.75,
+                      "y2": 139.9817,
+                      "length_mm": 1.0267,
+                      "is_arc": false
+                    }
+                  ],
+                  "vias": [
+                    {
+                      "via_index": 0,
+                      "x_mm": 132.3034,
+                      "y_mm": 73.9,
+                      "diameter_mm": 0.6,
+                      "drill_mm": 0.3,
+                      "top_layer": "F.Cu",
+                      "bot_layer": "B.Cu",
+                      "span_mm": 1.545
+                    },
+                    {
+                      "via_index": 1,
+                      "x_mm": 138.4148,
+                      "y_mm": 140.1836,
+                      "diameter_mm": 0.6,
+                      "drill_mm": 0.3,
+                      "top_layer": "F.Cu",
+                      "bot_layer": "B.Cu",
+                      "span_mm": 1.545
+                    }
+                  ]
+                },
+                "n": {
+                  "length_mm": 79.6637,
+                  "track_length_mm": 76.5737,
+                  "via_length_mm": 3.09,
+                  "via_count": 2,
+                  "segment_count": 5,
+                  "layers": [
+                    "B.Cu",
+                    "F.Cu"
+                  ],
+                  "segments": [
+                    {
+                      "track_index": 5,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 139.4262,
+                      "y1": 73.3236,
+                      "x2": 138.7326,
+                      "y2": 72.63,
+                      "length_mm": 0.9809,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 6,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 139.4262,
+                      "y1": 140.1579,
+                      "x2": 139.4262,
+                      "y2": 73.3236,
+                      "length_mm": 66.8343,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 7,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 131.25,
+                      "y1": 72.63,
+                      "x2": 138.7326,
+                      "y2": 72.63,
+                      "length_mm": 7.4826,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 11,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 139.25,
+                      "y1": 138.955,
+                      "x2": 139.25,
+                      "y2": 139.9817,
+                      "length_mm": 1.0267,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 12,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 139.4262,
+                      "y1": 140.1579,
+                      "x2": 139.25,
+                      "y2": 139.9817,
+                      "length_mm": 0.2492,
+                      "is_arc": false
+                    }
+                  ],
+                  "vias": [
+                    {
+                      "via_index": 1,
+                      "x_mm": 138.7326,
+                      "y_mm": 72.63,
+                      "diameter_mm": 0.6,
+                      "drill_mm": 0.3,
+                      "top_layer": "F.Cu",
+                      "bot_layer": "B.Cu",
+                      "span_mm": 1.545
+                    },
+                    {
+                      "via_index": 2,
+                      "x_mm": 139.4262,
+                      "y_mm": 140.1579,
+                      "diameter_mm": 0.6,
+                      "drill_mm": 0.3,
+                      "top_layer": "F.Cu",
+                      "bot_layer": "B.Cu",
+                      "span_mm": 1.545
+                    }
+                  ]
+                }
+              },
+              "min_gap_pair": {
+                "layer": "F.Cu",
+                "gap_mm": 0.30000000000000004,
+                "p": {
+                  "x1": 138.6167,
+                  "y1": 139.9817,
+                  "x2": 138.75,
+                  "y2": 139.9817
+                },
+                "n": {
+                  "x1": 139.25,
+                  "y1": 138.955,
+                  "x2": 139.25,
+                  "y2": 139.9817
+                }
+              },
+              "coupled_pairs": [],
+              "dependency_statuses": {
+                "R1": "BLOCKED"
+              }
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            },
             "detail": {
-              "pending_kind": "differential_pair",
-              "implemented_kinds": [
-                "ampacity",
-                "power_branch"
+              "dependency_statuses": {
+                "R1": "BLOCKED"
+              },
+              "z_diff_model": "UNAVAILABLE_NO_VERIFIED_SOLVER_OR_LOOKUP_TABLE",
+              "violations": [
+                "SKEW_EXCEEDED",
+                "COUPLING_TOO_LOW"
+              ],
+              "gap_bounds_mm": [
+                0.15,
+                0.25
+              ]
+            }
+          },
+          {
+            "id": "C1",
+            "status": "FAIL",
+            "metrics": {
+              "loop_mm": 41.0464,
+              "legs_mm": [
+                16.427799999999998,
+                24.6186
+              ],
+              "vdd_leg_mm": 16.427799999999998,
+              "gnd_leg_mm": 24.6186,
+              "via_count": 3,
+              "vdd_via_count": 2,
+              "gnd_via_count": 1,
+              "vias": 3,
+              "vdd": "/+3.3V",
+              "gnd": "GND"
+            },
+            "reason": "LOOP_AND_VIAS_EXCEEDED",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "decoupling_loop",
+            "implementation": "IMPLEMENTED",
+            "method": "C1_decoupling_loop_copper_path_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_loop_mm",
+                "observed": 41.0464,
+                "value": 6.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": -35.0464,
+                "passed": false,
+                "source": "LIM_C1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_C1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "uni-s3/shadow-nominal-v1/C1",
+                  "reason": "Uncalibrated SHADOW bounds (max_loop_mm=6, max_vias=2) for the copper-path decoupling loop proxy; not a datasheet value."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "max_vias",
+                "observed": 3.0,
+                "value": 2.0,
+                "unit": "count",
+                "op": "<=",
+                "margin": -1.0,
+                "passed": false,
+                "source": "LIM_C1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_C1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "uni-s3/shadow-nominal-v1/C1",
+                  "reason": "Uncalibrated SHADOW bounds (max_loop_mm=6, max_vias=2) for the copper-path decoupling loop proxy; not a datasheet value."
+                },
+                "gate_eligible": false
+              }
+            ],
+            "location": {
+              "vdd": "/+3.3V",
+              "gnd": "GND",
+              "pins": {
+                "ic_v": "U2.2",
+                "ic_g": "U2.1",
+                "cap_v": "C2.1",
+                "cap_g": "C2.2"
+              },
+              "legs_mm": [
+                16.427799999999998,
+                24.6186
+              ],
+              "legs": {
+                "vdd": {
+                  "length_mm": 16.427799999999998,
+                  "track_length_mm": 13.3378,
+                  "via_length_mm": 3.09,
+                  "via_count": 2,
+                  "segment_count": 4,
+                  "layers": [
+                    "B.Cu",
+                    "F.Cu"
+                  ],
+                  "segments": [
+                    {
+                      "track_index": 3,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 129.7758,
+                      "y1": 137.974,
+                      "x2": 136.6513,
+                      "y2": 131.0985,
+                      "length_mm": 9.7234,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 4,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 129.7758,
+                      "y1": 139.8307,
+                      "x2": 129.7758,
+                      "y2": 137.974,
+                      "length_mm": 1.8567,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 17,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 129.7758,
+                      "y1": 139.8307,
+                      "x2": 130.3307,
+                      "y2": 139.8307,
+                      "length_mm": 0.5549,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 27,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 136.6513,
+                      "y1": 131.0985,
+                      "x2": 135.4485,
+                      "y2": 131.0985,
+                      "length_mm": 1.2028,
+                      "is_arc": false
+                    }
+                  ],
+                  "vias": [
+                    {
+                      "via_index": 0,
+                      "x_mm": 129.7758,
+                      "y_mm": 139.8307,
+                      "diameter_mm": 0.6,
+                      "drill_mm": 0.3,
+                      "top_layer": "F.Cu",
+                      "bot_layer": "B.Cu",
+                      "span_mm": 1.545
+                    },
+                    {
+                      "via_index": 2,
+                      "x_mm": 136.6513,
+                      "y_mm": 131.0985,
+                      "diameter_mm": 0.6,
+                      "drill_mm": 0.3,
+                      "top_layer": "F.Cu",
+                      "bot_layer": "B.Cu",
+                      "span_mm": 1.545
+                    }
+                  ]
+                },
+                "gnd": {
+                  "length_mm": 24.6186,
+                  "track_length_mm": 23.0736,
+                  "via_length_mm": 1.545,
+                  "via_count": 1,
+                  "segment_count": 11,
+                  "layers": [
+                    "B.Cu",
+                    "F.Cu"
+                  ],
+                  "segments": [
+                    {
+                      "track_index": 6,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 133.6398,
+                      "y1": 137.4781,
+                      "x2": 133.6398,
+                      "y2": 136.37,
+                      "length_mm": 1.1081,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 7,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 134.68,
+                      "y1": 138.5183,
+                      "x2": 133.6398,
+                      "y2": 137.4781,
+                      "length_mm": 1.4711,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 8,
+                      "layer": "B.Cu",
+                      "width_mm": 0.2,
+                      "x1": 134.68,
+                      "y1": 139.87,
+                      "x2": 134.68,
+                      "y2": 138.5183,
+                      "length_mm": 1.3517,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 32,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 130.475,
+                      "y1": 129.0,
+                      "x2": 135.05,
+                      "y2": 129.0,
+                      "length_mm": 4.575,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 33,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 130.475,
+                      "y1": 133.0,
+                      "x2": 130.475,
+                      "y2": 129.0,
+                      "length_mm": 4.0,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 36,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 131.755,
+                      "y1": 134.28,
+                      "x2": 130.475,
+                      "y2": 133.0,
+                      "length_mm": 1.8102,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 37,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 131.755,
+                      "y1": 136.37,
+                      "x2": 131.755,
+                      "y2": 134.28,
+                      "length_mm": 2.09,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 38,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 131.755,
+                      "y1": 136.37,
+                      "x2": 133.6398,
+                      "y2": 136.37,
+                      "length_mm": 1.8848,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 39,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 132.9767,
+                      "y1": 141.2217,
+                      "x2": 131.755,
+                      "y2": 140.0,
+                      "length_mm": 1.7277,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 41,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 134.68,
+                      "y1": 139.87,
+                      "x2": 134.68,
+                      "y2": 141.2217,
+                      "length_mm": 1.3517,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 42,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 134.68,
+                      "y1": 141.2217,
+                      "x2": 132.9767,
+                      "y2": 141.2217,
+                      "length_mm": 1.7033,
+                      "is_arc": false
+                    }
+                  ],
+                  "vias": [
+                    {
+                      "via_index": 0,
+                      "x_mm": 133.6398,
+                      "y_mm": 136.37,
+                      "diameter_mm": 0.6,
+                      "drill_mm": 0.3,
+                      "top_layer": "F.Cu",
+                      "bot_layer": "B.Cu",
+                      "span_mm": 1.545
+                    }
+                  ]
+                }
+              },
+              "layers": [
+                "B.Cu",
+                "F.Cu"
               ]
             },
             "authority": "BENCHMARK_SCENARIO",
             "use": "SHADOW",
-            "qualification": "APPROXIMATE"
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
+          },
+          {
+            "id": "X1",
+            "status": "FAIL",
+            "metrics": {
+              "exposed_mm": 27.883620367875913,
+              "min_clearance_mm": 0.20163665171395065,
+              "victim_length_mm": 85.10279999999999,
+              "exposed_interval_count": 7,
+              "aggressor_count": 1,
+              "nearest_aggressor": "/SDA",
+              "victim": "/SCL"
+            },
+            "reason": "EXPOSURE_EXCEEDED",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "method": "X1_sensitive_exposure_edge_clearance_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_exposed_mm",
+                "observed": 27.883620367875913,
+                "value": 2.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": -25.883620367875913,
+                "passed": false,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "uni-s3/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "near_mm",
+                "observed": 0.20163665171395065,
+                "value": 0.4,
+                "unit": "mm",
+                "op": ">=",
+                "margin": -0.19836334828604937,
+                "passed": false,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "uni-s3/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false,
+                "role": "exposure_radius",
+                "verdict_limit": "max_exposed_mm"
+              }
+            ],
+            "location": {
+              "victim": "/SCL",
+              "aggressors": [
+                "/SDA"
+              ],
+              "min_clearance_mm": 0.20163665171395065,
+              "nearest_aggressor": "/SDA",
+              "nearest_layer": "F.Cu",
+              "intervals": [
+                {
+                  "layer": "F.Cu",
+                  "x1": 129.7966,
+                  "y1": 56.6029,
+                  "x2": 129.7966,
+                  "y2": 61.64552778471094,
+                  "length_mm": 5.042627784710945,
+                  "aggressors": [
+                    "/SDA"
+                  ]
+                },
+                {
+                  "layer": "F.Cu",
+                  "x1": 130.1883,
+                  "y1": 56.2112,
+                  "x2": 129.7966,
+                  "y2": 56.6029,
+                  "length_mm": 0.5539474523815315,
+                  "aggressors": [
+                    "/SDA"
+                  ]
+                },
+                {
+                  "layer": "F.Cu",
+                  "x1": 150.14602813742385,
+                  "y1": 56.2112,
+                  "x2": 130.1883,
+                  "y2": 56.2112,
+                  "length_mm": 19.957728137423857,
+                  "aggressors": [
+                    "/SDA"
+                  ]
+                },
+                {
+                  "layer": "F.Cu",
+                  "x1": 178.8735,
+                  "y1": 57.1767,
+                  "x2": 177.87062578607043,
+                  "y2": 57.1767,
+                  "length_mm": 1.002874213929573,
+                  "aggressors": [
+                    "/SDA"
+                  ]
+                },
+                {
+                  "layer": "F.Cu",
+                  "x1": 179.58263205762933,
+                  "y1": 56.46756794237067,
+                  "x2": 178.8735,
+                  "y2": 57.1767,
+                  "length_mm": 1.0028641734129264,
+                  "aggressors": [
+                    "/SDA"
+                  ]
+                },
+                {
+                  "layer": "F.Cu",
+                  "x1": 179.5983,
+                  "y1": 56.0,
+                  "x2": 179.5983,
+                  "y2": 56.32187860601708,
+                  "length_mm": 0.32187860601707996,
+                  "aggressors": [
+                    "/SDA"
+                  ]
+                },
+                {
+                  "layer": "F.Cu",
+                  "x1": 179.6,
+                  "y1": 56.0,
+                  "x2": 179.5983,
+                  "y2": 56.0,
+                  "length_mm": 0.0016999999999995907,
+                  "aggressors": [
+                    "/SDA"
+                  ]
+                }
+              ]
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
           }
         ],
         "continuous_metrics": {
           "integrity_note": "INTEGRITY_NOT_RERUN_IN_SHADOW_GEOMETRY_PASS",
-          "s2_verifier_note": "A1/P1 evaluated on extracted routed-board geometry; C1/R1/D1/X1 remain BLOCKED (S2_VERIFIER_NOT_IMPLEMENTED). All thresholds INFERRED and gate_eligible=false.",
+          "s2_verifier_note": "All six S2 classes (A1/P1/C1/R1/D1/X1) are implemented and trial-run on extracted routed-board geometry; rules with missing evidence fail closed as BLOCKED with a machine-readable reason. All thresholds INFERRED and gate_eligible=false.",
           "geometry_source": "scored board data/samples/v04_rerun/run_uni-s3_cutx0537/scored/Universal_Controller.kicad_pcb",
           "s1_reference": {
             "router": "2.6.0",
@@ -5469,21 +7044,21 @@
         "note": "Continuous construction metrics for visibility only; never affects S1 hard gates."
       },
       "verifier_summary": {
-        "required": 4,
+        "required": 6,
         "counts": {
           "PASS": 1,
-          "FAIL": 1,
-          "BLOCKED": 2,
+          "FAIL": 4,
+          "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         },
-        "evaluated": 2,
+        "evaluated": 5,
         "coverage": {
-          "num": 2,
-          "den": 4
+          "num": 5,
+          "den": 6
         },
-        "implemented_rules": 2,
-        "pending_rules": 2,
-        "blocked_by_spec_or_geometry": 0,
+        "implemented_rules": 6,
+        "pending_rules": 0,
+        "blocked_by_spec_or_geometry": 1,
         "by_kind": {
           "ampacity": {
             "kind": "ampacity",
@@ -5509,7 +7084,7 @@
           },
           "return_reference": {
             "kind": "return_reference",
-            "implementation": "PENDING",
+            "implementation": "IMPLEMENTED",
             "rules": [
               "R1"
             ],
@@ -5520,17 +7095,39 @@
           },
           "differential_pair": {
             "kind": "differential_pair",
-            "implementation": "PENDING",
+            "implementation": "IMPLEMENTED",
             "rules": [
               "D1"
             ],
             "PASS": 0,
-            "FAIL": 0,
-            "BLOCKED": 1,
+            "FAIL": 1,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
+          },
+          "decoupling_loop": {
+            "kind": "decoupling_loop",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "C1"
+            ],
+            "PASS": 0,
+            "FAIL": 1,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
+          },
+          "sensitive_exposure": {
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "X1"
+            ],
+            "PASS": 0,
+            "FAIL": 1,
+            "BLOCKED": 0,
             "EVALUATOR_ERROR": 0
           }
         },
-        "s2_verifier_version": "s2-verifier-v0.4.0"
+        "s2_verifier_version": "s2-verifier-v0.4.1"
       }
     },
     {
@@ -5542,8 +7139,8 @@
         "scenario": "shadow-nominal-v1",
         "input_sha256": "3e3cbe7d3c24bf278fdf329af267ffead5ec7409f1df0a3477f6bc028e220d4f",
         "judge_revision": "electrical-judge-v0.4.0",
-        "s2_verifier_revision": "s2-verifier-v0.4.0",
-        "spec_sha256": "61c64feb9b4786a623c548c96c476a81856d4a072fa0fad24b1a4fcd6908c0a6"
+        "s2_verifier_revision": "s2-verifier-v0.4.1",
+        "spec_sha256": "14b8fdc4340cf0837f4b512d45f59777dc115483ba0ce2a2a4d4858d04a77cca"
       },
       "contract": {
         "qualification": "APPROXIMATE",
@@ -5553,19 +7150,21 @@
         "required_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
-        "threshold_count": 5,
+        "threshold_count": 7,
         "threshold_grade_counts": {
           "MANUAL": 0,
           "PROCESS": 0,
-          "INFERRED": 5
+          "INFERRED": 7
         },
         "inferred_threshold_share": 1.0,
         "inferred_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
         "gate_eligible_inferred_rule": false
       },
@@ -5574,19 +7173,19 @@
         "mode": "SHADOW_OBSERVATION",
         "task": "power-mon",
         "scenario": "shadow-nominal-v1",
-        "spec_sha256": "61c64feb9b4786a623c548c96c476a81856d4a072fa0fad24b1a4fcd6908c0a6",
+        "spec_sha256": "14b8fdc4340cf0837f4b512d45f59777dc115483ba0ce2a2a4d4858d04a77cca",
         "integrity": "BLOCKED",
         "hard_gates": "FAIL",
         "original_l3": "INDETERMINATE",
         "s2_status": "FAIL",
         "qualification": "APPROXIMATE",
         "use": "SHADOW",
-        "required": 3,
-        "evaluated": 2,
-        "coverage_num": 2,
-        "coverage_den": 3,
+        "required": 4,
+        "evaluated": 3,
+        "coverage_num": 3,
+        "coverage_den": 4,
         "counts": {
-          "PASS": 1,
+          "PASS": 2,
           "FAIL": 1,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
@@ -5619,7 +7218,7 @@
             "kind": "ampacity",
             "implementation": "IMPLEMENTED",
             "method": "A1_ampacity_ipc2221_proxy_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_rise_c",
@@ -6047,7 +7646,7 @@
             "kind": "power_branch",
             "implementation": "IMPLEMENTED",
             "method": "P1_power_branch_dc_series_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_drop_mv",
@@ -6427,31 +8026,111 @@
             "id": "R1",
             "status": "BLOCKED",
             "metrics": null,
-            "reason": "S2_VERIFIER_NOT_IMPLEMENTED:return_reference",
+            "reason": "NO_REFERENCE_COPPER_FILL:GND:B.Cu",
             "evidence": [],
             "source_grade": "INFERRED",
             "gate_eligible": false,
             "kind": "return_reference",
-            "implementation": "PENDING",
-            "method": null,
-            "verifier_version": null,
+            "implementation": "IMPLEMENTED",
+            "method": "R1_return_reference_projected_void_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [],
             "location": null,
             "detail": {
-              "pending_kind": "return_reference",
-              "implemented_kinds": [
-                "ampacity",
-                "power_branch"
-              ]
+              "plane_net": "GND",
+              "plane_layer": "B.Cu",
+              "note": "no filled reference-net copper polygon on the declared plane layer; zone outline is not copper and explicit tracks are not a plane"
             },
             "authority": "BENCHMARK_SCENARIO",
             "use": "SHADOW",
             "qualification": "APPROXIMATE"
+          },
+          {
+            "id": "X1",
+            "status": "PASS",
+            "metrics": {
+              "exposed_mm": 0.0,
+              "min_clearance_mm": 1.5899999999999976,
+              "victim_length_mm": 23.1659,
+              "exposed_interval_count": 0,
+              "aggressor_count": 1,
+              "nearest_aggressor": "P1",
+              "victim": "P0"
+            },
+            "reason": "IN_RANGE",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "method": "X1_sensitive_exposure_edge_clearance_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_exposed_mm",
+                "observed": 0.0,
+                "value": 2.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": 2.0,
+                "passed": true,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "power-mon/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "near_mm",
+                "observed": 1.5899999999999976,
+                "value": 0.4,
+                "unit": "mm",
+                "op": ">=",
+                "margin": 1.1899999999999977,
+                "passed": true,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "power-mon/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false,
+                "role": "exposure_radius",
+                "verdict_limit": "max_exposed_mm"
+              }
+            ],
+            "location": {
+              "victim": "P0",
+              "aggressors": [
+                "P1"
+              ],
+              "min_clearance_mm": 1.5899999999999976,
+              "nearest_aggressor": "P1",
+              "nearest_layer": "B.Cu",
+              "intervals": []
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
           }
         ],
         "continuous_metrics": {
           "integrity_note": "INTEGRITY_NOT_RERUN_IN_SHADOW_GEOMETRY_PASS",
-          "s2_verifier_note": "A1/P1 evaluated on extracted routed-board geometry; C1/R1/D1/X1 remain BLOCKED (S2_VERIFIER_NOT_IMPLEMENTED). All thresholds INFERRED and gate_eligible=false.",
+          "s2_verifier_note": "All six S2 classes (A1/P1/C1/R1/D1/X1) are implemented and trial-run on extracted routed-board geometry; rules with missing evidence fail closed as BLOCKED with a machine-readable reason. All thresholds INFERRED and gate_eligible=false.",
           "geometry_source": "scored board data/samples/v04_rerun/run_power-mon_85qckhj_/scored/PowerMon.kicad_pcb",
           "s1_reference": {
             "router": "2.6.0",
@@ -7129,21 +8808,21 @@
         "note": "Continuous construction metrics for visibility only; never affects S1 hard gates."
       },
       "verifier_summary": {
-        "required": 3,
+        "required": 4,
         "counts": {
-          "PASS": 1,
+          "PASS": 2,
           "FAIL": 1,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         },
-        "evaluated": 2,
+        "evaluated": 3,
         "coverage": {
-          "num": 2,
-          "den": 3
+          "num": 3,
+          "den": 4
         },
-        "implemented_rules": 2,
-        "pending_rules": 1,
-        "blocked_by_spec_or_geometry": 0,
+        "implemented_rules": 4,
+        "pending_rules": 0,
+        "blocked_by_spec_or_geometry": 1,
         "by_kind": {
           "ampacity": {
             "kind": "ampacity",
@@ -7169,7 +8848,7 @@
           },
           "return_reference": {
             "kind": "return_reference",
-            "implementation": "PENDING",
+            "implementation": "IMPLEMENTED",
             "rules": [
               "R1"
             ],
@@ -7177,9 +8856,20 @@
             "FAIL": 0,
             "BLOCKED": 1,
             "EVALUATOR_ERROR": 0
+          },
+          "sensitive_exposure": {
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "X1"
+            ],
+            "PASS": 1,
+            "FAIL": 0,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
           }
         },
-        "s2_verifier_version": "s2-verifier-v0.4.0"
+        "s2_verifier_version": "s2-verifier-v0.4.1"
       }
     },
     {
@@ -7191,8 +8881,8 @@
         "scenario": "shadow-nominal-v1",
         "input_sha256": "9901c3c46f8d476af278bc1ae7f1d6756ba83333c2dc32d8cdb4dbcfb92f866d",
         "judge_revision": "electrical-judge-v0.4.0",
-        "s2_verifier_revision": "s2-verifier-v0.4.0",
-        "spec_sha256": "bf760b01dd54fb7cb96003b34ede42e56ac7900d98ad91befe55282178950a27"
+        "s2_verifier_revision": "s2-verifier-v0.4.1",
+        "spec_sha256": "23e84fcf01350190145a57b7ebf43218377f3ac7a39d54fee5e3863fd29b275b"
       },
       "contract": {
         "qualification": "APPROXIMATE",
@@ -7202,19 +8892,23 @@
         "required_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "C1",
+          "X1"
         ],
-        "threshold_count": 5,
+        "threshold_count": 9,
         "threshold_grade_counts": {
           "MANUAL": 0,
           "PROCESS": 0,
-          "INFERRED": 5
+          "INFERRED": 9
         },
         "inferred_threshold_share": 1.0,
         "inferred_rules": [
           "A1",
+          "C1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
         "gate_eligible_inferred_rule": false
       },
@@ -7223,20 +8917,20 @@
         "mode": "SHADOW_OBSERVATION",
         "task": "drum-io",
         "scenario": "shadow-nominal-v1",
-        "spec_sha256": "bf760b01dd54fb7cb96003b34ede42e56ac7900d98ad91befe55282178950a27",
+        "spec_sha256": "23e84fcf01350190145a57b7ebf43218377f3ac7a39d54fee5e3863fd29b275b",
         "integrity": "BLOCKED",
         "hard_gates": "PASS",
         "original_l3": "INDETERMINATE",
         "s2_status": "FAIL",
         "qualification": "APPROXIMATE",
         "use": "SHADOW",
-        "required": 3,
-        "evaluated": 2,
-        "coverage_num": 2,
-        "coverage_den": 3,
+        "required": 5,
+        "evaluated": 4,
+        "coverage_num": 4,
+        "coverage_den": 5,
         "counts": {
           "PASS": 1,
-          "FAIL": 1,
+          "FAIL": 3,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         },
@@ -7268,7 +8962,7 @@
             "kind": "ampacity",
             "implementation": "IMPLEMENTED",
             "method": "A1_ampacity_ipc2221_proxy_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_rise_c",
@@ -7465,7 +9159,7 @@
             "kind": "power_branch",
             "implementation": "IMPLEMENTED",
             "method": "P1_power_branch_dc_series_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [
               {
                 "limit": "max_drop_mv",
@@ -7638,31 +9332,365 @@
             "id": "R1",
             "status": "BLOCKED",
             "metrics": null,
-            "reason": "S2_VERIFIER_NOT_IMPLEMENTED:return_reference",
+            "reason": "NO_REFERENCE_COPPER_FILL:GND:F.Cu",
             "evidence": [],
             "source_grade": "INFERRED",
             "gate_eligible": false,
             "kind": "return_reference",
-            "implementation": "PENDING",
-            "method": null,
-            "verifier_version": null,
+            "implementation": "IMPLEMENTED",
+            "method": "R1_return_reference_projected_void_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [],
             "location": null,
             "detail": {
-              "pending_kind": "return_reference",
-              "implemented_kinds": [
-                "ampacity",
-                "power_branch"
-              ]
+              "plane_net": "GND",
+              "plane_layer": "F.Cu",
+              "note": "no filled reference-net copper polygon on the declared plane layer; zone outline is not copper and explicit tracks are not a plane"
             },
             "authority": "BENCHMARK_SCENARIO",
             "use": "SHADOW",
             "qualification": "APPROXIMATE"
+          },
+          {
+            "id": "C1",
+            "status": "FAIL",
+            "metrics": {
+              "loop_mm": 13.766200000000001,
+              "legs_mm": [
+                3.175,
+                10.5912
+              ],
+              "vdd_leg_mm": 3.175,
+              "gnd_leg_mm": 10.5912,
+              "via_count": 0,
+              "vdd_via_count": 0,
+              "gnd_via_count": 0,
+              "vias": 0,
+              "vdd": "+12V",
+              "gnd": "GND"
+            },
+            "reason": "LOOP_TOO_LONG",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "decoupling_loop",
+            "implementation": "IMPLEMENTED",
+            "method": "C1_decoupling_loop_copper_path_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_loop_mm",
+                "observed": 13.766200000000001,
+                "value": 6.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": -7.766200000000001,
+                "passed": false,
+                "source": "LIM_C1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_C1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "drum-io/shadow-nominal-v1/C1",
+                  "reason": "Uncalibrated SHADOW bounds (max_loop_mm=6, max_vias=2) for the copper-path decoupling loop proxy; not a datasheet value."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "max_vias",
+                "observed": 0.0,
+                "value": 2.0,
+                "unit": "count",
+                "op": "<=",
+                "margin": 2.0,
+                "passed": true,
+                "source": "LIM_C1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_C1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "drum-io/shadow-nominal-v1/C1",
+                  "reason": "Uncalibrated SHADOW bounds (max_loop_mm=6, max_vias=2) for the copper-path decoupling loop proxy; not a datasheet value."
+                },
+                "gate_eligible": false
+              }
+            ],
+            "location": {
+              "vdd": "+12V",
+              "gnd": "GND",
+              "pins": {
+                "ic_v": "U2.8",
+                "ic_g": "U2.3",
+                "cap_v": "C11.1",
+                "cap_g": "C11.2"
+              },
+              "legs_mm": [
+                3.175,
+                10.5912
+              ],
+              "legs": {
+                "vdd": {
+                  "length_mm": 3.175,
+                  "track_length_mm": 3.175,
+                  "via_length_mm": 0.0,
+                  "via_count": 0,
+                  "segment_count": 1,
+                  "layers": [
+                    "B.Cu"
+                  ],
+                  "segments": [
+                    {
+                      "track_index": 11,
+                      "layer": "B.Cu",
+                      "width_mm": 0.25,
+                      "x1": 119.38,
+                      "y1": 103.41,
+                      "x2": 119.38,
+                      "y2": 100.235,
+                      "length_mm": 3.175,
+                      "is_arc": false
+                    }
+                  ],
+                  "vias": []
+                },
+                "gnd": {
+                  "length_mm": 10.5912,
+                  "track_length_mm": 10.5912,
+                  "via_length_mm": 0.0,
+                  "via_count": 0,
+                  "segment_count": 4,
+                  "layers": [
+                    "B.Cu"
+                  ],
+                  "segments": [
+                    {
+                      "track_index": 20,
+                      "layer": "B.Cu",
+                      "width_mm": 0.25,
+                      "x1": 111.76,
+                      "y1": 107.3133,
+                      "x2": 112.1277,
+                      "y2": 107.3133,
+                      "length_mm": 0.3677,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 21,
+                      "layer": "B.Cu",
+                      "width_mm": 0.25,
+                      "x1": 111.76,
+                      "y1": 108.49,
+                      "x2": 111.76,
+                      "y2": 107.3133,
+                      "length_mm": 1.1767,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 26,
+                      "layer": "B.Cu",
+                      "width_mm": 0.25,
+                      "x1": 112.1277,
+                      "y1": 107.3133,
+                      "x2": 116.88,
+                      "y2": 102.561,
+                      "length_mm": 6.7208,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 36,
+                      "layer": "B.Cu",
+                      "width_mm": 0.25,
+                      "x1": 116.88,
+                      "y1": 102.561,
+                      "x2": 116.88,
+                      "y2": 100.235,
+                      "length_mm": 2.326,
+                      "is_arc": false
+                    }
+                  ],
+                  "vias": []
+                }
+              },
+              "layers": [
+                "B.Cu"
+              ]
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
+          },
+          {
+            "id": "X1",
+            "status": "FAIL",
+            "metrics": {
+              "exposed_mm": 5.976861224945695,
+              "min_clearance_mm": 0.25169999999999954,
+              "victim_length_mm": 50.691300000000005,
+              "exposed_interval_count": 7,
+              "aggressor_count": 1,
+              "nearest_aggressor": "SDA",
+              "victim": "SCL"
+            },
+            "reason": "EXPOSURE_EXCEEDED",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "method": "X1_sensitive_exposure_edge_clearance_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_exposed_mm",
+                "observed": 5.976861224945695,
+                "value": 2.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": -3.9768612249456954,
+                "passed": false,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "drum-io/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "near_mm",
+                "observed": 0.25169999999999954,
+                "value": 0.4,
+                "unit": "mm",
+                "op": ">=",
+                "margin": -0.1483000000000005,
+                "passed": false,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "drum-io/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false,
+                "role": "exposure_radius",
+                "verdict_limit": "max_exposed_mm"
+              }
+            ],
+            "location": {
+              "victim": "SCL",
+              "aggressors": [
+                "SDA"
+              ],
+              "min_clearance_mm": 0.25169999999999954,
+              "nearest_aggressor": "SDA",
+              "nearest_layer": "B.Cu",
+              "intervals": [
+                {
+                  "layer": "B.Cu",
+                  "x1": 165.2184,
+                  "y1": 65.5933,
+                  "x2": 165.3667,
+                  "y2": 65.445,
+                  "length_mm": 0.2097278712999386,
+                  "aggressors": [
+                    "SDA"
+                  ]
+                },
+                {
+                  "layer": "B.Cu",
+                  "x1": 165.3667,
+                  "y1": 65.445,
+                  "x2": 168.3521,
+                  "y2": 65.445,
+                  "length_mm": 2.9853999999999985,
+                  "aggressors": [
+                    "SDA"
+                  ]
+                },
+                {
+                  "layer": "B.Cu",
+                  "x1": 168.3521,
+                  "y1": 65.445,
+                  "x2": 168.5004,
+                  "y2": 65.5933,
+                  "length_mm": 0.2097278712999386,
+                  "aggressors": [
+                    "SDA"
+                  ]
+                },
+                {
+                  "layer": "B.Cu",
+                  "x1": 189.97745331166044,
+                  "y1": 70.4856,
+                  "x2": 190.9324,
+                  "y2": 70.4856,
+                  "length_mm": 0.954946688339561,
+                  "aggressors": [
+                    "SDA"
+                  ]
+                },
+                {
+                  "layer": "B.Cu",
+                  "x1": 190.9324,
+                  "y1": 70.4856,
+                  "x2": 191.5233,
+                  "y2": 69.8947,
+                  "length_mm": 0.8356587940062687,
+                  "aggressors": [
+                    "SDA"
+                  ]
+                },
+                {
+                  "layer": "B.Cu",
+                  "x1": 191.5233,
+                  "y1": 69.8947,
+                  "x2": 191.5233,
+                  "y2": 69.215,
+                  "length_mm": 0.6796999999999969,
+                  "aggressors": [
+                    "SDA"
+                  ]
+                },
+                {
+                  "layer": "B.Cu",
+                  "x1": 191.625,
+                  "y1": 69.215,
+                  "x2": 191.5233,
+                  "y2": 69.215,
+                  "length_mm": 0.1016999999999939,
+                  "aggressors": [
+                    "SDA"
+                  ]
+                }
+              ]
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
           }
         ],
         "continuous_metrics": {
           "integrity_note": "INTEGRITY_NOT_RERUN_IN_SHADOW_GEOMETRY_PASS",
-          "s2_verifier_note": "A1/P1 evaluated on extracted routed-board geometry; C1/R1/D1/X1 remain BLOCKED (S2_VERIFIER_NOT_IMPLEMENTED). All thresholds INFERRED and gate_eligible=false.",
+          "s2_verifier_note": "All six S2 classes (A1/P1/C1/R1/D1/X1) are implemented and trial-run on extracted routed-board geometry; rules with missing evidence fail closed as BLOCKED with a machine-readable reason. All thresholds INFERRED and gate_eligible=false.",
           "geometry_source": "scored board data/samples/v04_rerun/run_drum-io_m374o7p1/scored/DonConIO.kicad_pcb",
           "s1_reference": {
             "router": "2.6.0",
@@ -8336,21 +10364,21 @@
         "note": "Continuous construction metrics for visibility only; never affects S1 hard gates."
       },
       "verifier_summary": {
-        "required": 3,
+        "required": 5,
         "counts": {
           "PASS": 1,
-          "FAIL": 1,
+          "FAIL": 3,
           "BLOCKED": 1,
           "EVALUATOR_ERROR": 0
         },
-        "evaluated": 2,
+        "evaluated": 4,
         "coverage": {
-          "num": 2,
-          "den": 3
+          "num": 4,
+          "den": 5
         },
-        "implemented_rules": 2,
-        "pending_rules": 1,
-        "blocked_by_spec_or_geometry": 0,
+        "implemented_rules": 5,
+        "pending_rules": 0,
+        "blocked_by_spec_or_geometry": 1,
         "by_kind": {
           "ampacity": {
             "kind": "ampacity",
@@ -8376,7 +10404,7 @@
           },
           "return_reference": {
             "kind": "return_reference",
-            "implementation": "PENDING",
+            "implementation": "IMPLEMENTED",
             "rules": [
               "R1"
             ],
@@ -8384,9 +10412,31 @@
             "FAIL": 0,
             "BLOCKED": 1,
             "EVALUATOR_ERROR": 0
+          },
+          "decoupling_loop": {
+            "kind": "decoupling_loop",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "C1"
+            ],
+            "PASS": 0,
+            "FAIL": 1,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
+          },
+          "sensitive_exposure": {
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "X1"
+            ],
+            "PASS": 0,
+            "FAIL": 1,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
           }
         },
-        "s2_verifier_version": "s2-verifier-v0.4.0"
+        "s2_verifier_version": "s2-verifier-v0.4.1"
       }
     },
     {
@@ -8398,8 +10448,8 @@
         "scenario": "shadow-nominal-v1",
         "input_sha256": "c27284e8b6c1400aea659d48491733a0b8595d9e5f78f7dda343c904ebef9939",
         "judge_revision": "electrical-judge-v0.4.0",
-        "s2_verifier_revision": "s2-verifier-v0.4.0",
-        "spec_sha256": "5d0354dbcf3f5f2b17a14ce936da1888ccf2388ec5fbee2bb6c117834aec0f49"
+        "s2_verifier_revision": "s2-verifier-v0.4.1",
+        "spec_sha256": "6bcae115946f46a1cc189d5be1b56fc285141c3331d27a4f708b5293c9ea1edc"
       },
       "contract": {
         "qualification": "APPROXIMATE",
@@ -8409,19 +10459,23 @@
         "required_rules": [
           "A1",
           "P1",
-          "R1"
+          "R1",
+          "C1",
+          "X1"
         ],
-        "threshold_count": 5,
+        "threshold_count": 9,
         "threshold_grade_counts": {
           "MANUAL": 0,
           "PROCESS": 0,
-          "INFERRED": 5
+          "INFERRED": 9
         },
         "inferred_threshold_share": 1.0,
         "inferred_rules": [
           "A1",
+          "C1",
           "P1",
-          "R1"
+          "R1",
+          "X1"
         ],
         "gate_eligible_inferred_rule": false
       },
@@ -8430,20 +10484,20 @@
         "mode": "SHADOW_OBSERVATION",
         "task": "pressure-control",
         "scenario": "shadow-nominal-v1",
-        "spec_sha256": "5d0354dbcf3f5f2b17a14ce936da1888ccf2388ec5fbee2bb6c117834aec0f49",
+        "spec_sha256": "6bcae115946f46a1cc189d5be1b56fc285141c3331d27a4f708b5293c9ea1edc",
         "integrity": "BLOCKED",
         "hard_gates": "FAIL",
         "original_l3": "INDETERMINATE",
-        "s2_status": "BLOCKED",
+        "s2_status": "FAIL",
         "qualification": "APPROXIMATE",
         "use": "SHADOW",
-        "required": 3,
-        "evaluated": 0,
-        "coverage_num": 0,
-        "coverage_den": 3,
+        "required": 5,
+        "evaluated": 2,
+        "coverage_num": 2,
+        "coverage_den": 5,
         "counts": {
           "PASS": 0,
-          "FAIL": 0,
+          "FAIL": 2,
           "BLOCKED": 3,
           "EVALUATOR_ERROR": 0
         },
@@ -8459,7 +10513,7 @@
             "kind": "ampacity",
             "implementation": "IMPLEMENTED",
             "method": "A1_ampacity_ipc2221_proxy_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [],
             "location": null,
             "detail": {
@@ -8502,7 +10556,7 @@
             "kind": "power_branch",
             "implementation": "IMPLEMENTED",
             "method": "P1_power_branch_dc_series_v1",
-            "verifier_version": "s2-verifier-v0.4.0",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [],
             "location": null,
             "detail": {
@@ -8538,31 +10592,332 @@
             "id": "R1",
             "status": "BLOCKED",
             "metrics": null,
-            "reason": "S2_VERIFIER_NOT_IMPLEMENTED:return_reference",
+            "reason": "NO_REFERENCE_COPPER_FILL:GND:B.Cu",
             "evidence": [],
             "source_grade": "INFERRED",
             "gate_eligible": false,
             "kind": "return_reference",
-            "implementation": "PENDING",
-            "method": null,
-            "verifier_version": null,
+            "implementation": "IMPLEMENTED",
+            "method": "R1_return_reference_projected_void_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
             "thresholds": [],
             "location": null,
             "detail": {
-              "pending_kind": "return_reference",
-              "implemented_kinds": [
-                "ampacity",
-                "power_branch"
-              ]
+              "plane_net": "GND",
+              "plane_layer": "B.Cu",
+              "note": "no filled reference-net copper polygon on the declared plane layer; zone outline is not copper and explicit tracks are not a plane"
             },
             "authority": "BENCHMARK_SCENARIO",
             "use": "SHADOW",
             "qualification": "APPROXIMATE"
+          },
+          {
+            "id": "C1",
+            "status": "FAIL",
+            "metrics": {
+              "loop_mm": 22.1362,
+              "legs_mm": [
+                12.286999999999999,
+                9.8492
+              ],
+              "vdd_leg_mm": 12.286999999999999,
+              "gnd_leg_mm": 9.8492,
+              "via_count": 0,
+              "vdd_via_count": 0,
+              "gnd_via_count": 0,
+              "vias": 0,
+              "vdd": "+3.3V",
+              "gnd": "GND"
+            },
+            "reason": "LOOP_TOO_LONG",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "decoupling_loop",
+            "implementation": "IMPLEMENTED",
+            "method": "C1_decoupling_loop_copper_path_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_loop_mm",
+                "observed": 22.1362,
+                "value": 6.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": -16.1362,
+                "passed": false,
+                "source": "LIM_C1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_C1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "pressure-control/shadow-nominal-v1/C1",
+                  "reason": "Uncalibrated SHADOW bounds (max_loop_mm=6, max_vias=2) for the copper-path decoupling loop proxy; not a datasheet value."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "max_vias",
+                "observed": 0.0,
+                "value": 2.0,
+                "unit": "count",
+                "op": "<=",
+                "margin": 2.0,
+                "passed": true,
+                "source": "LIM_C1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_C1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "pressure-control/shadow-nominal-v1/C1",
+                  "reason": "Uncalibrated SHADOW bounds (max_loop_mm=6, max_vias=2) for the copper-path decoupling loop proxy; not a datasheet value."
+                },
+                "gate_eligible": false
+              }
+            ],
+            "location": {
+              "vdd": "+3.3V",
+              "gnd": "GND",
+              "pins": {
+                "ic_v": "U2.1",
+                "ic_g": "U2.2",
+                "cap_v": "C2.1",
+                "cap_g": "C2.2"
+              },
+              "legs_mm": [
+                12.286999999999999,
+                9.8492
+              ],
+              "legs": {
+                "vdd": {
+                  "length_mm": 12.286999999999999,
+                  "track_length_mm": 12.286999999999999,
+                  "via_length_mm": 0.0,
+                  "via_count": 0,
+                  "segment_count": 4,
+                  "layers": [
+                    "F.Cu"
+                  ],
+                  "segments": [
+                    {
+                      "track_index": 56,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 113.895,
+                      "y1": 28.6816,
+                      "x2": 114.8,
+                      "y2": 27.7766,
+                      "length_mm": 1.2799,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 58,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 113.895,
+                      "y1": 34.8,
+                      "x2": 113.895,
+                      "y2": 29.55,
+                      "length_mm": 5.25,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 61,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 114.8,
+                      "y1": 27.7766,
+                      "x2": 117.8016,
+                      "y2": 27.7766,
+                      "length_mm": 3.0016,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 63,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 117.8016,
+                      "y1": 27.7766,
+                      "x2": 119.75,
+                      "y2": 29.725,
+                      "length_mm": 2.7555,
+                      "is_arc": false
+                    }
+                  ],
+                  "vias": []
+                },
+                "gnd": {
+                  "length_mm": 9.8492,
+                  "track_length_mm": 9.8492,
+                  "via_length_mm": 0.0,
+                  "via_count": 0,
+                  "segment_count": 4,
+                  "layers": [
+                    "F.Cu"
+                  ],
+                  "segments": [
+                    {
+                      "track_index": 189,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 115.165,
+                      "y1": 33.6697,
+                      "x2": 115.165,
+                      "y2": 34.8,
+                      "length_mm": 1.1303,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 190,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 115.165,
+                      "y1": 33.6697,
+                      "x2": 117.362,
+                      "y2": 31.4727,
+                      "length_mm": 3.107,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 191,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 117.362,
+                      "y1": 31.4727,
+                      "x2": 120.5023,
+                      "y2": 31.4727,
+                      "length_mm": 3.1403,
+                      "is_arc": false
+                    },
+                    {
+                      "track_index": 198,
+                      "layer": "F.Cu",
+                      "width_mm": 0.2,
+                      "x1": 120.5023,
+                      "y1": 31.4727,
+                      "x2": 122.25,
+                      "y2": 29.725,
+                      "length_mm": 2.4716,
+                      "is_arc": false
+                    }
+                  ],
+                  "vias": []
+                }
+              },
+              "layers": [
+                "F.Cu"
+              ]
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
+          },
+          {
+            "id": "X1",
+            "status": "FAIL",
+            "metrics": {
+              "exposed_mm": 2.0916950663250873,
+              "min_clearance_mm": 0.20460000000000064,
+              "victim_length_mm": 30.3761,
+              "exposed_interval_count": 1,
+              "aggressor_count": 1,
+              "nearest_aggressor": "+3.3V",
+              "victim": "RST"
+            },
+            "reason": "EXPOSURE_EXCEEDED",
+            "evidence": [],
+            "source_grade": "INFERRED",
+            "gate_eligible": false,
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "method": "X1_sensitive_exposure_edge_clearance_v1",
+            "verifier_version": "s2-verifier-v0.4.1",
+            "thresholds": [
+              {
+                "limit": "max_exposed_mm",
+                "observed": 2.0916950663250873,
+                "value": 2.0,
+                "unit": "mm",
+                "op": "<=",
+                "margin": -0.09169506632508728,
+                "passed": false,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "pressure-control/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false
+              },
+              {
+                "limit": "near_mm",
+                "observed": 0.20460000000000064,
+                "value": 0.4,
+                "unit": "mm",
+                "op": ">=",
+                "margin": -0.19539999999999938,
+                "passed": false,
+                "source": "LIM_X1",
+                "source_grade": "INFERRED",
+                "source_entry": {
+                  "id": "LIM_X1",
+                  "grade": "INFERRED",
+                  "revision": "shadow-nominal-v1",
+                  "locator": "pressure-control/shadow-nominal-v1/X1",
+                  "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for geometry-only exposure; not a crosstalk or project requirement."
+                },
+                "gate_eligible": false,
+                "role": "exposure_radius",
+                "verdict_limit": "max_exposed_mm"
+              }
+            ],
+            "location": {
+              "victim": "RST",
+              "aggressors": [
+                "+3.3V"
+              ],
+              "min_clearance_mm": 0.20460000000000064,
+              "nearest_aggressor": "+3.3V",
+              "nearest_layer": "F.Cu",
+              "intervals": [
+                {
+                  "layer": "F.Cu",
+                  "x1": 58.473147533162546,
+                  "y1": 28.325,
+                  "x2": 56.38145246683746,
+                  "y2": 28.325,
+                  "length_mm": 2.0916950663250873,
+                  "aggressors": [
+                    "+3.3V"
+                  ]
+                }
+              ]
+            },
+            "authority": "BENCHMARK_SCENARIO",
+            "use": "SHADOW",
+            "qualification": "APPROXIMATE",
+            "geometry_config": {
+              "quant_mm": 4,
+              "snap_eps_mm": 0.03,
+              "via_contact_mm": 0.15,
+              "pad_contact_mm": 0.05
+            }
           }
         ],
         "continuous_metrics": {
           "integrity_note": "INTEGRITY_NOT_RERUN_IN_SHADOW_GEOMETRY_PASS",
-          "s2_verifier_note": "A1/P1 evaluated on extracted routed-board geometry; C1/R1/D1/X1 remain BLOCKED (S2_VERIFIER_NOT_IMPLEMENTED). All thresholds INFERRED and gate_eligible=false.",
+          "s2_verifier_note": "All six S2 classes (A1/P1/C1/R1/D1/X1) are implemented and trial-run on extracted routed-board geometry; rules with missing evidence fail closed as BLOCKED with a machine-readable reason. All thresholds INFERRED and gate_eligible=false.",
           "geometry_source": "scored board data/samples/v04_rerun/run_pressure-control_zexgrrzp/scored/ESP12E.kicad_pcb",
           "s1_reference": {
             "router": "2.6.0",
@@ -9472,21 +11827,21 @@
         "note": "Continuous construction metrics for visibility only; never affects S1 hard gates."
       },
       "verifier_summary": {
-        "required": 3,
+        "required": 5,
         "counts": {
           "PASS": 0,
-          "FAIL": 0,
+          "FAIL": 2,
           "BLOCKED": 3,
           "EVALUATOR_ERROR": 0
         },
-        "evaluated": 0,
+        "evaluated": 2,
         "coverage": {
-          "num": 0,
-          "den": 3
+          "num": 2,
+          "den": 5
         },
-        "implemented_rules": 2,
-        "pending_rules": 1,
-        "blocked_by_spec_or_geometry": 2,
+        "implemented_rules": 5,
+        "pending_rules": 0,
+        "blocked_by_spec_or_geometry": 3,
         "by_kind": {
           "ampacity": {
             "kind": "ampacity",
@@ -9512,7 +11867,7 @@
           },
           "return_reference": {
             "kind": "return_reference",
-            "implementation": "PENDING",
+            "implementation": "IMPLEMENTED",
             "rules": [
               "R1"
             ],
@@ -9520,9 +11875,31 @@
             "FAIL": 0,
             "BLOCKED": 1,
             "EVALUATOR_ERROR": 0
+          },
+          "decoupling_loop": {
+            "kind": "decoupling_loop",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "C1"
+            ],
+            "PASS": 0,
+            "FAIL": 1,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
+          },
+          "sensitive_exposure": {
+            "kind": "sensitive_exposure",
+            "implementation": "IMPLEMENTED",
+            "rules": [
+              "X1"
+            ],
+            "PASS": 0,
+            "FAIL": 1,
+            "BLOCKED": 0,
+            "EVALUATOR_ERROR": 0
           }
         },
-        "s2_verifier_version": "s2-verifier-v0.4.0"
+        "s2_verifier_version": "s2-verifier-v0.4.1"
       }
     }
   ]

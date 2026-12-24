@@ -54,7 +54,9 @@
     "steady_ampacity_proxy",
     "two_leg_copper_path",
     "projected_reference",
-    "dc_path"
+    "dc_path",
+    "copper_loop_path",
+    "signal_edge_clearance"
   ],
   "excluded_effects": [
     "thermal_field",
@@ -68,7 +70,9 @@
   "required_rules": [
     "A1",
     "P1",
-    "R1"
+    "R1",
+    "C1",
+    "X1"
   ],
   "rules_file": "s2-rules.json",
   "sources_file": "sources.json"

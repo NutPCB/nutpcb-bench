@@ -35,31 +35,41 @@ TASK_SPECS: dict[str, dict] = {
     "temperature-display": {
         "power_net": "/+3.3V", "source_pin": "J1.5", "load_pin": "P2.1",
         "ground_net": "/GND", "r1_nets": ["/TX", "/RX"],
+        "x1": {"victim": "/TX", "aggressors": ["/RX"]},
         "stackup_declared": True,
     },
     "solar-sensor": {
         "power_net": "+3.3V", "source_pin": "J4.1", "load_pin": "U1.8",
         "ground_net": "GND", "r1_nets": ["Net-(D1-K)"],
+        "c1": {"vdd": "+3.3V", "gnd": "GND", "ic_v": "U1.8", "ic_g": "U1.4",
+               "cap_v": "C3.2", "cap_g": "C3.1"},
+        "x1": {"victim": "Net-(D1-K)", "aggressors": ["+3.3V"]},
         "stackup_declared": True,
     },
     "vpp-maker": {
         "power_net": "VOUT", "source_pin": "L1.1", "load_pin": "J4.3",
         "ground_net": "GND", "r1_nets": ["VPP_SW"],
+        "x1": {"victim": "VPP_SW", "aggressors": ["VOUT"]},
         "stackup_declared": False,
     },
     "sop-flash": {
         "power_net": "VCC_CHIP", "source_pin": "SW1.2", "load_pin": "J3.12",
         "ground_net": "GND", "r1_nets": ["SCLK", "CS"],
+        "x1": {"victim": "SCLK", "aggressors": ["CS"]},
         "stackup_declared": False,
     },
     "pico-rgb": {
         "power_net": "+12V", "source_pin": "J5.13", "load_pin": "J1.1",
         "ground_net": "GND", "r1_nets": ["/UART_TX", "/UART_RX"],
+        "x1": {"victim": "/UART_TX", "aggressors": ["/UART_RX"]},
         "stackup_declared": True,
     },
     "uni-s3": {
         "power_net": "/+3.3V", "source_pin": "J2.2", "load_pin": "U1.2",
         "ground_net": "GND", "r1_nets": ["/SCL", "/SDA"],
+        "c1": {"vdd": "/+3.3V", "gnd": "GND", "ic_v": "U2.2", "ic_g": "U2.1",
+               "cap_v": "C2.1", "cap_g": "C2.2"},
+        "x1": {"victim": "/SCL", "aggressors": ["/SDA"]},
         "stackup_declared": True,
         "diff_pair": {"p": "/USB_P", "n": "/USB_N",
                       "p_from": "U1.14", "p_to": "J1.A6",
@@ -68,16 +78,23 @@ TASK_SPECS: dict[str, dict] = {
     "power-mon": {
         "power_net": "+3V3", "source_pin": "J20.2", "load_pin": "U1.1",
         "ground_net": "GND", "r1_nets": ["P0", "P1"],
+        "x1": {"victim": "P0", "aggressors": ["P1"]},
         "stackup_declared": False,
     },
     "drum-io": {
         "power_net": "+12V", "source_pin": "PS1.6", "load_pin": "U2.8",
         "ground_net": "GND", "r1_nets": ["SCL", "SDA"],
+        "c1": {"vdd": "+12V", "gnd": "GND", "ic_v": "U2.8", "ic_g": "U2.3",
+               "cap_v": "C11.1", "cap_g": "C11.2"},
+        "x1": {"victim": "SCL", "aggressors": ["SDA"]},
         "stackup_declared": True,
     },
     "pressure-control": {
         "power_net": "+3.3V", "source_pin": "U4.1", "load_pin": "U5.2",
         "ground_net": "GND", "r1_nets": ["RST"],
+        "c1": {"vdd": "+3.3V", "gnd": "GND", "ic_v": "U2.1", "ic_g": "U2.2",
+               "cap_v": "C2.1", "cap_g": "C2.2"},
+        "x1": {"victim": "RST", "aggressors": ["+3.3V"]},
         "stackup_declared": True,
     },
 }
@@ -113,6 +130,12 @@ def build_bundle(task: str, spec: dict) -> dict:
         "LIM_R1": {"grade": "INFERRED", "revision": SCENARIO, "locator": f"{task}/{SCENARIO}/R1",
                    "reason": "Uncalibrated SHADOW bounds (max_void_mm=0.2, max_stitch_mm=1.0), "
                              "not a project requirement."},
+        "LIM_C1": {"grade": "INFERRED", "revision": SCENARIO, "locator": f"{task}/{SCENARIO}/C1",
+                   "reason": "Uncalibrated SHADOW bounds (max_loop_mm=6, max_vias=2) for the "
+                             "copper-path decoupling loop proxy; not a datasheet value."},
+        "LIM_X1": {"grade": "INFERRED", "revision": SCENARIO, "locator": f"{task}/{SCENARIO}/X1",
+                   "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for "
+                             "geometry-only exposure; not a crosstalk or project requirement."},
     }
     rules: dict[str, dict] = {
         "A1": {
@@ -161,6 +184,32 @@ def build_bundle(task: str, spec: dict) -> dict:
         }
         included.append("edge_coupled_zdiff")
         required.append("D1")
+    if "c1" in spec:
+        c1 = spec["c1"]
+        rules["C1"] = {
+            "kind": "decoupling_loop",
+            "selector": {k: c1[k] for k in ("vdd", "gnd", "ic_v", "ic_g", "cap_v", "cap_g")},
+            "depends_on": [],
+            "limits": {
+                "max_loop_mm": {"value": 6, "source": "LIM_C1"},
+                "max_vias": {"value": 2, "source": "LIM_C1"},
+            },
+        }
+        included.append("copper_loop_path")
+        required.append("C1")
+    if "x1" in spec:
+        x1 = spec["x1"]
+        rules["X1"] = {
+            "kind": "sensitive_exposure",
+            "selector": {"victim": x1["victim"], "aggressors": list(x1["aggressors"])},
+            "depends_on": [],
+            "limits": {
+                "near_mm": {"value": 0.4, "source": "LIM_X1"},
+                "max_exposed_mm": {"value": 2.0, "source": "LIM_X1"},
+            },
+        }
+        included.append("signal_edge_clearance")
+        required.append("X1")
 
     physical = {
         "schema": "nutpcb.physical/1",
@@ -282,7 +331,7 @@ def main() -> None:
         "",
         "- `FAB` = PROCESS, pinned to `data/frozen_bom_snapshot_v0.json` at commit "
         f"`{REPO_COMMIT}` (sha256 `{FAB_SHA}`), scope `benchmark_fab_floor_only` (fab tier floor, not board stackup proof).",
-        "- `ST`, `OP`, `LIM_A1`, `LIM_P1`, `LIM_R1`, and `LIM_D1` (uni-s3 only) = INFERRED with explicit locator + reason.",
+        "- `ST`, `OP`, `LIM_A1`, `LIM_P1`, `LIM_R1`, `LIM_D1` (uni-s3 only), `LIM_C1` and `LIM_X1` = INFERRED with explicit locator + reason.",
         "- Threshold grade counts per task: all `MANUAL=0`, `PROCESS=0`; `inferred_threshold_share=1.0`.",
         "",
         "## Rule applicability notes",
@@ -291,8 +340,13 @@ def main() -> None:
         "- `R1` return_reference: included for all 9 on named signal net(s). For 2-layer boards the reference "
         "plane declaration (`B.Cu`/`F.Cu` -> GND) is an unverified SHADOW assumption; evaluator must check real ground copper.",
         "- `D1` differential_pair: included only for `uni-s3` (`/USB_P` / `/USB_N`); other 8 tasks have no verified differential pair.",
-        "- `C1` decoupling_loop: not included yet (IC/capacitor pin pairs not registered; no manual evidence).",
-        "- `X1` sensitive_exposure: not included yet (victim/aggressor sets not defined; no manual evidence).",
+        "- `C1` decoupling_loop: included where the frozen board has a real IC supply/ground pin pair and a "
+        "capacitor on the same supply net (solar-sensor, uni-s3, drum-io, pressure-control). Tasks without an "
+        "IC+capacitor pair on a supply net (temperature-display, vpp-maker, sop-flash, pico-rgb, power-mon) "
+        "have no C1 rule rather than a fabricated one.",
+        "- `X1` sensitive_exposure: included for all 9 with victim = declared signal net and aggressors = the "
+        "paired declared signal net (or main supply net where only one signal net exists). Geometry exposure "
+        "only; no crosstalk voltage / NEXT is claimed.",
         "",
     ]
     (OUT / "PROVENANCE.md").write_text("\n".join(lines), encoding="utf-8")

@@ -1,6 +1,6 @@
 {
   "schema": "nutpcb.compiled-contract/1",
-  "spec_sha256": "5d0354dbcf3f5f2b17a14ce936da1888ccf2388ec5fbee2bb6c117834aec0f49",
+  "spec_sha256": "6bcae115946f46a1cc189d5be1b56fc285141c3331d27a4f708b5293c9ea1edc",
   "task": "pressure-control",
   "revision": 1,
   "scenario": "shadow-nominal-v1",
@@ -10,7 +10,9 @@
   "required_rules": [
     "A1",
     "P1",
-    "R1"
+    "R1",
+    "C1",
+    "X1"
   ],
   "threshold_index": [
     {
@@ -57,24 +59,64 @@
       "unit": "max_stitch_mm",
       "source": "LIM_R1",
       "grade": "INFERRED"
+    },
+    {
+      "pointer": "/rules/C1/limits/max_loop_mm",
+      "rule": "C1",
+      "limit": "max_loop_mm",
+      "value": 6.0,
+      "unit": "max_loop_mm",
+      "source": "LIM_C1",
+      "grade": "INFERRED"
+    },
+    {
+      "pointer": "/rules/C1/limits/max_vias",
+      "rule": "C1",
+      "limit": "max_vias",
+      "value": 2.0,
+      "unit": "max_vias",
+      "source": "LIM_C1",
+      "grade": "INFERRED"
+    },
+    {
+      "pointer": "/rules/X1/limits/near_mm",
+      "rule": "X1",
+      "limit": "near_mm",
+      "value": 0.4,
+      "unit": "near_mm",
+      "source": "LIM_X1",
+      "grade": "INFERRED"
+    },
+    {
+      "pointer": "/rules/X1/limits/max_exposed_mm",
+      "rule": "X1",
+      "limit": "max_exposed_mm",
+      "value": 2.0,
+      "unit": "max_exposed_mm",
+      "source": "LIM_X1",
+      "grade": "INFERRED"
     }
   ],
-  "threshold_count": 5,
+  "threshold_count": 9,
   "threshold_grade_counts": {
     "MANUAL": 0,
     "PROCESS": 0,
-    "INFERRED": 5
+    "INFERRED": 9
   },
   "inferred_threshold_share": 1.0,
   "inferred_rules": [
     "A1",
+    "C1",
     "P1",
-    "R1"
+    "R1",
+    "X1"
   ],
   "referenced_inferred_sources": [
     "LIM_A1",
+    "LIM_C1",
     "LIM_P1",
     "LIM_R1",
+    "LIM_X1",
     "OP",
     "ST"
   ],
