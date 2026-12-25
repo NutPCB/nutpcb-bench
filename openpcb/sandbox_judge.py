@@ -6,7 +6,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from .judge import evaluate_board, manifest_canonical_sha256
+from .judge import manifest_canonical_sha256
+from .task_eval import evaluate_task_board
 from .versions import JUDGE_V04_VERSION, KICAD_VERSION_PIN
 
 
@@ -29,12 +30,7 @@ def main() -> None:
         if sibling.is_file():
             shutil.copyfile(sibling, board.with_suffix(suffix))
 
-    verdict = evaluate_board(
-        board, task_id=task["id"], task_version="routing-v1",
-        reference_manifest=manifest, expected_manifest_sha256=task["reference_sha256"],
-        fab_tier=task["fab_tier"], schematic_parity=True, in_sandbox=True,
-        reference_pad_count=task["reference_pad_count"],
-    )
+    verdict = evaluate_task_board(board, task, manifest, in_sandbox=True)
     observed = (verdict.get("drc_summary") or {}).get("kicad_version")
     if observed != version or verdict.get("kicad_version") != version:
         raise RuntimeError(f"unexpected DRC engine version: {observed}")

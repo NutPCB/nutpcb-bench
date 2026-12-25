@@ -21,6 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from openpcb.judge import drc_continuous_metrics, extract_reference_manifest_v04, manifest_canonical_sha256
+from openpcb.task_contract import (
+    build_task_contract, read_project_rules, sync_candidate_kicad_pro,
+)
 from openpcb.versions import FREEROUTING_VERSION, JUDGE_V04_VERSION, KICAD_IMAGE, KICAD_VERSION_PIN
 
 spec = importlib.util.spec_from_file_location("routing_tasks", ROOT / "scripts/09_routing_tasks.py")
@@ -96,16 +99,17 @@ def stage_task(entry, cache, directory):
     board = routing.strip(original, directory / "puzzle")
     if routing.digest(board.read_bytes()) != entry["stripped_sha256"]:
         raise ValueError("stripped board hash mismatch")
+    original_rules = read_project_rules(board.with_suffix(".kicad_pro"))
+    sync_candidate_kicad_pro(board.with_suffix(".kicad_pro"), entry["fab_tier"])
     manifest = extract_reference_manifest_v04(board)
     pads = sum(len(fp["pads"]) for fp in manifest["footprint_geometry"].values())
     if pads <= 0 or pads != entry["pads"]:
         raise ValueError("frozen task pad count mismatch")
-    task = {
-        "id": entry["id"], "board": board.name, "fab_tier": entry["fab_tier"],
-        "reference_pad_count": pads, "reference_sha256": manifest_canonical_sha256(manifest),
-        "input_sha256": entry["stripped_sha256"],
-        "instruction": "Route the PCB. Preserve the project and schematic. Write /output/design.kicad_pcb.",
-    }
+    task = build_task_contract(
+        task_id=entry["id"], board_path=board, fab_tier=entry["fab_tier"],
+        reference_pad_count=pads, reference_sha256=manifest_canonical_sha256(manifest),
+        input_sha256=entry["stripped_sha256"], project_rules=original_rules,
+    )
     write_json(board.parent / "task.json", task)
     return board, task, manifest
 

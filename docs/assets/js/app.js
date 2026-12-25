@@ -50,9 +50,36 @@ function pageHead(extra='',ov={}){
  const lead=ov.desc??T(page+'Desc','p','lead');
  return `<div class="pagehead" data-fx="calm"><p class="cap eyebrow">${eyebrow}</p><div class="row">${h1}${extra}</div>${lead}</div>`
 }
+function judgeSrc(line,label){
+ const repo=typeof cfg!=='undefined'?cfg?.REPO_URL:'';
+ const ref=D?.meta?.commit||'main';
+ const path=`openpcb/judge.py#L${line}`;
+ const text=label||`openpcb/judge.py:${line}`;
+ if(!repo)return `<code class="mono">${esc(text)}</code>`;
+ return `<a class="link mono" href="${esc(repo)}/blob/${esc(ref)}/${path}" target="_blank" rel="noopener noreferrer">${esc(text)}${icon('ext')}</a>`;
+}
 function formula(){
  return `<div class="panel formula" data-fx="calm"><p class="cap">${esc(t('formulaCap'))}</p><div class="equation"><b>EFDP</b> ∈ [ N<sub>efdp</sub> / N<sub>hard</sub>, (N<sub>efdp</sub> + N<sub>indet</sub>) / N<sub>hard</sub> ]</div>
- <div class="grid three">${['hard','bad','indet'].map((k,i)=>`<div><b class="mono">N<sub>${['hard','efdp','indet'][i]}</sub></b>${T(k,'p')}</div>`).join('')}</div></div>`
+ <div class="grid three">${['hard','bad','indet'].map((k,i)=>`<div><b class="mono">N<sub>${['hard','efdp','indet'][i]}</sub></b>${T(k,'p')}</div>`).join('')}</div>
+ <p class="muted formula-src">${judgeSrc(2690)} · ${judgeSrc(2829)}</p></div>`
+}
+function metricFormulas(){
+ const row=(name,expr,source)=>[`<b>${T(name)}</b>`,`<span class="mono">${T(expr)}</span>`,source];
+ const runner=`<span class="muted">${T('fmSourceRunner')}</span>`;
+ const rows=[
+  row('fmPassName','fmPassExpr',`${judgeSrc(2674)} · ${judgeSrc(2818)}`),
+  row('fmDrcName','fmDrcExpr',`${judgeSrc(2334)} · ${judgeSrc(2342)}`),
+  row('fmOpenName','fmOpenExpr',judgeSrc(2555)),
+  row('fmHardName','fmHardExpr',judgeSrc(2674)),
+  row('fmLengthName','fmLengthExpr',`${judgeSrc(2300)} · ${judgeSrc(2326)}`),
+  row('fmViaName','fmViaExpr',`${judgeSrc(2309)} · ${judgeSrc(2325)}`),
+  row('fmCraftName','fmCraftExpr',`${judgeSrc(1365)} · ${judgeSrc(1407)}`),
+  row('fmEfdpName','fmEfdpExpr',`${judgeSrc(2690)} · ${judgeSrc(2829)}`),
+  row('fmElectricalName','fmElectricalExpr',judgeSrc(2675)),
+  row('fmTimeName','fmTimeExpr',runner),
+  row('fmTokenName','fmTokenExpr',runner),
+ ];
+ return `<section id="metric-formulas"><h2>${T('guideFormulaTitle')}</h2><p>${T('guideFormulaIntro')}</p>${table([T('guideFormulaMetric'),T('guideFormulaExpr'),T('guideFormulaSource')],rows,'formulaTable')}<p class="muted">${T('guideFormulaNote')}</p></section>`;
 }
 // Intuitive engineering icons for solver classes and capability tags.
 function trackIcon(kind){
@@ -319,6 +346,7 @@ function initRepro(){
 const guideSections=[
  ['guide-overview','guideStart'],
  ['how-scores','methodsScores'],
+ ['metric-formulas','guideFormulaTitle'],
  ['electrical-checks','methodsElectrical'],
  ['glossary','glossaryTitle'],
  ['local-replay','methodsReplay'],
@@ -365,6 +393,7 @@ function reproduce(){
   </section>
   <section id="how-scores"><h2>${T('methodsScores')}</h2><p>${T('methodsScoresD')}</p><p>${T('methodsCompare')}</p>
    <p>${T('methodsTime')}</p><p>${T('guideMetricD')}</p></section>
+  ${metricFormulas()}
   <section id="electrical-checks"><h2>${T('methodsElectrical')}</h2><p>${T('methodsElectricalD')}</p>
    <details class="panel method-detail"><summary>${T('methodsFormula')}</summary>${T('g1d','p')+T('g3d','p')+formula()}</details>
    <a class="link" href="changelog.html#electrical-history">${T('methodsSeeCases')}${icon('arrow')}</a>
@@ -388,6 +417,7 @@ function changelogPage(){
  return publicPageHeading('navHistory','historyIntro')+
   `<div class="history-sections">
    ${(D.routingExperiments||[]).map(routingRunDetails).join('')}
+   ${deepseekRunDetail()}
    <details id="past-results" class="panel"><summary>${T('historyResultsTitle')}</summary>${historyResults()}<div id="versions">${baselineSplit()}</div>${humanOraclesSection()}</details>
    <details id="electrical-history" class="panel"><summary>${T('historyElectricalTitle')}</summary>${audit()}</details>
    <details id="routing-tools" class="panel"><summary>${T('historyTools')}</summary>${solvers(true)}</details>

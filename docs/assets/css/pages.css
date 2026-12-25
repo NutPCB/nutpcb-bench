@@ -1047,3 +1047,21 @@ body[data-page=index] .intro{position:relative;z-index:2}
  .top .theme-sw button{width:28px}
  .top .brand{gap:4px}
 }
+
+/* Sortable public leaderboard headers and guide formula source links. */
+#public-scores thead th .sort-btn{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#public-scores thead th .sort-btn:hover,#public-scores thead th .sort-btn:focus-visible{color:var(--green)}
+#public-scores thead th .sort-mark{font-size:10px;line-height:1;opacity:.42}
+#public-scores thead th[aria-sort=ascending] .sort-mark,#public-scores thead th[aria-sort=descending] .sort-mark{opacity:1;color:var(--green)}
+.formula-src{display:flex;gap:6px 14px;flex-wrap:wrap;margin:12px 0 0;font-size:12px}
+.formulaTable td{vertical-align:top;white-space:normal}
+.formulaTable td:first-child{min-width:88px}
+.formulaTable .mono{font-size:12px;line-height:1.6;white-space:normal}
+.formulaTable td:last-child{min-width:148px}
+@media(max-width:560px){
+ .formulaTable :is(th,td){padding:9px 6px;font-size:11.5px}
+ .formulaTable td:first-child{min-width:54px}
+ .formulaTable td:last-child{min-width:0}
+ .formulaTable .mono{font-size:11px;line-height:1.5}
+ .formulaTable td:last-child a{white-space:normal;overflow-wrap:anywhere}
+}
