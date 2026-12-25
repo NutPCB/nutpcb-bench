@@ -20,7 +20,7 @@ const icons={
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
 const externalAttrs=href=>/^https?:\/\//i.test(href)?' target="_blank" rel="noopener noreferrer"':'';
 const btn=(k,href,cl='ghost',i='arrow')=>`<a class="btn ${cl}" href="${href}"${externalAttrs(href)}>${T(k)}${i?icon(i):''}</a>`;
-const brand=()=>`<a class="brand" href="index.html"><img width="32" height="32" src="assets/img/nutpcb.svg" alt="">NutPCB${lang==='zh'?'<span class="brand-zh">板栗</span>':''}</a>`;
+const brand=()=>`<a class="brand" href="index.html" ${label('navHome')}><img width="32" height="32" src="assets/img/nutpcb.svg" alt="">NutPCB${lang==='zh'?'<span class="brand-zh">板栗</span>':''}</a>`;
 const chip=(k,c=k)=>`<span class="chip ${c}">${({pass:'✓ ',fail:'✕ ',pending:'◌ ',review:'◌ ',reference:'◇ ',measured:'✓ ',local:'✓ ',outside:'— ',pending_bench_test:'◌ '})[k]||''}${T(k)}</span>`;
 const section=(k,body,action='',id='',cl='')=>`<section class="${cl}" ${id?'id="'+id+'"':''}><div class="sectHead">${T(k,'h2')}${action}</div>${body}</section>`;
 const link=(path,body)=>path&&cfg.REPO_URL?`<a class="link" href="${cfg.REPO_URL}/blob/${D.meta.commit}/${esc(path)}" target="_blank" rel="noopener noreferrer">${body}${icon('ext')}</a>`:'<span class="muted">'+(path?body:'—')+'</span>';
@@ -28,17 +28,17 @@ const delivery=id=>D.repro.deliverables.find(d=>d.id===id);
 const raw=(id,k='source')=>link(delivery(id)?.raw_json,T(k));
 const cal=(m,c='')=>`<div class="cap">${T(c)}</div><strong>${metric(m)}</strong>`;
 const copy=val=>`<button class="copy" type="button" data-copy="${esc(val)}" ${label('copy')} data-tip="${t('copy')}">${icon('copy')}</button>`;
-const navLabels={index:'navHome',leaderboard:'navBoard',challenges:'navBank',changelog:'navHistory',reproduce:'navMethods'};
+const navLabels={challenges:'navBank',leaderboard:'navBoard',reproduce:'navMethods'};
 const nav=()=>navKeys.map(k=>`<a href="${k}.html" ${(page===k||(page==='task'&&k==='challenges'))?'aria-current="page"':''}>${T(navLabels[k])}</a>`).join('');
 function head(){
  $('header').innerHTML=`<div class="wrap top">${brand()}<nav id="nav" ${label('menu')}>${nav()}</nav>
- <div class="tools"><div class="theme-sw" role="group" ${label('themeLabel')}>${['light','dark'].map(m=>`<button type="button" data-theme-set="${m}" aria-pressed="${(typeof window.opbTheme==='function'?window.opbTheme():'light')===m}" ${label(m==='light'?'themeLight':'themeDark')}>${icon(m==='light'?'sun':'moon')}<span class="theme-lbl">${esc(t(m==='light'?'themeLight':'themeDark'))}</span></button>`).join('')}</div><div class="lang" role="group" ${label('lang')}>${['zh','en'].map((l,i)=>`<button data-lang="${l}" aria-pressed="${l===lang}">${i?'EN':'中'}</button>`).join('')}</div>
+ <div class="tools"><div class="theme-sw" role="group" ${label('themeLabel')}>${['light','dark'].map(m=>`<button type="button" data-theme-set="${m}" aria-pressed="${(typeof window.opbTheme==='function'?window.opbTheme():'light')===m}" ${label(m==='light'?'themeLight':'themeDark')}>${icon(m==='light'?'sun':'moon')}<span class="theme-lbl">${esc(t(m==='light'?'themeLight':'themeDark'))}</span></button>`).join('')}</div><div class="lang" role="group" ${label('lang')}>${['zh','en'].map(l=>`<button type="button" data-lang="${l}" lang="${l==='zh'?'zh-CN':'en'}" aria-pressed="${l===lang}">${l==='zh'?'中文':'English'}</button>`).join('')}</div>
  ${cfg.REPO_URL?`<a class="repo" href="${cfg.REPO_URL}" target="_blank" rel="noopener noreferrer" ${label('repo')} data-tip="GitHub"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.08c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.58 1.2 3.2.92.1-.71.38-1.2.69-1.48-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.6 10.6 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.22 2.63.11 2.91a4.3 4.3 0 0 1 1.13 2.95c0 4.23-2.57 5.16-5.02 5.43.4.34.74 1.01.74 2.04v3.05c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>`:''}
  <button id="burger" aria-controls="nav" aria-expanded="false" ${label('menu')}>${icon('menu')}</button></div></div>`;
  $('footer').innerHTML=`<div class="wrap public-footer">
   <a class="brand" href="index.html">NutPCB</a>
   <div class="footer-links">${cfg.REPO_URL?btn('submissions',cfg.REPO_URL+'/blob/main/SUBMISSIONS.md','ghost','ext'):''}
-  ${btn('footerTrial','s2-shadow.html','ghost','')}</div>
+  ${btn('navHistory','changelog.html','ghost','')}${btn('footerTrial','s2-shadow.html','ghost','')}</div>
  </div>`;
 }
 function publicPageHeading(title,description){
@@ -316,21 +316,63 @@ function initRepro(){
  }));
  apply();
 }
+const guideSections=[
+ ['guide-overview','guideStart'],
+ ['how-scores','methodsScores'],
+ ['electrical-checks','methodsElectrical'],
+ ['glossary','glossaryTitle'],
+ ['local-replay','methodsReplay'],
+ ['toolchain','toolchain'],
+ ['check','validator'],
+ ['delivery','delivery'],
+ ['changelog','historyUpdates'],
+];
+function guideDirectory(){
+ return `<aside class="guide-rail"><details open>
+  <summary>${T('guideContents')}</summary>
+  <label class="guide-search">${icon('search')}<span class="sr-only">${T('guideSearch')}</span>
+    <input id="guide-query" type="search" placeholder="${esc(t('guideSearch'))}" autocomplete="off"></label>
+  <nav class="guide-nav" aria-label="${esc(t('guideContents'))}">
+   <ul>${guideSections.map(([id,title])=>`<li><a href="#${id}" data-guide-target="${id}">${T(title)}</a></li>`).join('')}</ul>
+  </nav>
+  <p id="guide-empty" class="muted" role="status" hidden>${T('guideEmpty')}</p>
+ </details></aside>`;
+}
+function initGuide(){
+ const input=$('#guide-query');
+ if(!input)return;
+ const entries=$$('.guide-nav [data-guide-target]').map(link=>{
+  const text=document.getElementById(link.dataset.guideTarget)?.textContent||'';
+  return {element:link.parentElement,text:(link.textContent+' '+text).toLocaleLowerCase()};
+ });
+ input.addEventListener('input',()=>{
+  const words=input.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  for(const entry of entries)entry.element.hidden=!words.every(word=>entry.text.includes(word));
+  $('#guide-empty').hidden=entries.some(entry=>!entry.element.hidden);
+ });
+}
 function reproduce(){
  const steps=D.repro.steps||[];
- return publicPageHeading('methodsTitle','methodsIntro')+
-  `<div class="method-guide">
-   <section id="how-scores"><h2>${T('methodsScores')}</h2><p>${T('methodsScoresD')}</p><p>${T('methodsCompare')}</p><p>${T('methodsTime')}</p></section>
-   <section id="electrical-checks"><h2>${T('methodsElectrical')}</h2><p>${T('methodsElectricalD')}</p>
-     <details class="panel method-detail"><summary>${T('methodsFormula')}</summary>${T('g1d','p')+T('g3d','p')+formula()}</details>
-     <a class="link" href="changelog.html#electrical-history">${T('methodsSeeCases')}${icon('arrow')}</a>
-   </section>
-  </div>`+glossary()+`<section class="timeline" id="local-replay" data-fx="calm"><h2>${T('methodsReplay')}</h2>${T('setup','p')}${reproPlatformSwitch()}<ol>${steps.map((s,i)=>`<li>${T('step'+i,'h3')}${i===1?T('fetchNote','p'):''}<div class="terminal"><pre tabindex="0"><code>${esc(reproCmd(s))}</code></pre>${copy(reproCmd(s))}</div></li>`).join('')}</ol></section>`+
- section('toolchain',`<div class="grid three cards">${D.repro.toolchain.map(r=>`<div class="panel"><h3>${r.name}</h3>${T(r.note,'p')}</div>`).join('')}</div>`+T('pns','p')+T('pilotRepro','p'))+
- section('delivery',table(['delivery','script','report','source'].map(k=>T(k)),D.repro.deliverables.map(d=>[T(d.title_key),link(d.script,T('script')),link(d.report,T('report')),link(d.raw_json,'JSON')])) )+
- section('validator',`<div class="drop panel" id="drop">${icon('folder')+T('drop','h3')}<input type="file" hidden accept=".json,application/json" id="pick"><button class="btn primary" id="choose">${T('choose')}</button>${T('schema','p')}<p class="drop-priv">${T('private')}</p></div><div id="checked" aria-live="polite"></div>`,'','check')+localStrip()
+ const replay=`<section class="timeline" id="local-replay" data-fx="calm"><h2>${T('methodsReplay')}</h2>${T('setup','p')}${reproPlatformSwitch()}<ol>${steps.map((s,i)=>`<li>${T('step'+i,'h3')}${i===1?T('fetchNote','p'):''}<div class="terminal"><pre tabindex="0"><code>${esc(reproCmd(s))}</code></pre>${copy(reproCmd(s))}</div></li>`).join('')}</ol></section>`+
+ section('toolchain',`<div class="grid three cards">${D.repro.toolchain.map(r=>`<div class="panel"><h3>${r.name}</h3>${T(r.note,'p')}</div>`).join('')}</div>`+T('pns','p')+T('pilotRepro','p'),'','toolchain')+
+ section('delivery',table(['delivery','script','report','source'].map(k=>T(k)),D.repro.deliverables.map(d=>[T(d.title_key),link(d.script,T('script')),link(d.report,T('report')),link(d.raw_json,'JSON')])),'','delivery')+
+ section('validator',`<div class="drop panel" id="drop">${icon('folder')+T('drop','h3')}<input type="file" hidden accept=".json,application/json" id="pick"><button class="btn primary" id="choose">${T('choose')}</button>${T('schema','p')}<p class="drop-priv">${T('private')}</p></div><div id="checked" aria-live="polite"></div>`,'','check')+localStrip();
+ return `<div class="guide-layout">${guideDirectory()}<article class="guide-document">
+  <section id="guide-overview" class="guide-intro">
+   <h1>${T('guideTitle')}</h1><p class="lead">${T('guideIntro')}</p>
+   <h2>${T('guideStart')}</h2><p>${T('guideStartD')}</p>
+   <div class="actions">${btn('navBank','challenges.html','primary')}${btn('navBoard','leaderboard.html','ghost')}</div>
+  </section>
+  <section id="how-scores"><h2>${T('methodsScores')}</h2><p>${T('methodsScoresD')}</p><p>${T('methodsCompare')}</p>
+   <p>${T('methodsTime')}</p><p>${T('guideMetricD')}</p></section>
+  <section id="electrical-checks"><h2>${T('methodsElectrical')}</h2><p>${T('methodsElectricalD')}</p>
+   <details class="panel method-detail"><summary>${T('methodsFormula')}</summary>${T('g1d','p')+T('g3d','p')+formula()}</details>
+   <a class="link" href="changelog.html#electrical-history">${T('methodsSeeCases')}${icon('arrow')}</a>
+  </section>
+  ${glossary()}${replay}${releaseNotes()}
+ </article></div>`;
 }
-function changelogPage(){
+function releaseNotes(){
  const list=(D.changelog||[]).map(item=>{
   const lines=String(t(item.key)).split('\n').filter(Boolean);
   const cLink=`<a class="link" href="${cfg.REPO_URL}/commit/${esc(item.commit)}" target="_blank" rel="noopener noreferrer">${esc(item.commit)}${icon('ext')}</a>`;
@@ -339,16 +381,24 @@ function changelogPage(){
   return `<article class="panel cl-card"><div class="row"><div class="cl-head"><span class="chip measured">${esc(ver)}</span>${title?`<b class="cl-title">${esc(title)}</b>`:''}<span class="mono muted">${esc(item.date)}</span></div>${cLink}</div><ul class="cl-list">${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></article>`;
  }).join('');
  const repoLink=cfg.REPO_URL?`<p class="cl-repo"><a class="link" href="${cfg.REPO_URL}/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">${esc(t('clChangelogLink'))}${icon('ext')}</a></p>`:'';
+ return `<section id="changelog"><h2>${T('historyUpdates')}</h2>
+  <p class="cl-note muted">${esc(t('clChangelogNote'))}</p><div class="cl-timeline">${list}</div>${repoLink}</section>`;
+}
+function changelogPage(){
  return publicPageHeading('navHistory','historyIntro')+
   `<div class="history-sections">
+   ${(D.routingExperiments||[]).map(routingRunDetails).join('')}
    <details id="past-results" class="panel"><summary>${T('historyResultsTitle')}</summary>${historyResults()}<div id="versions">${baselineSplit()}</div>${humanOraclesSection()}</details>
    <details id="electrical-history" class="panel"><summary>${T('historyElectricalTitle')}</summary>${audit()}</details>
    <details id="routing-tools" class="panel"><summary>${T('historyTools')}</summary>${solvers(true)}</details>
-   <details id="site-changes" class="panel"><summary>${T('historyUpdates')}</summary>
-   <p class="cl-note muted">${esc(t('clChangelogNote'))}</p><section class="cl-timeline">${list}</section>${repoLink}</details></div>`;
+  </div>`;
 }
 function target(){
  const key=location.hash.slice(1);
+ if(page==='changelog'&&key==='site-changes'){
+  location.replace(langURL('reproduce.html#changelog'));
+  return;
+ }
  const oldResults=['canonical','clean','counterfactual','detail','continuous-metrics','drc-matrix'];
  if(page==='leaderboard'&&oldResults.includes(key)){
   location.replace(langURL('changelog.html#'+key));
@@ -417,7 +467,7 @@ function render(){
  $('main').innerHTML=`<div class="wrap bodyWrap">${degraded?'<div class="banner">'+chip('ph')+T('offline')+'</div>':''}${({index:home,leaderboard:()=>leaderboard(),solvers,data:dataPage,challenges:()=>challenges(),task:()=>taskPage(),reproduce,changelog:changelogPage})[page]()}</div>`;
  if(page==='leaderboard')initPublicBoard();
  if(page==='changelog')initRanks();
- if(page==='reproduce'){initCheck();initRepro()}
+ if(page==='reproduce'){initGuide();initCheck();initRepro()}
  if(page==='challenges'||page==='data')initShelf();
  if(page==='task')initTask();
  $$('.drawing path').forEach((p,i)=>p.style.setProperty('--order',(i*.12).toFixed(2)+'s'));

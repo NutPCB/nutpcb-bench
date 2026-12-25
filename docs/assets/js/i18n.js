@@ -2,12 +2,14 @@
 const $=(q,el=document)=>el.querySelector(q), $$=(q,el=document)=>Array.from(el.querySelectorAll(q));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const page=document.body.dataset.page, cfg=window.OPB_CONFIG;
-const navKeys=['index','leaderboard','challenges','changelog','reproduce'];
+const navKeys=['challenges','leaderboard','reproduce'];
 let lang='zh';
 function language(){
  let saved;try{saved=localStorage.getItem('opb.lang')}catch(e){}
  const q=new URLSearchParams(location.search).get('lang');
- lang=[q,saved,'zh'].find(l=>['zh','en'].includes(l));
+ const locale=typeof navigator==='undefined'?[]:(navigator.languages?.length?navigator.languages:[navigator.language]);
+ const supported=locale.map(l=>String(l).toLowerCase().split('-')[0]).find(l=>['zh','en'].includes(l));
+ lang=[q,saved,supported,'en'].find(l=>['zh','en'].includes(l));
  if(q&&['zh','en'].includes(q)){try{localStorage.setItem('opb.lang',q)}catch(e){}}
 }
 language();

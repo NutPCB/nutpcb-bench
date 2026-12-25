@@ -938,14 +938,54 @@ function sanitizeDrcMatrix(report){
   return {rows, solver:typeof report.solver==='string'?report.solver:'—',
     kicad:typeof report.kicad_version==='string'?report.kicad_version:'—'};
 }
+function sanitizeRoutingExperiments(feed,catalog){
+  if(feed?.schema!=='nutpcb.routing-experiments/1'||!Array.isArray(feed.runs)||!catalog?.length)return [];
+  if(!Array.isArray(feed.task_ids)||!feed.task_ids.length)return [];
+  const known=new Set(catalog.map(task=>task.id));
+  const expected=new Set(feed.task_ids);
+  if(expected.size!==feed.task_ids.length||[...expected].some(id=>!known.has(id)))return [];
+  const validNumber=(v,max=Infinity)=>Number.isFinite(v)&&v>=0&&v<=max?v:null;
+  const validText=v=>typeof v==='string'&&v.trim()?v.trim():null;
+  const result=[];
+  for(const entry of feed.runs){
+    if(!['step5','freerouting'].includes(entry?.id)||result.some(run=>run.id===entry.id))continue;
+    if(!Array.isArray(entry.tasks)||entry.tasks.length!==expected.size)continue;
+    const ids=new Set(entry.tasks.map(task=>task?.task_id));
+    if(ids.size!==expected.size||[...ids].some(id=>!expected.has(id)))continue;
+    const tasks=entry.tasks.map(task=>{
+      const failure=task.drill_failure;
+      const drill=task.passed===false&&['fabrication','project'].includes(failure?.scope)
+        &&validNumber(failure.measured_mm)!==null&&validNumber(failure.minimum_mm)!==null
+        &&failure.minimum_mm>failure.measured_mm
+        ?{scope:failure.scope,measured:failure.measured_mm,minimum:failure.minimum_mm}:null;
+      return {
+        id:task.task_id,pass:typeof task.passed==='boolean'?task.passed:null,
+        errors:nonNegInt(task.drc_errors),opens:nonNegInt(task.unconnected),length:validNumber(task.length_mm),
+        vias:nonNegInt(task.vias),craft:validNumber(task.craft,100),seconds:validNumber(task.seconds),drill
+      };
+    });
+    const sum=k=>tasks.every(task=>task[k]!=null)?tasks.reduce((acc,task)=>acc+task[k],0):null;
+    const pass=tasks.every(task=>task.pass!=null)?tasks.filter(task=>task.pass).length:null;
+    const craft=sum('craft');
+    result.push({
+      id:entry.id,harness:validText(entry.harness),harnessReported:validText(entry.harness_reported),
+      judge:validText(entry.judge_version),kicad:validText(entry.kicad_version),
+      tokens:nonNegInt(entry.tokens),recomputed:entry.recomputed===true,tasks,
+      pass,errors:sum('errors'),opens:sum('opens'),length:sum('length'),vias:sum('vias'),
+      craft:craft===null?null:craft/tasks.length,seconds:sum('seconds')
+    });
+  }
+  return result;
+}
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
-  const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard'||page==='task';
+  const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard'||page==='task'||page==='changelog';
   const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
   const continuous=(page==='task'||page==='changelog')?fetchJson('./data/continuous-metrics.json').catch(()=>null):null;
   const needBoards=page==='changelog';
   const boards=needBoards?loadBoards().catch(()=>[]):[];
   const drcMatrix=(needBoards||page==='leaderboard')?fetchJson('./data/benchmark-drc.json').catch(()=>null):null;
+  const experiments=(page==='leaderboard'||page==='changelog')?fetchJson('./data/routing-experiments.json').catch(()=>null):null;
   const tiers=needBoards?fetchJson('./data/s1-tiers.json').catch(()=>null):null;
   D=adaptFromDataJson(await primary);
   if(catalog){
@@ -959,6 +999,7 @@ async function loadSite() {
   } else if(usesCatalog){
     D.continuousMetrics=null;
   }
+  if(experiments)D.routingExperiments=sanitizeRoutingExperiments(await experiments,D.routingTasks);
   if(drcMatrix)D.drcMatrix=sanitizeDrcMatrix(await drcMatrix);
   if(needBoards){
     const rawBoards=await boards;
