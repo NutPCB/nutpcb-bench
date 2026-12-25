@@ -1152,8 +1152,8 @@ test('Public navigation, single score table, matrix and archive placement', () =
     const page = ui.leaderboard();
     assert.equal((page.match(/<table\b/g)||[]).length, 1);
     assert.match(page, /Step-5[\s\S]*CodeBuddy[\s\S]*7\/9[\s\S]*301[\s\S]*1,596/);
-    assert.match(page, /deepseek-flash[\s\S]*1\/5[\s\S]*3\/5/);
-    assert.equal((page.match(/deepseek-flash/g)||[]).length, 1);
+    assert.doesNotMatch(page, /deepseek-flash|data-run="deepseek"|runLegacy/);
+    assert.equal((page.match(/data-public-sort="/g)||[]).length, 9, 'every public score column must expose a sort control');
     assert.match(page, /class="public-score-pending"[\s\S]*<details>/);
     assert.doesNotMatch(page, /efdp|s2-shadow|electrical-judge|id="ranked"/i);
     vm.runInContext('publicView="matrix"', ui);
@@ -1164,12 +1164,17 @@ test('Public navigation, single score table, matrix and archive placement', () =
     assert.match(history, /id="past-results"[\s\S]*id="ranked"/);
     assert.match(history, /id="electrical-history"/);
     assert.match(history, /id="run-step5"[\s\S]*WorkBuddy[\s\S]*0\.254 mm[\s\S]*0\.5 mm/);
+    assert.match(history, /id="run-deepseek"[\s\S]*deepseek-flash[\s\S]*1\/5[\s\S]*3\/5/, 'early DeepSeek smoke run belongs to history as an experiment');
     assert.doesNotMatch(history, /id="changelog"/);
     const guide = ui.reproduce();
     assert.match(guide, /guide-query/);
     assert.match(guide, /data-guide-target="changelog"/);
     assert.match(guide, /id="changelog"/);
     assert.match(guide, /EFDP/);
+    assert.match(guide, /id="metric-formulas"/, 'guide must document every metric formula');
+    for (const line of [2674, 2334, 2342, 2300, 2309, 1365, 2690]) {
+      assert.match(guide, new RegExp(`openpcb/judge\\.py#L${line}`), `guide must link judge.py line ${line}`);
+    }
     assert.equal(ui.__warnings.length, 0);
   }
 });
@@ -1201,6 +1206,41 @@ test('Routing experiments retain actual figures and fail closed on partial evide
   assert.equal(incomplete.seconds, 1596);
   missing.runs[0].tasks.pop();
   assert.equal(sanitize(missing).some(run=>run.id==='step5'), false);
+});
+
+// 17. Public leaderboard per-column sorting (all 9 columns) and stable toggling.
+test('Public leaderboard sorts every column ascending/descending', () => {
+  for (const lang of ['zh', 'en']) {
+    const ui = loadRenderRuntime(lang, 'leaderboard');
+    const site = ui.adaptFromDataJson(clone(RAW_DATA));
+    site.routingTasks = clone(RAW_RT.tasks);
+    site.routingExperiments = ui.sanitizeRoutingExperiments(JSON.parse(readDoc('docs/data/routing-experiments.json')), site.routingTasks);
+    ui.__setD(site);
+    for (let i = 0; i < 9; i++) {
+      vm.runInContext(`publicSortIndex=${i};publicSortDir=1`, ui);
+      const asc = ui.leaderboard();
+      assert.match(asc, new RegExp(`<th scope="col" aria-sort="ascending"><button type="button" class="sort-btn" data-public-sort="${i}"`), `column ${i} ascending state`);
+      assert.equal((asc.match(/<tr data-run="step5"/g) || []).length, 1);
+      assert.equal((asc.match(/<tr data-run="freerouting"/g) || []).length, 1);
+      vm.runInContext(`publicSortDir=-1`, ui);
+      const desc = ui.leaderboard();
+      assert.match(desc, new RegExp(`<th scope="col" aria-sort="descending"><button type="button" class="sort-btn" data-public-sort="${i}"`), `column ${i} descending state`);
+    }
+    // Numeric ordering: errors ascending keeps Step-5 (301) first, descending puts Freerouting (302) first.
+    vm.runInContext('publicSortIndex=2;publicSortDir=1', ui);
+    const ascErr = ui.leaderboard();
+    assert.ok(ascErr.indexOf('data-run="step5"') < ascErr.indexOf('data-run="freerouting"'));
+    vm.runInContext('publicSortDir=-1', ui);
+    const descErr = ui.leaderboard();
+    assert.ok(descErr.indexOf('data-run="freerouting"') < descErr.indexOf('data-run="step5"'));
+    // Pass-rate ordering: ascending puts 6/9 before 7/9, descending reverses.
+    vm.runInContext('publicSortIndex=1;publicSortDir=1', ui);
+    const ascPass = ui.leaderboard();
+    assert.ok(ascPass.indexOf('data-run="freerouting"') < ascPass.indexOf('data-run="step5"'));
+    vm.runInContext('publicSortDir=-1', ui);
+    const descPass = ui.leaderboard();
+    assert.ok(descPass.indexOf('data-run="step5"') < descPass.indexOf('data-run="freerouting"'));
+  }
 });
 
 console.log(`\nALL ${passed} DOCS FAIL-CLOSED, 594-CASE MATRIX & HYGIENE TESTS PASSED!`);

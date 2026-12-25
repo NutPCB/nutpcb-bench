@@ -17,8 +17,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from openpcb.judge import evaluate_board, extract_reference_manifest
+from openpcb.judge import (
+    evaluate_board, extract_reference_manifest, extract_reference_manifest_v04,
+    manifest_canonical_sha256,
+)
 from openpcb.kicad_runner import inspect_board_pcbnew
+from openpcb.task_contract import (
+    build_task_contract, read_project_rules, sync_candidate_kicad_pro,
+)
 from openpcb.routers import run_freerouting, verify_freerouting_binary
 from openpcb.versions import FREEROUTING_VERSION, JUDGE_VERSION, KICAD_IMAGE
 
@@ -246,6 +252,22 @@ def prepare(entry, work, route=False):
         opens = verify_strip(board, manifest, entry)
         require(opens == entry['opens'], 'Unexpected initial opens')
         (board.parent / 'reference.json').write_bytes(manifest_bytes(manifest))
+        # Candidate-side project receives the same strict DRC severities and tier defaults the
+        # judge applies before scoring, without relaxing any explicit original project rule.
+        original_rules = read_project_rules(board.with_suffix('.kicad_pro'))
+        sync_candidate_kicad_pro(board.with_suffix('.kicad_pro'), entry['fab_tier'])
+        manifest_v04 = extract_reference_manifest_v04(board)
+        pads = sum(len(fp['pads']) for fp in manifest_v04['footprint_geometry'].values())
+        task_json = build_task_contract(
+            task_id=entry['id'], board_path=board, fab_tier=entry['fab_tier'],
+            reference_pad_count=pads,
+            reference_sha256=manifest_canonical_sha256(manifest_v04),
+            input_sha256=entry['stripped_sha256'],
+            project_rules=original_rules,
+        )
+        (board.parent / 'task.json').write_bytes(
+            (json.dumps(task_json, ensure_ascii=False, indent=2) + '\n').encode()
+        )
         result = dict(id=entry['id'], opens=opens, oracle=oracle)
         if route:
             result['calibration'] = calibrate(board, entry, manifest, opens, tmp)
@@ -253,7 +275,7 @@ def prepare(entry, work, route=False):
         # DRC timestamps, lock files and local editor state from the puzzle.
         require(digest(board.read_bytes()) == entry['stripped_sha256'], 'Puzzle modified')
         for f in board.parent.iterdir():
-            if f.name != 'reference.json' and f.suffix not in {
+            if f.name not in {'reference.json', 'task.json'} and f.suffix not in {
                     '.kicad_pcb', '.kicad_pro', '.kicad_sch', '.kicad_dru'}:
                 f.unlink()
         # Export only the local puzzle and project siblings. Never ship an upstream PCB.

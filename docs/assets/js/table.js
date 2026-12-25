@@ -116,42 +116,62 @@ const formatRunUnit=(value,digits,unit)=>value==null?'—':`${formatRunValue(val
 const runPass=(pass,n)=>pass==null?'—':`${pass}/${n}`;
 const makerBadge=maker=>maker==='stepfun'?'<span class="maker-badge stepfun">StepFun</span>'
  :maker==='deepseek'?'<span class="maker-badge deepseek">DeepSeek</span>':'';
+const PUBLIC_COLUMNS=['publicEntry','publicPass','runErrors','runOpens','runLength','cmVias','runCraft','runTotalTime','runElectrical'];
+let publicSortIndex=-1, publicSortDir=1;
 function publicScoreTable(){
- const runs=D.routingExperiments||[];
- const step5=runs.find(run=>run.id==='step5');
- const router=runs.find(run=>run.id==='freerouting');
- const deepseek=s1BuildRows().find(row=>row.cohort==='D4b');
- const legacyModel=D.raw?.llm_agent_pilot?.solver?.model;
- const columns=['publicEntry','publicPass','runErrors','runOpens','runLength','cmVias','runCraft','runTotalTime','runElectrical'];
- const group=(row,title)=>row?`<tbody><tr class="public-score-group"><th scope="rowgroup" colspan="${columns.length}">${T(title)}</th></tr>${row}</tbody>`:'';
- function scoreRow(run){
-  if(!run)return '';
-  return `<tr data-run="${run.id}">
-   <th scope="row"><div class="run-name"><a href="changelog.html#run-${run.id}">${runLabels[run.id]}</a>${run.id==='step5'?makerBadge('stepfun'):''}</div>
+ const runs=(D.routingExperiments||[]).filter(run=>run&&run.id);
+ const columns=PUBLIC_COLUMNS;
+ const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+ const rows=runs.map((run,order)=>{
+  const n=run.tasks?.length||0;
+  const label=runLabels[run.id]||run.id;
+  const html=`<tr data-run="${esc(run.id)}">
+   <th scope="row"><div class="run-name"><a href="changelog.html#run-${esc(run.id)}">${esc(label)}</a>${run.id==='step5'?makerBadge('stepfun'):''}</div>
     <small>${run.id==='step5'?esc(run.harness||'—')+' · '+T('runInternal')+ ' · '+(run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens)):T('runClassic')}</small></th>
-   <td><strong class="score-number">${runPass(run.pass,run.tasks.length)}</strong></td>
+   <td><strong class="score-number">${runPass(run.pass,n)}</strong></td>
    <td>${formatRunValue(run.errors)}</td><td>${formatRunValue(run.opens)}</td>
    <td>${formatRunUnit(run.length,3,'mm')}</td><td>${formatRunValue(run.vias)}</td>
    <td>${run.craft==null?'—':formatRunValue(run.craft,1)+'/100'}</td>
    <td>${formatRunUnit(run.seconds,3,'s')}</td><td><span class="run-electric">${T('runS2Pending')}</span></td>
   </tr>`;
+  return {
+   order,id:run.id,group:run.id==='step5'?'publicModels':'publicRouters',html,
+   sort:[label.toLowerCase(),run.pass!=null&&n?run.pass/n:null,num(run.errors),num(run.opens),
+         num(run.length),num(run.vias),num(run.craft),num(run.seconds),-1]
+  };
+ });
+ const sorted=publicSortIndex>=0&&publicSortIndex<columns.length;
+ const visible=sorted?[...rows].sort((a,b)=>{
+  const va=a.sort[publicSortIndex],vb=b.sort[publicSortIndex];
+  if(va==null&&vb==null)return a.order-b.order;
+  if(va==null)return 1;
+  if(vb==null)return -1;
+  const d=typeof va==='number'&&typeof vb==='number'
+   ?(va-vb)*publicSortDir
+   :String(va).localeCompare(String(vb),lang==='zh'?'zh-CN':'en')*publicSortDir;
+  return d||a.order-b.order;
+ }):rows;
+ const head=columns.map((k,i)=>{
+  const active=publicSortIndex===i;
+  const arrow=active?(publicSortDir===1?'↑':'↓'):'↕';
+  const aria=active?(publicSortDir===1?'ascending':'descending'):'none';
+  const labelText=t('publicSortLabel').replace('{column}',t(k));
+  return `<th scope="col" aria-sort="${aria}"><button type="button" class="sort-btn" data-public-sort="${i}" aria-label="${esc(labelText)}" aria-pressed="${active}">${T(k)}<span class="sort-mark" aria-hidden="true">${arrow}</span></button></th>`;
+ }).join('');
+ const group=(html,title)=>html?`<tbody><tr class="public-score-group"><th scope="rowgroup" colspan="${columns.length}">${T(title)}</th></tr>${html}</tbody>`:'';
+ let body='';
+ for(let i=0;i<visible.length;){
+  const grp=visible[i].group;
+  let html='',j=i;
+  while(j<visible.length&&visible[j].group===grp){html+=visible[j].html;j++;}
+  body+=group(html,grp);
+  i=j;
  }
- const legacySeconds=deepseek?.time!=null&&deepseek.timeSplit?.all_n===deepseek.n?deepseek.time*deepseek.n:null;
- const legacy=deepseek&&typeof legacyModel==='string'&&legacyModel.trim()?`<tr data-run="deepseek">
-   <th scope="row"><div class="run-name"><a href="changelog.html#counterfactual">${esc(legacyModel.trim())}</a>${makerBadge('deepseek')}</div>
-   <small>PCBRouteAgent</small></th>
-   <td><strong class="score-number">${runPass(deepseek.drc?.pass,deepseek.n)}</strong>
-   ${deepseek.pilotRouted==null||deepseek.n==null?'':`<small>${T('s1PilotRouted')} ${deepseek.pilotRouted}/${deepseek.n}</small>`}</td>
-   <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>${formatRunUnit(legacySeconds,3,'s')}</td>
-   <td><span class="run-electric">${T('runS2Pending')}</span></td>
- </tr>`:'';
  const pending=s1BuildRows().filter(r=>r.status==='pending');
  const pendingGroup=pending.length?`<tbody><tr class="public-score-pending"><td colspan="${columns.length}">
   <details><summary>${T('publicPending')} <span>${pending.length}</span></summary><ul>${pending.map(r=>`<li>${T(r.id)}</li>`).join('')}</ul></details>
  </td></tr></tbody>`:'';
- const head=columns.map(k=>`<th scope="col">${T(k)}</th>`).join('');
- return {head,body:group(scoreRow(step5),'publicModels')+group(scoreRow(router),'publicRouters')+
-  group(legacy,'runLegacy')+pendingGroup};
+ return {head,body:body+pendingGroup};
 }
 function routingRunDetails(run){
  const catalog=new Map((D.routingTasks||[]).map(task=>[task.id,task]));
@@ -178,6 +198,25 @@ function routingRunDetails(run){
   <p>${T('runTotalTime')} ${formatRunUnit(run.seconds,3,'s')} · ${run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens)}</p>
   ${harnessNote}<p class="muted">${T('judge')} ${esc(run.judge||'—')} · KiCad ${esc(run.kicad||'—')} · ${provenance}</p>
   ${table(fields.map(k=>T(k)),rows,'run-detail-table')}</details>`;
+}
+
+
+function deepseekRunDetail(){
+ const row=s1BuildRows().find(r=>r.cohort==='D4b');
+ const pilot=D.raw?.llm_agent_pilot;
+ const model=pilot?.solver?.model;
+ if(!row||typeof model!=='string'||!model.trim())return '';
+ const pass=row.drc?.pass,n=row.n,routed=row.pilotRouted;
+ const seconds=row.time!=null&&row.timeSplit?.all_n===row.n?row.time*row.n:null;
+ const tokens=D.meta?.api_tokens_spent?.value;
+ const tokenText=tokens==null?'—':formatRunValue(tokens);
+ const source=cfg?.REPO_URL&&D?.meta?.commit
+  ?`<p><a class="link" href="${esc(cfg.REPO_URL)}/blob/${esc(D.meta.commit)}/results/04b_llm_agent_deepseek.json" target="_blank" rel="noopener noreferrer">${T('source')}${icon('ext')}</a></p>`:'';
+ return `<details id="run-deepseek" class="panel run-detail"><summary>${T('runLegacy')} · ${esc(model.trim())} · ${runPass(pass,n)}</summary>
+  <p>${T('runDeepSeekNote')}</p>
+  <p>${T('s1PilotRouted')} ${routed==null||n==null?'—':routed+'/'+n} · ${T('publicPass')} ${runPass(pass,n)} · ${T('runTotalTime')} ${formatRunUnit(seconds,3,'s')} · ${T('s1TokUnit')} ${tokenText}</p>
+  <p class="muted">${T('judge')} ${esc(pilot?.judge_version||'—')} · KiCad ${esc(pilot?.kicad_version||'—')}</p>
+  ${source}</details>`;
 }
 
 function publicMatrixTable(){
@@ -218,12 +257,26 @@ function leaderboard(){
  </section>`;
 }
 function initPublicBoard(){
+ const table=$('#public-scores');
+ if(table)table.onclick=e=>{
+  const btn=e.target.closest('[data-public-sort]');
+  if(!btn)return;
+  const i=Number(btn.dataset.publicSort);
+  if(!Number.isInteger(i)||i<0||i>=PUBLIC_COLUMNS.length)return;
+  if(publicSortIndex===i)publicSortDir=-publicSortDir;
+  else{publicSortIndex=i;publicSortDir=1;}
+  table.innerHTML=publicTableCells();
+  const cur=table.querySelector('[data-public-sort="'+i+'"]');
+  if(cur&&typeof cur.focus==='function')cur.focus({preventScroll:true});
+ };
  $$('[data-public-view]').forEach(button=>button.onclick=()=>{
   publicView=button.dataset.publicView;
   $$('[data-public-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
-  $('#public-scores').dataset.view=publicView;
-  $('#public-scores').innerHTML=publicTableCells();
-  $('#public-view-note').textContent=publicViewNote();
+  if(!table)return;
+  table.dataset.view=publicView;
+  table.innerHTML=publicTableCells();
+  const note=$('#public-view-note');
+  if(note)note.textContent=publicViewNote();
  });
 }
 
