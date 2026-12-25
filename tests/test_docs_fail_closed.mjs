@@ -1152,9 +1152,12 @@ test('Public navigation, single score table, matrix and archive placement', () =
     const page = ui.leaderboard();
     assert.equal((page.match(/<table\b/g)||[]).length, 1);
     assert.match(page, /Step-5[\s\S]*CodeBuddy[\s\S]*7\/9[\s\S]*301[\s\S]*1,596/);
-    assert.match(page, /deepseek-flash[\s\S]*1\/5[\s\S]*3\/5/);
-    assert.equal((page.match(/deepseek-flash/g)||[]).length, 1);
-    assert.match(page, /class="public-score-pending"[\s\S]*<details>/);
+    assert.match(page, /Freerouting[\s\S]*6\/9/);
+    assert.doesNotMatch(page, /deepseek-flash|data-run="deepseek"/);
+    const scoreTable = page.match(/<table\b[\s\S]*?<\/table>/)[0];
+    assert.deepEqual([...scoreTable.matchAll(/data-run="([^"]+)"/g)].map(match=>match[1]), ['step5','freerouting']);
+    assert.doesNotMatch(scoreTable, /public-score-pending/);
+    assert.match(page, /<\/table>[\s\S]*<details class="public-score-pending">/);
     assert.doesNotMatch(page, /efdp|s2-shadow|electrical-judge|id="ranked"/i);
     vm.runInContext('publicView="matrix"', ui);
     const matrix = ui.leaderboard();
@@ -1163,6 +1166,9 @@ test('Public navigation, single score table, matrix and archive placement', () =
     const history = ui.changelogPage();
     assert.match(history, /id="past-results"[\s\S]*id="ranked"/);
     assert.match(history, /id="electrical-history"/);
+    const smoke = history.match(/<details id="run-deepseek"[\s\S]*?<\/details>/)[0];
+    assert.match(smoke, /deepseek-flash[\s\S]*1\/5[\s\S]*3\/5[\s\S]*148\.617 s/);
+    assert.match(smoke, /href="#counterfactual"/);
     assert.match(history, /id="run-step5"[\s\S]*WorkBuddy[\s\S]*0\.254 mm[\s\S]*0\.5 mm/);
     assert.doesNotMatch(history, /id="changelog"/);
     const guide = ui.reproduce();

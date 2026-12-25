@@ -388,6 +388,7 @@ function changelogPage(){
  return publicPageHeading('navHistory','historyIntro')+
   `<div class="history-sections">
    ${(D.routingExperiments||[]).map(routingRunDetails).join('')}
+   ${legacyModelExperiment()}
    <details id="past-results" class="panel"><summary>${T('historyResultsTitle')}</summary>${historyResults()}<div id="versions">${baselineSplit()}</div>${humanOraclesSection()}</details>
    <details id="electrical-history" class="panel"><summary>${T('historyElectricalTitle')}</summary>${audit()}</details>
    <details id="routing-tools" class="panel"><summary>${T('historyTools')}</summary>${solvers(true)}</details>

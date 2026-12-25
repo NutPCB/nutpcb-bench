@@ -113,15 +113,13 @@ const formatRunValue=(value,digits=0)=>value==null?'—':new Intl.NumberFormat(l
  maximumFractionDigits:digits,minimumFractionDigits:0
 }).format(value);
 const formatRunUnit=(value,digits,unit)=>value==null?'—':`${formatRunValue(value,digits)} ${unit}`;
-const runPass=(pass,n)=>pass==null?'—':`${pass}/${n}`;
+const runPass=(pass,n)=>Number.isInteger(pass)&&Number.isInteger(n)&&n>0&&pass>=0&&pass<=n?`${pass}/${n}`:'—';
 const makerBadge=maker=>maker==='stepfun'?'<span class="maker-badge stepfun">StepFun</span>'
  :maker==='deepseek'?'<span class="maker-badge deepseek">DeepSeek</span>':'';
 function publicScoreTable(){
  const runs=D.routingExperiments||[];
  const step5=runs.find(run=>run.id==='step5');
  const router=runs.find(run=>run.id==='freerouting');
- const deepseek=s1BuildRows().find(row=>row.cohort==='D4b');
- const legacyModel=D.raw?.llm_agent_pilot?.solver?.model;
  const columns=['publicEntry','publicPass','runErrors','runOpens','runLength','cmVias','runCraft','runTotalTime','runElectrical'];
  const group=(row,title)=>row?`<tbody><tr class="public-score-group"><th scope="rowgroup" colspan="${columns.length}">${T(title)}</th></tr>${row}</tbody>`:'';
  function scoreRow(run){
@@ -136,22 +134,31 @@ function publicScoreTable(){
    <td>${formatRunUnit(run.seconds,3,'s')}</td><td><span class="run-electric">${T('runS2Pending')}</span></td>
   </tr>`;
  }
- const legacySeconds=deepseek?.time!=null&&deepseek.timeSplit?.all_n===deepseek.n?deepseek.time*deepseek.n:null;
- const legacy=deepseek&&typeof legacyModel==='string'&&legacyModel.trim()?`<tr data-run="deepseek">
-   <th scope="row"><div class="run-name"><a href="changelog.html#counterfactual">${esc(legacyModel.trim())}</a>${makerBadge('deepseek')}</div>
-   <small>PCBRouteAgent</small></th>
-   <td><strong class="score-number">${runPass(deepseek.drc?.pass,deepseek.n)}</strong>
-   ${deepseek.pilotRouted==null||deepseek.n==null?'':`<small>${T('s1PilotRouted')} ${deepseek.pilotRouted}/${deepseek.n}</small>`}</td>
-   <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>${formatRunUnit(legacySeconds,3,'s')}</td>
-   <td><span class="run-electric">${T('runS2Pending')}</span></td>
- </tr>`:'';
- const pending=s1BuildRows().filter(r=>r.status==='pending');
- const pendingGroup=pending.length?`<tbody><tr class="public-score-pending"><td colspan="${columns.length}">
-  <details><summary>${T('publicPending')} <span>${pending.length}</span></summary><ul>${pending.map(r=>`<li>${T(r.id)}</li>`).join('')}</ul></details>
- </td></tr></tbody>`:'';
  const head=columns.map(k=>`<th scope="col">${T(k)}</th>`).join('');
- return {head,body:group(scoreRow(step5),'publicModels')+group(scoreRow(router),'publicRouters')+
-  group(legacy,'runLegacy')+pendingGroup};
+ return {head,body:group(scoreRow(step5),'publicModels')+group(scoreRow(router),'publicRouters')};
+}
+function pendingEntries(){
+ const pending=s1BuildRows().filter(row=>row.status==='pending');
+ return pending.length?`<details class="public-score-pending">
+  <summary>${T('publicPending')} <span>${pending.length}</span></summary>
+  <ul>${pending.map(row=>`<li>${T(row.id)}</li>`).join('')}</ul>
+ </details>`:'';
+}
+function legacyModelExperiment(){
+ const run=s1BuildRows().find(row=>row.cohort==='D4b');
+ const pilot=D.raw?.llm_agent_pilot;
+ const model=pilot?.solver?.model;
+ if(!run||typeof model!=='string'||!model.trim())return '';
+ const seconds=run.time!=null&&run.timeSplit?.all_n===run.n?run.time*run.n:null;
+ return `<details id="run-deepseek" class="panel run-detail">
+  <summary>DeepSeek · ${T('runLegacy')}</summary>
+  <p>${T('runLegacyNote')}</p>
+  <p><b>${esc(model.trim())}</b> ${makerBadge('deepseek')} · PCBRouteAgent</p>
+  <p>${T('joint')} ${runPass(run.drc?.pass,run.n)} · ${T('s1PilotRouted')} ${runPass(run.pilotRouted,run.n)}
+   · ${T('runTotalTime')} ${formatRunUnit(seconds,3,'s')}</p>
+  <p class="muted">${T('legacyJudgeLabel')} ${esc(pilot.judge_version||'—')} · ${raw('D4b')}</p>
+  <p><a class="link" href="#counterfactual">${T('runLegacyDetails')}${icon('arrow')}</a></p>
+ </details>`;
 }
 function routingRunDetails(run){
  const catalog=new Map((D.routingTasks||[]).map(task=>[task.id,task]));
@@ -215,6 +222,7 @@ function leaderboard(){
   <div class="tableWrap public-table-wrap" tabindex="0" role="region" ${label('publicBoardTitle')}>
    <table id="public-scores" data-view="${publicView}" aria-describedby="public-view-note">${publicTableCells()}</table>
   </div>
+  ${pendingEntries()}
  </section>`;
 }
 function initPublicBoard(){

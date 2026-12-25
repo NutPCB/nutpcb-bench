@@ -949,9 +949,10 @@ body[data-page=leaderboard] .s1-viewdesc{margin:0 0 8px;font-size:12px;line-heig
 .public-table-wrap th small,.public-table-wrap td small{display:block;margin-top:4px;font-size:12px;color:var(--text-2);font-weight:400}
 .public-table-wrap td .score-number{font:650 20px var(--mono);color:var(--green);white-space:nowrap}
 .public-score-group th{background:var(--bg-2);color:var(--text-2);font-weight:600}
+.public-score-pending{margin:12px 0 0;border:1px solid var(--line-2);border-radius:8px;background:var(--panel)}
 .public-score-pending summary{cursor:pointer;color:var(--text-2)}
 .public-score-pending summary span{margin-left:6px}
-.public-score-pending ul{margin:8px 0 0 20px}
+.public-score-pending ul{margin:0 0 14px 24px}
 .history-sections{display:grid;gap:14px}
 .history-sections>details>summary,.method-detail>summary{cursor:pointer;font-weight:650}
 .history-score-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0}
@@ -1029,7 +1030,7 @@ body[data-page=index] .intro{position:relative;z-index:2}
 .guide-document #glossary{margin:0}
 @media(max-width:980px){
  .table-swipe-hint{display:block;margin:0 0 6px;color:var(--text-2);font-size:12px}
- #public-scores[data-view=scores] :is(thead,tbody) tr:not(.public-score-group):not(.public-score-pending)>th:first-child{
+ #public-scores[data-view=scores] :is(thead,tbody) tr:not(.public-score-group)>th:first-child{
   position:sticky;left:0;z-index:2;background:var(--bg-1);box-shadow:1px 0 var(--line-2)
  }
  #public-scores[data-view=scores] thead th:first-child{width:clamp(145px,19vw,190px)}
