@@ -16,6 +16,17 @@ for (const lang of ['zh', 'en']) {
                     'assets/js/i18n.js','assets/js/challenges.js','assets/js/task.js']) {
     vm.runInContext(read(js), context);
   }
+  const extra = JSON.parse(read('data/routing-extension.json')).tasks;
+  const shelf = context.extensionBank(extra);
+  assert.equal(shelf.match(/data-extension=/g).length,12);
+  for (const e of extra) {
+    assert.ok(shelf.includes(e[lang].title));
+    assert.ok(shelf.includes(e.commit));
+    assert.ok(shelf.includes('scripts/16_extension.py '+e.id));
+  }
+  const incomplete = context.extensionBank([{id:'absent',pads:null}]);
+  assert.ok(incomplete.includes('<dd>—</dd>'));
+  assert.ok(!/PASS|FAIL|undefined/.test(incomplete));
   const render = data => context.routingBank(data);
   const renderDetail = (task, list) => context.renderTaskDetail(task, list);
 

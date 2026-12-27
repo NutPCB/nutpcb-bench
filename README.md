@@ -12,6 +12,8 @@ NutPCB is an open benchmark for PCB routing. It pairs KiCad design-rule checks w
 
 ---
 
+[12 unranked routing exercises / 12 道独立扩展练习](reports/routing-extension.md) · [题面与取题命令](https://nutpcb.com/challenges.html#extension)
+
 ## Core Pilot Numbers (Small-Sample & Fixture Preview)
 
 > **Judge Version Governance (`v0.2.2` → `v0.3.3`; full per-release criteria in [CHANGELOG.md](CHANGELOG.md))**: Hardening the judge to `electrical-judge-v0.3.3` (43-rule strict KiCad DRC `--all-track-errors`, collinear-merged `L2_FAB_TRACK_ANGLE < 135°`, `L1_DUPLICATE_REFDES` incl. numbered `REF1`, `L1_PIN_INTEGRITY` allowing 2-pin `U`/`IC` components) never silently overwrites historical `v0.2.2` scores (guarded fail-closed on older, missing-version, or corrupt ledgers by `assert_historical_ledger_immutable`). All scores are reported as **fractions with sample sizes** (`k/n`), with historical `v0.2.2` results preserved verbatim alongside explicit `v0.3.x` re-evaluation flips below.

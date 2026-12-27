@@ -979,6 +979,7 @@ function sanitizeRoutingExperiments(feed,catalog){
 }
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
+  const extension=page==='challenges'?fetchJson('./data/routing-extension.json').catch(()=>null):null;
   const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard'||page==='task'||page==='changelog';
   const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
   const continuous=(page==='task'||page==='changelog')?fetchJson('./data/continuous-metrics.json').catch(()=>null):null;
@@ -988,6 +989,10 @@ async function loadSite() {
   const experiments=(page==='leaderboard'||page==='changelog')?fetchJson('./data/routing-experiments.json').catch(()=>null):null;
   const tiers=needBoards?fetchJson('./data/s1-tiers.json').catch(()=>null):null;
   D=adaptFromDataJson(await primary);
+  if(extension){
+    const extra=await extension;
+    D.routingExtension=extra?.schema==='routing-extension/1'&&Array.isArray(extra.tasks)?extra.tasks:[];
+  }
   if(catalog){
     const data=await catalog;
     D.routingTasks=data?.schema==='routing-v1'&&Array.isArray(data.tasks)?data.tasks:[];
