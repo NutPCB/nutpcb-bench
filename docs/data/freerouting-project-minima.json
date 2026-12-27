@@ -1,0 +1,373 @@
+{
+  "schema": "nutpcb.freerouting_project_minima/1",
+  "judge_version": "electrical-judge-v0.4.1",
+  "router": "2.6.0",
+  "dsn_policy": "project-default-floors-v1",
+  "kicad_image": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
+  "kicad_version": "9.0.9",
+  "budget": {
+    "timeout_s": 45,
+    "max_passes": 15,
+    "threads": 1
+  },
+  "n_tasks": 9,
+  "tasks": [
+    {
+      "id": "temperature-display",
+      "status": "OK",
+      "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+      "input_sha256": "ecbf582a71de83898744e07ba9b1a9162b19abc87afc0396a854a375b5007cf4",
+      "dsn": {
+        "policy": "project-default-floors-v1",
+        "floors_nm": {
+          "min_track_width": 200000,
+          "min_via_diameter": 400000,
+          "min_through_hole_diameter": 300000,
+          "min_via_annular_width": 100000
+        },
+        "before_nm": {
+          "track_width": 250000,
+          "via_diameter": 600000,
+          "via_drill": 400000
+        },
+        "exported_nm": {
+          "track_width": 250000,
+          "via_diameter": 600000,
+          "via_drill": 400000
+        },
+        "sha256": "d053f6efeb610b9a174224b867fb6e0c3f1185bd75faf64572896f27b6762a17"
+      },
+      "routed_sha256": "f9bf563df987ffbfc8f9bc2bee30fd660d5f60fb32cd85ea3824d65ebf06e280",
+      "initial_opens": 16,
+      "raw_drc": true,
+      "hard": true,
+      "l1": "PASS",
+      "l2": "PASS",
+      "drc_errors": 0,
+      "opens": 0,
+      "length_mm": 222.059,
+      "vias": 0,
+      "route_seconds": 4.02,
+      "failures": [],
+      "craft": 82
+    },
+    {
+      "id": "solar-sensor",
+      "status": "OK",
+      "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+      "input_sha256": "bbce086923d9547fce1a3289f8023776fde750579035e9558f374d043eb54ccc",
+      "dsn": {
+        "policy": "project-default-floors-v1",
+        "floors_nm": {
+          "min_track_width": 152400,
+          "min_via_diameter": 508000,
+          "min_through_hole_diameter": 254000,
+          "min_via_annular_width": 127000
+        },
+        "before_nm": {
+          "track_width": 250000,
+          "via_diameter": 508000,
+          "via_drill": 254000
+        },
+        "exported_nm": {
+          "track_width": 250000,
+          "via_diameter": 508000,
+          "via_drill": 254000
+        },
+        "sha256": "8cfc3a0488266c0480ea81f8c2d0df587b744d8c13f7252beaf83657cbcba18a"
+      },
+      "routed_sha256": "3182354088875d77b1b30c55ef99cde7e783da0f768f343b85fb1b5251181b98",
+      "initial_opens": 29,
+      "raw_drc": true,
+      "hard": true,
+      "l1": "PASS",
+      "l2": "PASS",
+      "drc_errors": 0,
+      "opens": 0,
+      "length_mm": 239.832,
+      "vias": 2,
+      "route_seconds": 3.519,
+      "failures": [],
+      "craft": 94
+    },
+    {
+      "id": "vpp-maker",
+      "status": "OK",
+      "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+      "input_sha256": "980469a4e1e7ed73e956ad7f87cbc9c165aaf157d139b7f37ec876a5a2ae6131",
+      "dsn": {
+        "policy": "project-default-floors-v1",
+        "floors_nm": {
+          "min_track_width": 0,
+          "min_via_diameter": 500000,
+          "min_through_hole_diameter": 300000,
+          "min_via_annular_width": 100000
+        },
+        "before_nm": {
+          "track_width": 250000,
+          "via_diameter": 800000,
+          "via_drill": 400000
+        },
+        "exported_nm": {
+          "track_width": 250000,
+          "via_diameter": 800000,
+          "via_drill": 400000
+        },
+        "sha256": "53ae562838dc8777ba16b4c2d16fdd8153344ce6fe66e30efd0e1489aa5bb886"
+      },
+      "routed_sha256": "00f83108cec8929a6042ae89066b78b4429db3a8701a465e5482d0cb91a9cdb8",
+      "initial_opens": 53,
+      "raw_drc": true,
+      "hard": true,
+      "l1": "PASS",
+      "l2": "PASS",
+      "drc_errors": 0,
+      "opens": 0,
+      "length_mm": 413.302,
+      "vias": 4,
+      "route_seconds": 5.601,
+      "failures": [],
+      "craft": 88
+    },
+    {
+      "id": "sop-flash",
+      "status": "OK",
+      "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+      "input_sha256": "4e4320f53c0a1ae2d6999ad6facb74bcd1991f55b1d80c0ccaa498582b83ddf9",
+      "dsn": {
+        "policy": "project-default-floors-v1",
+        "floors_nm": {
+          "min_track_width": 0,
+          "min_via_diameter": 500000,
+          "min_through_hole_diameter": 300000,
+          "min_via_annular_width": 100000
+        },
+        "before_nm": {
+          "track_width": 250000,
+          "via_diameter": 800000,
+          "via_drill": 400000
+        },
+        "exported_nm": {
+          "track_width": 250000,
+          "via_diameter": 800000,
+          "via_drill": 400000
+        },
+        "sha256": "6cf62528cecb8d1a3f8a0a582ab7b0a138bd118aa2431b36e2a0dc51bbef7b42"
+      },
+      "routed_sha256": "44c5d7c205998c37e697e15bd3f874ff3c01935e4031a04af5c57ad5267994ed",
+      "initial_opens": 53,
+      "raw_drc": true,
+      "hard": true,
+      "l1": "PASS",
+      "l2": "PASS",
+      "drc_errors": 0,
+      "opens": 0,
+      "length_mm": 590.59,
+      "vias": 4,
+      "route_seconds": 3.376,
+      "failures": [],
+      "craft": 94
+    },
+    {
+      "id": "pico-rgb",
+      "status": "OK",
+      "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+      "input_sha256": "9df1b064c14fc245b487ca2f577b3ae3a43c48f8c8b132c9e935a402355e55f2",
+      "dsn": {
+        "policy": "project-default-floors-v1",
+        "floors_nm": {
+          "min_track_width": 152400,
+          "min_via_diameter": 508000,
+          "min_through_hole_diameter": 254000,
+          "min_via_annular_width": 127000
+        },
+        "before_nm": {
+          "track_width": 152400,
+          "via_diameter": 508000,
+          "via_drill": 254000
+        },
+        "exported_nm": {
+          "track_width": 152400,
+          "via_diameter": 508000,
+          "via_drill": 254000
+        },
+        "sha256": "f3ecc0ec5bbf6776689b6eee2848eba3bb7218f0a0247a2c27f36cdd50f56449"
+      },
+      "routed_sha256": "e56ad7e9e897e5733021f94f97686fe79cdaa55a52f5cc8fc3ca2aab2a39a98f",
+      "initial_opens": 59,
+      "raw_drc": true,
+      "hard": false,
+      "l1": "PASS",
+      "l2": "FAIL",
+      "drc_errors": 0,
+      "opens": 0,
+      "length_mm": 759.906,
+      "vias": 12,
+      "route_seconds": 3.793,
+      "failures": [
+        "L2_FAB_MIN_DRILL"
+      ],
+      "craft": 64
+    },
+    {
+      "id": "uni-s3",
+      "status": "OK",
+      "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+      "input_sha256": "277adbbd7abdba1d4be2d2730fd7c5482e86ac6de91cae5613d334b03eda2cd2",
+      "dsn": {
+        "policy": "project-default-floors-v1",
+        "floors_nm": {
+          "min_track_width": 0,
+          "min_via_diameter": 200000,
+          "min_through_hole_diameter": 200000,
+          "min_via_annular_width": 100000
+        },
+        "before_nm": {
+          "track_width": 200000,
+          "via_diameter": 600000,
+          "via_drill": 300000
+        },
+        "exported_nm": {
+          "track_width": 200000,
+          "via_diameter": 600000,
+          "via_drill": 300000
+        },
+        "sha256": "509eadbf95573f70bf76800acb9b193a434d4e833d4a0aef9d3f38dc205f4ec6"
+      },
+      "routed_sha256": "9d14288ba35596bf508ca29ca8a83b4a22b89486e0ff7c3be56c2a5326dbecc9",
+      "initial_opens": 82,
+      "raw_drc": true,
+      "hard": true,
+      "l1": "PASS",
+      "l2": "PASS",
+      "drc_errors": 0,
+      "opens": 0,
+      "length_mm": 1700.762,
+      "vias": 30,
+      "route_seconds": 4.486,
+      "failures": [],
+      "craft": 60
+    },
+    {
+      "id": "power-mon",
+      "status": "OK",
+      "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+      "input_sha256": "3e3cbe7d3c24bf278fdf329af267ffead5ec7409f1df0a3477f6bc028e220d4f",
+      "dsn": {
+        "policy": "project-default-floors-v1",
+        "floors_nm": {
+          "min_track_width": 0,
+          "min_via_diameter": 500000,
+          "min_through_hole_diameter": 300000,
+          "min_via_annular_width": 100000
+        },
+        "before_nm": {
+          "track_width": 200000,
+          "via_diameter": 600000,
+          "via_drill": 300000
+        },
+        "exported_nm": {
+          "track_width": 200000,
+          "via_diameter": 600000,
+          "via_drill": 300000
+        },
+        "sha256": "1b2cf0086af75010a846610c06ab64bdb43855899baf47ae4bd1fbacb3135bc7"
+      },
+      "routed_sha256": "2a04f918cde3e237a6029fead32971a16660641254fcf0837f202184d734f34a",
+      "initial_opens": 159,
+      "raw_drc": false,
+      "hard": false,
+      "l1": "PASS",
+      "l2": "FAIL",
+      "drc_errors": 1,
+      "opens": 0,
+      "length_mm": 2267.806,
+      "vias": 17,
+      "route_seconds": 4.073,
+      "failures": [
+        "L2_DRC_CLEARANCE"
+      ],
+      "craft": 94
+    },
+    {
+      "id": "drum-io",
+      "status": "OK",
+      "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+      "input_sha256": "9901c3c46f8d476af278bc1ae7f1d6756ba83333c2dc32d8cdb4dbcfb92f866d",
+      "dsn": {
+        "policy": "project-default-floors-v1",
+        "floors_nm": {
+          "min_track_width": 0,
+          "min_via_diameter": 500000,
+          "min_through_hole_diameter": 300000,
+          "min_via_annular_width": 100000
+        },
+        "before_nm": {
+          "track_width": 250000,
+          "via_diameter": 800000,
+          "via_drill": 400000
+        },
+        "exported_nm": {
+          "track_width": 250000,
+          "via_diameter": 800000,
+          "via_drill": 400000
+        },
+        "sha256": "28495c4eaec065640580e17d4d6ea0b705ca846405a21b6cf309737018f14056"
+      },
+      "routed_sha256": "3453629d15f1ae49cb15d4c528aac7b8a8b3ea79258210de120db779b047b618",
+      "initial_opens": 208,
+      "raw_drc": true,
+      "hard": true,
+      "l1": "PASS",
+      "l2": "PASS",
+      "drc_errors": 0,
+      "opens": 0,
+      "length_mm": 1863.609,
+      "vias": 8,
+      "route_seconds": 6.856,
+      "failures": [],
+      "craft": 32
+    },
+    {
+      "id": "pressure-control",
+      "status": "OK",
+      "binary_sha256": "d613acc18d9d3a2e1a0807362f24fb25eb4a6c334150f990038bb21450c5f4f0",
+      "input_sha256": "c27284e8b6c1400aea659d48491733a0b8595d9e5f78f7dda343c904ebef9939",
+      "dsn": {
+        "policy": "project-default-floors-v1",
+        "floors_nm": {
+          "min_track_width": 400000,
+          "min_via_diameter": 1400000,
+          "min_through_hole_diameter": 500000,
+          "min_via_annular_width": 100000
+        },
+        "before_nm": {
+          "track_width": 200000,
+          "via_diameter": 600000,
+          "via_drill": 300000
+        },
+        "exported_nm": {
+          "track_width": 400000,
+          "via_diameter": 1400000,
+          "via_drill": 500000
+        },
+        "sha256": "e8c1a4fa8d4d034fdc01f8a42f0f9a7240820825bce7a70ec79a24d7c5e56a29"
+      },
+      "routed_sha256": "5e0548c724ea99d14fd928ffa654cfb26f97a5a78a22be983e8300f9b2bc4f32",
+      "initial_opens": 260,
+      "raw_drc": false,
+      "hard": false,
+      "l1": "PASS",
+      "l2": "FAIL",
+      "drc_errors": 2,
+      "opens": 0,
+      "length_mm": 2709.892,
+      "vias": 50,
+      "route_seconds": 22.206,
+      "failures": [
+        "L2_DRC_TRACK_WIDTH"
+      ],
+      "craft": 72
+    }
+  ]
+}

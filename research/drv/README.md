@@ -49,7 +49,9 @@ A single run does not establish variance. Never drop project files to reduce cou
 
 ## Reproduce
 
-Run python research/drv/verify.py for the archived evidence. For live runs use fresh
+Run python research/drv/verify.py for the archived evidence. For this historical
+cross-check, run the commands below from a checkout of `73bc105`. Later versions
+of script 12 already align the DSN and cannot supply the untreated control. For live runs use fresh
 output directories and the repository dependencies. Set A to an absolute checkout of
 [PCBRouteAgent bbc3741](https://github.com/chip-ai-agent/PCBRouteAgent/tree/bbc3741307fbd872267b0e636336b78829aadd97)
 with PCBWorld b3d62f5 and Engine 7a31e0c. Build the upstream engine and use its

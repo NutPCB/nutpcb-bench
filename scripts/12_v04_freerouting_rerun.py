@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Re-run Freerouting on the 9 S1 routing tasks under judge v0.4 Craft grading.
 
-Writes a new, isolated ledger only; the frozen S1 catalog and historical ledgers are
+Writes a new, isolated ledger and public summary; the frozen S1 catalog and historical ledgers are
 never modified. Requires Docker + the pinned KiCad image and Freerouting CLI.
 """
 from __future__ import annotations
@@ -19,10 +19,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from openpcb.dsn_export import POLICY
 from openpcb.judge import evaluate_board, extract_reference_manifest_v04, manifest_canonical_sha256
 from openpcb.kicad_runner import inspect_board_pcbnew
 from openpcb.routers import run_freerouting, verify_freerouting_binary
-from openpcb.versions import FREEROUTING_VERSION, JUDGE_V04_VERSION
+from openpcb.versions import FREEROUTING_VERSION, JUDGE_V04_VERSION, KICAD_IMAGE, KICAD_VERSION_PIN
 
 spec = importlib.util.spec_from_file_location("routing_tasks", ROOT / "scripts/09_routing_tasks.py")
 routing = importlib.util.module_from_spec(spec)
@@ -48,6 +49,8 @@ def rerun_one(entry: dict, work: Path, cache_dir: Path) -> dict:
         "binary_sha256": binary,
         "judge_version": JUDGE_V04_VERSION,
         "initial_opens": opens,
+        "dsn": result.get("dsn"),
+        "input_sha256": entry["stripped_sha256"],
         "status": result["status"],
         "route_seconds": result.get("route_elapsed_s"),
         "opens": None,
@@ -93,6 +96,19 @@ def rerun_one(entry: dict, work: Path, cache_dir: Path) -> dict:
     return rec
 
 
+def public_baseline(ledger: dict) -> dict:
+    """Remove local artifact paths, retain all three SHA pins and DSN audit evidence."""
+    items = []
+    keys = ("id", "status", "binary_sha256", "input_sha256", "dsn", "routed_sha256",
+            "initial_opens", "raw_drc", "hard", "l1", "l2", "drc_errors", "opens",
+            "length_mm", "vias", "route_seconds", "failures")
+    for row in ledger["tasks"]:
+        item = {key: row[key] for key in keys}
+        item["craft"] = row["track_angle_craft"]["score_100"]
+        items.append(item)
+    return {**ledger, "schema": "nutpcb.freerouting_project_minima/1", "tasks": items}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, required=True, help="New directory for routed evidence and its ledger")
@@ -114,6 +130,8 @@ def main() -> None:
         print(f"{row['id']}: {row['status']}", flush=True)
         if row["status"] != "OK" or type(row["raw_drc"]) is not bool:
             raise RuntimeError(f"Routing or DRC evidence unavailable for {row['id']}")
+        if (row.get("dsn") or {}).get("policy") != POLICY:
+            raise RuntimeError(f"Missing verified DSN for {row['id']}")
         return row
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
@@ -122,11 +140,19 @@ def main() -> None:
         "schema": "nutpcb.v04.freerouting_rerun/1",
         "judge_version": JUDGE_V04_VERSION,
         "router": FREEROUTING_VERSION,
+        "dsn_policy": POLICY,
+        "kicad_image": KICAD_IMAGE,
+        "kicad_version": KICAD_VERSION_PIN,
+        "budget": routing.BUDGET,
         "n_tasks": len(rows),
         "tasks": rows,
     }
     (work / "freerouting_rerun.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8",
+    )
+    (work / "freerouting-project-minima.json").write_text(
+        json.dumps(public_baseline(summary), ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
     )
 
 

@@ -978,6 +978,40 @@ function sanitizeRoutingExperiments(feed,catalog){
   }
   return result;
 }
+// Keep the frozen S1 feed independent of the new, project-minimum DSN replay.
+function alignedRoutingRun(feed,catalog){
+  if(feed?.schema!=='nutpcb.freerouting_project_minima/1'||feed.dsn_policy!=='project-default-floors-v1'
+     ||!catalog?.length||feed.n_tasks!==catalog.length||!Array.isArray(feed.tasks)
+     ||feed.tasks.length!==catalog.length||feed.router!=='2.6.0'||feed.kicad_version!=='9.0.9'
+     ||feed.judge_version!=='electrical-judge-v0.4.1'||feed.budget?.threads!==1
+     ||feed.budget.max_passes!==15||feed.budget.timeout_s!==45)return [];
+  const entries=new Map(catalog.map(e=>[e.id,e.stripped_sha256]));
+  const hashes=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+  const tasks=[];
+  for(const row of feed.tasks){
+    const d=row?.dsn;
+    if(row?.status!=='OK'||d?.policy!==feed.dsn_policy||!hashes(row.input_sha256)
+       ||row.input_sha256!==entries.get(row.id)||!hashes(d.sha256)||!hashes(row.routed_sha256))return [];
+    const after=d.exported_nm, floors=d.floors_nm;
+    for(const [k,min] of [['track_width','min_track_width'],['via_diameter','min_via_diameter'],['via_drill','min_through_hole_diameter']]){
+      if(![after?.[k],d.before_nm?.[k],floors?.[min]].every(v=>Number.isSafeInteger(v)&&v>=0)
+         ||after[k]<=0||after[k]<Math.max(d.before_nm[k],floors[min]))return [];
+    }
+    if(!Number.isSafeInteger(floors.min_via_annular_width)||floors.min_via_annular_width<0
+       ||after.via_diameter<=after.via_drill
+       ||after.via_diameter-after.via_drill<2*floors.min_via_annular_width)return [];
+    if(![row.l1,row.l2].every(v=>v==='PASS'||v==='FAIL')||row.hard!==(row.l1==='PASS'&&row.l2==='PASS')
+       ||typeof row.raw_drc!=='boolean'||(row.hard&&!row.raw_drc)
+       ||(row.raw_drc&&(row.drc_errors>0||row.opens>0)))return [];
+    tasks.push({task_id:row.id,passed:row.hard,drc_errors:row.drc_errors,unconnected:row.opens,
+      length_mm:row.length_mm,vias:row.vias,seconds:row.route_seconds,craft:row.craft});
+  }
+  const run={id:'freerouting',judge_version:feed.judge_version,kicad_version:feed.kicad_version,tokens:0,tasks};
+  const [clean]=sanitizeRoutingExperiments({schema:'nutpcb.routing-experiments/1',
+    task_ids:catalog.map(e=>e.id),runs:[run]},catalog);
+  return clean?[{...clean,id:'freerouting-aligned'}]:[];
+}
+
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
   const extension=page==='challenges'?fetchJson('./data/routing-extension.json').catch(()=>null):null;
@@ -988,6 +1022,7 @@ async function loadSite() {
   const boards=needBoards?loadBoards().catch(()=>[]):[];
   const drcMatrix=(needBoards||page==='leaderboard')?fetchJson('./data/benchmark-drc.json').catch(()=>null):null;
   const experiments=(page==='leaderboard'||page==='changelog')?fetchJson('./data/routing-experiments.json').catch(()=>null):null;
+  const aligned=experiments?fetchJson('./data/freerouting-project-minima.json').catch(()=>null):null;
   const tiers=needBoards?fetchJson('./data/s1-tiers.json').catch(()=>null):null;
   D=adaptFromDataJson(await primary);
   if(extension){
@@ -1005,7 +1040,11 @@ async function loadSite() {
   } else if(usesCatalog){
     D.continuousMetrics=null;
   }
-  if(experiments)D.routingExperiments=sanitizeRoutingExperiments(await experiments,D.routingTasks);
+  if(experiments){
+    D.routingExperiments=sanitizeRoutingExperiments(await experiments,D.routingTasks);
+    const position=D.routingExperiments.findIndex(r=>r.id==='freerouting');
+    D.routingExperiments.splice(position<0?D.routingExperiments.length:position,0,...alignedRoutingRun(await aligned,D.routingTasks));
+  }
   if(drcMatrix)D.drcMatrix=sanitizeDrcMatrix(await drcMatrix);
   if(needBoards){
     const rawBoards=await boards;

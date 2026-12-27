@@ -348,25 +348,34 @@ def export_dsn(pcb_path: Path, dsn_path: Path, timeout_s: int = 90) -> dict[str,
     dsn_path = dsn_path.resolve()
     dsn_path.parent.mkdir(parents=True, exist_ok=True)
     dsn_path.unlink(missing_ok=True)
-    mount_dir = Path(os.path.commonpath([pcb_path.parent, dsn_path.parent]))
-    rel_pcb = pcb_path.relative_to(mount_dir)
-    rel_dsn = dsn_path.relative_to(mount_dir)
-
-    py = (
-        "import pcbnew, sys; "
-        f"b = pcbnew.LoadBoard('/work/{rel_pcb}'); "
-        f"ok = pcbnew.ExportSpecctraDSN(b, '/work/{rel_dsn}'); "
-        "print('DSN_OK' if ok else 'DSN_FAIL'); "
-        "sys.exit(0 if ok else 2)"
-    )
     t0 = time.perf_counter()
-    proc = subprocess.run(_docker_base(mount_dir) + ["python3", "-c", py], capture_output=True, text=True, timeout=timeout_s)
-    return {
-        "ok": proc.returncode == 0 and dsn_path.exists() and dsn_path.stat().st_size > 0,
-        "elapsed_s": round(time.perf_counter() - t0, 3),
-        "stdout": proc.stdout.strip()[-500:],
-        "stderr": proc.stderr.strip()[-500:],
-    }
+    # Export from disposable copies. Keep the solver input and scoring project intact.
+    with tempfile.TemporaryDirectory(dir=dsn_path.parent) as tmp:
+        root = Path(tmp)
+        (root / "router").mkdir()
+        for suffix in (".kicad_pcb", ".kicad_pro", ".kicad_dru"):
+            src = pcb_path.with_suffix(suffix)
+            if src == pcb_path or src.exists():
+                shutil.copyfile(src, root / src.name)
+        shutil.copyfile(Path(__file__).with_name("dsn_export.py"), root / "export.py")
+        cmd = _docker_base(root) + ["python3", "/work/export.py", f"/work/{pcb_path.name}",
+                                   f"/work/router/{dsn_path.name}"]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s)
+        pending = root / "router" / dsn_path.name
+        audit = root / "audit.json"
+        ok = (proc.returncode == 0 and pending.is_file() and pending.stat().st_size > 0
+              and audit.is_file())
+        evidence = None
+        if ok:
+            evidence = json.loads(audit.read_text(encoding="utf-8"))
+            evidence["sha256"] = hashlib.sha256(pending.read_bytes()).hexdigest()
+            pending.replace(dsn_path)
+        return {
+            "ok": ok, "dsn": evidence,
+            "elapsed_s": round(time.perf_counter() - t0, 3),
+            "stdout": proc.stdout.strip()[-500:],
+            "stderr": proc.stderr.strip()[-500:],
+        }
 
 
 def import_ses(pcb_path: Path, ses_path: Path, out_pcb_path: Path, timeout_s: int = 90) -> dict[str, Any]:

@@ -278,6 +278,7 @@ def run_freerouting(
         "router": "freerouting",
         "router_version": FREEROUTING_VERSION,
         "status": "OK" if drc.get("ok") else "DRC_FAIL",
+        "dsn": dsn_res["dsn"],
         "route_elapsed_s": route_s,
         "elapsed_s": round(time.perf_counter() - t_total0, 3),
         "routed_pcb": str(routed_pcb),
