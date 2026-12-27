@@ -1,4 +1,20 @@
 'use strict';
+// Archived method disclosures are independent of the frozen score feeds.
+// Tool use is based on execution evidence, never inferred from the installed inventory.
+const recordedMethods={
+ step5:{tool_usage:'tool'},
+ freerouting:{tool_usage:'tool',method_type:'standard'},
+ 'freerouting-aligned':{tool_usage:'tool',method_type:'standard'}
+};
+function methodCell(run){
+ const archived=recordedMethods[run.id];
+ const usage=run.tool_usage??archived?.tool_usage;
+ const kind=run.method_type??archived?.method_type;
+ const usageKeys=new Map([['tool','usageTool'],['script','usageScript'],['mixed','usageMixed']]);
+ const methodKeys=new Map([['custom_router','methodRouter'],['custom_planner','methodPlanner'],['custom_workflow','methodWorkflow']]);
+ const label=T(usageKeys.get(usage)||'usageUnknown');
+ return label+(methodKeys.has(kind)?'<br><small>'+T(methodKeys.get(kind))+'</small>':'');
+}
 const filters={cats:new Set(),tags:new Set(),tier:'',query:'',sort:0,dir:1};
 // S1 season board: 'human' groups by GitHub contestant (avatar), 'model' groups by LLM vendor (logo).
 let s1Mode='human';
@@ -116,7 +132,7 @@ const formatRunUnit=(value,digits,unit)=>value==null?'—':`${formatRunValue(val
 const runPass=(pass,n)=>pass==null?'—':`${pass}/${n}`;
 const makerBadge=maker=>maker==='stepfun'?'<span class="maker-badge stepfun">StepFun</span>'
  :maker==='deepseek'?'<span class="maker-badge deepseek">DeepSeek</span>':'';
-const PUBLIC_COLUMNS=['publicEntry','publicPass','runErrors','runOpens','runLength','cmVias','runCraft','runTotalTime','runElectrical'];
+const PUBLIC_COLUMNS=['publicEntry','publicPass','runErrors','runOpens','runLength','cmVias','runCraft','runTotalTime','runToolUsage','runElectrical'];
 let publicSortIndex=-1, publicSortDir=1;
 function publicScoreTable(){
  const runs=(D.routingExperiments||[]).filter(run=>run&&run.id);
@@ -132,7 +148,7 @@ function publicScoreTable(){
    <td>${formatRunValue(run.errors)}</td><td>${formatRunValue(run.opens)}</td>
    <td>${formatRunUnit(run.length,3,'mm')}</td><td>${formatRunValue(run.vias)}</td>
    <td>${run.craft==null?'—':formatRunValue(run.craft,1)+'/100'}</td>
-   <td>${formatRunUnit(run.seconds,3,'s')}</td><td><span class="run-electric">${T('runS2Pending')}</span></td>
+   <td>${formatRunUnit(run.seconds,3,'s')}</td><td>${methodCell(run)}</td><td><span class="run-electric">${T('runS2Pending')}</span></td>
   </tr>`;
   return {
    order,id:run.id,group:run.id==='step5'?'publicModels':'publicRouters',html,
@@ -140,7 +156,7 @@ function publicScoreTable(){
          num(run.length),num(run.vias),num(run.craft),num(run.seconds),null]
   };
  });
- const sorted=publicSortIndex>=0&&publicSortIndex<columns.length-1;
+ const sorted=publicSortIndex>=0&&publicSortIndex<columns.indexOf('runToolUsage');
  const visible=sorted?[...rows].sort((a,b)=>{
   const va=a.sort[publicSortIndex],vb=b.sort[publicSortIndex];
   if(va==null&&vb==null)return a.order-b.order;
@@ -152,7 +168,7 @@ function publicScoreTable(){
   return d||a.order-b.order;
  }):rows;
  const head=columns.map((k,i)=>{
-  if(k==='runElectrical')return `<th scope="col">${T(k)}</th>`;
+  if(k==='runElectrical'||k==='runToolUsage')return `<th scope="col">${T(k)}</th>`;
   const active=publicSortIndex===i;
   const arrow=active?(publicSortDir===1?'↑':'↓'):'↕';
   const aria=active?(publicSortDir===1?'ascending':'descending'):'none';
@@ -263,7 +279,7 @@ function initPublicBoard(){
   const btn=e.target.closest('[data-public-sort]');
   if(!btn)return;
   const i=Number(btn.dataset.publicSort);
-  if(!Number.isInteger(i)||i<0||i>=PUBLIC_COLUMNS.length)return;
+  if(!Number.isInteger(i)||i<0||i>=PUBLIC_COLUMNS.indexOf('runToolUsage'))return;
   if(publicSortIndex===i)publicSortDir=-publicSortDir;
   else{publicSortIndex=i;publicSortDir=1;}
   table.innerHTML=publicTableCells();

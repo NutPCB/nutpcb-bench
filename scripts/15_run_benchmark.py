@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from openpcb.solver_environment import environment, inspect_tools
 from openpcb.task_files import read_board, stage_project
 from openpcb.judge import drc_continuous_metrics, extract_reference_manifest_v04, manifest_canonical_sha256
 from openpcb.task_contract import (
@@ -47,7 +48,7 @@ def mount(source, target, *, writable=False):
     return ["--mount", f"type=bind,source={source},target={target}" + ("" if writable else ",readonly")]
 
 
-def container(image, args, mounts, timeout, *, solver=False):
+def container(image, args, mounts, timeout, *, solver=False, inventory=False):
     name = "nutpcb-" + uuid.uuid4().hex
     command = [
         "docker", "run", "--rm", "--name", name, "--pull=never", "--platform", "linux/amd64",
@@ -63,7 +64,7 @@ def container(image, args, mounts, timeout, *, solver=False):
     started = time.monotonic()
     try:
         proc = subprocess.run(
-            command + [image, *args], stdout=subprocess.DEVNULL if solver else subprocess.PIPE,
+            command + [image, *args], stdout=subprocess.DEVNULL if solver and not inventory else subprocess.PIPE,
             stderr=subprocess.DEVNULL if solver else subprocess.PIPE, timeout=timeout, check=False,
         )
         if not solver and proc.returncode and proc.stderr:
@@ -77,7 +78,27 @@ def container(image, args, mounts, timeout, *, solver=False):
                        stderr=subprocess.DEVNULL, timeout=30, check=False)
 
 
-def stage_task(entry, cache, directory):
+def solver_environment(config, solver_id):
+    """Inspect the same immutable image and restricted user that will solve the tasks."""
+    def probe(args):
+        rc, raw, _ = container(solver_id, args, [], 30, solver=True, inventory=True)
+        if rc is None or rc == 125:
+            raise RuntimeError(f"Could not check {args[0]} in solver image")
+        return raw.decode("utf-8").strip() if rc == 0 else None
+
+    for field in ("max_feedback_rounds", "max_retries"):
+        if type(config.get(field, 0)) is not int or config.get(field, 0) != 0:
+            raise ValueError(f"{field} must be zero for the single-invocation runner")
+    tokens = config.get("max_tokens")
+    if config["model"] is None:
+        if tokens is not None and (type(tokens) is not int or tokens != 0):
+            raise ValueError("A no-model solver cannot declare a positive token budget")
+        tokens = 0
+    return environment(image=config["image"], digest=solver_id, tools=inspect_tools(probe),
+                       timeout_s=config["timeout_s"], max_tokens=tokens)
+
+
+def stage_task(entry, cache, directory, solver_env=None):
     original = routing.materialize(entry, cache, directory / "upstream")
     legacy = routing.extract_reference_manifest(original)
     if routing.digest(routing.manifest_bytes(legacy)) != entry["manifest_sha256"]:
@@ -96,7 +117,7 @@ def stage_task(entry, cache, directory):
     task = build_task_contract(
         task_id=entry["id"], board_path=board, fab_tier=entry["fab_tier"],
         reference_pad_count=pads, reference_sha256=manifest_canonical_sha256(manifest),
-        input_sha256=entry["stripped_sha256"], project_rules=original_rules,
+        input_sha256=entry["stripped_sha256"], project_rules=original_rules, environment=solver_env,
     )
     write_json(board.parent / "task.json", task)
     return board, task, manifest
@@ -115,6 +136,12 @@ def validate_run_evidence(result, catalog):
     ids = {r["task_id"] for r in rows}
     if len(rows) != result["task_count"] or len(ids) != len(rows) or not ids <= catalog.keys():
         raise ValueError("Run task count or identity mismatch")
+    profile = result.get("solver", {}).get("task_environment")
+    if profile is not None:
+        if (profile["image_digest"] != result["solver"]["image_id"]
+                or profile["budget"]["timeout_s"] != result["timing"]["timeout_s"]
+                or (result["solver"]["model"] is None and profile["budget"]["max_tokens"] != 0)):
+            raise ValueError("Solver task environment mismatch")
     env = result["environment"]
     if (env["judge_version"] != JUDGE_V04_VERSION or env["kicad_version"] != KICAD_VERSION_PIN
             or env["kicad_base_image"] != KICAD_IMAGE
@@ -149,10 +176,10 @@ def score(image, trusted, timeout):
     return json.loads(raw), elapsed
 
 
-def run_task(entry, cache, solver_image, judge_image, command, timeout, verify_twice, scratch):
+def run_task(entry, cache, solver_image, judge_image, command, timeout, verify_twice, scratch, solver_env):
     with tempfile.TemporaryDirectory(prefix="nutpcb-task-", dir=scratch) as tmp:
         directory = Path(tmp).resolve()
-        board, task, manifest = stage_task(entry, cache, directory)
+        board, task, manifest = stage_task(entry, cache, directory, solver_env)
         output = directory / "solver-output"
         output.mkdir()
         rc, _, elapsed = container(
@@ -250,6 +277,8 @@ def main():
         "solver": {
             "name": config["name"], "model": config["model"], "harness": config["harness"],
             "tools": config["tools"],
+            "tool_usage": config.get("tool_usage", "unknown"),
+            "method_type": config.get("method_type", "unknown"),
             "image_id": solver_id, "command": config["command"],
         },
         "environment": {
@@ -266,12 +295,15 @@ def main():
     if args.output.exists() or (args.matrix_output and
             (args.matrix_output.exists() or args.matrix_output.resolve() == args.output.resolve())):
         parser.error("result and matrix output paths must be distinct new files")
+    profile = solver_environment(config, solver_id)
+    validator.evolve(schema={"$defs": schema["$defs"], "$ref": "#/$defs/task_environment"}).validate(profile)
+    result["solver"]["task_environment"] = profile
     args.scratch.mkdir(parents=True, exist_ok=True)
     rows = result["tasks"]
     for task in args.tasks:
         print(f"Running {task}", flush=True)
         row = run_task(entries[task], args.cache.resolve(), solver_id, grader_id,
-                       config["command"], config["timeout_s"], args.verify_twice, args.scratch)
+                       config["command"], config["timeout_s"], args.verify_twice, args.scratch, profile)
         rows.append(row)
         print(f"{task}: {row['solver_status']} / {row['judge_status']}", flush=True)
     validator.validate(result)

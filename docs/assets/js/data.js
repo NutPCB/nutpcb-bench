@@ -968,6 +968,7 @@ function sanitizeRoutingExperiments(feed,catalog){
     const pass=tasks.every(task=>task.pass!=null)?tasks.filter(task=>task.pass).length:null;
     const craft=sum('craft');
     result.push({
+      tool_usage:entry.tool_usage,method_type:entry.method_type,
       id:entry.id,harness:validText(entry.harness),harnessReported:validText(entry.harness_reported),
       judge:validText(entry.judge_version),kicad:validText(entry.kicad_version),
       tokens:nonNegInt(entry.tokens),recomputed:entry.recomputed===true,tasks,

@@ -1139,6 +1139,32 @@ test('Version updates: 5 entries, two-level versions, additions-only copy, no in
   assert.ok(readDoc('README.md').includes('(CHANGELOG.md)'), 'README must link CHANGELOG.md');
 });
 
+test('Tool use and custom methods annotate the same bilingual score table', () => {
+  for(const lang of ['zh','en']){
+    const ui=loadRenderRuntime(lang,'leaderboard');
+    const site=ui.adaptFromDataJson(clone(RAW_DATA));
+    const source=JSON.parse(readDoc('docs/data/routing-experiments.json'));
+    const sanitize=()=>ui.sanitizeRoutingExperiments(source,RAW_RT.tasks);
+    site.routingExperiments=sanitize();
+    ui.__setD(site);
+    const html=ui.leaderboard();
+    assert.ok(html.includes(lang==='zh'?'工具用法':'Tool use'));
+    assert.ok(html.includes(lang==='zh'?'调工具':'Tool call'));
+    assert.equal((html.match(/data-public-sort="/g)||[]).length,8);
+    const original=site.routingExperiments.map(r=>[r.id,r.pass,r.errors]);
+    for(const [usage,zh,en] of [['script','自写脚本','Own script'],['mixed','混合','Mixed'],['bad','未知','Unknown']]){
+      Object.assign(source.runs[0],{tool_usage:usage,method_type:'custom_router'});
+      site.routingExperiments=sanitize();
+      const page=ui.leaderboard();
+      assert.ok(page.includes(lang==='zh'?zh:en));
+      assert.ok(page.includes(lang==='zh'?'自带布线器':'Custom router'));
+      assert.equal((page.match(/id="public-scores"/g)||[]).length,1);
+      assert.deepEqual(site.routingExperiments.map(r=>[r.id,r.pass,r.errors]),original);
+    }
+    assert.ok(ui.methodCell({id:'unseen'}).includes(lang==='zh'?'未知':'Unknown'));
+  }
+});
+
 test('Public navigation, single score table, matrix and archive placement', () => {
   for (const lang of ['zh', 'en']) {
     const ui = loadRenderRuntime(lang, 'leaderboard');
