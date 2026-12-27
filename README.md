@@ -114,6 +114,16 @@ D2 and D4 require **Freerouting CLI v2.6.0** and `kct` v0.30.0 (from `requiremen
 
 ---
 
+### Freerouting S1 · project minima
+
+[逐题对照与复跑说明 / Per-board comparison](reports/freerouting-project-minima.md) · [New baseline](docs/data/freerouting-project-minima.json) · [Frozen original](results/v0.4/freerouting_rerun.json)
+
+Script 12 now aligns the default DSN class with each project's width, via diameter,
+drill and annular-ring constraints. The nine-task rerun reduced reported KiCad
+errors from 302 to 3. Hard passes remained 6/9. The runner writes a separate
+`freerouting-project-minima.json` in its fresh run directory. The historical S1 and
+S2 feeds stay frozen. Use commit `73bc105` for the earlier export policy.
+
 ### Rebuild the S2 Shadow evidence
 
 Use Docker and the repository's Python dependencies. Install the pinned Freerouting binary, then run:

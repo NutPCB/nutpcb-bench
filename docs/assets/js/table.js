@@ -108,7 +108,7 @@ function drcMatrixPanel(){
 }
 let publicView='scores';
 
-const runLabels={step5:'Step-5',freerouting:'Freerouting'};
+const runLabel=id=>id==='step5'?'Step-5':'Freerouting · '+t(id==='freerouting-aligned'?'runAligned':'runOriginal');
 const formatRunValue=(value,digits=0)=>value==null?'—':new Intl.NumberFormat(lang==='zh'?'zh-CN':'en',{
  maximumFractionDigits:digits,minimumFractionDigits:0
 }).format(value);
@@ -124,7 +124,7 @@ function publicScoreTable(){
  const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
  const rows=runs.map((run,order)=>{
   const n=run.tasks?.length||0;
-  const label=runLabels[run.id]||run.id;
+  const label=runLabel(run.id);
   const html=`<tr data-run="${esc(run.id)}">
    <th scope="row"><div class="run-name"><a href="changelog.html#run-${esc(run.id)}">${esc(label)}</a>${run.id==='step5'?makerBadge('stepfun'):''}</div>
     <small>${run.id==='step5'?esc(run.harness||'—')+' · '+T('runInternal')+ ' · '+(run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens)):T('runClassic')}</small></th>
@@ -193,9 +193,9 @@ function routingRunDetails(run){
   ?`<p>${esc(t('runHarnessNote').replace('{listing}',run.harness).replace('{source}',run.harnessReported))}</p>`:'';
  const provenance=run.id==='freerouting'
   ?`<a class="link" href="${cfg.REPO_URL}/blob/3511302/results/v0.4/freerouting_rerun.json" target="_blank" rel="noopener noreferrer">${T('source')}${icon('ext')}</a>`
-  :`<a class="link" href="data/routing-experiments.json">${T('source')}</a>`;
- return `<details id="run-${run.id}" class="panel run-detail"><summary>${runLabels[run.id]} · ${runPass(run.pass,run.tasks.length)}</summary>
-  <p>${run.id==='step5'?T(run.recomputed?'runStepNote':'runInternal'):T('runRouterNote')}</p>
+  :`<a class="link" href="${run.id==='freerouting-aligned'?'data/freerouting-project-minima.json':'data/routing-experiments.json'}">${T('source')}</a>`;
+ return `<details id="run-${run.id}" class="panel run-detail"><summary>${esc(runLabel(run.id))} · ${runPass(run.pass,run.tasks.length)}</summary>
+  <p>${run.id==='step5'?T(run.recomputed?'runStepNote':'runInternal'):T(run.id==='freerouting-aligned'?'runAlignedNote':'runRouterNote')}</p>
   <p>${T('runTotalTime')} ${formatRunUnit(run.seconds,3,'s')} · ${run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens)}</p>
   ${harnessNote}<p class="muted">${T('judge')} ${esc(run.judge||'—')} · KiCad ${esc(run.kicad||'—')} · ${provenance}</p>
   ${table(fields.map(k=>T(k)),rows,'run-detail-table')}</details>`;

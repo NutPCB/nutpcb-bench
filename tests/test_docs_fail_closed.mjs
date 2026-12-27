@@ -1209,6 +1209,42 @@ test('Routing experiments retain actual figures and fail closed on partial evide
   assert.equal(sanitize(missing).some(run=>run.id==='step5'), false);
 });
 
+test('Project-minimum DSN run stays separate from frozen defaults and fails closed', () => {
+  const fresh = JSON.parse(readDoc('docs/data/freerouting-project-minima.json'));
+  const history = JSON.parse(readDoc('docs/data/routing-experiments.json'));
+  for (const lang of ['zh','en']) {
+    const ui = loadRenderRuntime(lang,'leaderboard');
+    const read = feed=>ui.alignedRoutingRun(feed, RAW_RT.tasks);
+    const [run] = read(fresh);
+    assert.deepEqual([run.id,run.pass,run.errors,run.opens,run.vias],['freerouting-aligned',6,3,0,127]);
+    const site = ui.adaptFromDataJson(clone(RAW_DATA));
+    site.routingTasks = clone(RAW_RT.tasks);
+    site.routingExperiments = [...ui.sanitizeRoutingExperiments(history,site.routingTasks),run];
+    ui.__setD(site);
+    const html = ui.leaderboard();
+    assert.match(html,/data-run="freerouting-aligned"/);
+    assert.match(html,/data-run="freerouting"/);
+    assert.ok(html.includes(lang==='zh'?'项目下限':'Project minima'));
+    assert.ok(html.includes(lang==='zh'?'历史默认值':'Original defaults'));
+    assert.match(ui.routingRunDetails(run), /data\/freerouting-project-minima.json/);
+    for(const mutate of [
+      d=>d.tasks.pop(), d=>d.tasks[0]=d.tasks[1], d=>delete d.dsn_policy,
+      d=>delete d.tasks[0].dsn, d=>d.tasks[0].input_sha256='',
+      d=>d.tasks.at(-1).dsn.exported_nm.via_diameter=600000,
+      d=>d.tasks.at(-1).dsn.exported_nm.via_drill=300000,
+      d=>d.tasks.at(-1).dsn.exported_nm.track_width=200000
+    ]){
+      const bad=clone(fresh);
+      mutate(bad);
+      assert.equal(read(bad).length,0);
+    }
+    const incomplete=clone(fresh);
+    delete incomplete.tasks[0].drc_errors;
+    assert.equal(read(incomplete)[0].errors,null);
+    assert.equal(ui.sanitizeRoutingExperiments(history,site.routingTasks)[1].errors,302);
+  }
+});
+
 // 17. Public leaderboard per-column sorting (eight populated columns) and stable toggling.
 test('Public leaderboard sorts populated columns ascending/descending', () => {
   for (const lang of ['zh', 'en']) {
