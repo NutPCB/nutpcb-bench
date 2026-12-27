@@ -82,6 +82,9 @@
           },
           "uniqueItems": true
         },
+        "tool_usage": {"enum": ["tool", "script", "mixed", "unknown"]},
+        "method_type": {"enum": ["standard", "custom_router", "custom_planner", "custom_workflow", "unknown"]},
+        "task_environment": {"$ref": "#/$defs/task_environment"},
         "image_id": {
           "type": "string",
           "pattern": "^sha256:[a-f0-9]{64}$"
@@ -143,6 +146,33 @@
         }
       },
       "additionalProperties": false
+    },
+    "task_environment": {
+      "type": "object",
+      "required": ["prompt_version", "scope", "image", "image_digest", "platform", "tools",
+                   "network", "downloads_allowed", "budget"],
+      "additionalProperties": false,
+      "properties": {
+        "prompt_version": {"const": "nutpcb.routing-prompt/2"},
+        "scope": {"const": "solver"},
+        "image": {"type": "string", "minLength": 1},
+        "image_digest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+        "platform": {"const": "linux/amd64"},
+        "tools": {"type": "array", "items": {"$ref": "#/$defs/identity"}, "uniqueItems": true},
+        "network": {"const": "none"},
+        "downloads_allowed": {"const": false},
+        "budget": {
+          "type": "object",
+          "required": ["timeout_s", "max_tokens", "max_feedback_rounds", "max_retries"],
+          "additionalProperties": false,
+          "properties": {
+            "timeout_s": {"type": "number", "exclusiveMinimum": 0, "maximum": 3600},
+            "max_tokens": {"type": ["integer", "null"], "minimum": 0},
+            "max_feedback_rounds": {"const": 0},
+            "max_retries": {"const": 0}
+          }
+        }
+      }
     },
     "environment": {
       "type": "object",

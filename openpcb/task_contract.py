@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from .solver_environment import prompt_section, reference_environment
 from .bom_snapshot import resolve_fab_tier
 from .kicad_runner import _STRICT_KICAD_DRC_ERROR_RULES, _write_tier_kicad_pro
 
@@ -263,6 +264,7 @@ def build_prompt(
     inputs: list[dict[str, Any]],
     reference_pad_count: int,
     reference_sha256: str,
+    environment: dict[str, Any] | None = None,
 ) -> str:
     limits = rules["fab_tier"]["limits"]
     strict_rules = rules["strict_drc"]["rules"]
@@ -278,6 +280,7 @@ def build_prompt(
         "Any routing method or planner is allowed; this task does not prescribe an algorithm or tool."
     )
     lines.append("")
+    lines.extend(prompt_section(environment if environment is not None else reference_environment()))
     lines.append("## Input files (read-only task directory)")
     for item in inputs:
         req = "required" if item["required"] else "optional"
@@ -342,6 +345,8 @@ def build_prompt(
     )
     lines.append("")
     lines.append("## Self-test (same evaluator path as scoring)")
+    lines.append("The following command is for the separate benchmark environment. "
+                 "It is not a live judge endpoint or a promise that the solver image includes openpcb.")
     lines.append("```sh")
     lines.append(
         "python3 -m openpcb.self_test --task /task/task.json --board /output/design.kicad_pcb"
@@ -390,6 +395,7 @@ def build_task_contract(
     reference_sha256: str,
     input_sha256: str | None = None,
     project_rules: dict[str, Any] | None = None,
+    environment: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the complete per-task contract from an already-synchronized task directory."""
     pro_path = board_path.with_suffix(".kicad_pro")
@@ -401,8 +407,10 @@ def build_task_contract(
                for c in classes]
     if input_sha256 is None:
         input_sha256 = hashlib.sha256(board_path.read_bytes()).hexdigest()
+    if environment is None:
+        environment = reference_environment()
     prompt = build_prompt(
-        task_id, board_path.name, fab_tier, rules, inputs, reference_pad_count, reference_sha256
+        task_id, board_path.name, fab_tier, rules, inputs, reference_pad_count, reference_sha256, environment
     )
     if presets:
         prompt += ("\n\n## Net classes (mm)\n"
@@ -411,6 +419,7 @@ def build_task_contract(
                    + json.dumps(presets, ensure_ascii=False))
     return {
         "schema": TASK_CONTRACT_SCHEMA,
+        "environment": environment,
         "net_class_presets": presets,
         "original_project_rules": project_rules if project_rules is not None else actual,
         "id": task_id,

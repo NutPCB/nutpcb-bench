@@ -38,3 +38,52 @@ The probe asserts an empty temporary HOME and output folder, no judge mount and 
 The result follows [benchmark-run.schema.json](../schemas/benchmark-run.schema.json). Model, harness and tool declarations come from the run operator. Grade evidence comes from the independent worker. The optional matrix export projects verified DRC metrics only.
 
 KiCad 9.0.9 matches the public routing catalog’s pinned environment and the strict DRC policy at the baseline. The Jindong comparison environment uses [KiCad 10.0.4](https://www.kicad.org/blog/2026/06/KiCad-10.0.4-Release/), a different major version. Compare only after both sides are rerun under the same version and rules. Freerouting remains pinned at 2.6.0 in the repository registry. The probe makes zero model calls and does not invoke a router.
+
+## Solver environment and method disclosure
+
+The routing prompt is now `nutpcb.routing-prompt/2`. The routing task schema,
+task version, scoring thresholds and ranking are unchanged. Use a new export
+directory when regenerating an older task bundle.
+
+- **Standalone exports** use a reference profile for the pinned linux/amd64 KiCad
+  base. The 3,600 s ceiling comes from the public schema. An exported directory
+  does not run a timer. The reference inventory is checked against that exact
+  digest in the live test.
+- **Timed runs** resolve the solver image once, then inspect its immutable Docker
+  content ID in isolated containers with no task mounts. The runner probes KiCad
+  CLI, Python 3, pcbnew, selected importable Python libraries and the Freerouting
+  CLI help banner. A custom image can omit any of them. This is a list of known
+  probes, not an exhaustive inventory of the filesystem. The standard probe has
+  no Freerouting binary. The judge's reference version and host installations
+  never populate the solver inventory.
+- Each task's `environment` and the result's `solver.task_environment` describe
+  the same solver profile. It includes image reference and digest, platform,
+  versions, network policy, budgets and prompt version. Existing result fields
+  `solver.tools` and `environment` still describe declared use and scoring
+  infrastructure respectively.
+- One invocation per task, no automatic retries and zero live judge feedback
+  rounds. `timeout_s` covers solver startup and execution. A timeout or nonzero
+  exit ends the attempt. Scoring twice only verifies the result. Local checks,
+  scripts, method switches and retries inside the solver are allowed within
+  the same budget. Network access and new downloads are disabled.
+- A model harness can specify an integer `max_tokens` per task. The harness must
+  enforce and document this limit. Docker cannot count private model calls.
+  Null means no token cap was configured. The no-model probe uses zero tokens.
+  No historical run is retroactively assigned these controls.
+
+Use `tool_usage` and `method_type` in the solver config to disclose the approach.
+Both default to `unknown`. A preinstalled tool that was never invoked does not
+count. Classify ordinary invocation or format conversion as `tool`, a solver's
+own routing script as `script`, and a combination of both routing approaches
+as `mixed`. The method type is `standard`, `custom_router`, `custom_planner`,
+`custom_workflow` or `unknown`. The public table displays these annotations
+without changing rank or creating another track. The historical Step-5 label
+reflects recorded Freerouting runs and SES artifacts on all nine boards.
+It makes no claim about unlogged scripting or the availability of a router in
+the current probe.
+
+To verify the reference inventory and a rebuilt solver probe, run
+
+~~~sh
+NUTPCB_SOLVER_IMAGE=nutpcb-solver-probe:kicad-9.0.9 python3 -m unittest discover -s tests -p test_solver_environment.py
+~~~

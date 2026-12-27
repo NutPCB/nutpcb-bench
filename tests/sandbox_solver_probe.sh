@@ -4,6 +4,23 @@ set -eu
 test ! -e "$HOME/previous-conversation"
 test ! -e /output/previous-task
 test ! -e /judge-input
+python3 - <<'CHECK'
+import json, platform, shutil, subprocess
+import numpy, pcbnew, PIL, yaml
+with open("/task/task.json") as task:
+    contract = json.load(task)
+env = contract["environment"]
+assert env["scope"] == "solver" and env["image_digest"] in contract["prompt"]
+assert env["network"] == "none" and env["downloads_allowed"] is False
+assert 0 < env["budget"]["timeout_s"] <= 3600
+assert all(env["budget"][k] == 0 for k in ("max_tokens", "max_feedback_rounds", "max_retries"))
+versions = {v["name"]: v["version"] for v in env["tools"]}
+assert versions == {"KiCad CLI": subprocess.check_output(["kicad-cli","version"], text=True).strip(),
+                    "Python": platform.python_version(), "pcbnew": pcbnew.GetBuildVersion(),
+                    "numpy": numpy.__version__, "Pillow": PIL.__version__, "PyYAML": yaml.__version__}
+assert all(f"{name} {version}" in contract["prompt"] for name, version in versions.items())
+assert not any(shutil.which(name) for name in ("freerouting", "freerouting-cli"))
+CHECK
 if touch /task/write-probe 2>/dev/null; then exit 10; fi
 printf '%s\n' "solver memory" > "$HOME/previous-conversation"
 printf '%s\n' "solver state" > /output/previous-task

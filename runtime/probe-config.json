@@ -5,5 +5,8 @@
   "harness": {"name": "NutPCB isolation probe", "version": "1"},
   "tools": [{"name": "KiCad base image", "version": "9.0.9"}],
   "command": ["/probe"],
+  "tool_usage": "script",
+  "method_type": "standard",
+  "max_tokens": 0,
   "timeout_s": 30
 }
