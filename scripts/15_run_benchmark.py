@@ -88,6 +88,8 @@ def stage_task(entry, cache, directory):
     original_rules = read_project_rules(board.with_suffix(".kicad_pro"))
     sync_candidate_kicad_pro(board.with_suffix(".kicad_pro"), entry["fab_tier"])
     manifest = extract_reference_manifest_v04(board)
+    if "reference_sha256" in entry and manifest_canonical_sha256(manifest) != entry["reference_sha256"]:
+        raise ValueError("extended manifest mismatch")
     pads = sum(len(fp["pads"]) for fp in manifest["footprint_geometry"].values())
     if pads <= 0 or pads != entry["pads"]:
         raise ValueError("frozen task pad count mismatch")
@@ -215,6 +217,7 @@ def matrix(result):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cohort", choices=("s1", "extension"), default="s1")
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--judge-image", required=True)
     parser.add_argument("--cache", type=Path, required=True)
@@ -226,6 +229,11 @@ def main():
     args = parser.parse_args()
     config = json.loads(args.config.read_text())
     catalog = json.loads((ROOT / "docs/data/routing-tasks.json").read_text())
+    if args.cohort == "extension":
+        catalog = json.loads((ROOT / "docs/data/routing-extension.json").read_text())
+        if (catalog.get("schema"), catalog.get("judge"), catalog.get("image")) != (
+                "routing-extension/1", JUDGE_V04_VERSION, KICAD_IMAGE):
+            parser.error("extension version mismatch")
     entries = {e["id"]: e for e in catalog["tasks"]}
     if len(set(args.tasks)) != len(args.tasks) or any(t not in entries for t in args.tasks):
         parser.error("task IDs must be distinct IDs in the public routing catalog")

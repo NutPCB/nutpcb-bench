@@ -59,3 +59,20 @@ The [version-diff review pilot](reports/version_diff_review_pilot.md) uses two f
 | [stack-chan/stack-chan](https://github.com/stack-chan/stack-chan) | `c03cdfc1ec6b39acd05d3caecfc70a6461fdbb68` → `af24b49352ea9989819a95d0a1bf989df5404a1e` | `Apache-2.0` in the root `LICENSE`; license gate passes | M5 Pan/Tilt metadata, immutable blob hashes, measurements, and review oracle only; native KiCad triples and original L1/L2 pass in economy/fine tiers; **ADMIT for review only** |
 
 Only fixed URLs, commits, SHA-256 digests, measurements, original code, and reports are committed. No raw third-party board, schematic, or project file is redistributed. `scripts/11_version_diff_review.py materialize` verifies every pinned Git blob and permits repository-local review material only under ignored `data/samples/`; keep upstream license and attribution notices when using those local materials. The ShareAlike license is recorded as an intake blocker, not relicensed or waived by this repository's MIT License.
+
+## Unranked routing extension
+
+Source and licence links identify the upstream works. Projects and stripped derivatives are built locally and are not distributed here. Upstream terms apply to those files.
+
+- [motor-bridge](https://github.com/abhishek-xi/KiCad-DRV8833-Motor-Driver/tree/9c45ea86c1884f3ac335470cc8cd3f3891e9c803) — Abhishek B Kumbar, [MIT](https://github.com/abhishek-xi/KiCad-DRV8833-Motor-Driver/blob/9c45ea86c1884f3ac335470cc8cd3f3891e9c803/LICENSE)
+- [mouse-tracker](https://github.com/badjeff/paw3395-pcb/tree/b71e346fc04ef18c26e0e8638ce0333395d41a14) — badjeff, [CERN-OHL-P-2.0](https://github.com/badjeff/paw3395-pcb/blob/b71e346fc04ef18c26e0e8638ce0333395d41a14/LICENSE)
+- [can-distributor](https://github.com/cybergear-robotics/cybergear-canbus-pcb/tree/c77961e8f9f7ea973cbf4f625253ff424d6ded09) — Johannes Fischer, [MIT](https://github.com/cybergear-robotics/cybergear-canbus-pcb/blob/c77961e8f9f7ea973cbf4f625253ff424d6ded09/LICENSE)
+- [camera-imu](https://github.com/ckemere/usb-imu/tree/650b8a5788fc58174877b546cc2ad194dce58d1c) — ckemere, [CERN-OHL-P-2.0](https://github.com/ckemere/usb-imu/blob/650b8a5788fc58174877b546cc2ad194dce58d1c/LICENSE)
+- [loop-preamp](https://github.com/charlieh0tel/emi_magloop/tree/686c5bbbfc29a6cd7478391bccd4d74d08c5aa53) — Christopher Hoover, [BSD-3-Clause](https://github.com/charlieh0tel/emi_magloop/blob/686c5bbbfc29a6cd7478391bccd4d74d08c5aa53/LICENSE)
+- [usb-uart](https://github.com/Shadaab1904/usb-to-uart-cp2102n/tree/3ca5e30e7b5019a9e48a46127c9c07ceb5bcb999) — Shadaab1904, [MIT](https://github.com/Shadaab1904/usb-to-uart-cp2102n/blob/3ca5e30e7b5019a9e48a46127c9c07ceb5bcb999/LICENSE)
+- [lora-hat](https://github.com/charlieh0tel/rpi_hats/tree/39a6ae2f33cdbd79eebae8602299a1eb8364de98) — Christopher Hoover, [BSD-3-Clause](https://github.com/charlieh0tel/rpi_hats/blob/39a6ae2f33cdbd79eebae8602299a1eb8364de98/LICENSE)
+- [body-controller](https://github.com/Aanuoluwap/can-body-control-node/tree/97338dfd8896df1d6e4ba1d4de77001103e6511b) — Aanuoluwapo Oniyide, [MIT](https://github.com/Aanuoluwap/can-body-control-node/blob/97338dfd8896df1d6e4ba1d4de77001103e6511b/LICENSE)
+- [servo-robot](https://github.com/baraug21/stm32-servo-robot/tree/fa7a6ef73428f271575d16a6dfb8b14cb06eb8a2) — baraug21, [MIT](https://github.com/baraug21/stm32-servo-robot/blob/fa7a6ef73428f271575d16a6dfb8b14cb06eb8a2/LICENSE)
+- [fan-controller](https://github.com/joubiti/stm32-fan-ctrl/tree/5d661b30015b1ca7d8798b994592f05fdec13bfd) — joubiti, [MIT](https://github.com/joubiti/stm32-fan-ctrl/blob/5d661b30015b1ca7d8798b994592f05fdec13bfd/LICENSE)
+- [isolated-ldo](https://github.com/Floyd-Fish/Isolated-Power-Supply-and-LDO-Verification/tree/1ac95e76726017f76321cd23d7d318e5328a653b) — Floydfish, [MIT](https://github.com/Floyd-Fish/Isolated-Power-Supply-and-LDO-Verification/blob/1ac95e76726017f76321cd23d7d318e5328a653b/LICENSE)
+- [macro-pad](https://github.com/HiggsQi/agentpad-s3-hardware/tree/bb12d2ffde96bf4639a8a60984505115c283aa07) — HiggsQi, [MIT](https://github.com/HiggsQi/agentpad-s3-hardware/blob/bb12d2ffde96bf4639a8a60984505115c283aa07/LICENSE)

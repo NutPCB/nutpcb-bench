@@ -1,6 +1,6 @@
 'use strict';
 function challenges(){
- return publicPageHeading('navBank','bankIntro')+routingBank(D.routingTasks);
+ return publicPageHeading('navBank','bankIntro')+routingBank(D.routingTasks)+extensionBank(D.routingExtension);
 }
 
 // Keep unscored, public routing tasks independent of all historical tracks.
@@ -81,4 +81,41 @@ function glossary(){
   <p class="rt-guide">${esc(t('glossaryLead'))}</p>
   <div class="grid three gl-grid">${items.map(([h,d])=>`<article class="panel gl-card"><h3 data-i18n="${h}">${esc(t(h))}</h3><p data-i18n="${d}">${esc(t(d))}</p></article>`).join('')}</div>
  </section>`
+}
+
+// Optional exercises are separate from the frozen leaderboard and its filters.
+function extensionBank(entries){
+ if(!Array.isArray(entries)||!entries.length)return '';
+ const zh=lang==='zh';
+ const positive=v=>Number.isSafeInteger(v)&&v>0?String(v):'—';
+ const label=v=>typeof v==='string'&&v.trim()?esc(v):'—';
+ const verdict=v=>v==='PASS'||v==='FAIL'?v:'—';
+ const cards=entries.filter(e=>typeof e?.id==='string'&&/^[a-z0-9-]+$/.test(e.id||'')).map(e=>{
+  const name=label(e[lang]?.title),oracle=e.oracle||{};
+  const source=/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(e.url)&&/^[a-f0-9]{40}$/.test(e.commit)
+   ?`<a class="link" target="_blank" rel="noopener noreferrer" href="${e.url}/tree/${e.commit}">${label(e.author)}</a>`:'—';
+  const level=['entry','intermediate','challenge'].includes(e.level)?T('rt_'+e.level):'—';
+  const stats=['layers','pads','nets','parts'].map(key=>
+   `<div>${T('rt_'+key,'dt')}<dd>${positive(e[key])}</dd></div>`).join('');
+  const fab=['economy','fine'].includes(e.fab_tier)?T(e.fab_tier):'—';
+  const c=e.calibration;
+  const route=c?.status==='OK'&&typeof c.hard==='boolean'?(c.hard?'L1/L2 PASS':'L1/L2 FAIL')
+    :c?.status==='TIMEOUT'?(zh?'超时':'timeout')
+    :c?.status==='DSN_EXPORT_FAIL'?(zh?'DSN 导出失败':'DSN export failed'):'—';
+  const l3=oracle.l3==='INDETERMINATE'?(zh?'未判定':'undetermined'):'—';
+  const l4=oracle.l4==='NOT_EXECUTED_IN_V0_SIM_ONLY'?(zh?'未执行':'not run'):'—';
+  return `<article class="panel rt-card" data-extension="${e.id}">
+   <div class="rt-head"><div class="row"><span class="rt-cat lvl">${level}</span><span class="rt-cat fab">${fab}</span>
+   <span class="rt-score">— / ${T('rtPending')}</span></div><h4>${name}</h4></div>
+   <p class="rt-purpose">${label(e[lang]?.purpose)}</p><dl>${stats}</dl>
+   <div class="rt-foot">${source} · ${label(e.license)}</div>
+   <p>Freerouting · ${route}</p>
+   <details><summary>${zh?'原板检查与取题命令':'Original board and setup'}</summary>
+   <p>L1 ${verdict(oracle.l1)} · L2 ${verdict(oracle.l2)} · L3 ${l3} · L4 ${l4}</p>
+   <code>python scripts/16_extension.py ${e.id}</code></details>
+   </article>`;
+ }).join('');
+ return `<section id="extension"><h2>${zh?'扩展练习':'Extension exercises'}</h2>
+ <p class="rt-guide">${zh?'独立题组，未计入九题主榜。展开卡片可以查看原板的检查结果。':'Separate from the nine-task leaderboard. Expand a card to see the original board checks.'}</p>
+ <div class="grid three rt-grid">${cards}</div></section>`;
 }
