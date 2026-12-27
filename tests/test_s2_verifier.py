@@ -685,6 +685,138 @@ class S2VerifierFaultInjectionTests(unittest.TestCase):
             self.assertEqual(len(r["detail"]["candidates"]), 2)
 
 
+
+class MultilayerReturnTests(unittest.TestCase):
+    def scenario(self, count=4):
+        bundle, _ = _bundle("uni-s3")
+        stack = bundle["physical"]["stackup"]
+        layers = ["F.Cu"] + [f"In{i}.Cu" for i in range(1, count - 1)] + ["B.Cu"]
+        stack["layers"] = [dict(layer=l, copper_um=35) for l in layers]
+        stack["dielectrics"] = [dict(top=a, bottom=b, h_mm=0.2, er=4.5)
+                                for a, b in zip(layers, layers[1:])]
+        stack["references"] = [
+            dict(signal_layer="F.Cu", plane_layer="In1.Cu", plane_net="GND", model="outer_microstrip_v1"),
+            dict(signal_layer="B.Cu", plane_layer=layers[-2], plane_net="GND", model="outer_microstrip_v1"),
+        ]
+        g = _s2_board()
+        g["copper_layers"] = count
+        g["tracks"] = [_s2_track("/SCL", 0, 20, 2, 20, 0.2),
+                       _s2_track("/SCL", 2, 20.02, 5, 20.02, 0.2, "B.Cu"),
+                       _s2_track("/SDA", 0, 22, 5, 22, 0.2)]
+        g["vias"] = [_s2_via("/SCL", 2, 20), _s2_via("GND", 2, 20.8)]
+        g["zones"] = [_s2_zone("GND", layer, [(-2, 10, 12, 32)]) for layer in ("In1.Cu", layers[-2])]
+        return g, bundle
+
+    def check(self, g, bundle, expected):
+        r = _by_id(evaluate_s2(g, bundle))["R1"]
+        self.assertEqual(r["status"], expected, r.get("reason"))
+        self.assertFalse(r["gate_eligible"])
+        self.assertFalse(any(t["gate_eligible"] for t in r["thresholds"]))
+        return r
+
+    def test_ring_and_offset_taps(self):
+        g, b = self.scenario()
+        self.assertAlmostEqual(self.check(g, b, "PASS")["metrics"]["stitch_mm"], 0.8)
+        # Tiny stub entirely inside the drill contributes no contact.
+        g["tracks"][1] = _s2_track("/SCL", 2, 20, 2.01, 20, 0.05, "B.Cu")
+        self.check(g, b, "BLOCKED")
+
+    def test_nearest_bridge_precedes_far_bridge_in_canonical_order(self):
+        g, b = self.scenario()
+        # Both span and contact both planes. Canonical x order puts (2, 20.8)
+        # before (4, 20.8), so the last candidate exceeds the 1 mm limit.
+        g["vias"].append(_s2_via("GND", 4, 20.8))
+        r = self.check(g, b, "PASS")
+        self.assertAlmostEqual(r["metrics"]["stitch_mm"], 0.8)
+        scl = next(n for n in r["location"]["nets"] if n["net"] == "/SCL")
+        self.assertAlmostEqual(scl["stitch"]["stitch_mm"], 0.8)
+        bridge, = r["location"]["transitions"]
+        self.assertEqual(bridge["rejected_no_dual_contact"], 0)
+        self.assertAlmostEqual(bridge["distance_mm"], 0.8)
+        self.assertEqual(bridge["nearest_return_via"], {"x_mm": 2, "y_mm": 20.8})
+
+    def test_antipad_and_far_valid_bridge(self):
+        g, b = self.scenario()
+        g["zones"][1]["filled_polygons_mm"][0]["holes"] = [
+            [[1.5, 20.4], [2.5, 20.4], [2.5, 21.2], [1.5, 21.2]]]
+        r = self.check(g, b, "FAIL")
+        self.assertEqual(r["reason"], "RETURN_VIA_MISSING")
+        self.assertEqual(r["location"]["transitions"][0]["rejected_no_dual_contact"], 1)
+        g["vias"].append(_s2_via("GND", 4, 20.8))
+        far = self.check(g, b, "FAIL")
+        self.assertEqual(far["reason"], "STITCH_TOO_FAR")
+        self.assertGreater(far["metrics"]["stitch_mm"], 2)
+
+    def test_island_and_wrong_layer(self):
+        g, b = self.scenario()
+        g["zones"][1] = _s2_zone("GND", "In2.Cu", [(-2, 10, 12, 20.3), (1, 20.4, 3, 21.5)])
+        self.check(g, b, "FAIL")
+        g["zones"][1] = _s2_zone("GND", "B.Cu", [(-2, 10, 12, 32)])
+        self.check(g, b, "BLOCKED")
+
+    def test_inner_tap_and_buried_bridge(self):
+        g, b = self.scenario(6)
+        b["physical"]["stackup"]["references"][1].update(signal_layer="In2.Cu",
+                                                        model="symmetric_stripline_v1")
+        g["tracks"][1]["layer"] = "In2.Cu"
+        g["vias"][1].update(top_layer="In1.Cu", bot_layer="In4.Cu")
+        t = self.check(g, b, "PASS")["location"]["transitions"][0]
+        self.assertEqual((t["bot_layer"], t["barrel_layers"]), ("In2.Cu", ["F.Cu", "B.Cu"]))
+        g["vias"][1]["bot_layer"] = "In3.Cu"
+        self.check(g, b, "FAIL")
+        g["vias"][0]["bot_layer"] = "In1.Cu"
+        self.check(g, b, "BLOCKED")
+
+    def test_three_signal_contacts(self):
+        g, b = self.scenario(6)
+        refs = b["physical"]["stackup"]["references"]
+        refs.append(dict(signal_layer="In2.Cu", plane_layer="In3.Cu", plane_net="GND",
+                         model="symmetric_stripline_v1"))
+        g["tracks"].append(_s2_track("/SCL", 0, 20, 5, 20, 0.2, "In2.Cu"))
+        g["zones"].append(_s2_zone("GND", "In3.Cu", [(-2, 10, 12, 32)]))
+        r = self.check(g, b, "PASS")
+        self.assertEqual(len(r["location"]["transitions"]), 2)
+        g["vias"][1]["bot_layer"] = "In3.Cu"
+        self.check(g, b, "FAIL")
+
+    def test_common_reference_and_net_change(self):
+        g, b = self.scenario()
+        ref = b["physical"]["stackup"]["references"][1]
+        ref["plane_layer"] = "In1.Cu"
+        g["vias"].pop()
+        self.assertFalse(self.check(g, b, "PASS")["metrics"]["stitch_applicable"])
+        ref["plane_net"] = "VCC"
+        g["zones"].append(_s2_zone("VCC", "In1.Cu", [(-2, 10, 12, 32)]))
+        self.assertEqual(self.check(g, b, "BLOCKED")["reason"], "REFERENCE_NET_CHANGE_AT_VIA")
+
+    def test_unknown_geometry(self):
+        for field in ("diameter_mm", "drill_mm", "top_layer"):
+            g, b = self.scenario()
+            del g["vias"][1][field]
+            self.check(g, b, "BLOCKED")
+        g, b = self.scenario()
+        g["copper_layers"] = 2
+        self.check(g, b, "BLOCKED")
+        g["copper_layers"] = 4
+        g["vias"].clear()
+        self.check(g, b, "BLOCKED")
+
+    def test_explicit_stackup_and_inferred_source(self):
+        builder = import_module("scripts.13_v04_backfill_specs")
+        scenario = json.loads((SPEC_ROOT.parents[1] / "research/return-reference/6l.json").read_text())
+        spec = dict(scenario["spec"], r1_only=True)
+        bundle = builder.build_bundle("probe", spec)
+        compiled = compile_contract(bundle)
+        self.assertEqual(compiled["required_rules"], ["R1"])
+        self.assertIn("ST", compiled["referenced_inferred_sources"])
+        self.assertEqual(compiled["use"], "SHADOW")
+        for key in ("stackup", "stackup_reason", "layers"):
+            bad = spec.copy()
+            del bad[key]
+            with self.assertRaises(ValueError):
+                builder.build_bundle("probe", bad)
+
+
 class S2VerifierInvarianceTests(unittest.TestCase):
     def test_rigid_transform_invariance(self) -> None:
         geom = _geometry(GOOD_TASK)
