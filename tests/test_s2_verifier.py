@@ -721,6 +721,20 @@ class MultilayerReturnTests(unittest.TestCase):
         g["tracks"][1] = _s2_track("/SCL", 2, 20, 2.01, 20, 0.05, "B.Cu")
         self.check(g, b, "BLOCKED")
 
+    def test_nearest_bridge_precedes_far_bridge_in_canonical_order(self):
+        g, b = self.scenario()
+        # Both span and contact both planes. Canonical x order puts (2, 20.8)
+        # before (4, 20.8), so the last candidate exceeds the 1 mm limit.
+        g["vias"].append(_s2_via("GND", 4, 20.8))
+        r = self.check(g, b, "PASS")
+        self.assertAlmostEqual(r["metrics"]["stitch_mm"], 0.8)
+        scl = next(n for n in r["location"]["nets"] if n["net"] == "/SCL")
+        self.assertAlmostEqual(scl["stitch"]["stitch_mm"], 0.8)
+        bridge, = r["location"]["transitions"]
+        self.assertEqual(bridge["rejected_no_dual_contact"], 0)
+        self.assertAlmostEqual(bridge["distance_mm"], 0.8)
+        self.assertEqual(bridge["nearest_return_via"], {"x_mm": 2, "y_mm": 20.8})
+
     def test_antipad_and_far_valid_bridge(self):
         g, b = self.scenario()
         g["zones"][1]["filled_polygons_mm"][0]["holes"] = [

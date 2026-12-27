@@ -1408,13 +1408,14 @@ def _eval_return_reference(geom: dict[str, Any], bundle: dict[str, Any], rule: d
                     "distance_mm": None, "status": "RETURN_VIA_MISSING",
                 })
             else:
-                dist, cand = best
-                net_stitch_values.append(dist)
-                stitch_values.append(dist)
+                net_stitch_values.append(best[0])
+                stitch_values.append(best[0])
                 transitions.append({
                     **evidence,
-                    "nearest_return_via": {"x_mm": float(cand["x_mm"]), "y_mm": float(cand["y_mm"])},
-                    "distance_mm": dist, "status": "RETURN_VIA_FOUND",
+                    "nearest_return_via": {
+                        "x_mm": float(best[1]["x_mm"]), "y_mm": float(best[1]["y_mm"]),
+                    },
+                    "distance_mm": best[0], "status": "RETURN_VIA_FOUND",
                 })
         if not net_stitch_applicable:
             stitch_reasons.append(f"{net}:NO_LAYER_TRANSITION")
