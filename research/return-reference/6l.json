@@ -1,0 +1,90 @@
+{
+  "task": "probe-6l",
+  "source": "https://github.com/rhkean/kicad_ESP32-S3_D1_Pico/blob/bf39ac7acb0ec7caeb0ca9cc9630550285ba68da/ESP32-S3%20Pico%20D1.kicad_pcb",
+  "license": "CERN-OHL-W-2.0",
+  "board_sha256": "5286283ce78b07663803732f971f878593776c378458bb99b49518470c1b5246",
+  "spec": {
+    "fab_tier": "economy",
+    "layers": 6,
+    "r1_nets": [
+      "/ESP32-S3 Pico D1-Main/IO06"
+    ],
+    "stackup": {
+      "source": "ST",
+      "layers": [
+        {
+          "layer": "F.Cu",
+          "copper_um": 35
+        },
+        {
+          "layer": "In1.Cu",
+          "copper_um": 35
+        },
+        {
+          "layer": "In2.Cu",
+          "copper_um": 35
+        },
+        {
+          "layer": "In3.Cu",
+          "copper_um": 35
+        },
+        {
+          "layer": "In4.Cu",
+          "copper_um": 35
+        },
+        {
+          "layer": "B.Cu",
+          "copper_um": 35
+        }
+      ],
+      "dielectrics": [
+        {
+          "top": "F.Cu",
+          "bottom": "In1.Cu",
+          "h_mm": 0.2,
+          "er": 4.5
+        },
+        {
+          "top": "In1.Cu",
+          "bottom": "In2.Cu",
+          "h_mm": 0.2,
+          "er": 4.5
+        },
+        {
+          "top": "In2.Cu",
+          "bottom": "In3.Cu",
+          "h_mm": 0.2,
+          "er": 4.5
+        },
+        {
+          "top": "In3.Cu",
+          "bottom": "In4.Cu",
+          "h_mm": 0.2,
+          "er": 4.5
+        },
+        {
+          "top": "In4.Cu",
+          "bottom": "B.Cu",
+          "h_mm": 0.2,
+          "er": 4.5
+        }
+      ],
+      "references": [
+        {
+          "signal_layer": "F.Cu",
+          "plane_layer": "In1.Cu",
+          "plane_net": "/GND",
+          "model": "outer_microstrip_v1"
+        },
+        {
+          "signal_layer": "In2.Cu",
+          "plane_layer": "In3.Cu",
+          "plane_net": "/GND",
+          "model": "symmetric_stripline_v1"
+        }
+      ],
+      "via_plating_um": 20
+    },
+    "stackup_reason": "Exploratory projection onto selected ground fills. Uniform Cu, dielectric, plating and reference mapping are hypothetical. No impedance or fabrication claim."
+  }
+}

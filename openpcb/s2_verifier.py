@@ -15,7 +15,7 @@ Scope (fixed by the 2026-12-23 physical-contract/S2 design):
   * R1: per-net per-layer projection of signal centrelines onto the declared reference
     layer minus real FILLED copper of the reference net (zone fill polygons only; a raw
     zone outline is never treated as copper). Reports the worst contiguous void gap per
-    net and the nearest same-net return via at layer transitions. Missing reference fill
+    net and the nearest return via contacting both local filled planes at actual track taps. Missing reference fill
     copper or reference mapping fails closed as BLOCKED; a needed return via that does
     not exist is FAIL.
   * D1: 3D leg lengths (tracks + via spans) and absolute skew, same-layer parallel
@@ -59,12 +59,12 @@ from .contract import (
     run_verifier,
 )
 
-S2_VERIFIER_VERSION = "s2-verifier-v0.4.2"
+S2_VERIFIER_VERSION = "s2-verifier-v0.4.3"
 IMPLEMENTED_KINDS: dict[str, str] = {
     "ampacity": "A1_ampacity_ipc2221_proxy_v1",
     "power_branch": "P1_power_branch_dc_series_v1",
     "decoupling_loop": "C1_decoupling_loop_copper_path_v1",
-    "return_reference": "R1_return_reference_projected_void_v1",
+    "return_reference": "R1_return_reference_projected_void_v2",
     "differential_pair": "D1_differential_pair_geometry_v1",
     "sensitive_exposure": "X1_sensitive_exposure_edge_clearance_v1",
 }
@@ -1171,6 +1171,83 @@ def _line_components(geom: Any) -> list[Any]:
     return []
 
 
+def _via_span(via: dict, index: dict[str, int]) -> tuple[int, int]:
+    top, bot = via.get("top_layer"), via.get("bot_layer")
+    if top not in index or bot not in index or top == bot:
+        raise SpecGap(f"VIA_UNKNOWN_LAYER_SPAN:{top}->{bot}")
+    return min(index[top], index[bot]), max(index[top], index[bot])
+
+
+def _signal_transitions(vias: list[dict], tracks: dict, index: dict[str, int]):
+    """A barrel's extent only bounds possible contacts. Infer taps from annular overlap."""
+    runs = {}
+    for layer, segments in tracks.items():
+        buckets = defaultdict(list)
+        for segment in segments:
+            width = segment.get("width_mm")
+            if type(width) not in (int, float) or not math.isfinite(width) or width <= 0:
+                raise SpecGap("UNKNOWN_SIGNAL_TRACK_WIDTH")
+            buckets[width].append(LineString([(segment["x1"], segment["y1"]),
+                                              (segment["x2"], segment["y2"])]))
+        runs[layer] = []
+        for width, lines in buckets.items():
+            merged = unary_union(lines)
+            if merged.geom_type == "MultiLineString":
+                merged = linemerge(merged)
+            runs[layer].extend((line, width / 2) for line in _line_components(merged))
+
+    groups = {layer: {layer} for layer in runs}
+    for via in vias:
+        lo, hi = _via_span(via, index)
+        point = Point(via["x_mm"], via["y_mm"])
+        ring = _via_annulus(via)
+        taps = {}
+        for layer in sorted(runs, key=index.get):
+            if lo <= index[layer] <= hi:
+                # Offset entries can overlap the annulus without passing through its centre.
+                lines = [line for line, radius in runs[layer]
+                         if line.distance(point) < via["diameter_mm"] / 2 + radius
+                         and line.buffer(radius, 64).intersection(ring).area > 0]
+                if lines:
+                    taps[layer] = lines
+        if len(taps) < 2:
+            raise SpecGap("UNRESOLVED_SIGNAL_VIA_CONTACTS", {
+                "x_mm": point.x, "y_mm": point.y, "track_layers": list(taps)})
+        joined = set.union(*(groups[layer] for layer in taps))
+        for layer in joined:
+            groups[layer] = joined
+        for a, b in zip(taps, list(taps)[1:]):
+            yield via, point, a, b, taps[a], taps[b]
+    if any(len(group) != len(runs) for group in groups.values()):
+        # Pad-only or zone-only layer transfers are outside this proxy.
+        raise SpecGap("UNRESOLVED_SIGNAL_LAYER_TRANSFER")
+
+
+def _local_plane(fill: Any, tap: Point, lines: list[Any]) -> Any:
+    """Resolve the connected copper patch under the incident signal, across its antipad."""
+    pieces = list(fill.geoms) if fill.geom_type == "MultiPolygon" else [fill]
+    choices = []
+    for piece in pieces:
+        for line in lines:
+            projection = line.intersection(piece)
+            if projection.length > 0:
+                choices.append((tap.distance(projection), piece))
+    if not choices:
+        raise SpecGap("NO_LOCAL_REFERENCE_AT_TRANSITION")
+    nearest, patch = min(choices, key=lambda pair: pair[0])
+    if any(part is not patch and d <= nearest + 1e-6 for d, part in choices):
+        raise SpecGap("AMBIGUOUS_LOCAL_REFERENCE")
+    return patch
+
+
+def _via_annulus(via: dict) -> Any:
+    drill, diameter = via.get("drill_mm"), via.get("diameter_mm")
+    if not all(type(v) in (int, float) and math.isfinite(v) for v in (drill, diameter)) or not 0 < drill < diameter:
+        raise SpecGap("UNKNOWN_VIA_ANNULUS")
+    center = Point(via["x_mm"], via["y_mm"])
+    return center.buffer(diameter / 2, 64).difference(center.buffer(drill / 2, 64))
+
+
 def _eval_return_reference(geom: dict[str, Any], bundle: dict[str, Any], rule: dict[str, Any],
                            stack: dict[str, Any], sources: dict[str, Any],
                            rule_grade: str) -> dict[str, Any]:
@@ -1184,6 +1261,12 @@ def _eval_return_reference(geom: dict[str, Any], bundle: dict[str, Any], rule: d
     stack_layers: list[str] = stack["layers"]
     layer_index: dict[str, int] = stack["layer_index"]
     net_names = _board_net_names(geom)
+
+    if geom.get("copper_layers") != len(stack_layers):
+        raise SpecGap("STACKUP_LAYER_COUNT_MISMATCH")
+    expected = ["F.Cu", *(f"In{i}.Cu" for i in range(1, len(stack_layers) - 1)), "B.Cu"]
+    if stack_layers != expected:
+        raise SpecGap("UNVERIFIED_COPPER_LAYER_ORDER")
 
     ref_union_cache: dict[tuple[str, str], Any] = {}
 
@@ -1283,46 +1366,45 @@ def _eval_return_reference(geom: dict[str, Any], bundle: dict[str, Any], rule: d
         net_stitch_applicable = False
         net_stitch_missing = False
         net_stitch_values: list[float] = []
-        for via in net_vias:
-            top, bot = str(via.get("top_layer")), str(via.get("bot_layer"))
-            if top not in layer_index or bot not in layer_index:
-                raise SpecGap(f"VIA_UNKNOWN_LAYER_SPAN:{top}->{bot}")
-            if top == bot:
-                continue
-            r_top = ref_map.get(top)
-            r_bot = ref_map.get(bot)
-            if r_top is None:
-                raise SpecGap(f"NO_REFERENCE_MAPPING:{top}")
-            if r_bot is None:
-                raise SpecGap(f"NO_REFERENCE_MAPPING:{bot}")
-            old_plane, new_plane = r_top["plane_layer"], r_bot["plane_layer"]
-            if old_plane == new_plane:
-                continue
+        for via, point, top, bot, incoming, outgoing in _signal_transitions(net_vias, by_layer, layer_index):
+            r_top, r_bot = ref_map[top], ref_map[bot]
             if r_top["plane_net"] != r_bot["plane_net"]:
                 raise SpecGap("REFERENCE_NET_CHANGE_AT_VIA")
             plane_net = r_top["plane_net"]
+            old_plane, new_plane = r_top["plane_layer"], r_bot["plane_layer"]
+            old_patch = _local_plane(ref_union(plane_net, old_plane), point, incoming)
+            new_patch = _local_plane(ref_union(plane_net, new_plane), point, outgoing)
+            if old_plane == new_plane:
+                if not old_patch.equals(new_patch):
+                    raise SpecGap("DISCONNECTED_SAME_LAYER_REFERENCE")
+                continue
             net_stitch_applicable = True
             lo, hi = sorted((layer_index[old_plane], layer_index[new_plane]))
             best: tuple[float, dict[str, Any]] | None = None
+            rejected = 0
             for cand in _canonical_vias(geom, plane_net):
-                ct, cb = str(cand.get("top_layer")), str(cand.get("bot_layer"))
-                if ct not in layer_index or cb not in layer_index:
-                    continue
-                clo, chi = sorted((layer_index[ct], layer_index[cb]))
+                clo, chi = _via_span(cand, layer_index)
                 if not (clo <= lo and chi >= hi):
                     continue
-                dist = math.hypot(float(cand["x_mm"]) - float(via["x_mm"]),
-                                  float(cand["y_mm"]) - float(via["y_mm"]))
+                ring = _via_annulus(cand)
+                if any(not ring.intersects(patch) or ring.intersection(patch).area <= 0
+                       for patch in (old_patch, new_patch)):
+                    rejected += 1
+                    continue
+                dist = math.hypot(float(cand["x_mm"]) - point.x, float(cand["y_mm"]) - point.y)
                 if best is None or dist < best[0] - 1e-12:
                     best = (dist, cand)
+            evidence = {
+                "x_mm": point.x, "y_mm": point.y, "top_layer": top, "bot_layer": bot,
+                "barrel_layers": [via["top_layer"], via["bot_layer"]],
+                "old_plane_layer": old_plane, "new_plane_layer": new_plane,
+                "plane_net": plane_net, "rejected_no_dual_contact": rejected,
+            }
             if best is None:
                 net_stitch_missing = True
                 stitch_missing = True
                 transitions.append({
-                    "x_mm": float(via["x_mm"]), "y_mm": float(via["y_mm"]),
-                    "top_layer": top, "bot_layer": bot,
-                    "old_plane_layer": old_plane, "new_plane_layer": new_plane,
-                    "plane_net": plane_net, "nearest_return_via": None,
+                    **evidence, "nearest_return_via": None,
                     "distance_mm": None, "status": "RETURN_VIA_MISSING",
                 })
             else:
@@ -1330,10 +1412,7 @@ def _eval_return_reference(geom: dict[str, Any], bundle: dict[str, Any], rule: d
                 net_stitch_values.append(dist)
                 stitch_values.append(dist)
                 transitions.append({
-                    "x_mm": float(via["x_mm"]), "y_mm": float(via["y_mm"]),
-                    "top_layer": top, "bot_layer": bot,
-                    "old_plane_layer": old_plane, "new_plane_layer": new_plane,
-                    "plane_net": plane_net,
+                    **evidence,
                     "nearest_return_via": {"x_mm": float(cand["x_mm"]), "y_mm": float(cand["y_mm"])},
                     "distance_mm": dist, "status": "RETURN_VIA_FOUND",
                 })
@@ -1990,10 +2069,10 @@ def evaluate_s2(geom: dict[str, Any], bundle: dict[str, Any],
         res.setdefault("thresholds", [])
         res.setdefault("location", None)
         res.setdefault("method", IMPLEMENTED_KINDS.get(kind))
-        if grade == "INFERRED" or physical.get("use") == "SHADOW" or failed_dep:
-            res["gate_eligible"] = False
-            for threshold in res["thresholds"]:
-                threshold["gate_eligible"] = False
+        # S2 is diagnostic only, including rules with fully sourced thresholds.
+        res["gate_eligible"] = False
+        for threshold in res["thresholds"]:
+            threshold["gate_eligible"] = False
         results[rid] = res
         return res
 

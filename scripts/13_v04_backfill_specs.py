@@ -11,6 +11,7 @@ Honesty constraints (design 2026-12-23 §2, §5):
 """
 from __future__ import annotations
 
+from copy import deepcopy
 import json
 from pathlib import Path
 import sys
@@ -101,16 +102,29 @@ TASK_SPECS: dict[str, dict] = {
 
 
 def build_bundle(task: str, spec: dict) -> dict:
+    override = spec.get("stackup")
+    count = spec.get("layers", 2)
+    if type(count) is not int or count < 2 or (count != 2 and override is None):
+        raise ValueError("Multilayer boards require an explicit ordered stackup")
+    if override is not None:
+        if (not isinstance(override, dict) or override.get("source") != "ST"
+                or len(override.get("layers", [])) != count
+                or not isinstance(spec.get("stackup_reason"), str) or not spec["stackup_reason"].strip()):
+            raise ValueError("Explicit stackup requires matching layers, ST source and stackup_reason")
     stack_reason = (
         "KiCad board setup in the upstream project declares 2-layer FR4, 35um copper, "
         "1.51mm dielectric, Er 4.5; not fab-confirmed and no fab stackup document. "
         "SHADOW benchmark scenario only."
-        if spec["stackup_declared"]
+        if spec.get("stackup_declared")
         else "Board file declares no stackup; assumed 2-layer FR4, 35um copper, 1.51mm "
              "dielectric, Er 4.5 as an explicit SHADOW benchmark scenario assumption. "
              "Not a project or fab requirement."
     )
     via_reason = "Assumed 20um via plating for the SHADOW scenario; board does not declare it."
+
+    if override is not None:
+        stack_reason = spec["stackup_reason"].strip()
+        via_reason = "Explicit stack and plating are SHADOW assumptions only."
 
     sources = {
         "FAB": {
@@ -137,32 +151,43 @@ def build_bundle(task: str, spec: dict) -> dict:
                    "reason": "Uncalibrated SHADOW bounds (near_mm=0.4, max_exposed_mm=2) for "
                              "geometry-only exposure; not a crosstalk or project requirement."},
     }
-    rules: dict[str, dict] = {
-        "A1": {
-            "kind": "ampacity",
-            "selector": {"net": spec["power_net"], "source_pin": spec["source_pin"],
-                         "load_pin": spec["load_pin"]},
-            "depends_on": [],
-            "limits": {"max_rise_c": {"value": 10, "source": "LIM_A1"}},
-        },
-        "P1": {
-            "kind": "power_branch",
-            "selector": {"net": spec["power_net"], "source_pin": spec["source_pin"],
-                         "load_pin": spec["load_pin"]},
-            "depends_on": [],
-            "limits": {"max_drop_mv": {"value": 50, "source": "LIM_P1"},
-                       "max_path_mm": {"value": 35, "source": "LIM_P1"}},
-        },
-        "R1": {
-            "kind": "return_reference",
-            "selector": {"nets": list(spec["r1_nets"])},
-            "depends_on": [],
-            "limits": {"max_void_mm": {"value": 0.2, "source": "LIM_R1"},
-                       "max_stitch_mm": {"value": 1.0, "source": "LIM_R1"}},
-        },
+    if not isinstance(spec["r1_nets"], list):
+        raise ValueError("r1_nets must be a list")
+    r1 = {
+        "kind": "return_reference",
+        "selector": {"nets": list(spec["r1_nets"])},
+        "depends_on": [],
+        "limits": {"max_void_mm": {"value": 0.2, "source": "LIM_R1"},
+                   "max_stitch_mm": {"value": 1.0, "source": "LIM_R1"}},
     }
-    included = ["steady_ampacity_proxy", "two_leg_copper_path", "projected_reference", "dc_path"]
-    required = ["A1", "P1", "R1"]
+    if spec.get("r1_only") is True:
+        if override is None or any(key in spec for key in ("diff_pair", "c1", "x1")):
+            raise ValueError("Standalone R1 needs a stackup and no other rule selectors")
+        sources = {key: sources[key] for key in ("FAB", "ST", "OP", "LIM_R1")}
+        rules = {"R1": r1}
+        included = ["projected_reference"]
+        required = ["R1"]
+    else:
+        rules: dict[str, dict] = {
+            "A1": {
+                "kind": "ampacity",
+                "selector": {"net": spec["power_net"], "source_pin": spec["source_pin"],
+                             "load_pin": spec["load_pin"]},
+                "depends_on": [],
+                "limits": {"max_rise_c": {"value": 10, "source": "LIM_A1"}},
+            },
+            "P1": {
+                "kind": "power_branch",
+                "selector": {"net": spec["power_net"], "source_pin": spec["source_pin"],
+                             "load_pin": spec["load_pin"]},
+                "depends_on": [],
+                "limits": {"max_drop_mv": {"value": 50, "source": "LIM_P1"},
+                           "max_path_mm": {"value": 35, "source": "LIM_P1"}},
+            },
+            "R1": r1,
+        }
+        included = ["steady_ampacity_proxy", "two_leg_copper_path", "projected_reference", "dc_path"]
+        required = ["A1", "P1", "R1"]
     if "diff_pair" in spec:
         dp = spec["diff_pair"]
         sources["LIM_D1"] = {
@@ -221,7 +246,7 @@ def build_bundle(task: str, spec: dict) -> dict:
         "use": "SHADOW",
         "fab_tier": spec["fab_tier"],
         "fab_source": "FAB",
-        "stackup": {
+        "stackup": deepcopy(override) if override is not None else {
             "source": "ST",
             "layers": [{"layer": "F.Cu", "copper_um": 35}, {"layer": "B.Cu", "copper_um": 35}],
             "dielectrics": [{"top": "F.Cu", "bottom": "B.Cu", "h_mm": 1.51, "er": 4.5}],
@@ -282,7 +307,7 @@ def main() -> None:
         "|---|---|---|---|---|---|",
     ]
     for task in [t["id"] for t in catalog["tasks"]]:
-        spec = dict(TASK_SPECS[task], fab_tier=entries[task]["fab_tier"])
+        spec = dict(TASK_SPECS[task], layers=entries[task]["layers"], fab_tier=entries[task]["fab_tier"])
         bundle = build_bundle(task, spec)
         compiled = compile_contract(bundle)
         spec_sha = canonical_json_sha256(bundle)
