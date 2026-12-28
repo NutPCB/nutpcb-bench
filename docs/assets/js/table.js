@@ -188,8 +188,27 @@ function publicScoreTable(){
  const pendingGroup=pending.length?`<tbody><tr class="public-score-pending"><td colspan="${columns.length}">
   <details><summary>${T('publicPending')} <span>${pending.length}</span></summary><ul>${pending.map(r=>`<li>${T(r.id)}</li>`).join('')}</ul></details>
  </td></tr></tbody>`:'';
- return {head,body:body+pendingGroup};
+ return {head,body:body+localBoardGroup()+pendingGroup};
 }
+function localBoardGroup(){
+ const runs=D.localBoardRuns;
+ if(!runs?.length)return '';
+ const report=cfg.REPO_URL+'/blob/e78254b/reports/neon-m4-independent-rejudge.md';
+ const rows=runs.map(run=>`<tr data-local-run="${esc(run.id)}">
+  <th scope="row">${esc(run.id)}<small>${T(run.id==='MiniMax-M4'?'localStop':'localOnly')}</small></th>
+  <td><strong class="score-number">${runPass(run.pass,run.tasks.length)}</strong></td>
+  <td>${formatRunValue(run.errors)}</td><td>${formatRunValue(run.opens)}</td>
+  <td>${formatRunUnit(run.length,3,'mm')}</td><td>${formatRunValue(run.vias)}</td>
+  <td>${run.craft==null?'—':formatRunValue(run.craft,1)+'/100'}</td>
+  <td>—</td><td>${methodCell(run)}</td><td>—</td>
+ </tr>`).join('');
+ return `<tbody class="local-replay"><tr class="public-score-group"><th scope="rowgroup" colspan="${PUBLIC_COLUMNS.length}">
+  <div class="local-banner"><strong>${T('localGroup')}</strong>
+   <a class="link" target="_blank" rel="noopener noreferrer" href="${esc(report)}">${T('localReport')}${icon('ext')}</a>
+   <span class="local-meta">${T('localDisclosure')}</span>
+  </div></th></tr>${rows}</tbody>`;
+}
+
 function routingRunDetails(run){
  const catalog=new Map((D.routingTasks||[]).map(task=>[task.id,task]));
  const title=task=>catalog.get(task.id)?.[lang]?.title||task.id;

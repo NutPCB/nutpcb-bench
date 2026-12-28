@@ -1307,4 +1307,47 @@ test('Public leaderboard sorts populated columns ascending/descending', () => {
   }
 });
 
+test('Neon and M4 are report-backed replays outside sorting, ranking and the matrix', () => {
+  const source=JSON.parse(readDoc('docs/data/neon-m4-local.json'));
+  const report=readDoc('reports/neon-m4-independent-rejudge.md');
+  for(const entry of source.runs){
+    const section=report.split('### '+(entry.model==='MiniMax-M4'?'MiniMax-M4':'Gemini-4-Neon')+'\n')[1].split('合计')[0];
+    for(const row of entry.tasks){
+      const cells=section.split('\n').find(line=>line.startsWith('| '+row.task_id+' |')).split('|').map(s=>s.trim());
+      assert.deepEqual([cells[2]==='PASS',...cells.slice(3,8).map(s=>Number(s.replaceAll(',','')))],
+        [row.passed,row.drc_errors,row.unconnected,row.length_mm,row.vias,row.craft]);
+    }
+  }
+  for(const lang of ['zh','en']){
+    const ui=loadRenderRuntime(lang,'leaderboard');
+    const site=ui.adaptFromDataJson(clone(RAW_DATA));
+    const read=feed=>ui.localBoardRuns(feed,RAW_RT.tasks);
+    site.routingExperiments=ui.sanitizeRoutingExperiments(JSON.parse(readDoc('docs/data/routing-experiments.json')),RAW_RT.tasks);
+    ui.__setD(site);
+    const before=ui.leaderboard();
+    site.localBoardRuns=read(source);
+    const group=ui.localBoardGroup();
+    assert.match(group,/gemini-4-neon[\s\S]*9\/9[\s\S]*MiniMax-M4[\s\S]*8\/9/);
+    assert.match(group,/reports\/neon-m4-independent-rejudge.md/);
+    assert.ok(group.includes(ui.t('usageScript'))&&group.includes(ui.t('localGroup')));
+    assert.equal(ui.leaderboard().replace(group,''),before);
+    assert.doesNotMatch(group,/data-run=|data-public-sort/);
+    vm.runInContext('publicSortIndex=1;publicSortDir=-1',ui);
+    const sorted=ui.leaderboard();
+    assert.ok(sorted.indexOf(group)>sorted.lastIndexOf('data-run='));
+    vm.runInContext('publicView="matrix"',ui);
+    assert.doesNotMatch(ui.leaderboard(),/data-local-run/);
+    assert.equal(read({...source,ranked:true}).length,0);
+    for(const mutate of [tasks=>tasks.pop(),tasks=>tasks[1]=tasks[0],tasks=>tasks[0]=null]){
+      const bad=clone(source);
+      mutate(bad.runs[0].tasks);
+      assert.equal(read(bad).length,1);
+    }
+    const incomplete=clone(source);
+    delete incomplete.runs[0].tasks[0].passed;
+    assert.equal(read(incomplete)[0].pass,null);
+    assert.equal(read(incomplete)[0].tasks.length,9);
+  }
+});
+
 console.log(`\nALL ${passed} DOCS FAIL-CLOSED, 594-CASE MATRIX & HYGIENE TESTS PASSED!`);

@@ -944,39 +944,63 @@ function sanitizeRoutingExperiments(feed,catalog){
   const known=new Set(catalog.map(task=>task.id));
   const expected=new Set(feed.task_ids);
   if(expected.size!==feed.task_ids.length||[...expected].some(id=>!known.has(id)))return [];
-  const validNumber=(v,max=Infinity)=>Number.isFinite(v)&&v>=0&&v<=max?v:null;
-  const validText=v=>typeof v==='string'&&v.trim()?v.trim():null;
   const result=[];
   for(const entry of feed.runs){
     if(!['step5','freerouting'].includes(entry?.id)||result.some(run=>run.id===entry.id))continue;
     if(!Array.isArray(entry.tasks)||entry.tasks.length!==expected.size)continue;
     const ids=new Set(entry.tasks.map(task=>task?.task_id));
     if(ids.size!==expected.size||[...ids].some(id=>!expected.has(id)))continue;
-    const tasks=entry.tasks.map(task=>{
-      const failure=task.drill_failure;
-      const drill=task.passed===false&&['fabrication','project'].includes(failure?.scope)
-        &&validNumber(failure.measured_mm)!==null&&validNumber(failure.minimum_mm)!==null
-        &&failure.minimum_mm>failure.measured_mm
-        ?{scope:failure.scope,measured:failure.measured_mm,minimum:failure.minimum_mm}:null;
-      return {
-        id:task.task_id,pass:typeof task.passed==='boolean'?task.passed:null,
-        errors:nonNegInt(task.drc_errors),opens:nonNegInt(task.unconnected),length:validNumber(task.length_mm),
-        vias:nonNegInt(task.vias),craft:validNumber(task.craft,100),seconds:validNumber(task.seconds),drill
-      };
-    });
-    const sum=k=>tasks.every(task=>task[k]!=null)?tasks.reduce((acc,task)=>acc+task[k],0):null;
-    const pass=tasks.every(task=>task.pass!=null)?tasks.filter(task=>task.pass).length:null;
-    const craft=sum('craft');
-    result.push({
-      tool_usage:entry.tool_usage,method_type:entry.method_type,
-      id:entry.id,harness:validText(entry.harness),harnessReported:validText(entry.harness_reported),
-      judge:validText(entry.judge_version),kicad:validText(entry.kicad_version),
-      tokens:nonNegInt(entry.tokens),recomputed:entry.recomputed===true,tasks,
-      pass,errors:sum('errors'),opens:sum('opens'),length:sum('length'),vias:sum('vias'),
-      craft:craft===null?null:craft/tasks.length,seconds:sum('seconds')
-    });
+    result.push(aggregateRoutingRun(entry));
   }
   return result;
+}
+function aggregateRoutingRun(entry){
+  const validNumber=(v,max=Infinity)=>Number.isFinite(v)&&v>=0&&v<=max?v:null;
+  const validText=v=>typeof v==='string'&&v.trim()?v.trim():null;
+  const tasks=entry.tasks.map(task=>{
+    const failure=task.drill_failure;
+    const drill=task.passed===false&&['fabrication','project'].includes(failure?.scope)
+      &&validNumber(failure.measured_mm)!==null&&validNumber(failure.minimum_mm)!==null
+      &&failure.minimum_mm>failure.measured_mm
+      ?{scope:failure.scope,measured:failure.measured_mm,minimum:failure.minimum_mm}:null;
+    return {
+      id:task.task_id,pass:typeof task.passed==='boolean'?task.passed:null,
+      errors:nonNegInt(task.drc_errors),opens:nonNegInt(task.unconnected),length:validNumber(task.length_mm),
+      vias:nonNegInt(task.vias),craft:validNumber(task.craft,100),seconds:validNumber(task.seconds),drill
+    };
+  });
+  const sum=k=>tasks.every(task=>task[k]!=null)?tasks.reduce((acc,task)=>acc+task[k],0):null;
+  const pass=tasks.every(task=>task.pass!=null)?tasks.filter(task=>task.pass).length:null;
+  const craft=sum('craft');
+  return {
+    tool_usage:entry.tool_usage,method_type:entry.method_type,
+    id:entry.id,harness:validText(entry.harness),harnessReported:validText(entry.harness_reported),
+    judge:validText(entry.judge_version),kicad:validText(entry.kicad_version),
+    tokens:nonNegInt(entry.tokens),recomputed:entry.recomputed===true,tasks,
+    pass,errors:sum('errors'),opens:sum('opens'),length:sum('length'),vias:sum('vias'),
+    craft:craft===null?null:craft/tasks.length,seconds:sum('seconds')
+  };
+}
+
+// Display only. These compatibility replays never enter routingExperiments or the matrix.
+function localBoardRuns(feed,catalog){
+  if(feed?.schema!=='nutpcb.local-boards/1'||feed.ranked!==false||feed.kicad_version!=='10.0.8'
+     ||!Array.isArray(feed.runs)||!Array.isArray(catalog)||catalog.length!==9)return [];
+  const expected=new Set(catalog.map(t=>t?.id));
+  if(expected.size!==9||[...expected].some(id=>typeof id!=='string'||!id))return [];
+  const runs=[];
+  for(const model of ['gemini-4-neon','MiniMax-M4']){
+    const matches=feed.runs.filter(run=>run?.model===model);
+    if(matches.length!==1)continue;
+    const entry=matches[0];
+    if(entry.tool_usage!=='script'||!Array.isArray(entry.tasks)||entry.tasks.length!==expected.size)continue;
+    const ids=new Set(entry.tasks.map(row=>row?.task_id));
+    if(ids.size!==expected.size||[...ids].some(id=>!expected.has(id)))continue;
+    const run=aggregateRoutingRun({id:model,tool_usage:entry.tool_usage,tasks:entry.tasks});
+    if(run.tasks.some(row=>row.pass===true&&(row.errors!==0||row.opens!==0)))run.pass=null;
+    runs.push(run);
+  }
+  return runs;
 }
 // Keep the frozen S1 feed independent of the new, project-minimum DSN replay.
 function alignedRoutingRun(feed,catalog){
@@ -1022,6 +1046,7 @@ async function loadSite() {
   const boards=needBoards?loadBoards().catch(()=>[]):[];
   const drcMatrix=(needBoards||page==='leaderboard')?fetchJson('./data/benchmark-drc.json').catch(()=>null):null;
   const experiments=(page==='leaderboard'||page==='changelog')?fetchJson('./data/routing-experiments.json').catch(()=>null):null;
+  const local=page==='leaderboard'?fetchJson('./data/neon-m4-local.json').catch(()=>null):null;
   const aligned=experiments?fetchJson('./data/freerouting-project-minima.json').catch(()=>null):null;
   const tiers=needBoards?fetchJson('./data/s1-tiers.json').catch(()=>null):null;
   D=adaptFromDataJson(await primary);
@@ -1045,6 +1070,7 @@ async function loadSite() {
     const position=D.routingExperiments.findIndex(r=>r.id==='freerouting');
     D.routingExperiments.splice(position<0?D.routingExperiments.length:position,0,...alignedRoutingRun(await aligned,D.routingTasks));
   }
+  if(local)D.localBoardRuns=localBoardRuns(await local,D.routingTasks);
   if(drcMatrix)D.drcMatrix=sanitizeDrcMatrix(await drcMatrix);
   if(needBoards){
     const rawBoards=await boards;
