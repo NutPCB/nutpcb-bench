@@ -475,3 +475,38 @@ def build_task_contract(
         "instruction": prompt,
         "prompt": prompt,
     }
+
+
+def attach_task_card(task: dict[str, Any], entry: dict[str, Any]) -> None:
+    """Attach reviewed context only after the solver instructions have been built."""
+    catalog = Path(__file__).resolve().parents[1] / "docs/data/task-cards.json"
+    data = json.loads(catalog.read_text(encoding="utf-8"))
+    task_id = task["id"]
+    if (data.get("schema") != "nutpcb.task-cards/1" or task_id != entry["id"]
+            or task["input_sha256"] != entry["stripped_sha256"]):
+        raise ValueError(f"Unexpected task card source for {task_id}")
+    card = data["cards"].get(task_id)
+    if not isinstance(card, dict):
+        raise ValueError(f"Missing task card for {task_id}")
+    for key in ("check_focus", "selection_reason", "difficulty_basis"):
+        field = card.get(key)
+        if not isinstance(field, dict) or any(
+            not isinstance(field.get(lang), str) or not field[lang].strip() for lang in ("zh", "en")
+        ):
+            raise ValueError(f"Missing {key} for {task_id}")
+    basis = card["difficulty_basis"]
+    if any(basis.get(k) != entry[k] for k in ("level", "pads", "nets", "parts", "opens")):
+        raise ValueError(f"Stale task card difficulty for {task_id}")
+    minima = {rule["rule"]: rule["effective_minimum"] for rule in task["rule_resolution"]}
+    minima["min_via_diameter_mm"] = task["rules"]["combined_through_via_min_mm"]
+    paths = [item["path"] for item in task["inputs"]]
+    expected = {
+        "layers": entry["layers"], "fab_tier": task["fab_tier"], "minima_mm": minima,
+        "custom_rules": [p for p in paths if p.endswith(".kicad_dru")],
+        "schematic_sheets": sum(p.endswith(".kicad_sch") for p in paths),
+        "preserve": ["outline", "footprints", "netlist", "keepouts", "project_rules"],
+        "zero_required": ["unconnected", "schematic_parity_errors", "strict_drc_errors"],
+    }
+    if card.get("constraints") != expected:
+        raise ValueError(f"Task card constraints disagree with contract for {task_id}")
+    task["task_card"] = card

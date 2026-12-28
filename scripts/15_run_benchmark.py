@@ -22,7 +22,7 @@ from openpcb.solver_environment import environment, inspect_tools
 from openpcb.task_files import read_board, stage_project
 from openpcb.judge import drc_continuous_metrics, extract_reference_manifest_v04, manifest_canonical_sha256
 from openpcb.task_contract import (
-    build_task_contract, read_project_rules, sync_candidate_kicad_pro,
+    attach_task_card, build_task_contract, read_project_rules, sync_candidate_kicad_pro,
 )
 from openpcb.versions import FREEROUTING_VERSION, JUDGE_V04_VERSION, KICAD_IMAGE, KICAD_VERSION_PIN
 
@@ -120,6 +120,7 @@ def stage_task(entry, cache, directory, solver_env=None):
         reference_pad_count=pads, reference_sha256=manifest_canonical_sha256(manifest),
         input_sha256=entry["stripped_sha256"], project_rules=original_rules, environment=solver_env,
     )
+    attach_task_card(task, entry)
     write_json(board.parent / "task.json", task)
     return board, task, manifest
 

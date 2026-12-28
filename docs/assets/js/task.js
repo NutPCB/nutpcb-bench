@@ -151,9 +151,10 @@ function renderTaskDetail(task,allTasks=[]){
       <dt>${T('tdInput')}</dt><dd>${T('tdInputV')}</dd>
       <dt>${T('tdSubmit')}</dt><dd>${T('tdSubmitV')}</dd>
       <dt>${T('tdConstraints')}</dt><dd>${esc(layers==='—'?'—':layers+'L')} · ${esc(fabDetail)}</dd>
-      <dt>${T('tdReason')}</dt><dd>${text(loc.reason)}</dd>
      </dl>
     </article>
+
+    <article class="panel td-card"><h2>${lang==='zh'?'题卡':'Task card'}</h2>${taskCardBody(task)}</article>
 
     <article class="panel td-card td-participate">
      <div class="row"><h2>${T('tdParticipate')}</h2><span class="chip pending">${T('tdOnlinePending')}</span></div>

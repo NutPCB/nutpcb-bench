@@ -23,7 +23,7 @@ from openpcb.judge import (
 )
 from openpcb.kicad_runner import inspect_board_pcbnew
 from openpcb.task_contract import (
-    build_task_contract, read_project_rules, sync_candidate_kicad_pro,
+    attach_task_card, build_task_contract, read_project_rules, sync_candidate_kicad_pro,
 )
 from openpcb.routers import run_freerouting, verify_freerouting_binary
 from openpcb.versions import FREEROUTING_VERSION, JUDGE_VERSION, KICAD_IMAGE
@@ -265,6 +265,7 @@ def prepare(entry, work, route=False):
             input_sha256=entry['stripped_sha256'],
             project_rules=original_rules,
         )
+        attach_task_card(task_json, entry)
         (board.parent / 'task.json').write_bytes(
             (json.dumps(task_json, ensure_ascii=False, indent=2) + '\n').encode()
         )

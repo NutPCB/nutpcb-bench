@@ -59,6 +59,28 @@ for (const lang of ['zh', 'en']) {
   assert.ok(missingHtml.includes(context.t('tdNotFound')));
   assert.ok(!missingHtml.includes('undefined') && !missingHtml.includes('null'));
 
+  const {cards}=JSON.parse(read('data/task-cards.json'));
+  assert.equal(Object.keys(cards).length,21);
+  for(const task of [...tasks,...extra]){
+    const card=cards[task.id];
+    const item={...task,task_card:card};
+    const views=tasks.includes(task)?[render([item]),renderDetail(item,[item])]:[context.extensionBank([item])];
+    for(const view of views){
+      assert.ok(view.includes('data-task-card="'+task.id+'"'));
+      for(const key of ['check_focus','selection_reason','difficulty_basis']){
+        assert.ok(view.includes(vm.runInContext('esc',context)(card[key][lang])),task.id+' '+key);
+      }
+      assert.ok(view.includes('<b>'+card.constraints.minima_mm.min_via_diameter_mm+'</b>'));
+    }
+    const bad=structuredClone(item);
+    bad.task_card.constraints.minima_mm.min_track_mm=null;
+    delete bad.task_card.difficulty_basis[lang];
+    bad.task_card.check_focus[lang]='<img onerror=1>';
+    const failed=context.taskCardBody(bad);
+    assert.match(failed,/<b>—<\/b>/);
+    assert.doesNotMatch(failed,/undefined|null|<img/);
+  }
+
   const base = tasks[0];
   for (const key of ['pads','nets','parts','layers']) {
     for (const value of [null, undefined, String(base[key]), false, -1, NaN]) {

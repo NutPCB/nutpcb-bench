@@ -2,6 +2,8 @@
 
 This public preview is unsealed. The site displays results. There is no live hidden round or upload service. These rules apply to new entries. They do not change historical results.
 
+[贡献题目 / Propose a routing task](CONTRIBUTING_TASKS.md)
+
 ## Publication and credit
 
 By submitting, you agree that NutPCB may evaluate, reproduce, analyse and publish your results and execution traces for research, including in papers and supporting materials, with credit to the display name, team or handle you supply. For hidden tasks this permission is limited by the aggregate-only rule below. Credit identifies the entry and its contributors and does not imply paper co-authorship.
