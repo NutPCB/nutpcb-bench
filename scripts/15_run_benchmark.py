@@ -59,7 +59,8 @@ def container(image, args, mounts, timeout, *, solver=False, inventory=False):
     if solver:
         linux_uid = os.getuid() or 1000
         linux_gid = os.getgid() or 1000
-        command += ["--user", f"{linux_uid}:{linux_gid}", "--workdir", "/tmp", "--entrypoint", args[0]]
+        # Log4j resolves the local hostname at startup, even with networking disabled.
+        command += ["--hostname", "localhost", "--user", f"{linux_uid}:{linux_gid}", "--workdir", "/tmp", "--entrypoint", args[0]]
         args = args[1:]
     started = time.monotonic()
     try:

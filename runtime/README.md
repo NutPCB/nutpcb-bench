@@ -8,18 +8,32 @@ The runner uses locally installed Linux/amd64 images and records their content I
 
 ## Build and run the two-task probe
 
-Python 3.12+ with the repository dependencies and jsonschema is required on the host. Use the judge Dockerfile and base from this checkout. Do the wheel download once on the host. Building the image uses those hash-pinned wheels offline. The image verifies KiCad at build time, and the worker verifies it before any board evaluation.
+Python 3.12+ with the repository dependencies and jsonschema is required on the host. Use the judge Dockerfile and base from this checkout. Stage wheels and the Linux x64 Freerouting CLI once on the host. The download helper checks the release archive and extracted binary against [the registry](../openpcb/versions.py). The dedicated staging directory keeps the host router intact. Both builds run offline with the pinned KiCad base already cached. The image verifies KiCad at build time, and the worker verifies it before any board evaluation.
 
 ~~~sh
 python3 -m pip download --require-hashes --only-binary=:all: --no-deps \
   --platform manylinux2014_x86_64 --python-version 3.11 \
   --dest runtime/wheels -r runtime/judge-wheels.txt
 docker build --platform linux/amd64 --network none -f runtime/Dockerfile.judge -t nutpcb-judge:kicad-9.0.9 .
-docker build --platform linux/amd64 --network none -f runtime/Dockerfile.probe -t nutpcb-solver-probe:kicad-9.0.9 .
+python3 -c 'from pathlib import Path; from openpcb.routers import fetch_freerouting_cli; fetch_freerouting_cli(Path("runtime/freerouting"), "linux-x64")'
+docker build --platform linux/amd64 --network none --provenance=false \
+  --build-arg SOURCE_DATE_EPOCH=0 --output type=image,rewrite-timestamp=true,unpack=false \
+  -f runtime/Dockerfile.probe -t nutpcb-solver-probe:kicad-9.0.9-fr-2.6.0 .
 python3 scripts/15_run_benchmark.py --config runtime/probe-config.json \
   --judge-image nutpcb-judge:kicad-9.0.9 --cache "$HOME/.cache/nutpcb/git" \
   --output sandbox-probe.json --matrix-output sandbox-matrix.json --verify-twice \
   temperature-display solar-sensor
+~~~
+
+The solver build checks the installed binary SHA-256 again. The reference build uses
+Docker BuildKit with the local image store and normalized layer timestamps.
+For a local build without timestamp rewriting, omit the `--output` option.
+The local image ID may differ. The runner always records the actual ID.
+Verify the CLI without network access using
+
+~~~sh
+docker run --rm --platform linux/amd64 --network none --hostname localhost \
+  --entrypoint freerouting-cli nutpcb-solver-probe:kicad-9.0.9-fr-2.6.0 --help
 ~~~
 
 The probe asserts an empty temporary HOME and output folder, no judge mount and a read-only input. It leaves markers to detect reuse on the next task and returns the unrouted board alongside a deliberately false self-reported grade. Acceptance requires two produced boards with candidate SHA-256 equal to the stripped input SHA-256, two independent DRC rechecks per board that agree, and real unconnected items despite the self-reported pass.
@@ -37,7 +51,7 @@ The probe asserts an empty temporary HOME and output folder, no judge mount and 
 
 The result follows [benchmark-run.schema.json](../schemas/benchmark-run.schema.json). Model, harness and tool declarations come from the run operator. Grade evidence comes from the independent worker. The optional matrix export projects verified DRC metrics only.
 
-KiCad 9.0.9 matches the public routing catalog’s pinned environment and the strict DRC policy at the baseline. The Jindong comparison environment uses [KiCad 10.0.4](https://www.kicad.org/blog/2026/06/KiCad-10.0.4-Release/), a different major version. Compare only after both sides are rerun under the same version and rules. Freerouting remains pinned at 2.6.0 in the repository registry. The probe makes zero model calls and does not invoke a router.
+KiCad 9.0.9 matches the public routing catalog’s pinned environment and the strict DRC policy at the baseline. The Jindong comparison environment uses [KiCad 10.0.4](https://www.kicad.org/blog/2026/06/KiCad-10.0.4-Release/), a different major version. Compare only after both sides are rerun under the same version and rules. Freerouting remains pinned at 2.6.0 in the repository registry. The probe makes zero model calls. It checks the CLI help banner and performs no routing.
 
 ## Solver environment and method disclosure
 
@@ -45,17 +59,17 @@ The routing prompt is now `nutpcb.routing-prompt/2`. The routing task schema,
 task version, scoring thresholds and ranking are unchanged. Use a new export
 directory when regenerating an older task bundle.
 
-- **Standalone exports** use a reference profile for the pinned linux/amd64 KiCad
-  base. The 3,600 s ceiling comes from the public schema. An exported directory
-  does not run a timer. The reference inventory is checked against that exact
-  digest in the live test.
+- **Standalone exports** describe a reference build of the linux/amd64 solver
+  with KiCad 9.0.9 and Freerouting 2.6.0. Its recorded digest identifies the
+  reference build. The 3,600 s ceiling comes from the public schema. An exported
+  directory does not run a timer.
 - **Timed runs** resolve the solver image once, then inspect its immutable Docker
   content ID in isolated containers with no task mounts. The runner probes KiCad
   CLI, Python 3, pcbnew, selected importable Python libraries and the Freerouting
   CLI help banner. A custom image can omit any of them. This is a list of known
-  probes, not an exhaustive inventory of the filesystem. The standard probe has
-  no Freerouting binary. The judge's reference version and host installations
-  never populate the solver inventory.
+  probes, not an exhaustive inventory of the filesystem. The standard solver includes
+  `/usr/local/bin/freerouting-cli`. The bare KiCad base omits it.
+  The judge's reference version and host installations never populate the solver inventory.
 - Each task's `environment` and the result's `solver.task_environment` describe
   the same solver profile. It includes image reference and digest, platform,
   versions, network policy, budgets and prompt version. Existing result fields
@@ -79,11 +93,10 @@ as `mixed`. The method type is `standard`, `custom_router`, `custom_planner`,
 `custom_workflow` or `unknown`. The public table displays these annotations
 without changing rank or creating another track. The historical Step-5 label
 reflects recorded Freerouting runs and SES artifacts on all nine boards.
-It makes no claim about unlogged scripting or the availability of a router in
-the current probe.
+It makes no claim about unlogged scripting in that run.
 
 To verify the reference inventory and a rebuilt solver probe, run
 
 ~~~sh
-NUTPCB_SOLVER_IMAGE=nutpcb-solver-probe:kicad-9.0.9 python3 -m unittest discover -s tests -p test_solver_environment.py
+NUTPCB_SOLVER_IMAGE=nutpcb-solver-probe:kicad-9.0.9-fr-2.6.0 python3 -m unittest discover -s tests -p test_solver_environment.py
 ~~~

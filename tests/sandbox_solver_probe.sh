@@ -5,7 +5,7 @@ test ! -e "$HOME/previous-conversation"
 test ! -e /output/previous-task
 test ! -e /judge-input
 python3 - <<'CHECK'
-import json, platform, shutil, subprocess
+import json, platform, subprocess
 import numpy, pcbnew, PIL, yaml
 with open("/task/task.json") as task:
     contract = json.load(task)
@@ -17,9 +17,11 @@ assert all(env["budget"][k] == 0 for k in ("max_tokens", "max_feedback_rounds", 
 versions = {v["name"]: v["version"] for v in env["tools"]}
 assert versions == {"KiCad CLI": subprocess.check_output(["kicad-cli","version"], text=True).strip(),
                     "Python": platform.python_version(), "pcbnew": pcbnew.GetBuildVersion(),
-                    "numpy": numpy.__version__, "Pillow": PIL.__version__, "PyYAML": yaml.__version__}
+                    "numpy": numpy.__version__, "Pillow": PIL.__version__, "PyYAML": yaml.__version__,
+                    "Freerouting": "2.6.0"}
 assert all(f"{name} {version}" in contract["prompt"] for name, version in versions.items())
-assert not any(shutil.which(name) for name in ("freerouting", "freerouting-cli"))
+banner = subprocess.check_output(["freerouting-cli", "--help"], text=True, timeout=10)
+assert "Freerouting CLI v2.6.0 " in banner
 CHECK
 if touch /task/write-probe 2>/dev/null; then exit 10; fi
 printf '%s\n' "solver memory" > "$HOME/previous-conversation"

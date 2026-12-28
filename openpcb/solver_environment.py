@@ -6,14 +6,17 @@ import math
 import re
 from typing import Any, Callable
 
-from .versions import KICAD_IMAGE, KICAD_VERSION_PIN
+from .versions import FREEROUTING_VERSION, KICAD_VERSION_PIN
 
 PROMPT_VERSION = "nutpcb.routing-prompt/2"
-# Standalone exports have no operator-selected image. The live test checks this
-# snapshot against the pinned linux/amd64 base, separately from the probe image.
+# Standalone practice snapshot of runtime/Dockerfile.probe (linux/amd64).
+# Timed runs always resolve and inspect the actual local image independently.
+REFERENCE_IMAGE = f"nutpcb-solver-probe:kicad-{KICAD_VERSION_PIN}-fr-{FREEROUTING_VERSION}"
+REFERENCE_DIGEST = "sha256:2d416e4b44b076d7ac1df50d14fe6ed7cf0a0b823c6da538290a5592383ad902"
 REFERENCE_TOOLS = (
     ("KiCad CLI", KICAD_VERSION_PIN), ("Python", "3.11.2"), ("pcbnew", KICAD_VERSION_PIN),
     ("numpy", "1.24.2"), ("Pillow", "9.4.0"), ("PyYAML", "6.0"),
+    ("Freerouting", FREEROUTING_VERSION),
 )
 
 # Executed by python3 inside the selected solver image, without any task mounts.
@@ -89,7 +92,7 @@ def environment(*, image: str, digest: str, tools: list | tuple, timeout_s: floa
 def reference_environment() -> dict[str, Any]:
     # The public run schema caps solver wall time at one hour. Practice exports
     # describe that ceiling. Only the runner selects and enforces the run timeout.
-    return environment(image=KICAD_IMAGE, digest=KICAD_IMAGE.split("@")[1], tools=REFERENCE_TOOLS,
+    return environment(image=REFERENCE_IMAGE, digest=REFERENCE_DIGEST, tools=REFERENCE_TOOLS,
                        timeout_s=3600, max_tokens=None, reference=True)
 
 

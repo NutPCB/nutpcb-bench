@@ -1,2 +1,6 @@
 FROM kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729
+COPY --chmod=0555 runtime/freerouting/freerouting-cli /usr/local/bin/freerouting-cli
+# Use the repository pin without installing benchmark code in the solver.
+RUN --mount=type=bind,source=openpcb/versions.py,target=/tmp/versions.py \
+    python3 -c 'import runpy; print(runpy.run_path("/tmp/versions.py")["FREEROUTING_CLI_ASSETS"]["linux-x64"]["binary_sha256"], " /usr/local/bin/freerouting-cli")' | sha256sum -c -
 COPY --chmod=0555 tests/sandbox_solver_probe.sh /probe

@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from openpcb.solver_environment import PROMPT_VERSION, inspect_tools, reference_environment
 from openpcb.task_contract import build_task_contract
-from openpcb.versions import KICAD_IMAGE
+from openpcb.versions import FREEROUTING_CLI_ASSETS, FREEROUTING_VERSION, KICAD_IMAGE
 
 runner = import_module("scripts.15_run_benchmark")
 PROBE = json.loads((runner.ROOT / "runtime/probe-config.json").read_text())
@@ -47,9 +47,11 @@ class EnvironmentTests(unittest.TestCase):
         task = contract()
         self.assertEqual(task["environment"]["scope"], "reference")
         section = self.assert_prompt(task)
-        self.assertIn(KICAD_IMAGE, section)
+        self.assertIn(PROBE["image"], section)
+        self.assertNotEqual(task["environment"]["image_digest"], KICAD_IMAGE.split("@")[1])
         self.assertIn("no configured token cap", section)
-        self.assertNotIn("Freerouting", section)
+        self.assertIn("Freerouting 2.6.0", section)
+        self.assertIn({"name": "Freerouting", "version": FREEROUTING_VERSION}, task["environment"]["tools"])
 
     def test_runtime_digest_and_actual_inventory_override_reference(self):
         config = dict(PROBE, image="custom:solver", model={"full_name": "test"},
@@ -104,7 +106,18 @@ class EnvironmentTests(unittest.TestCase):
         for image in (KICAD_IMAGE, os.environ["NUTPCB_SOLVER_IMAGE"]):
             digest = runner.image_id(image)
             env = runner.solver_environment(dict(PROBE, image=image), digest)
-            self.assertEqual(env["tools"], expected["tools"])
+            tools = expected["tools"]
+            if image == KICAD_IMAGE:
+                tools = [tool for tool in tools if tool["name"] != "Freerouting"]
+            else:
+                rc, data, _ = runner.container(
+                    digest, ["sha256sum", "/usr/local/bin/freerouting-cli"], [], 30,
+                    solver=True, inventory=True)
+                self.assertEqual(rc, 0)
+                self.assertEqual(data.decode().split()[0], FREEROUTING_CLI_ASSETS["linux-x64"]["binary_sha256"])
+            self.assertEqual(env["tools"], tools)
             self.assertEqual(env["image_digest"], digest)
             self.assertEqual(env["scope"], "solver")
-            self.assertIn("0 tokens", self.assert_prompt(contract(env)))
+            section = self.assert_prompt(contract(env))
+            self.assertIn("0 tokens", section)
+            self.assertEqual("Freerouting 2.6.0" in section, image != KICAD_IMAGE)
