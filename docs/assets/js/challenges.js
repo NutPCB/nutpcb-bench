@@ -1,6 +1,7 @@
 'use strict';
 function challenges(){
- return publicPageHeading('navBank','bankIntro')+routingBank(D.routingTasks)+extensionBank(D.routingExtension);
+ const template=cfg.REPO_URL+'/blob/main/CONTRIBUTING_TASKS.md';
+ return publicPageHeading('navBank','bankIntro')+`<a class="link" href="${esc(template)}" target="_blank" rel="noopener noreferrer">${lang==='zh'?'贡献题目 · 查看模板':'Contribute a board · View template'}${icon('ext')}</a>`+routingBank(D.routingTasks)+extensionBank(D.routingExtension);
 }
 
 // Keep unscored, public routing tasks independent of all historical tracks.
@@ -46,6 +47,7 @@ function routingBank(tasks){
     </div>
     <p class="rt-purpose">${text(local?.purpose)}</p>
     <dl>${stats}</dl>
+    <details class="card-disclosure"><summary>${lang==='zh'?'题卡 · 约束与检查点':'Task card · Constraints and checks'}</summary>${taskCardBody(task)}</details>
     <div class="rt-foot">${detailHref?`<span class="rt-cta">${T('rtViewDetail')}${icon('arrow')}</span>`:'<span class="muted">—</span>'}</div>
    </article>`
  }
@@ -110,7 +112,8 @@ function extensionBank(entries){
    <p class="rt-purpose">${label(e[lang]?.purpose)}</p><dl>${stats}</dl>
    <div class="rt-foot">${source} · ${label(e.license)}</div>
    <p>Freerouting · ${route}</p>
-   <details><summary>${zh?'原板检查与取题命令':'Original board and setup'}</summary>
+   <details><summary>${zh?'题卡、原板检查与取题':'Task card, original board and setup'}</summary>
+   ${taskCardBody(e)}
    <p>L1 ${verdict(oracle.l1)} · L2 ${verdict(oracle.l2)} · L3 ${l3} · L4 ${l4}</p>
    <code>python scripts/16_extension.py ${e.id}</code></details>
    </article>`;
@@ -118,4 +121,34 @@ function extensionBank(entries){
  return `<section id="extension"><h2>${zh?'扩展练习':'Extension exercises'}</h2>
  <p class="rt-guide">${zh?'独立题组，未计入九题主榜。展开卡片可以查看原板的检查结果。':'Separate from the nine-task leaderboard. Expand a card to see the original board checks.'}</p>
  <div class="grid three rt-grid">${cards}</div></section>`;
+}
+
+// The same reviewed card is included in the exported task.json.
+function taskCardBody(entry){
+ const card=entry?.task_card, c=card?.constraints, d=card?.difficulty_basis;
+ const zh=lang==='zh';
+ const text=v=>typeof v==='string'&&v.trim()?esc(v):'—';
+ const mm=v=>Number.isFinite(v)&&v>0?String(v):'—';
+ const fields=[
+  ['min_track_mm','线宽','Track'],['min_drill_mm','钻孔','Drill'],
+  ['min_via_diameter_mm','通孔外径','Through via'],['min_annular_ring_mm','环宽','Annular ring'],
+  ['min_drill_to_copper_mm','孔到铜','Hole to copper'],['min_mask_sliver_mm','阻焊桥','Mask sliver']
+ ];
+ const valid=c&&c.layers===entry.layers&&c.fab_tier===entry.fab_tier&&c.minima_mm;
+ const known=d&&['level','pads','nets','parts','opens'].every(key=>d[key]===entry[key]);
+ const limits=valid?fields.map(([key,cn,en])=>`<li>${zh?cn:en} <b>${mm(c.minima_mm[key])}</b></li>`).join(''):'<li>—</li>';
+ const custom=Array.isArray(c?.custom_rules)?c.custom_rules.map(text).join(', '):'—';
+ const sheets=Number.isSafeInteger(c?.schematic_sheets)&&c.schematic_sheets>0?c.schematic_sheets:'—';
+ const detail=known&&Number.isSafeInteger(d.opens)&&d.opens>0
+  ?(zh?`${d.pads} 个焊盘，初始未连接 ${d.opens} 处。`:`${d.pads} pads and ${d.opens} initial opens. `)+text(d[lang]):'—';
+ return `<div class="task-brief" data-task-card="${text(entry?.id)}">
+   <h5>${zh?'重点检查':'What to check'}</h5><p>${text(card?.check_focus?.[lang])}</p>
+   <h5>${zh?'约束清单':'Constraints'}</h5>
+   <p>${valid?(zh?'保留板框、封装、网络、禁布区与项目规则。未连接、原理图差异错误和严格 DRC 错误均须为零。':'Keep the outline, footprints, nets, keepouts and project rules. Require zero opens, schematic parity errors and strict DRC errors.'):'—'}</p>
+   <div class="cap">${zh?'最小尺寸 · mm':'Minimum sizes · mm'}</div>
+   <ul>${limits}</ul>
+   <p>${zh?'原理图页数':'Schematic sheets'} · ${sheets}${custom?' · '+custom:''}</p>
+   <h5>${zh?'选题理由':'Why this board'}</h5><p>${text(card?.selection_reason?.[lang])}</p>
+   <h5>${zh?'难度依据':'Difficulty basis'}</h5><p>${detail}</p>
+  </div>`;
 }

@@ -469,6 +469,15 @@ body[data-page=challenges] .target strong{font-size:36px}
 .rt-source,.rt-gates{font-size:13px;line-height:1.75}
 .rt-source{color:var(--text-2)}
 .rt-gates{margin:8px 0 14px}
+.task-brief{overflow-wrap:anywhere}
+.task-brief h5{font-size:14px;font-weight:650;margin:14px 0 4px}
+.task-brief .cap{text-transform:none}
+.rt-card details summary{padding:10px 0}
+.task-brief p{padding:0;font-size:14px;color:var(--text-2);line-height:1.6;margin:0 0 10px}
+.task-brief ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:5px 14px;list-style:none;padding:0;margin:6px 0 8px}
+.task-brief li{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:13px;border-bottom:1px solid var(--line-2);padding:4px 0}
+.task-brief li b{font:600 13px var(--mono);color:var(--green)}
+.rt-card .card-disclosure{position:relative;z-index:2;margin-bottom:12px}
 .rt-card summary{cursor:pointer;color:var(--green);font-size:14px}
 .rt-card details[open] summary{margin-bottom:12px}
 .rt-card details code{font:12px/1.6 var(--mono);overflow-wrap:anywhere}

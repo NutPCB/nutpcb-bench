@@ -1014,6 +1014,7 @@ function alignedRoutingRun(feed,catalog){
 
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
+  const cards=(page==='challenges'||page==='task')?fetchJson('./data/task-cards.json').catch(()=>null):null;
   const extension=page==='challenges'?fetchJson('./data/routing-extension.json').catch(()=>null):null;
   const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard'||page==='task'||page==='changelog';
   const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
@@ -1034,6 +1035,14 @@ async function loadSite() {
     D.routingTasks=data?.schema==='routing-v1'&&Array.isArray(data.tasks)?data.tasks:[];
   } else if(usesCatalog){
     D.routingTasks=[];
+  }
+  if(cards){
+    const feed=await cards;
+    if(feed?.schema==='nutpcb.task-cards/1'){
+      for(const entry of [...D.routingTasks,...(D.routingExtension||[])]){
+        if(entry?.id&&Object.hasOwn(feed.cards||{},entry.id))entry.task_card=feed.cards[entry.id];
+      }
+    }
   }
   if(continuous){
     D.continuousMetrics=sanitizeContinuousMetrics(await continuous);

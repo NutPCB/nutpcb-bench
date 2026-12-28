@@ -8,7 +8,7 @@ NutPCB is an open benchmark for PCB routing. It pairs KiCad design-rule checks w
 
 > **UNSEALED PREVIEW · 1 LLM AGENT PILOT (SMALL-SAMPLE)** (`UNSEALED_PUBLIC_PREVIEW`) — Early feasibility prototype with locally reproducible small-sample and fixture results (traditional autorouters, synthetic + open-source human-authored real-board oracles, plus 1 preliminary LLM routing agent pilot: `PCBRouteAgent + deepseek-flash`, `$0.031` off-peak; no secrets, no hidden test sets, **not** a formal competitive leaderboard or industrial reliability claim).
 
-[Submission rules / 提交规则](SUBMISSIONS.md) · [Changelog / 判定口径与版本记录](CHANGELOG.md) · [Human-Authored Oracles](reports/08_human_oracle_candidates.md) · [Source pilot](reports/source_pilot.md) · [Version-diff review pilot](reports/version_diff_review_pilot.md) · [Feedback study design](reports/feedback_study.md) · [Routing tasks / 三档布线题库](data/phase2/README.md)
+[Submission rules / 提交规则](SUBMISSIONS.md) · [贡献题目 / Propose a routing task](CONTRIBUTING_TASKS.md) · [Changelog / 判定口径与版本记录](CHANGELOG.md) · [Human-Authored Oracles](reports/08_human_oracle_candidates.md) · [Source pilot](reports/source_pilot.md) · [Version-diff review pilot](reports/version_diff_review_pilot.md) · [Feedback study design](reports/feedback_study.md) · [Routing tasks / 三档布线题库](data/phase2/README.md)
 
 ---
 

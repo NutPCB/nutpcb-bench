@@ -1,0 +1,954 @@
+{
+  "schema": "nutpcb.task-cards/1",
+  "cards": {
+    "temperature-display": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.2,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "核对 I²C 两根信号线与各模块的供电连接",
+        "en": "Check both I²C lines and each module’s supply connections"
+      },
+      "selection_reason": {
+        "zh": "用传感器和显示器共享总线，观察最小系统的分支连接。",
+        "en": "A sensor and display share a bus, exposing branch routing in a small system."
+      },
+      "difficulty_basis": {
+        "level": "entry",
+        "pads": 32,
+        "nets": 8,
+        "parts": 4,
+        "opens": 16,
+        "zh": "四个器件之间只需处理少量共享网络。",
+        "en": "Only four components share a small set of nets."
+      }
+    },
+    "solar-sensor": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "fine",
+        "minima_mm": {
+          "min_track_mm": 0.1524,
+          "min_drill_mm": 0.254,
+          "min_annular_ring_mm": 0.127,
+          "min_drill_to_copper_mm": 0.175,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.508
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "检查光电输入到运放的连通性及禁布区边界",
+        "en": "Check the photodiode path to the amplifier and the keepout boundaries"
+      },
+      "selection_reason": {
+        "zh": "在小规模模拟电路中检验精细档与项目钻孔要求如何叠加。",
+        "en": "A small analog board tests how the fine tier interacts with project drill limits."
+      },
+      "difficulty_basis": {
+        "level": "entry",
+        "pads": 38,
+        "nets": 9,
+        "parts": 18,
+        "opens": 29,
+        "zh": "网络少，但须避开禁布区，钻孔受项目约束。",
+        "en": "Few nets, with keepouts and a project-specific drill minimum."
+      }
+    },
+    "vpp-maker": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "核对电压切换支路与反馈连接，排查相邻焊盘短路",
+        "en": "Verify switching branches and feedback continuity and check adjacent pads for shorts"
+      },
+      "selection_reason": {
+        "zh": "将电压切换与反馈放在一起，能发现漏接的局部分支。",
+        "en": "Switching and feedback share a compact circuit where a missed branch matters."
+      },
+      "difficulty_basis": {
+        "level": "entry",
+        "pads": 73,
+        "nets": 19,
+        "parts": 23,
+        "opens": 53,
+        "zh": "分立器件集中，连接以局部绕行为主。",
+        "en": "Discrete components cluster around mostly local routes."
+      }
+    },
+    "sop-flash": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "逐针核对两组插座与开关的连接，检查跨排间距",
+        "en": "Check socket-to-switch pin mapping and spacing between rows"
+      },
+      "selection_reason": {
+        "zh": "用两种封装共用接口，检验一条网络连接多个端点的情况。",
+        "en": "Two package formats share an interface, exercising multi-endpoint nets."
+      },
+      "difficulty_basis": {
+        "level": "intermediate",
+        "pads": 86,
+        "nets": 13,
+        "parts": 10,
+        "opens": 53,
+        "zh": "网络虽少，两排长焊盘却限制了横向走线空间。",
+        "en": "Long pad rows constrain crossing routes even with relatively few nets."
+      }
+    },
+    "pico-rgb": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.1524,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.127,
+          "min_drill_to_copper_mm": 0.2,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.554
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "检查排针引出与四路驱动连接，核对过孔环宽",
+        "en": "Check header fan-out, all four driver channels and via annular rings"
+      },
+      "selection_reason": {
+        "zh": "重复驱动通道可暴露只接通部分输出的问题。",
+        "en": "Repeated driver channels expose incomplete output connections."
+      },
+      "difficulty_basis": {
+        "level": "intermediate",
+        "pads": 163,
+        "nets": 47,
+        "parts": 20,
+        "opens": 59,
+        "zh": "两层上多组网络集中经过 Pico 排针。",
+        "en": "Multiple groups of nets converge on the Pico headers on two layers."
+      }
+    },
+    "uni-s3": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "核对传感器接口和电源分支，检查模块禁布区",
+        "en": "Check sensor headers, supply branches and module keepouts"
+      },
+      "selection_reason": {
+        "zh": "模块与外接端口分散，能观察跨板布线如何绕开局部限制。",
+        "en": "Separated modules and external ports test routing across local restrictions."
+      },
+      "difficulty_basis": {
+        "level": "intermediate",
+        "pads": 167,
+        "nets": 25,
+        "parts": 31,
+        "opens": 82,
+        "zh": "远距离连接与模块周边的局部拥挤同时存在。",
+        "en": "Long connections compete with tight space around modules."
+      }
+    },
+    "power-mon": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 3,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "逐路核对九个输出及共享测量总线，保留全部原理图子页",
+        "en": "Check all nine outputs and the shared measurement bus against every schematic sheet"
+      },
+      "selection_reason": {
+        "zh": "重复通道和分层原理图适合检验跨页网络完整性。",
+        "en": "Repeated channels and hierarchical sheets exercise cross-sheet connectivity."
+      },
+      "difficulty_basis": {
+        "level": "challenge",
+        "pads": 241,
+        "nets": 61,
+        "parts": 69,
+        "opens": 159,
+        "zh": "九组输出共用两层走线空间，总线分支多。",
+        "en": "Nine output groups share two routing layers and several bus branches."
+      }
+    },
+    "drum-io": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [
+          "DonConIO.kicad_dru"
+        ],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "检查四路前端到控制器的连接及自定义间距规则",
+        "en": "Check the four input paths to the controller and custom spacing rules"
+      },
+      "selection_reason": {
+        "zh": "模拟前端与数字采集共板，适合检查跨功能区的连接。",
+        "en": "Analog front ends and digital acquisition share a board, testing links between functional areas."
+      },
+      "difficulty_basis": {
+        "level": "challenge",
+        "pads": 277,
+        "nets": 61,
+        "parts": 106,
+        "opens": 208,
+        "zh": "多个芯片和重复前端要在两层上汇入数字接口。",
+        "en": "Multiple ICs and repeated inputs converge on a digital interface on two layers."
+      }
+    },
+    "pressure-control": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.4,
+          "min_drill_mm": 0.5,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 1.4
+        },
+        "custom_rules": [],
+        "schematic_sheets": 4,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "检查采样与驱动分支、悬空线端及宽线过孔的间距",
+        "en": "Check sensing and driver branches, dangling ends and clearance around wide tracks and vias"
+      },
+      "selection_reason": {
+        "zh": "项目设置对线宽和过孔要求更严，可检验工具是否沿用错误预设。",
+        "en": "Tighter project limits expose routing presets that undersize tracks or vias."
+      },
+      "difficulty_basis": {
+        "level": "challenge",
+        "pads": 388,
+        "nets": 84,
+        "parts": 129,
+        "opens": 260,
+        "zh": "电源、充电和驱动竞争双层空间，较大的过孔进一步限制通道。",
+        "en": "Power, charging and drivers compete for two layers with large via footprints."
+      }
+    },
+    "motor-bridge": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "检查两路桥式输出与控制脚的连通性及孔到铜间距",
+        "en": "Check both bridge outputs, control pins and hole-to-copper clearance"
+      },
+      "selection_reason": {
+        "zh": "器件少，便于区分电机输出网络与控制网络的连接错误。",
+        "en": "The small part count makes motor-output and control wiring errors easy to isolate."
+      },
+      "difficulty_basis": {
+        "level": "entry",
+        "pads": 55,
+        "nets": 14,
+        "parts": 8,
+        "opens": 25,
+        "zh": "两个通道共享少量器件，主要难点是驱动芯片引出。",
+        "en": "Two channels share a few parts, concentrating fan-out at the driver."
+      }
+    },
+    "mouse-tracker": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.2,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "检查传感器供电、主机接口和焊盘间的线宽",
+        "en": "Check sensor power, host connections and track widths between pads"
+      },
+      "selection_reason": {
+        "zh": "围绕单个光学传感器，检验器件周围的局部布线。",
+        "en": "A single optical sensor provides a focused test of local fan-out."
+      },
+      "difficulty_basis": {
+        "level": "entry",
+        "pads": 56,
+        "nets": 12,
+        "parts": 18,
+        "opens": 40,
+        "zh": "网络集中于传感器与接口之间，跨板分支有限。",
+        "en": "Most nets link the sensor and the interface with limited branching."
+      }
+    },
+    "can-distributor": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "逐端核对六路接口的总线分支与调试开关",
+        "en": "Check bus branches at all six ports and the debug switch"
+      },
+      "selection_reason": {
+        "zh": "多个接口复用同一组信号，适合检查末端漏接。",
+        "en": "Multiple ports reuse signals, revealing omitted endpoints."
+      },
+      "difficulty_basis": {
+        "level": "entry",
+        "pads": 60,
+        "nets": 16,
+        "parts": 20,
+        "opens": 40,
+        "zh": "重复接口使布局规律，但同一网络连接多个端点。",
+        "en": "Repeated connectors form a regular pattern with multiple taps per net."
+      }
+    },
+    "camera-imu": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [
+          "hub_imu.kicad_dru"
+        ],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "检查 USB、控制器和传感器之间的连接及项目自定义规则",
+        "en": "Check USB, controller and sensor connections against custom project rules"
+      },
+      "selection_reason": {
+        "zh": "小板同时包含外部接口和传感器，适合观察局部通道竞争。",
+        "en": "External interfaces and a sensor compete for space on a compact board."
+      },
+      "difficulty_basis": {
+        "level": "intermediate",
+        "pads": 89,
+        "nets": 16,
+        "parts": 19,
+        "opens": 53,
+        "zh": "控制器周围多组接口共用双层引出通道。",
+        "en": "Several interfaces share two layers of controller fan-out."
+      }
+    },
+    "loop-preamp": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "核对放大级之间的信号连接、供电分支及相邻器件间距",
+        "en": "Check interstage links, supply branches and component-to-track clearances"
+      },
+      "selection_reason": {
+        "zh": "多级模拟电路适合检查连续信号路径是否存在断点。",
+        "en": "A multi-stage analog circuit makes breaks in a signal chain visible."
+      },
+      "difficulty_basis": {
+        "level": "intermediate",
+        "pads": 92,
+        "nets": 16,
+        "parts": 46,
+        "opens": 69,
+        "zh": "多个分立器件形成多端网络，局部绕线较多。",
+        "en": "Numerous discrete components create multi-endpoint nets and local detours."
+      }
+    },
+    "usb-uart": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.2,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "核对 USB 与串口两端的引脚映射及芯片周围线宽",
+        "en": "Check USB and UART pin mapping and widths near the bridge IC"
+      },
+      "selection_reason": {
+        "zh": "在两种接口之间布线，容易识别信号接错和漏接。",
+        "en": "Bridging two interfaces makes swapped and missing connections visible."
+      },
+      "difficulty_basis": {
+        "level": "intermediate",
+        "pads": 97,
+        "nets": 16,
+        "parts": 19,
+        "opens": 46,
+        "zh": "两端信号汇入同一芯片，出线方向相互制约。",
+        "en": "Both interfaces converge at one IC, limiting escape directions."
+      }
+    },
+    "lora-hat": {
+      "constraints": {
+        "layers": 4,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.24,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "检查排针至无线模块的连接、换层过孔和孔到铜间距",
+        "en": "Check header-to-radio connectivity, layer transitions and hole-to-copper clearance"
+      },
+      "selection_reason": {
+        "zh": "排针与射频模块的组合提供四层接口布线练习。",
+        "en": "A header and radio module provide a four-layer interface exercise."
+      },
+      "difficulty_basis": {
+        "level": "intermediate",
+        "pads": 129,
+        "nets": 14,
+        "parts": 17,
+        "opens": 43,
+        "zh": "网络数量有限，排针占用的通道和换层选择增加规划难度。",
+        "en": "Few nets still require planning around header rows and layer changes."
+      }
+    },
+    "body-controller": {
+      "constraints": {
+        "layers": 2,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "核对 CAN 收发器、开关与 PWM 负载的分支连接",
+        "en": "Verify branches to the CAN transceiver, switches and PWM loads"
+      },
+      "selection_reason": {
+        "zh": "同一控制节点包含通信和负载端口，能检查不同功能区间的连通性。",
+        "en": "Communications and load ports test connectivity across one controller."
+      },
+      "difficulty_basis": {
+        "level": "intermediate",
+        "pads": 175,
+        "nets": 32,
+        "parts": 50,
+        "opens": 118,
+        "zh": "两层上存在多个端口和跨区支路，走线需避让其他输出。",
+        "en": "Several ports and cross-board branches compete with output routes on two layers."
+      }
+    },
+    "servo-robot": {
+      "constraints": {
+        "layers": 4,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.13,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.56
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "检查 PWM 输出与键盘行列网，核对过孔环宽",
+        "en": "Check PWM outputs, keyboard rows and columns, and via annular rings"
+      },
+      "selection_reason": {
+        "zh": "矩阵扫描与多路输出并存，能检验多端网络的交叉处理。",
+        "en": "Matrix scanning and multiple outputs test how branching nets cross."
+      },
+      "difficulty_basis": {
+        "level": "intermediate",
+        "pads": 194,
+        "nets": 36,
+        "parts": 38,
+        "opens": 98,
+        "zh": "行列交叉多，四层提供绕行空间但也增加换层选择。",
+        "en": "Matrix crossings require a choice between detours and layer changes."
+      }
+    },
+    "fan-controller": {
+      "constraints": {
+        "layers": 4,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "逐路检查风扇驱动与反馈线，排查悬空支路",
+        "en": "Check each fan drive and feedback path for dangling branches"
+      },
+      "selection_reason": {
+        "zh": "把驱动和反馈放在同一控制器周围，便于识别不完整的控制回路连接。",
+        "en": "Drive and feedback connections around one controller expose incomplete channels."
+      },
+      "difficulty_basis": {
+        "level": "challenge",
+        "pads": 204,
+        "nets": 25,
+        "parts": 55,
+        "opens": 96,
+        "zh": "重复通道在控制器周围汇合，多端供电网络穿插其间。",
+        "en": "Repeated channels converge on the controller alongside multi-drop power nets."
+      }
+    },
+    "isolated-ldo": {
+      "constraints": {
+        "layers": 4,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.127,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.125,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.55
+        },
+        "custom_rules": [],
+        "schematic_sheets": 1,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "按网络表核对隔离两侧连通性，检查不同网络间的间距",
+        "en": "Check nets on each side of the isolation boundary and spacing between distinct nets"
+      },
+      "selection_reason": {
+        "zh": "隔离电源与稳压测试电路组合，适合检查误连不同供电域的情况。",
+        "en": "An isolated supply and regulator test circuit expose unintended links between power domains."
+      },
+      "difficulty_basis": {
+        "level": "challenge",
+        "pads": 220,
+        "nets": 28,
+        "parts": 73,
+        "opens": 171,
+        "zh": "器件多，多端网络分布在不同功能区，跨层连接繁多。",
+        "en": "Many parts and multi-endpoint nets span several functional areas on four layers."
+      }
+    },
+    "macro-pad": {
+      "constraints": {
+        "layers": 4,
+        "fab_tier": "economy",
+        "minima_mm": {
+          "min_track_mm": 0.15,
+          "min_drill_mm": 0.3,
+          "min_annular_ring_mm": 0.13,
+          "min_drill_to_copper_mm": 0.25,
+          "min_mask_sliver_mm": 0.075,
+          "min_via_diameter_mm": 0.56
+        },
+        "custom_rules": [],
+        "schematic_sheets": 5,
+        "preserve": [
+          "outline",
+          "footprints",
+          "netlist",
+          "keepouts",
+          "project_rules"
+        ],
+        "zero_required": [
+          "unconnected",
+          "schematic_parity_errors",
+          "strict_drc_errors"
+        ]
+      },
+      "check_focus": {
+        "zh": "逐行逐列检查按键矩阵、摇杆与灯链连接，核对全部原理图子页",
+        "en": "Check keyboard rows and columns, joystick and LED links against all schematic sheets"
+      },
+      "selection_reason": {
+        "zh": "大规模重复按键和串接灯链适合检验长链路中的单点断开。",
+        "en": "Repeated switches and chained LEDs expose a single missed link in a long chain."
+      },
+      "difficulty_basis": {
+        "level": "challenge",
+        "pads": 607,
+        "nets": 100,
+        "parts": 166,
+        "opens": 362,
+        "zh": "按键矩阵和灯链覆盖整板，需要协调大量端点与换层。",
+        "en": "The matrix and LED chain cover the board, requiring many endpoints and layer changes."
+      }
+    }
+  }
+}
