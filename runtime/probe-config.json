@@ -1,6 +1,6 @@
 {
   "name": "Sandbox probe",
-  "image": "nutpcb-solver-probe:kicad-9.0.9",
+  "image": "nutpcb-solver-probe:kicad-9.0.9-fr-2.6.0",
   "model": null,
   "harness": {"name": "NutPCB isolation probe", "version": "1"},
   "tools": [{"name": "KiCad base image", "version": "9.0.9"}],

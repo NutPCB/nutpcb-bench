@@ -57,3 +57,4 @@ data/router_ceiling_runs/
 *_kct.kicad_dru
 
 /runtime/wheels/
+/runtime/freerouting/

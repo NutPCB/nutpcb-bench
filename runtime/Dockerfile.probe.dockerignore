@@ -1,3 +1,8 @@
 **
 !tests
 !tests/sandbox_solver_probe.sh
+!runtime
+!runtime/freerouting
+!runtime/freerouting/freerouting-cli
+!openpcb
+!openpcb/versions.py
