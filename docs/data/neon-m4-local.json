@@ -1,0 +1,181 @@
+{
+  "schema": "nutpcb.local-boards/1",
+  "ranked": false,
+  "kicad_version": "10.0.8",
+  "runs": [
+    {
+      "model": "gemini-4-neon",
+      "tool_usage": "script",
+      "tasks": [
+        {
+          "task_id": "temperature-display",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 223.128,
+          "vias": 0,
+          "craft": 100
+        },
+        {
+          "task_id": "solar-sensor",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 243.492,
+          "vias": 5,
+          "craft": 100
+        },
+        {
+          "task_id": "vpp-maker",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 361.998,
+          "vias": 9,
+          "craft": 100
+        },
+        {
+          "task_id": "sop-flash",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 605.878,
+          "vias": 9,
+          "craft": 100
+        },
+        {
+          "task_id": "pico-rgb",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 790.837,
+          "vias": 20,
+          "craft": 100
+        },
+        {
+          "task_id": "uni-s3",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 1801.147,
+          "vias": 38,
+          "craft": 100
+        },
+        {
+          "task_id": "power-mon",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 2200.466,
+          "vias": 26,
+          "craft": 100
+        },
+        {
+          "task_id": "drum-io",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 1781.224,
+          "vias": 15,
+          "craft": 100
+        },
+        {
+          "task_id": "pressure-control",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 2616.892,
+          "vias": 45,
+          "craft": 90
+        }
+      ]
+    },
+    {
+      "model": "MiniMax-M4",
+      "tool_usage": "script",
+      "tasks": [
+        {
+          "task_id": "temperature-display",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 205.69,
+          "vias": 1,
+          "craft": 100
+        },
+        {
+          "task_id": "solar-sensor",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 208.998,
+          "vias": 8,
+          "craft": 100
+        },
+        {
+          "task_id": "vpp-maker",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 333.421,
+          "vias": 17,
+          "craft": 100
+        },
+        {
+          "task_id": "sop-flash",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 584.186,
+          "vias": 8,
+          "craft": 100
+        },
+        {
+          "task_id": "pico-rgb",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 779.005,
+          "vias": 32,
+          "craft": 96
+        },
+        {
+          "task_id": "uni-s3",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 1646.077,
+          "vias": 60,
+          "craft": 94
+        },
+        {
+          "task_id": "power-mon",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 2160.827,
+          "vias": 63,
+          "craft": 100
+        },
+        {
+          "task_id": "drum-io",
+          "passed": true,
+          "drc_errors": 0,
+          "unconnected": 0,
+          "length_mm": 1325.285,
+          "vias": 26,
+          "craft": 100
+        },
+        {
+          "task_id": "pressure-control",
+          "passed": false,
+          "drc_errors": 4,
+          "unconnected": 6,
+          "length_mm": 2522.668,
+          "vias": 76,
+          "craft": 88
+        }
+      ]
+    }
+  ]
+}
