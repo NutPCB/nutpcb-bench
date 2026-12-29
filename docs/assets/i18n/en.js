@@ -94,7 +94,7 @@ window.OPB_en = {
   "publicRouters": "Router reference on the same tasks",
   "publicPending": "Awaiting results",
   "publicHow": "How scoring works",
-  "publicBoardNote": "Only the reference runs are sorted. Local experiments stay in a separate group.",
+  "publicBoardNote": "Only official rows are sorted. Local experiments stay in a separate group.",
   "publicProbe": "Unrouted board check",
   "publicMatrixErrors": "DRC errors",
   "publicMatrixOpens": "unconnected",

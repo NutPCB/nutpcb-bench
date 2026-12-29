@@ -94,7 +94,7 @@ window.OPB_zh = {
   "publicRouters": "同题布线参考",
   "publicPending": "待测评",
   "publicHow": "成绩怎么算",
-  "publicBoardNote": "仅参考结果参与排序，本地实验固定单列。",
+  "publicBoardNote": "仅正式行参与排序，本地实验固定单列。",
   "publicProbe": "未布线检查",
   "publicMatrixErrors": "个 DRC 错误",
   "publicMatrixOpens": "处未连接",

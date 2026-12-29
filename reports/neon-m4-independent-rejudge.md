@@ -80,7 +80,7 @@
 
 ### S2 试运行
 
-在相同 KiCad 9.0.9 环境中提取几何并使用 [s2-verifier-v0.4.3](../openpcb/s2_verifier.py) 按[脚本 14 的规则流程](../scripts/14_v04_s2_shadow_leaderboard.py#L149-L175)复算。按模型、题号、规则 ID 对照附件，82/82 条的状态、原因和指标对象一致。两组各有 19 PASS、10 FAIL、12 BLOCKED、0 EVALUATOR_ERROR。相同汇总不代表逐条状态相同，例如 drum-io 的 R1 / C1 在 M4 为 FAIL / BLOCKED，在 Neon 为 BLOCKED / FAIL。S2 不参与过检或排名，18 份兼容副本的 L3 均未判定，L4 均未执行。
+在相同 KiCad 9.0.9 环境中提取几何，按[脚本 14 的规则流程](../scripts/14_v04_s2_shadow_leaderboard.py#L149-L175)复算。附件所列基线采用 [S2 v0.4.2](https://github.com/NutPCB/nutpcb-bench/blob/276d501/openpcb/s2_verifier.py)，本次复验采用 [S2 v0.4.3](https://github.com/NutPCB/nutpcb-bench/blob/2b2f4fe/openpcb/s2_verifier.py)，这批板的结果一致。按模型、题号、规则 ID 对照附件，82/82 条的状态、原因和指标对象一致。两组各有 19 PASS、10 FAIL、12 BLOCKED、0 EVALUATOR_ERROR。相同汇总不代表逐条状态相同，例如 drum-io 的 R1 / C1 在 M4 为 FAIL / BLOCKED，在 Neon 为 BLOCKED / FAIL。S2 不参与过检或排名，18 份兼容副本的 L3 均未判定，L4 均未执行。
 
 ## 正式榜单资格
 
@@ -89,6 +89,8 @@
 [单题时间上限](../schemas/benchmark-run.schema.json#L226-L233)为 3,600 秒。[运行协议](../runtime/README.md)按每题独立计时。附件 `summary.json` 记录 Neon 九题合计 3,871.3 秒，最长单题 795.2 秒，合计超过 3,600 秒不构成单题超时。M4 合计 28,887.0 秒，其中 pressure-control 为 22,954.0 秒，附件披露人工中止后采用最后保存的板。不能据此确认到时刻 3,600 秒的提交状态。
 
 包内 `session_metrics_18.json` 另记 Neon 合计 3,739.8 秒、M4 合计 28,802.4 秒，M4 的 pressure-control 为 22,953.4 秒。两套计时字段不同，均不足以替代官方计时证据，也不改变上面的资格判断。
+
+按 `session_metrics_18.json` 汇总，两组 token 均以缓存读取为主，且每个模型每题只运行一次，因此不据此推断成本或比较模型优劣。
 
 ## 核验索引
 
