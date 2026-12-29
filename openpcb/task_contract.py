@@ -509,4 +509,5 @@ def attach_task_card(task: dict[str, Any], entry: dict[str, Any]) -> None:
     }
     if card.get("constraints") != expected:
         raise ValueError(f"Task card constraints disagree with contract for {task_id}")
-    task["task_card"] = card
+    # The solver can read task.json. Keep editorial context on the public site only.
+    task["task_card"] = {key: card[key] for key in ("constraints", "check_focus")}
