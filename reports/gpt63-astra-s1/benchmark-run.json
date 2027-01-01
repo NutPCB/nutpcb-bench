@@ -1,0 +1,199 @@
+{
+  "schema": "nutpcb.benchmark-run/1",
+  "runner": "nutpcb-per-task-docker/1",
+  "run_id": "2db46faff0ac43b48d5aa25c9dad1c5b",
+  "task_count": 9,
+  "solver": {
+    "name": "GPT-6.3 Astra · S1 candidate",
+    "model": {
+      "full_name": "gpt-6.3-astra",
+      "version": "gpt-6.3-astra",
+      "thinking_mode": "medium"
+    },
+    "harness": {
+      "name": "NutPCB Responses shell bridge",
+      "version": "1+867e7318ebd1"
+    },
+    "command": [
+      "python3",
+      "-u",
+      "-c",
+      "\nimport json,sys,subprocess,os,signal,tempfile\nfor line in sys.stdin:\n    action=json.loads(line)\n    if action is None: break\n    with tempfile.TemporaryFile() as f:\n        p=subprocess.Popen(['/bin/bash','-c',action['command']],stdin=subprocess.DEVNULL,\n                           stdout=f,stderr=subprocess.STDOUT,start_new_session=True)\n        try: status=p.wait(timeout=action['seconds'])\n        except subprocess.TimeoutExpired:\n            try: os.killpg(p.pid,signal.SIGKILL)\n            except ProcessLookupError: pass\n            p.wait(); status=124\n        size=f.tell();f.seek(0)\n        if size>12000:\n            data=f.read(6000)+b'\\n...output clipped...\\n'\n            f.seek(-6000,2);data+=f.read()\n        else:data=f.read()\n    print(json.dumps({'exit':status,'output':data.decode('utf8','replace')}),flush=True)\n"
+    ],
+    "image_id": "sha256:2d416e4b44b076d7ac1df50d14fe6ed7cf0a0b823c6da538290a5592383ad902",
+    "task_environment": {
+      "prompt_version": "nutpcb.routing-prompt/2",
+      "scope": "solver",
+      "image": "nutpcb-solver-probe:kicad-9.0.9-fr-2.6.0",
+      "image_digest": "sha256:2d416e4b44b076d7ac1df50d14fe6ed7cf0a0b823c6da538290a5592383ad902",
+      "platform": "linux/amd64",
+      "tools": [
+        {
+          "name": "KiCad CLI",
+          "version": "9.0.9"
+        },
+        {
+          "name": "Python",
+          "version": "3.11.2"
+        },
+        {
+          "name": "pcbnew",
+          "version": "9.0.9"
+        },
+        {
+          "name": "numpy",
+          "version": "1.24.2"
+        },
+        {
+          "name": "Pillow",
+          "version": "9.4.0"
+        },
+        {
+          "name": "PyYAML",
+          "version": "6.0"
+        },
+        {
+          "name": "Freerouting",
+          "version": "2.6.0"
+        }
+      ],
+      "network": "none",
+      "downloads_allowed": false,
+      "budget": {
+        "timeout_s": 3600,
+        "max_tokens": null,
+        "max_feedback_rounds": 0,
+        "max_retries": 0
+      }
+    },
+    "tools": [
+      {
+        "name": "KiCad CLI",
+        "version": "9.0.9"
+      },
+      {
+        "name": "Python",
+        "version": "3.11.2"
+      },
+      {
+        "name": "pcbnew",
+        "version": "9.0.9"
+      }
+    ],
+    "tool_usage": "unknown",
+    "method_type": "unknown"
+  },
+  "environment": {
+    "judge_version": "electrical-judge-v0.4.1",
+    "judge_image_id": "sha256:fa8dda2041fe7579efffd697a0e639d35a502bd919dae579a277827129c407a6",
+    "kicad_version": "9.0.9",
+    "kicad_base_image": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
+    "freerouting_reference_version": "2.6.0",
+    "platform": "linux/amd64"
+  },
+  "timing": {
+    "scope": "solver_container_wall_including_startup_excluding_setup_and_scoring",
+    "timeout_s": 3600
+  },
+  "tasks": [
+    {
+      "task_id": "temperature-display",
+      "input_sha256": "ecbf582a71de83898744e07ba9b1a9162b19abc87afc0396a854a375b5007cf4",
+      "solver_wall_s": 3600.0137064999435,
+      "solver_status": "TIMEOUT",
+      "candidate_sha256": null,
+      "judge_status": "NOT_RUN",
+      "judge_wall_s": null,
+      "verdict": null,
+      "recompute_match": null
+    },
+    {
+      "task_id": "solar-sensor",
+      "input_sha256": "bbce086923d9547fce1a3289f8023776fde750579035e9558f374d043eb54ccc",
+      "solver_wall_s": 3600.014239249984,
+      "solver_status": "TIMEOUT",
+      "candidate_sha256": null,
+      "judge_status": "NOT_RUN",
+      "judge_wall_s": null,
+      "verdict": null,
+      "recompute_match": null
+    },
+    {
+      "task_id": "vpp-maker",
+      "input_sha256": "980469a4e1e7ed73e956ad7f87cbc9c165aaf157d139b7f37ec876a5a2ae6131",
+      "solver_wall_s": 3600.0077447078656,
+      "solver_status": "TIMEOUT",
+      "candidate_sha256": null,
+      "judge_status": "NOT_RUN",
+      "judge_wall_s": null,
+      "verdict": null,
+      "recompute_match": null
+    },
+    {
+      "task_id": "sop-flash",
+      "input_sha256": "4e4320f53c0a1ae2d6999ad6facb74bcd1991f55b1d80c0ccaa498582b83ddf9",
+      "solver_wall_s": 3600.0103284579236,
+      "solver_status": "TIMEOUT",
+      "candidate_sha256": null,
+      "judge_status": "NOT_RUN",
+      "judge_wall_s": null,
+      "verdict": null,
+      "recompute_match": null
+    },
+    {
+      "task_id": "pico-rgb",
+      "input_sha256": "9df1b064c14fc245b487ca2f577b3ae3a43c48f8c8b132c9e935a402355e55f2",
+      "solver_wall_s": 3600.0169924581423,
+      "solver_status": "TIMEOUT",
+      "candidate_sha256": null,
+      "judge_status": "NOT_RUN",
+      "judge_wall_s": null,
+      "verdict": null,
+      "recompute_match": null
+    },
+    {
+      "task_id": "uni-s3",
+      "input_sha256": "277adbbd7abdba1d4be2d2730fd7c5482e86ac6de91cae5613d334b03eda2cd2",
+      "solver_wall_s": 3600.0097030419856,
+      "solver_status": "TIMEOUT",
+      "candidate_sha256": null,
+      "judge_status": "NOT_RUN",
+      "judge_wall_s": null,
+      "verdict": null,
+      "recompute_match": null
+    },
+    {
+      "task_id": "power-mon",
+      "input_sha256": "3e3cbe7d3c24bf278fdf329af267ffead5ec7409f1df0a3477f6bc028e220d4f",
+      "solver_wall_s": 3600.008304707939,
+      "solver_status": "TIMEOUT",
+      "candidate_sha256": null,
+      "judge_status": "NOT_RUN",
+      "judge_wall_s": null,
+      "verdict": null,
+      "recompute_match": null
+    },
+    {
+      "task_id": "drum-io",
+      "input_sha256": "9901c3c46f8d476af278bc1ae7f1d6756ba83333c2dc32d8cdb4dbcfb92f866d",
+      "solver_wall_s": 3600.0170059169177,
+      "solver_status": "TIMEOUT",
+      "candidate_sha256": null,
+      "judge_status": "NOT_RUN",
+      "judge_wall_s": null,
+      "verdict": null,
+      "recompute_match": null
+    },
+    {
+      "task_id": "pressure-control",
+      "input_sha256": "c27284e8b6c1400aea659d48491733a0b8595d9e5f78f7dda343c904ebef9939",
+      "solver_wall_s": 3600.0100068338215,
+      "solver_status": "TIMEOUT",
+      "candidate_sha256": null,
+      "judge_status": "NOT_RUN",
+      "judge_wall_s": null,
+      "verdict": null,
+      "recompute_match": null
+    }
+  ]
+}
