@@ -4,7 +4,7 @@ Starting point: the frozen routing catalog at main 715c968. The runner reads eac
 
 Each task launches a fresh solver process tree and container. The solver sees its read-only project and task instruction in /task, a new writable /output, and an empty temporary HOME. A harness must start a new conversation from /task/task.json and put transient state in /tmp. Only /output/design.kicad_pcb crosses into scoring. It must be a bounded regular file. Score JSON, edited project rules and other solver artifacts have no role in scoring. A separate trusted container reads the candidate with the original project siblings and a pinned v0.4 manifest. With --verify-twice, a second clean scoring container recomputes the verdict and compares the full JSON excluding the DRC runtime.
 
-The runner uses locally installed Linux/amd64 images and records their content IDs. Both containers run offline with a read-only root, fresh temporary space, resource limits and no Docker socket. The current entry point supports local or self-contained solvers. It has no hosted model API adapter. Use a normal non-root account and a Docker-shared folder for --scratch on desktop platforms.
+The runner uses locally installed Linux/amd64 images and records their content IDs. Both containers run offline with a read-only root, fresh temporary space, resource limits and no Docker socket. The default entry point supports local or self-contained solvers. Public tasks can also use the separate [hosted Responses bridge](hosted-responses.md). Use a normal non-root account and a Docker-shared folder for --scratch on desktop platforms.
 
 ## Build and run the two-task probe
 

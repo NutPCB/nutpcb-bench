@@ -48,7 +48,7 @@ def mount(source, target, *, writable=False):
     return ["--mount", f"type=bind,source={source},target={target}" + ("" if writable else ",readonly")]
 
 
-def container(image, args, mounts, timeout, *, solver=False, inventory=False):
+def container(image, args, mounts, timeout, *, solver=False, inventory=False, solver_io=None):
     name = "nutpcb-" + uuid.uuid4().hex
     command = [
         "docker", "run", "--rm", "--name", name, "--pull=never", "--platform", "linux/amd64",
@@ -64,6 +64,11 @@ def container(image, args, mounts, timeout, *, solver=False, inventory=False):
         args = args[1:]
     started = time.monotonic()
     try:
+        if solver_io is not None:
+            if not solver or inventory:
+                raise ValueError("Interactive I/O is restricted to task solvers")
+            rc = solver_io(command + [image, *args], started, timeout)
+            return rc, None, time.monotonic() - started
         proc = subprocess.run(
             command + [image, *args], stdout=subprocess.DEVNULL if solver and not inventory else subprocess.PIPE,
             stderr=subprocess.DEVNULL if solver else subprocess.PIPE, timeout=timeout, check=False,
@@ -178,7 +183,7 @@ def score(image, trusted, timeout):
     return json.loads(raw), elapsed
 
 
-def run_task(entry, cache, solver_image, judge_image, command, timeout, verify_twice, scratch, solver_env):
+def run_task(entry, cache, solver_image, judge_image, command, timeout, verify_twice, scratch, solver_env, *, host_solver=None, archive=None):
     with tempfile.TemporaryDirectory(prefix="nutpcb-task-", dir=scratch) as tmp:
         directory = Path(tmp).resolve()
         board, task, manifest = stage_task(entry, cache, directory, solver_env)
@@ -187,6 +192,7 @@ def run_task(entry, cache, solver_image, judge_image, command, timeout, verify_t
         rc, _, elapsed = container(
             solver_image, command, mount(board.parent, "/task") + mount(output, "/output", writable=True),
             timeout, solver=True,
+            solver_io=host_solver(task) if host_solver is not None else None,
         )
         if rc == 125:
             raise RuntimeError("Docker could not start the solver")
@@ -202,6 +208,10 @@ def run_task(entry, cache, solver_image, judge_image, command, timeout, verify_t
             candidate = read_board(output / "design.kicad_pcb")
         except (OSError, ValueError):
             return row
+
+        if archive is not None:
+            with archive.open("xb") as artifact:
+                artifact.write(candidate)
 
         trusted = directory / "judge-input"
         trusted.mkdir()
