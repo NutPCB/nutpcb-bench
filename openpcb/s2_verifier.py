@@ -46,10 +46,10 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from shapely.affinity import rotate as shapely_rotate
-from shapely.geometry import LineString, Point, Polygon, box
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import linemerge, unary_union
 
+from .judge import _pad_polygon
 from .contract import (
     ContractError,
     compile_contract,
@@ -59,7 +59,7 @@ from .contract import (
     run_verifier,
 )
 
-S2_VERIFIER_VERSION = "s2-verifier-v0.4.3"
+S2_VERIFIER_VERSION = "s2-verifier-v0.4.4"
 IMPLEMENTED_KINDS: dict[str, str] = {
     "ampacity": "A1_ampacity_ipc2221_proxy_v1",
     "power_branch": "P1_power_branch_dc_series_v1",
@@ -234,44 +234,10 @@ def _operating_point(physical: dict[str, Any]) -> dict[str, float]:
 
 
 def _pad_layers(pad: dict[str, Any], stack_layers: list[str]) -> list[str]:
-    if pad.get("is_th") is True:
+    if pad.get("is_th") is True and "layer_set" not in pad:
         return list(stack_layers)
     allowed = set(pad.get("layer_set") or [])
     return [layer for layer in stack_layers if layer in allowed]
-
-
-def _pad_polygon(pad: dict[str, Any]) -> Any:
-    """Rotated pad copper polygon in KiCad Y-down coordinates (matches judge convention)."""
-    x, y = float(pad["x_mm"]), float(pad["y_mm"])
-    w = max(float(pad.get("w_mm", 0.0)), 0.10)
-    h = max(float(pad.get("h_mm", 0.0)), 0.10)
-    orient = float(pad.get("orientation_deg", 0.0) or 0.0)
-    shape = pad.get("shape")
-    if shape == "circle":
-        return Point(x, y).buffer(max(w, h) / 2.0)
-    if shape == "oval":
-        r_x, r_y = w / 2.0, h / 2.0
-        if abs(r_x - r_y) <= 1e-4:
-            return Point(x, y).buffer(r_x)
-        if r_x > r_y:
-            geom = LineString([(x - (r_x - r_y), y), (x + (r_x - r_y), y)]).buffer(r_y)
-        else:
-            geom = LineString([(x, y - (r_y - r_x)), (x, y + (r_y - r_x))]).buffer(r_x)
-        if abs(orient % 360.0) > 1e-3:
-            geom = shapely_rotate(geom, -orient, origin=(x, y))
-        return geom
-    geom = box(x - w / 2.0, y - h / 2.0, x + w / 2.0, y + h / 2.0)
-    if abs(orient % 360.0) > 1e-3:
-        geom = shapely_rotate(geom, -orient, origin=(x, y))
-    return geom
-
-
-def _pad_polygons_for_net(geom: dict[str, Any], net: str) -> dict[int, Any]:
-    out: dict[int, Any] = {}
-    for i, pad in enumerate(geom.get("pads") or []):
-        if pad.get("net_name") == net:
-            out[i] = _pad_polygon(pad)
-    return out
 
 
 def _canonical_pads(geom: dict[str, Any], net: str) -> list[dict[str, Any]]:
@@ -560,15 +526,14 @@ def _build_copper_graph(geom: dict[str, Any], net: str, source_pad: dict[str, An
         layers = _pad_layers(pad, stack_layers)
         if not layers:
             continue
-        poly = _pad_polygon(pad)
-        px, py = float(pad["x_mm"]), float(pad["y_mm"])
+        polys = {ly: _pad_polygon(pad, layer=ly) for ly in layers}
         contacts: list[tuple[tuple[Any, ...], str]] = []
         seen_contact: set[tuple[Any, ...]] = set()
         for layer in layers:
             for node, x, y in p_nodes_by_layer.get(layer, []):
                 if node in seen_contact:
                     continue
-                if poly.distance(Point(x, y)) <= PAD_CONTACT_MM:
+                if polys[layer].distance(Point(x, y)) <= PAD_CONTACT_MM:
                     seen_contact.add(node)
                     contacts.append((node, layer))
         # Per-layer preference: if a layer has real terminals/corners/branches touching
@@ -594,9 +559,8 @@ def _build_copper_graph(geom: dict[str, Any], net: str, source_pad: dict[str, An
                 continue
             lo, hi = sorted((layer_index[top], layer_index[bot]))
             span_layers = set(stack_layers[lo:hi + 1])
-            if not (span_layers & set(layers)):
-                continue
-            if poly.distance(Point(float(via["x_mm"]), float(via["y_mm"]))) <= PAD_CONTACT_MM:
+            center = Point(float(via["x_mm"]), float(via["y_mm"]))
+            if any(polys[ly].distance(center) <= PAD_CONTACT_MM for ly in span_layers.intersection(layers)):
                 vnode = ("V", vi)
                 adj.setdefault(pnode, []).append((vnode, 0.0, {"kind": "pad", "pad_index": i}))
                 adj.setdefault(vnode, []).append((pnode, 0.0, {"kind": "pad", "pad_index": i}))
@@ -1540,9 +1504,8 @@ def _eval_sensitive_exposure(geom: dict[str, Any], bundle: dict[str, Any], rule:
             line = LineString([(float(tr["x1"]), float(tr["y1"])), (float(tr["x2"]), float(tr["y2"]))])
             agg_layer[agg][layer].append(line.buffer(w / 2.0))
         for pad in _canonical_pads(geom, agg):
-            poly = _pad_polygon(pad)
             for layer in _pad_layers(pad, stack_layers):
-                agg_layer[agg][layer].append(poly)
+                agg_layer[agg][layer].append(_pad_polygon(pad, layer=layer))
         for via in _canonical_vias(geom, agg):
             top, bot = str(via.get("top_layer")), str(via.get("bot_layer"))
             if top not in layer_index or bot not in layer_index:

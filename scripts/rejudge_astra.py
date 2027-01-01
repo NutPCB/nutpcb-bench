@@ -9,6 +9,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from openpcb.versions import FROZEN_JUDGE_V042
+
 runner = import_module("scripts.15_run_benchmark")
 ARCHIVE = ROOT / "reports/gpt63-astra-rerun"
 
@@ -22,29 +24,38 @@ def load_inputs():
     return run, catalog
 
 
-def verify_original_task(task, manifest):
-    """Reconstruct the v0.4.1 digest for provenance ONLY. Score with the full v0.4.2 reference."""
+def verify_original_task(task, manifest, source_version, usage):
+    """Check archived task bytes only. Never use this legacy projection for scoring."""
+    if source_version not in (runner.FROZEN_JUDGE_V041, FROZEN_JUDGE_V042):
+        raise ValueError("Unrecognised archive geometry format")
     legacy = json.loads(json.dumps(manifest))
     for fp in legacy["footprint_geometry"].values():
         for pad in fp["pads"]:
-            pad.pop("copper_centers_mm", None)
+            if source_version == runner.FROZEN_JUDGE_V041:
+                pad.pop("copper_centers_mm", None)
+            pad.pop("copper_sha256", None)
+            if pad["shape"] == "custom":
+                pad["shape"] = "rect"
     old_digest = runner.manifest_canonical_sha256(legacy)
     original = (json.dumps(task, ensure_ascii=False, indent=2) + "\n").replace(task["reference_sha256"], old_digest)
     prompt = json.loads(original)["prompt"]
-    usage = json.loads((ARCHIVE / "usage.json").read_text())
     record, = [t for t in usage["tasks"] if t["task_id"] == task["id"]]
     if (hashlib.sha256(original.encode()).hexdigest() != record["task_sha256"]
             or hashlib.sha256(prompt.encode()).hexdigest() != record["prompt_sha256"]):
         raise ValueError(f"Original task or prompt does not match: {task['id']}")
 
 
-def prepare(root, entry, row, run, jobs, cache):
+def prepare(root, entry, row, run, jobs, cache, *, usage=None):
     candidate = runner.read_board(jobs / entry["id"] / "candidate.kicad_pcb")
     if (row["task_id"] != entry["id"] or row["input_sha256"] != entry["stripped_sha256"]
             or hashlib.sha256(candidate).hexdigest() != row["candidate_sha256"]):
         raise ValueError(f"Archive hash or task mismatch: {entry['id']}")
     board, task, manifest = runner.stage_task(entry, cache, root, run["solver"]["task_environment"])
-    verify_original_task(task, manifest)
+    if usage is None:
+        usage = json.loads((ARCHIVE / "usage.json").read_text())
+    if usage["run_id"] != run["run_id"]:
+        raise ValueError("Usage belongs to a different run")
+    verify_original_task(task, manifest, row["verdict"]["judge_version"], usage)
     trusted = root / "judge-input"
     (trusted / "project").mkdir(parents=True)
     runner.stage_project(task, board.parent, trusted / "project")

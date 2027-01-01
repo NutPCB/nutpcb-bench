@@ -505,6 +505,24 @@ nets = {}
 for code, net in netinfo.NetsByNetcode().items():
     nets[code] = {"code": code, "name": net.GetNetname(), "pad_count": 0, "track_count": 0, "via_count": 0, "total_length_mm": 0.0, "min_width_mm": None}
 
+def pad_copper(pad, layer):
+    # Native polygon set is in board coordinates, including offset and rotation.
+    # Keep nm resolution here. Never approximate a missing custom shape by its anchor.
+    def ring(chain):
+        points = [[chain.CPoint(i).x / 1e6, chain.CPoint(i).y / 1e6]
+                  for i in range(chain.PointCount())]
+        if len(points) < 3:
+            raise ValueError("Invalid pad outline")
+        return points
+
+    shape = pad.GetEffectivePolygon(layer, pcbnew.ERROR_INSIDE)
+    if not shape or not shape.OutlineCount():
+        raise ValueError("Missing effective pad copper")
+    return [{"exterior": ring(shape.Outline(i)),
+             "holes": [ring(shape.Hole(i, j)) for j in range(shape.HoleCount(i))]}
+            for i in range(shape.OutlineCount())]
+
+
 # Footprints & Pads
 footprints = []
 pads = []
@@ -545,27 +563,42 @@ for fp in b.GetFootprints():
         # ShapePos already includes pad rotation and the layer-specific offset.
         ppos = pad.GetPosition()
         copper_centers = {}
+        copper_polygons = {}
+        psize = pad.GetSize()
         for lid in pad.GetLayerSet().CuStack():
+            layer_size = pad.GetSize(lid)
+            if (pad.GetShape(lid) == pcbnew.PAD_SHAPE_CUSTOM or pad.GetShape(lid) != pad.GetShape()
+                    or (layer_size.x, layer_size.y) != (psize.x, psize.y)):
+                copper_polygons[b.GetLayerName(lid)] = pad_copper(pad, lid)
             center = pad.ShapePos(lid)
             if (center.x, center.y) != (ppos.x, ppos.y):
                 copper_centers[b.GetLayerName(lid)] = [mm(center.x), mm(center.y)]
-        psize = pad.GetSize()
         dsize = pad.GetDrillSize()
         dx_mm, dy_mm = mm(dsize.x), mm(dsize.y)
         dshape_str = "oval" if (hasattr(pad, "GetDrillShape") and pad.GetDrillShape() == pcbnew.PAD_DRILL_SHAPE_OBLONG) else "circle"
         shape_code = int(pad.GetShape())
         shape_str = "circle" if shape_code == pcbnew.PAD_SHAPE_CIRCLE else ("oval" if shape_code == pcbnew.PAD_SHAPE_OVAL else "rect")
+        if shape_code == pcbnew.PAD_SHAPE_CUSTOM:
+            shape_str = "custom"
         local_mask = pad.GetLocalSolderMaskMargin() if hasattr(pad, "GetLocalSolderMaskMargin") else None
         mask_margin_mm = mm(local_mask) if local_mask is not None else solder_mask_expansion_mm
         mask_layers = [
             lname for lid, lname in ((pcbnew.F_Mask, "F.Mask"), (pcbnew.B_Mask, "B.Mask"))
             if pad.IsOnLayer(lid)
         ]
+        # Some mask openings have no corresponding copper layer. Use the
+        # effective shape there for the mask only, never add an electrical layer.
+        if shape_str == "custom":
+            for mask in mask_layers:
+                name = mask.replace(".Mask", ".Cu")
+                if name not in copper_polygons:
+                    copper_polygons[name] = pad_copper(pad, b.GetLayerID(name))
         pads.append({
             "ref": ref, "pad": pad.GetNumber(),
             "net_code": nc, "net_name": pad.GetNetname(),
             "x_mm": mm(ppos.x), "y_mm": mm(ppos.y),
             **({"copper_centers_mm": copper_centers} if copper_centers else {}),
+            **({"copper_polygons_mm": copper_polygons} if copper_polygons else {}),
             "w_mm": mm(psize.x), "h_mm": mm(psize.y),
             "orientation_deg": round(float(pad.GetOrientationDegrees()), 3) if hasattr(pad, "GetOrientationDegrees") else 0.0,
             "shape": shape_str,
@@ -667,8 +700,13 @@ min_track_rule = mm(ds.m_TrackMinWidth)
 min_clearance_rule = mm(ds.GetDefault().GetClearance()) if hasattr(ds, 'GetDefault') else 0.0
 routable_nets = [n for code, n in nets.items() if code > 0 and n["pad_count"] >= 2]
 
+# Build only after reading the submitted net assignments. Include hidden ratsnest edges.
+if not b.BuildConnectivity():
+    raise RuntimeError("KiCad could not build connectivity")
+native_opens = b.GetConnectivity().GetUnconnectedCount(False)
 out = {
     "load_ok": True,
+    "native_unconnected_count": native_opens,
     "kicad_version": pcbnew.Version(),
     "copper_layers": copper_layers,
     "board_thickness_mm": board_thickness_mm,
