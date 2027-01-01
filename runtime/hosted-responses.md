@@ -1,4 +1,4 @@
-# Running one public S1 task with a hosted model
+# Running one public routing task with a hosted model
 
 The opt-in host bridge uses the [same solver image and judge isolation](README.md) as the local runner. The host sends the task prompt and tool observations to the OpenAI Responses API. Only use this command for public tasks authorized for hosted processing. The solver stays offline. It has no API credentials or judge mount.
 
@@ -15,11 +15,13 @@ python3 scripts/18_hosted_solver.py temperature-display \
   --judge-image nutpcb-judge:kicad-9.0.9
 ~~~
 
+Use `--cohort s1` (default) for the nine main tasks and `--cohort extension` for the separate twelve-task set. The extension catalog retains its original oracle version. Both sets use the supplied judge image for new scores. Keep each model and cohort in a separate work directory. The task profile records both identifiers.
+
 Inspect `temperature-display/row.json` in the work directory. Require a produced board, completed evaluation, real DRC evidence and two matching independent verdicts before starting a cohort. A benchmark run uses a new directory and one new process per task. Never count a smoke test in that cohort. Existing task directories are reserved against repeat launches. The CLI regenerates each prompt from frozen sources. Its own exit status reports execution and verification. Read the verdict for board quality.
 
 ## Limits and retries
 
-The model is `gpt-6.3-astra` with medium effort, Standard service and no configured token cap. The Bash tool runs in the solver container, with the first and last 6,000 bytes returned for long outputs. The task clock starts before container startup. The 3,600 s budget includes model requests, backoff, tool time and shutdown. The runner accepts only a regular board after successful solver exit. Judge feedback, automatic task restarts and use of partial boards after timeout remain disabled.
+Choose `--model gpt-6.2-astra` or `--model gpt-6.3-astra` (default). The bridge rejects a response from a different model. Both use medium effort, Standard service and no configured token cap. The Bash tool runs in the solver container, with the first and last 6,000 bytes returned for long outputs. The task clock starts before container startup. The 3,600 s budget includes model requests, backoff, tool time and shutdown. The runner accepts only a regular board after successful solver exit. Judge feedback, automatic task restarts and use of partial boards after timeout remain disabled.
 
 The transport limits each HTTPS attempt to 360 s. Connection and TLS setup have a 15 s limit, sending 30 s, HTTP headers 45 s and idle reads 90 s. Only the complete response event can release commands. Discard interrupted streams. A retry sends the same input on a fresh connection within the original task deadline. The host accepts each tool call ID at most once per task.
 

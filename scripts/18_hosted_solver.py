@@ -1,4 +1,4 @@
-"""Single-task GPT-6.3 Astra run using an offline solver and a host-side Responses bridge."""
+"""Single-task Astra run using an offline solver and a host-side Responses bridge."""
 import argparse
 import hashlib
 import importlib
@@ -16,7 +16,8 @@ from runtime.responses_shell import tool, worker
 from runtime.responses_transport import alarm, request
 
 runner = importlib.import_module("scripts.15_run_benchmark")
-MODEL = "gpt-6.3-astra"
+DEFAULT_MODEL = "gpt-6.3-astra"
+MODELS = ("gpt-6.2-astra", DEFAULT_MODEL)
 SOLVER = "nutpcb-solver-probe:kicad-9.0.9-fr-2.6.0"
 COMMAND = ["python3", "-u", "-c", worker]
 
@@ -26,7 +27,11 @@ def digest(data):
 
 
 class Bridge:
-    def __init__(self, folder, key):
+    def __init__(self, folder, key, *, model=DEFAULT_MODEL, cohort="s1"):
+        if model not in MODELS or cohort not in ("s1", "extension"):
+            raise ValueError("Invalid model or cohort")
+        self.model = model
+        self.cohort = cohort
         self.folder = folder
         self.key = key
         self.started = None
@@ -43,14 +48,14 @@ class Bridge:
         items = [{"role": "user", "content": prompt}]
         executed = set()
         while True:
-            response = request(dict(model=MODEL, store=False, include=["reasoning.encrypted_content"],
+            response = request(dict(model=self.model, store=False, include=["reasoning.encrypted_content"],
                                reasoning={"effort": "medium"}, input=items, tools=[tool],
                                service_tier="default"), self.key, deadline, self.log)
-            if (response["model"] != MODEL or response["reasoning"]["effort"] != "medium"
+            if (response["model"] != self.model or response["reasoning"]["effort"] != "medium"
                     or response["service_tier"] != "default"):
                 raise ValueError("Unexpected model or service tier")
             usage = response["usage"]
-            self.append("usage.jsonl", dict(usage=usage, model=MODEL, effort="medium",
+            self.append("usage.jsonl", dict(usage=usage, model=self.model, effort="medium",
                         service_tier="default", status="completed", elapsed=round(time.monotonic()-self.started, 3)))
             items.extend(response["output"])
             calls = [v for v in response["output"] if v["type"] == "function_call"]
@@ -81,7 +86,7 @@ class Bridge:
     def bind(self, task):
         if set(task["task_card"]) != {"constraints", "check_focus"}:
             raise ValueError("Stale task bundle")
-        runner.write_json(self.folder / "profile.json", dict(id=task["id"],
+        runner.write_json(self.folder / "profile.json", dict(id=task["id"], model=self.model, cohort=self.cohort,
             task_sha256=digest((json.dumps(task, ensure_ascii=False, indent=2)+"\n").encode()),
             prompt_sha256=digest(task["prompt"].encode()), judge=self.judge, solver=self.image))
 
@@ -110,24 +115,36 @@ class Bridge:
         return drive
 
 
+def load_catalog(cohort):
+    if cohort == "extension":
+        return importlib.import_module("scripts.16_extension").catalog()
+    if cohort != "s1":
+        raise ValueError("Unknown cohort")
+    return {t["id"]: t for t in json.loads(runner.routing.CATALOG.read_text())["tasks"]}
+
+
 def main():
     key = os.environ.pop("OPENAI_API_KEY", "")
-    if not key:
-        sys.exit("OPENAI_API_KEY is missing")
-    catalog = {t["id"]: t for t in json.loads(runner.routing.CATALOG.read_text())["tasks"]}
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=catalog)
+    parser.add_argument("task")
+    parser.add_argument("--model", choices=MODELS, default=DEFAULT_MODEL)
+    parser.add_argument("--cohort", choices=("s1", "extension"), default="s1")
     parser.add_argument("--judge-image", required=True)
     parser.add_argument("--work", required=True, type=Path)
     parser.add_argument("--cache", required=True, type=Path)
     args = parser.parse_args()
+    catalog = load_catalog(args.cohort)
+    if args.task not in catalog:
+        parser.error(f"Task not in {args.cohort} catalog")
+    if not key:
+        sys.exit("OPENAI_API_KEY is missing")
     folder = args.work.resolve() / args.task
     if folder.exists():
         sys.exit("Refusing to repeat a reserved task")
-    bridge = Bridge(folder, key)
+    bridge = Bridge(folder, key, model=args.model, cohort=args.cohort)
     bridge.image = runner.image_id(SOLVER)
     bridge.judge = runner.image_id(args.judge_image)
-    env = runner.solver_environment(dict(image=SOLVER, timeout_s=3600, model=MODEL), bridge.image)
+    env = runner.solver_environment(dict(image=SOLVER, timeout_s=3600, model=args.model), bridge.image)
     ref = reference_environment()
     if env != dict(ref, scope="solver") or bridge.image == bridge.judge:
         sys.exit("Unexpected solver inventory or judge image")

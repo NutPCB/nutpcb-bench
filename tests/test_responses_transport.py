@@ -84,6 +84,31 @@ class TransportTests(unittest.TestCase):
             with self.assertRaises(subprocess.TimeoutExpired):
                 self.run_request([], seconds=-1)
 
+    def test_catalog_boundaries(self):
+        main, extra = host.load_catalog("s1"), host.load_catalog("extension")
+        self.assertEqual((len(main), len(extra)), (9, 12))
+        self.assertTrue(main.keys().isdisjoint(extra))
+        with self.assertRaises(ValueError):
+            host.load_catalog("other")
+
+    def test_selected_model_must_match_request_response_and_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            model = "gpt-6.2-astra"
+            b = host.Bridge(Path(tmp), "private", model=model, cohort="s1")
+            b.started = time.monotonic()
+            result = dict(model=model, reasoning={"effort":"medium"}, service_tier="default",
+                          usage={}, output=[dict(type="message")])
+            with patch.object(host, "request", return_value=result) as send:
+                b.converse(Mock(), "prompt", b.started+30)
+                self.assertEqual(send.call_args.args[0]["model"], model)
+                result["model"] = host.DEFAULT_MODEL
+                with self.assertRaisesRegex(ValueError, "Unexpected model"):
+                    b.converse(Mock(), "prompt", b.started+30)
+            receipt = json.loads((Path(tmp)/"usage.jsonl").read_text())
+            self.assertEqual(receipt["model"], model)
+            with self.assertRaises(ValueError):
+                host.Bridge(Path(tmp), "private", model="unlisted")
+
     def test_tool_id_only_runs_once(self):
         with tempfile.TemporaryDirectory() as tmp:
             b = host.Bridge(Path(tmp), "private token")
@@ -92,7 +117,7 @@ class TransportTests(unittest.TestCase):
             p.stdout.readline.return_value = b'{"exit":0,"output":"private tool output"}'
             call = dict(type="function_call", name="shell", call_id="one",
                         arguments=json.dumps(dict(seconds=5,command="private command")))
-            result = dict(model=host.MODEL, reasoning={"effort":"medium"}, service_tier="default",
+            result = dict(model=host.DEFAULT_MODEL, reasoning={"effort":"medium"}, service_tier="default",
                           usage={}, output=[call])
             with patch.object(host, "request", side_effect=[result, result]):
                 with self.assertRaisesRegex(ValueError, "tool invocation"):
@@ -113,7 +138,7 @@ class TransportTests(unittest.TestCase):
     def test_partial_call_reconnect_then_one_execution(self):
         tool_frame = dict(type="function_call", call_id="action-1", name="shell",
                           arguments=json.dumps(dict(command="private", seconds=1)))
-        base = dict(status="completed", model=host.MODEL, service_tier="default",
+        base = dict(status="completed", model=host.DEFAULT_MODEL, service_tier="default",
                     reasoning={"effort": "medium"}, usage={})
         def sse(kind, **fields):
             return b"data: " + json.dumps(dict(type=kind, **fields)).encode() + b"\n\n"
