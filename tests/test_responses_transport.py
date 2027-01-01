@@ -92,8 +92,12 @@ class TransportTests(unittest.TestCase):
             host.load_catalog("other")
 
     def test_selected_model_must_match_request_response_and_receipt(self):
+        for model in ("gpt-6.2-astra", "gpt-6.2-sol"):
+            with self.subTest(model=model):
+                self._check_model_receipt(model)
+
+    def _check_model_receipt(self, model):
         with tempfile.TemporaryDirectory() as tmp:
-            model = "gpt-6.2-astra"
             b = host.Bridge(Path(tmp), "private", model=model, cohort="s1")
             b.started = time.monotonic()
             result = dict(model=model, reasoning={"effort":"medium"}, service_tier="default",
