@@ -18,7 +18,7 @@ CATALOG = ROOT / "docs/data/routing-extension.json"
 def catalog():
     data = json.loads(CATALOG.read_text())
     routing.require(data["schema"] == "routing-extension/1" and
-                    data["judge"] == runner.JUDGE_V04_VERSION and
+                    data["judge"] == runner.FROZEN_JUDGE_V041 and
                     data["image"] == runner.KICAD_IMAGE, "Extension version mismatch")
     return {item["id"]: item for item in data["tasks"]}
 

@@ -214,6 +214,7 @@ def extract_reference_manifest(
                 "drill_x_mm": round(float(p.get("drill_x_mm", p.get("drill_mm", 0.0))), 4),
                 "drill_y_mm": round(float(p.get("drill_y_mm", p.get("drill_mm", 0.0))), 4),
                 "is_th": bool(p.get("is_th")), "is_npth": bool(p.get("is_npth")),
+                **({"copper_centers_mm": p["copper_centers_mm"]} if p.get("copper_centers_mm") else {}),
                 "layer_set": sorted(str(x) for x in p.get("layer_set", [])),
             })
         fp_geometry[ref] = {
@@ -519,9 +520,9 @@ def _stadium_or_circle(x: float, y: float, w_mm: float, h_mm: float, orientation
     return geom
 
 
-def _pad_polygon(p: dict[str, Any], margin: float = 0.0) -> Any:
-    """Accurate rotated geometric pad representation (rectangle/circle/oval in KiCad Y-down coordinates)."""
-    x, y = float(p["x_mm"]), float(p["y_mm"])
+def _pad_polygon(p: dict[str, Any], margin: float = 0.0, *, layer: str) -> Any:
+    """Rotated copper on one layer, in KiCad board coordinates (Y down)."""
+    x, y = p.get("copper_centers_mm", {}).get(layer, (p["x_mm"], p["y_mm"]))
     w = max(float(p["w_mm"]), 0.10) + 2.0 * margin
     h = max(float(p["h_mm"]), 0.10) + 2.0 * margin
     orient = float(p.get("orientation_deg", 0.0))
@@ -868,6 +869,8 @@ def _check_v04_extended_preservation(
                                  ("drill_mm", 0.02), ("drill_x_mm", 0.02), ("drill_y_mm", 0.02)):
                     if not _is_finite_number(ep.get(key)) or abs(float(ep[key]) - float(ap[key])) > tol:
                         return False
+                if ep.get("copper_centers_mm", {}) != ap.get("copper_centers_mm", {}):
+                    return False
                 if not _is_finite_number(ep.get("orientation_deg")):
                     return False
                 rotation = abs((float(ep["orientation_deg"]) - float(ap["orientation_deg"]) + 180) % 360 - 180)
@@ -1013,9 +1016,9 @@ def _check_l2_fab_drill_to_copper(geom: dict[str, Any], min_drill_to_copper_mm: 
     for idx, p in enumerate(geom.get("pads", [])):
         if p.get("is_npth"):
             continue
-        g = _pad_polygon(p, margin=0.0)
-        b = g.bounds
         for ly in p.get("layer_set", []):
+            g = _pad_polygon(p, layer=ly)
+            b = g.bounds
             copper_by_layer.setdefault(ly, []).append((("pad", idx), int(p["net_code"]), f"pad({p['ref']}.{p['pad']})", g, b))
     for idx, v in enumerate(geom.get("vias", [])):
         g = Point(v["x_mm"], v["y_mm"]).buffer(max(float(v["diameter_mm"]) / 2.0, 0.05))
@@ -1089,7 +1092,7 @@ def _check_l2_fab_solder_mask_sliver(geom: dict[str, Any], min_mask_sliver_mm: f
             if not on_layer:
                 continue
             margin = max(0.0, float(p.get("mask_margin_mm", default_exp)))
-            og = _pad_polygon(p, margin=margin)
+            og = _pad_polygon(p, margin=margin, layer=mask_layer.replace(".Mask", ".Cu"))
             openings.append((p, og, og.bounds))
 
         n = len(openings)
@@ -1297,10 +1300,9 @@ def _collect_track_angle_violations(
     for p in geom.get("pads", []):
         if p.get("is_npth"):
             continue
-        pg = _pad_polygon(p, margin=0.05)
         nc = int(p.get("net_code", 0))
         for ly in p.get("layer_set", []):
-            pads_by_net_layer.setdefault((nc, ly), []).append(pg)
+            pads_by_net_layer.setdefault((nc, ly), []).append(_pad_polygon(p, margin=0.05, layer=ly))
     vias_by_net: dict[int, list[tuple[float, float, float]]] = {}
     for v in geom.get("vias", []):
         r = max(float(v.get("diameter_mm", 0.5)) / 2.0, 0.25) + 0.05
@@ -1455,10 +1457,9 @@ def _check_l2_fab_track_angle(
     for p in geom.get("pads", []):
         if p.get("is_npth"):
             continue
-        pg = _pad_polygon(p, margin=0.05)
         nc = int(p.get("net_code", 0))
         for ly in p.get("layer_set", []):
-            pads_by_net_layer.setdefault((nc, ly), []).append(pg)
+            pads_by_net_layer.setdefault((nc, ly), []).append(_pad_polygon(p, margin=0.05, layer=ly))
 
     vias_by_net: dict[int, list[tuple[float, float, float]]] = {}
     for v in geom.get("vias", []):
@@ -1613,7 +1614,13 @@ def _check_python_connectivity(geom: dict[str, Any]) -> list[AttributionFinding]
         for idx, p in enumerate(net_pads):
             nid = f"pad_{idx}"
             G.add_node(nid)
-            nodes.append((nid, set(p["layer_set"]), _pad_polygon(p, margin=0.05)))
+            # One electrical node per physical pad, one shape per distinct centre.
+            by_center = {}
+            for layer in p["layer_set"]:
+                center = p.get("copper_centers_mm", {}).get(layer, (p["x_mm"], p["y_mm"]))
+                by_center.setdefault(tuple(center), []).append(layer)
+            for layers in by_center.values():
+                nodes.append((nid, set(layers), _pad_polygon(p, margin=0.05, layer=layers[0])))
         for idx, tr in enumerate(tracks_by_net.get(nc, [])):
             nid = f"tr_{idx}"
             G.add_node(nid)
@@ -2158,14 +2165,14 @@ def _evaluate_layer3_electrical(geom: dict[str, Any], spec: dict[str, Any] | Non
         for ta in trs_a:
             layers_a.setdefault(ta["layer"], []).append(LineString([(ta["x1"], ta["y1"]), (ta["x2"], ta["y2"])]).buffer(ta["width_mm"] / 2.0))
         for p in pa:
-            pg = _pad_polygon(p)
             for ly in p["layer_set"]:
+                pg = _pad_polygon(p, layer=ly)
                 layers_a.setdefault(ly, []).append(pg)
         for tb in trs_b:
             layers_b.setdefault(tb["layer"], []).append(LineString([(tb["x1"], tb["y1"]), (tb["x2"], tb["y2"])]).buffer(tb["width_mm"] / 2.0))
         for p in pb:
-            pg = _pad_polygon(p)
             for ly in p["layer_set"]:
+                pg = _pad_polygon(p, layer=ly)
                 layers_b.setdefault(ly, []).append(pg)
 
         min_gap = float("inf")

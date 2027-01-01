@@ -162,6 +162,24 @@ class IntegrityGateTests(unittest.TestCase):
                 f"expected reason containing {reason_fragment!r}, got {v['blocked_reasons']}",
             )
 
+    def test_rotated_offset_pad_extraction_and_real_gap(self):
+        from openpcb.judge import _check_python_connectivity
+        from openpcb.kicad_runner import inspect_board_pcbnew
+
+        # The end of SIG lands on copper 0.90 mm above the stored anchor.
+        path = build_board(self.td / "offset.kicad_pcb")
+        source = path.read_text().replace(
+            "(at -1.5000 0.0000) (size 1.0000 1.2000)",
+            "(at -1.5000 0.0000 90) (size 1.0000 1.2000) (drill (offset 0.9 0))", 1)
+        for endpoint, failures in (("15.1000", []), ("14.1000", ["SIG"])):
+            with self.subTest(endpoint=endpoint):
+                path.write_text(source.replace("(start 14.5000 16.0000)", f"(start 14.5000 {endpoint})", 1))
+                geom = inspect_board_pcbnew(path)
+                pad, = [p for p in geom["pads"] if p["ref"] == "J1" and p["pad"] == "1"]
+                self.assertEqual((pad["x_mm"], pad["y_mm"]), (14.5, 16))
+                self.assertEqual(pad["copper_centers_mm"], {"F.Cu": [14.5, 15.1]})
+                self.assertEqual([f.net_name for f in _check_python_connectivity(geom)], failures)
+
     def test_clean_copy_passes_integrity_and_ignores_uuid_serialization(self) -> None:
         sub = build_board(self.td / "clean_copy.kicad_pcb")
         v = self._eval(sub)
@@ -360,7 +378,7 @@ class IntegrityGateTests(unittest.TestCase):
     def test_default_manifest_is_historical_v022_compatible(self) -> None:
         self.assertEqual(JUDGE_VERSION, "electrical-judge-v0.3.3")
         self.assertEqual(LEGACY_JUDGE_VERSION, JUDGE_VERSION)
-        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.1")
+        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.2")
         self.assertEqual(SCHEMA_VERSION_V04, "openpcb-schema-v0.4")
         default = extract_reference_manifest(self.ref)
         self.assertEqual(default["manifest_version"], "ref-manifest-v0.2.2")
@@ -371,7 +389,7 @@ class IntegrityGateTests(unittest.TestCase):
             (cf_pcb.parent / "CF0_Baseline_Nominal_ref_manifest.json").read_text(encoding="utf-8")
         )
         self.assertEqual(extract_reference_manifest(cf_pcb), cf_manifest)
-        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.1")
+        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.2")
 
 
 if __name__ == "__main__":

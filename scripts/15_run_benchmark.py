@@ -24,7 +24,7 @@ from openpcb.judge import drc_continuous_metrics, extract_reference_manifest_v04
 from openpcb.task_contract import (
     attach_task_card, build_task_contract, read_project_rules, sync_candidate_kicad_pro,
 )
-from openpcb.versions import FREEROUTING_VERSION, JUDGE_V04_VERSION, KICAD_IMAGE, KICAD_VERSION_PIN
+from openpcb.versions import FREEROUTING_VERSION, FROZEN_JUDGE_V041, JUDGE_V04_VERSION, KICAD_IMAGE, KICAD_VERSION_PIN
 
 spec = importlib.util.spec_from_file_location("routing_tasks", ROOT / "scripts/09_routing_tasks.py")
 routing = importlib.util.module_from_spec(spec)
@@ -271,7 +271,7 @@ def main():
     if args.cohort == "extension":
         catalog = json.loads((ROOT / "docs/data/routing-extension.json").read_text())
         if (catalog.get("schema"), catalog.get("judge"), catalog.get("image")) != (
-                "routing-extension/1", JUDGE_V04_VERSION, KICAD_IMAGE):
+                "routing-extension/1", FROZEN_JUDGE_V041, KICAD_IMAGE):
             parser.error("extension version mismatch")
     entries = {e["id"]: e for e in catalog["tasks"]}
     if len(set(args.tasks)) != len(args.tasks) or any(t not in entries for t in args.tasks):

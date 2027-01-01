@@ -541,7 +541,14 @@ for fp in b.GetFootprints():
         nc = pad.GetNetCode()
         if nc in nets:
             nets[nc]["pad_count"] += 1
+        # The anchor (also the drill position) need not be the copper centre.
+        # ShapePos already includes pad rotation and the layer-specific offset.
         ppos = pad.GetPosition()
+        copper_centers = {}
+        for lid in pad.GetLayerSet().CuStack():
+            center = pad.ShapePos(lid)
+            if (center.x, center.y) != (ppos.x, ppos.y):
+                copper_centers[b.GetLayerName(lid)] = [mm(center.x), mm(center.y)]
         psize = pad.GetSize()
         dsize = pad.GetDrillSize()
         dx_mm, dy_mm = mm(dsize.x), mm(dsize.y)
@@ -558,6 +565,7 @@ for fp in b.GetFootprints():
             "ref": ref, "pad": pad.GetNumber(),
             "net_code": nc, "net_name": pad.GetNetname(),
             "x_mm": mm(ppos.x), "y_mm": mm(ppos.y),
+            **({"copper_centers_mm": copper_centers} if copper_centers else {}),
             "w_mm": mm(psize.x), "h_mm": mm(psize.y),
             "orientation_deg": round(float(pad.GetOrientationDegrees()), 3) if hasattr(pad, "GetOrientationDegrees") else 0.0,
             "shape": shape_str,
