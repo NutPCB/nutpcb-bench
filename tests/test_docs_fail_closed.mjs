@@ -1235,6 +1235,51 @@ test('Routing experiments retain actual figures and fail closed on partial evide
   assert.equal(sanitize(missing).some(run=>run.id==='step5'), false);
 });
 
+test('Astra uses the same nine artifacts, discloses the correction and requires two matching verdicts', () => {
+  const feed=JSON.parse(readDoc('docs/data/astra-rejudge.json'));
+  const old=JSON.parse(readDoc('reports/gpt63-astra-rerun/benchmark-run.json'));
+  assert.equal(feed.source_run_id,old.run_id);
+  assert.deepEqual(feed.model,old.solver.model);
+  assert.equal(feed.tokens,JSON.parse(readDoc('reports/gpt63-astra-rerun/usage.json')).tokens);
+  for(const row of feed.tasks){
+    const prior=old.tasks.find(t=>t.task_id===row.task_id);
+    assert.equal(row.candidate_sha256,prior.candidate_sha256);
+    assert.equal(row.input_sha256,prior.input_sha256);
+    assert.equal(row.seconds,prior.solver_wall_s);
+    assert.equal(row.previous,prior.verdict.hard_gates_status);
+    assert.equal(row.length_mm,prior.verdict.routing_metrics.total_trace_length_mm);
+    assert.equal(row.vias,prior.verdict.routing_metrics.via_count);
+    assert.equal(row.craft,prior.verdict.craft.track_angle.score_100);
+  }
+  assert.deepEqual(feed.tasks.filter(t=>t.previous!==t.status).map(t=>t.task_id),['pico-rgb']);
+  for(const lang of ['zh','en']){
+    const ui=loadRenderRuntime(lang,'leaderboard');
+    const read=d=>ui.astraRun(d,RAW_RT.tasks);
+    const [run]=read(feed);
+    assert.deepEqual([run.previousPass,run.pass,run.errors,run.opens,run.vias,Number(run.length.toFixed(3))],[8,9,0,0,60,8399.566]);
+    const site=ui.adaptFromDataJson(clone(RAW_DATA));
+    site.routingTasks=RAW_RT.tasks;
+    site.routingExperiments=[run];
+    ui.__setD(site);
+    assert.match(ui.leaderboard(),/data-run="astra"[\s\S]*GPT-6.3 Astra[\s\S]*pico-rgb[\s\S]*9\/9/);
+    assert.match(ui.routingRunDetails(run),/8\/9 → 9\/9[\s\S]*0\.90 mm[\s\S]*data\/astra-rejudge.json/);
+    for(const mutate of [
+      d=>d.tasks.pop(),d=>d.tasks[1]=d.tasks[0],d=>d.tasks[0]=null,
+      d=>delete d.tasks[0].candidate_sha256,d=>d.tasks[0].input_sha256='0'.repeat(64),
+      d=>d.tasks[0].recompute_match=false,d=>delete d.tasks[0].status,
+      d=>d.tasks[0].gates.l1_integrity_passed=false,d=>delete d.tasks[0].gates,
+      d=>d.tasks[0].unconnected=1,d=>d.tasks[0].drc_errors=null
+    ]){
+      const bad=clone(feed);
+      mutate(bad);
+      assert.equal(read(bad).length,0);
+    }
+    const missing=clone(feed);
+    delete missing.tasks[0].seconds;
+    assert.equal(read(missing)[0].seconds,null);
+  }
+});
+
 test('Project-minimum DSN run stays separate from frozen defaults and fails closed', () => {
   const fresh = JSON.parse(readDoc('docs/data/freerouting-project-minima.json'));
   const history = JSON.parse(readDoc('docs/data/routing-experiments.json'));

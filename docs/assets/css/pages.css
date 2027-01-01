@@ -961,7 +961,7 @@ body[data-page=leaderboard] .s1-viewdesc{margin:0 0 8px;font-size:12px;line-heig
 .public-score-pending summary{cursor:pointer;color:var(--text-2)}
 .public-score-pending summary span{margin-left:6px}
 .public-score-pending ul{margin:8px 0 0 20px}
-.history-sections{display:grid;gap:14px}
+.history-sections{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .history-sections>details>summary,.method-detail>summary{cursor:pointer;font-weight:650}
 .history-score-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0}
 .method-guide{max-width:720px}

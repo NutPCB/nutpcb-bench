@@ -1002,6 +1002,34 @@ function localBoardRuns(feed,catalog){
   }
   return runs;
 }
+// A regrade of one frozen submission, never a second attempt or an extra denominator.
+function astraRun(feed,catalog){
+  if(feed?.source_run_id!=='f29b1886715d4bd5a653e5b69de9c505'||feed.model?.full_name!=='gpt-6.3-astra'
+     ||feed.previous_judge!=='electrical-judge-v0.4.1'||feed.judge_version!=='electrical-judge-v0.4.2'
+     ||feed.kicad_version!=='9.0.9'||!Array.isArray(catalog)||catalog.length!==9
+     ||!Array.isArray(feed.tasks)||feed.tasks.length!==catalog.length)return [];
+  const expected=new Map(catalog.map(task=>[task?.id,task?.stripped_sha256]));
+  const hash=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+  const tasks=[];
+  for(const row of feed.tasks){
+    const gates=row?.gates;
+    if(!hash(row?.input_sha256)||expected.get(row.task_id)!==row.input_sha256
+       ||!hash(row.candidate_sha256)||!hash(row.reference_sha256)||row.recompute_match!==true
+       ||!['PASS','FAIL'].includes(row.previous)||!['PASS','FAIL'].includes(row.status)
+       ||gates?.l3_electrical_proxy!=='INDETERMINATE'||gates.l4_hardware_spot_check!=='NOT_EXECUTED_IN_V0_SIM_ONLY'
+       ||nonNegInt(row.drc_errors)==null||nonNegInt(row.unconnected)==null
+       ||gates.kicad_raw_drc_passed!==(row.drc_errors===0&&row.unconnected===0)
+       ||typeof gates.l1_integrity_passed!=='boolean'||typeof gates.l2_fab_rules_passed!=='boolean')return [];
+    const passed=gates.kicad_raw_drc_passed&&gates.l1_integrity_passed&&gates.l2_fab_rules_passed;
+    if(passed!==(row.status==='PASS'))return [];
+    expected.delete(row.task_id);
+    tasks.push({...row,passed});
+  }
+  const run=aggregateRoutingRun({...feed,id:'astra',tasks,recomputed:true,harness:feed.harness?.name});
+  run.previousPass=tasks.filter(row=>row.previous==='PASS').length;
+  return [run];
+}
+
 // Keep the frozen S1 feed independent of the new, project-minimum DSN replay.
 function alignedRoutingRun(feed,catalog){
   if(feed?.schema!=='nutpcb.freerouting_project_minima/1'||feed.dsn_policy!=='project-default-floors-v1'
@@ -1048,6 +1076,7 @@ async function loadSite() {
   const drcMatrix=(needBoards||page==='leaderboard')?fetchJson('./data/benchmark-drc.json').catch(()=>null):null;
   const experiments=(page==='leaderboard'||page==='changelog')?fetchJson('./data/routing-experiments.json').catch(()=>null):null;
   const local=page==='leaderboard'?fetchJson('./data/neon-m4-local.json').catch(()=>null):null;
+  const astra=experiments?fetchJson('./data/astra-rejudge.json').catch(()=>null):null;
   const aligned=experiments?fetchJson('./data/freerouting-project-minima.json').catch(()=>null):null;
   const tiers=needBoards?fetchJson('./data/s1-tiers.json').catch(()=>null):null;
   D=adaptFromDataJson(await primary);
@@ -1076,6 +1105,7 @@ async function loadSite() {
   }
   if(experiments){
     D.routingExperiments=sanitizeRoutingExperiments(await experiments,D.routingTasks);
+    D.routingExperiments.unshift(...astraRun(await astra,D.routingTasks));
     const position=D.routingExperiments.findIndex(r=>r.id==='freerouting');
     D.routingExperiments.splice(position<0?D.routingExperiments.length:position,0,...alignedRoutingRun(await aligned,D.routingTasks));
   }

@@ -43,7 +43,7 @@ from openpcb.s2_verifier import (  # noqa: E402
     evaluate_s2,
     summarize_rules,
 )
-from openpcb.versions import FREEROUTING_VERSION, JUDGE_V04_VERSION  # noqa: E402
+from openpcb.versions import FREEROUTING_VERSION, FROZEN_JUDGE_V041, JUDGE_V04_VERSION  # noqa: E402
 
 SPEC_ROOT = ROOT / "specs" / "s2-shadow-v1"
 CATALOG = ROOT / "docs" / "data" / "routing-tasks.json"
@@ -103,7 +103,7 @@ def read_evidence(run_dir: Path) -> dict[str, tuple[dict, Path]]:
     root = run_dir.resolve()
     ledger = json.loads((root / "freerouting_rerun.json").read_text(encoding="utf-8"))
     if (ledger.get("schema") != "nutpcb.v04.freerouting_rerun/1"
-            or ledger.get("judge_version") != JUDGE_V04_VERSION
+            or ledger.get("judge_version") not in (FROZEN_JUDGE_V041, JUDGE_V04_VERSION)
             or ledger.get("router") != FREEROUTING_VERSION
             or ledger.get("n_tasks") != len(ledger.get("tasks", []))):
         raise ValueError("Incompatible routed evidence ledger")
@@ -112,7 +112,7 @@ def read_evidence(run_dir: Path) -> dict[str, tuple[dict, Path]]:
     for row in ledger["tasks"]:
         task = row["id"]
         if (not isinstance(task, str) or task in evidence or row.get("status") != "OK"
-                or row.get("judge_version") != JUDGE_V04_VERSION or type(row.get("raw_drc")) is not bool):
+                or row.get("judge_version") != ledger["judge_version"] or type(row.get("raw_drc")) is not bool):
             raise ValueError(f"Missing or duplicate routing evidence for {task}")
         board = (root / row["artifact"]).resolve()
         if (not board.is_relative_to(root) or board in seen_paths or board.suffix != ".kicad_pcb"
@@ -133,6 +133,7 @@ def main() -> None:
     if set(evidence) != {entry["id"] for entry in catalog["tasks"]}:
         raise ValueError("Routed evidence must cover the complete catalog")
 
+    evidence_judge = next(iter(evidence.values()))[0]["judge_version"]
     task_rows: list[dict] = []
     total_thresholds = 0
     total_inferred = 0
@@ -229,7 +230,7 @@ def main() -> None:
                 "revision": compiled["revision"] if compiled else None,
                 "scenario": compiled["scenario"] if compiled else None,
                 "input_sha256": entry["stripped_sha256"],
-                "judge_revision": JUDGE_V04_VERSION,
+                "judge_revision": evidence_judge,
                 "s2_verifier_revision": S2_VERIFIER_VERSION,
                 "spec_sha256": spec_sha,
             },
@@ -285,7 +286,7 @@ def main() -> None:
     payload = {
         "schema": "nutpcb.s2-shadow-leaderboard/1",
         "cohort": COHORT,
-        "judge_revision": JUDGE_V04_VERSION,
+        "judge_revision": evidence_judge,
         "s2_verifier_revision": S2_VERIFIER_VERSION,
         "generated_from": {
             "spec_catalog": "specs/s2-shadow-v1/catalog.json",
@@ -358,7 +359,7 @@ def main() -> None:
     cm_payload = {
         "schema": "nutpcb.continuous-metrics/1",
         "cohort": "v04-freerouting",
-        "judge_revision": JUDGE_V04_VERSION,
+        "judge_revision": evidence_judge,
         "source": "freerouting_rerun.json from --run-dir + routed scored boards (same geometry as judge)",
         "hard_gate": False,
         "note": (
