@@ -1235,6 +1235,70 @@ test('Routing experiments retain actual figures and fail closed on partial evide
   assert.equal(sanitize(missing).some(run=>run.id==='step5'), false);
 });
 
+test('Sol is a second official nine-board run backed by the frozen run and its regrade', () => {
+  const read = path=>JSON.parse(readDoc(path+'.json'));
+  const feed=read('docs/data/sol-rejudge');
+  const old=read('reports/gpt62-sol-s1/benchmark-run');
+  const current=read('reports/gpt62-sol-rejudge/benchmark-run');
+  const checks=read('reports/gpt62-sol-rejudge/ble');
+  const usage=read('reports/gpt62-sol-s1/usage');
+  assert.equal(feed.source_run_id,old.run_id);
+  assert.equal(feed.source_run_id,usage.run_id);
+  assert.equal(feed.rejudge_run_id,current.run_id);
+  assert.equal(feed.rejudge_run_id,checks.sol_rejudge_run_id);
+  assert.equal(feed.tokens,usage.tokens);
+  assert.equal(feed.previous_judge,old.environment.judge_version);
+  for(const [k,v] of Object.entries(current.environment))assert.deepEqual(feed[k],v);
+  for(const key of ['model','harness','tool_usage'])assert.deepEqual(feed[key],current.solver[key]);
+  assert.deepEqual(feed.timing,current.timing);
+  assert.equal(feed.tasks.length,9);
+  for(const row of feed.tasks){
+    const prior=old.tasks.find(t=>t.task_id===row.task_id);
+    const result=current.tasks.find(t=>t.task_id===row.task_id);
+    const proof=checks.tasks.find(t=>t.task_id===row.task_id&&t.source_run_id===old.run_id);
+    const v=result.verdict;
+    assert.equal(prior.candidate_sha256,result.candidate_sha256);
+    assert.equal(prior.input_sha256,result.input_sha256);
+    assert.deepEqual(row,{
+      task_id:result.task_id,input_sha256:result.input_sha256,reference_sha256:proof.reference_sha256,
+      candidate_sha256:result.candidate_sha256,recompute_match:result.recompute_match,
+      previous:prior.verdict.hard_gates_status,status:v.hard_gates_status,gates:v.gates,
+      drc_errors:v.drc_summary.error_count,unconnected:v.drc_summary.unconnected_count,
+      length_mm:v.routing_metrics.total_trace_length_mm,vias:v.routing_metrics.via_count,
+      craft:v.craft.track_angle.score_100,seconds:prior.solver_wall_s
+    });
+  }
+  assert.deepEqual(feed.tasks.filter(t=>t.previous!==t.status).map(t=>t.task_id),['power-mon']);
+  for(const language of ['zh','en']){
+    const ui=loadRenderRuntime(language,'leaderboard');
+    const sol=d=>ui.officialRun(d,RAW_RT.tasks,'sol');
+    const [run]=sol(feed);
+    const [astra]=ui.officialRun(read('docs/data/astra-rejudge'),RAW_RT.tasks,'astra');
+    assert.deepEqual([run.previousPass,run.pass,run.errors,run.opens],[8,9,0,0]);
+    const site=ui.adaptFromDataJson(clone(RAW_DATA));
+    site.routingTasks=RAW_RT.tasks;
+    site.routingExperiments=[astra,run];
+    ui.__setD(site);
+    const page=ui.leaderboard();
+    assert.equal((page.match(/data-run="sol"/g)||[]).length,1);
+    assert.match(page,/data-run="astra"[\s\S]*pico-rgb[\s\S]*data-run="sol"[\s\S]*GPT-6.2 Sol[\s\S]*power-mon[\s\S]*9\/9/);
+    assert.match(ui.routingRunDetails(run),/8\/9 → 9\/9[\s\S]*JP12\.2[\s\S]*P21[\s\S]*data\/sol-rejudge.json[\s\S]*gpt62-sol-rejudge/);
+    for(const mutate of [
+      d=>d.tasks.pop(), d=>d.tasks[1]=d.tasks[0], d=>d.tasks[0]=null, d=>delete d.rejudge_run_id,
+      d=>d.model.full_name='gpt-6.3-astra', d=>d.judge_version=d.previous_judge,
+      d=>d.tasks[0].recompute_match=false, d=>delete d.tasks[0].gates,
+      d=>d.tasks[0].gates.l3_electrical_proxy='PASS', d=>d.tasks[0].unconnected=1
+    ]){
+      const bad=clone(feed);
+      mutate(bad);
+      assert.equal(sol(bad).length,0);
+    }
+    const partial=clone(feed);
+    delete partial.tasks[0].length_mm;
+    assert.equal(sol(partial)[0].length,null);
+  }
+});
+
 test('Astra uses the same nine artifacts, discloses the correction and requires two matching verdicts', () => {
   const feed=JSON.parse(readDoc('docs/data/astra-rejudge.json'));
   const old=JSON.parse(readDoc('reports/gpt63-astra-rerun/benchmark-run.json'));
@@ -1254,7 +1318,7 @@ test('Astra uses the same nine artifacts, discloses the correction and requires 
   assert.deepEqual(feed.tasks.filter(t=>t.previous!==t.status).map(t=>t.task_id),['pico-rgb']);
   for(const lang of ['zh','en']){
     const ui=loadRenderRuntime(lang,'leaderboard');
-    const read=d=>ui.astraRun(d,RAW_RT.tasks);
+    const read=d=>ui.officialRun(d,RAW_RT.tasks,'astra');
     const [run]=read(feed);
     assert.deepEqual([run.previousPass,run.pass,run.errors,run.opens,run.vias,Number(run.length.toFixed(3))],[8,9,0,0,60,8399.566]);
     const site=ui.adaptFromDataJson(clone(RAW_DATA));

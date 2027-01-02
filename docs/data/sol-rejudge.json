@@ -1,0 +1,226 @@
+{
+  "source_run_id": "40e92ce0d97a4d7a96617cba30cb0884",
+  "rejudge_run_id": "beb57c5841735acf81f66d7946d2bf0d",
+  "previous_judge": "electrical-judge-v0.4.2",
+  "judge_version": "electrical-judge-v0.4.3",
+  "judge_image_id": "sha256:9584473bdb8e3322d342d1b6f5b6826c8cf750701dc9cf968239492508e55fa9",
+  "kicad_version": "9.0.9",
+  "kicad_base_image": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
+  "freerouting_reference_version": "2.6.0",
+  "platform": "linux/amd64",
+  "model": {
+    "full_name": "gpt-6.2-sol",
+    "version": "gpt-6.2-sol",
+    "thinking_mode": "medium"
+  },
+  "harness": {
+    "name": "NutPCB Responses shell bridge",
+    "version": "3+c6569b2"
+  },
+  "tool_usage": "unknown",
+  "timing": {
+    "scope": "solver_container_wall_including_startup_excluding_setup_and_scoring",
+    "timeout_s": 3600
+  },
+  "tokens": 27664266,
+  "tasks": [
+    {
+      "task_id": "temperature-display",
+      "input_sha256": "ecbf582a71de83898744e07ba9b1a9162b19abc87afc0396a854a375b5007cf4",
+      "reference_sha256": "a6eb5d7542866bedc8f057b5830014210742ead45ff1330972b1d48d80c4d47d",
+      "candidate_sha256": "f39002213f86fa0c55eee5aca050ceb6e88124f28c24b4655db6b497eeb056ff",
+      "recompute_match": true,
+      "previous": "PASS",
+      "status": "PASS",
+      "gates": {
+        "kicad_raw_drc_passed": true,
+        "l1_integrity_passed": true,
+        "l2_fab_rules_passed": true,
+        "l3_electrical_proxy": "INDETERMINATE",
+        "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+      },
+      "drc_errors": 0,
+      "unconnected": 0,
+      "length_mm": 207.77,
+      "vias": 0,
+      "craft": 100,
+      "seconds": 257.4373276659753
+    },
+    {
+      "task_id": "solar-sensor",
+      "input_sha256": "bbce086923d9547fce1a3289f8023776fde750579035e9558f374d043eb54ccc",
+      "reference_sha256": "4633b470380847797e9479a48aa871b4f2870ee821322d53c8050829f703a07a",
+      "candidate_sha256": "6992e01d963e3aa010dc590cc96aec290e0085d0cc4386c358be1635223ba8cd",
+      "recompute_match": true,
+      "previous": "PASS",
+      "status": "PASS",
+      "gates": {
+        "kicad_raw_drc_passed": true,
+        "l1_integrity_passed": true,
+        "l2_fab_rules_passed": true,
+        "l3_electrical_proxy": "INDETERMINATE",
+        "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+      },
+      "drc_errors": 0,
+      "unconnected": 0,
+      "length_mm": 215.162,
+      "vias": 3,
+      "craft": 100,
+      "seconds": 489.2606846250128
+    },
+    {
+      "task_id": "vpp-maker",
+      "input_sha256": "980469a4e1e7ed73e956ad7f87cbc9c165aaf157d139b7f37ec876a5a2ae6131",
+      "reference_sha256": "d60aa7df1066c2365979bdb462d1daeb3dc3546d8ea4c5547e305a06f956efb7",
+      "candidate_sha256": "aa7eb37271cf652f70933e8a53b3042ac6587e5f8079e3d10829f1b2b1b794e6",
+      "recompute_match": true,
+      "previous": "PASS",
+      "status": "PASS",
+      "gates": {
+        "kicad_raw_drc_passed": true,
+        "l1_integrity_passed": true,
+        "l2_fab_rules_passed": true,
+        "l3_electrical_proxy": "INDETERMINATE",
+        "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+      },
+      "drc_errors": 0,
+      "unconnected": 0,
+      "length_mm": 359.145,
+      "vias": 4,
+      "craft": 100,
+      "seconds": 1045.0328852920793
+    },
+    {
+      "task_id": "sop-flash",
+      "input_sha256": "4e4320f53c0a1ae2d6999ad6facb74bcd1991f55b1d80c0ccaa498582b83ddf9",
+      "reference_sha256": "6a5f2ffb6ca99d837c45ffbe4e3d0f9c195a597c4907b057f58654700733ab3d",
+      "candidate_sha256": "ee96bca24b764bbcf2c0b0cc1d1fbcd21900429951de39e6aa8eae80c77dcd85",
+      "recompute_match": true,
+      "previous": "PASS",
+      "status": "PASS",
+      "gates": {
+        "kicad_raw_drc_passed": true,
+        "l1_integrity_passed": true,
+        "l2_fab_rules_passed": true,
+        "l3_electrical_proxy": "INDETERMINATE",
+        "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+      },
+      "drc_errors": 0,
+      "unconnected": 0,
+      "length_mm": 578.617,
+      "vias": 1,
+      "craft": 100,
+      "seconds": 487.72647679108195
+    },
+    {
+      "task_id": "pico-rgb",
+      "input_sha256": "9df1b064c14fc245b487ca2f577b3ae3a43c48f8c8b132c9e935a402355e55f2",
+      "reference_sha256": "f0fb6b5a607c5e328b77254cd5db659c0010953ab0f3e732cbf6ffd7a94d53b4",
+      "candidate_sha256": "0c3f301987034413b39d4e181cdd03967ae3c253966695b0e8a11b3515b1d4d4",
+      "recompute_match": true,
+      "previous": "PASS",
+      "status": "PASS",
+      "gates": {
+        "kicad_raw_drc_passed": true,
+        "l1_integrity_passed": true,
+        "l2_fab_rules_passed": true,
+        "l3_electrical_proxy": "INDETERMINATE",
+        "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+      },
+      "drc_errors": 0,
+      "unconnected": 0,
+      "length_mm": 800.221,
+      "vias": 1,
+      "craft": 100,
+      "seconds": 656.1486038749572
+    },
+    {
+      "task_id": "uni-s3",
+      "input_sha256": "277adbbd7abdba1d4be2d2730fd7c5482e86ac6de91cae5613d334b03eda2cd2",
+      "reference_sha256": "72f51a5edf6f5c5951b41696bc7c565da7b42b7558ae49d1ed5e8f073101f797",
+      "candidate_sha256": "d67454ac65c8758d2e43d03e1dad11e27a304209adfc784d2da831554c5ba4f2",
+      "recompute_match": true,
+      "previous": "PASS",
+      "status": "PASS",
+      "gates": {
+        "kicad_raw_drc_passed": true,
+        "l1_integrity_passed": true,
+        "l2_fab_rules_passed": true,
+        "l3_electrical_proxy": "INDETERMINATE",
+        "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+      },
+      "drc_errors": 0,
+      "unconnected": 0,
+      "length_mm": 1675.725,
+      "vias": 14,
+      "craft": 100,
+      "seconds": 423.0496428750921
+    },
+    {
+      "task_id": "power-mon",
+      "input_sha256": "3e3cbe7d3c24bf278fdf329af267ffead5ec7409f1df0a3477f6bc028e220d4f",
+      "reference_sha256": "b36909bcea7bcc197d0a7bc87ba5b59f9a5396028199fa5380a490f92080a69e",
+      "candidate_sha256": "b3790b9345434f2b0f71c8f6916d769ab06e810bdc4fef14265254c3ab47261a",
+      "recompute_match": true,
+      "previous": "FAIL",
+      "status": "PASS",
+      "gates": {
+        "kicad_raw_drc_passed": true,
+        "l1_integrity_passed": true,
+        "l2_fab_rules_passed": true,
+        "l3_electrical_proxy": "INDETERMINATE",
+        "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+      },
+      "drc_errors": 0,
+      "unconnected": 0,
+      "length_mm": 2205.146,
+      "vias": 0,
+      "craft": 100,
+      "seconds": 589.7806700840592
+    },
+    {
+      "task_id": "drum-io",
+      "input_sha256": "9901c3c46f8d476af278bc1ae7f1d6756ba83333c2dc32d8cdb4dbcfb92f866d",
+      "reference_sha256": "4a9c973d6f2dcf3e260233e30bb800cbe73394c08c480a11bce1b76be35c166e",
+      "candidate_sha256": "77cf766308a21ce05f05bc3c655515abdba956bcd01ea5712b3f74ca185bd44e",
+      "recompute_match": true,
+      "previous": "PASS",
+      "status": "PASS",
+      "gates": {
+        "kicad_raw_drc_passed": true,
+        "l1_integrity_passed": true,
+        "l2_fab_rules_passed": true,
+        "l3_electrical_proxy": "INDETERMINATE",
+        "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+      },
+      "drc_errors": 0,
+      "unconnected": 0,
+      "length_mm": 1864.498,
+      "vias": 10,
+      "craft": 100,
+      "seconds": 338.2223175410181
+    },
+    {
+      "task_id": "pressure-control",
+      "input_sha256": "c27284e8b6c1400aea659d48491733a0b8595d9e5f78f7dda343c904ebef9939",
+      "reference_sha256": "3ec1978bd3845028960ad5af2267df0d89dd552e2222de34604e6aabb197803e",
+      "candidate_sha256": "70b824de4fdd5a9c2b833c09e55f492e1531668f112c73cabfee0450740bfc7d",
+      "recompute_match": true,
+      "previous": "PASS",
+      "status": "PASS",
+      "gates": {
+        "kicad_raw_drc_passed": true,
+        "l1_integrity_passed": true,
+        "l2_fab_rules_passed": true,
+        "l3_electrical_proxy": "INDETERMINATE",
+        "l4_hardware_spot_check": "NOT_EXECUTED_IN_V0_SIM_ONLY"
+      },
+      "drc_errors": 0,
+      "unconnected": 0,
+      "length_mm": 2662.453,
+      "vias": 11,
+      "craft": 100,
+      "seconds": 793.0280044579413
+    }
+  ]
+}

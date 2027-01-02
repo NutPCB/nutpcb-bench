@@ -124,7 +124,8 @@ function drcMatrixPanel(){
 }
 let publicView='scores';
 
-const runLabel=id=>id==='astra'?'GPT-6.3 Astra':id==='step5'?'Step-5':'Freerouting · '+t(id==='freerouting-aligned'?'runAligned':'runOriginal');
+const officialLabels=new Map([['astra','GPT-6.3 Astra'],['sol','GPT-6.2 Sol']]);
+const runLabel=id=>officialLabels.get(id)||(id==='step5'?'Step-5':'Freerouting · '+t(id==='freerouting-aligned'?'runAligned':'runOriginal'));
 const formatRunValue=(value,digits=0)=>value==null?'—':new Intl.NumberFormat(lang==='zh'?'zh-CN':'en',{
  maximumFractionDigits:digits,minimumFractionDigits:0
 }).format(value);
@@ -142,10 +143,10 @@ function publicScoreTable(){
  const rows=runs.map((run,order)=>{
   const n=run.tasks?.length||0;
   const label=runLabel(run.id);
-  const astra=run.id==='astra';
+  const official=officialLabels.has(run.id);
   const html=`<tr data-run="${esc(run.id)}">
-   <th scope="row"><div class="run-name"><a href="changelog.html#run-${esc(run.id)}">${esc(label)}</a>${astra?makerBadge('openai'):run.id==='step5'?makerBadge('stepfun'):''}</div>
-    <small>${astra?T('astraCorrection'):run.id==='step5'?esc(run.harness||'—')+' · '+T('runInternal')+ ' · '+(run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens)):T('runClassic')}</small></th>
+   <th scope="row"><div class="run-name"><a href="changelog.html#run-${esc(run.id)}">${esc(label)}</a>${official?makerBadge('openai'):run.id==='step5'?makerBadge('stepfun'):''}</div>
+    <small>${official?T(run.id+'Correction'):run.id==='step5'?esc(run.harness||'—')+' · '+T('runInternal')+ ' · '+(run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens)):T('runClassic')}</small></th>
    <td><strong class="score-number">${runPass(run.pass,n)}</strong></td>
    <td>${formatRunValue(run.errors)}</td><td>${formatRunValue(run.opens)}</td>
    <td>${formatRunUnit(run.length,3,'mm')}</td><td>${formatRunValue(run.vias)}</td>
@@ -153,7 +154,7 @@ function publicScoreTable(){
    <td>${formatRunUnit(run.seconds,3,'s')}</td><td>${methodCell(run)}</td><td><span class="run-electric">${T('runS2Pending')}</span></td>
   </tr>`;
   return {
-   order,id:run.id,group:astra?'publicOfficial':run.id==='step5'?'publicModels':'publicRouters',html,
+   order,id:run.id,group:official?'publicOfficial':run.id==='step5'?'publicModels':'publicRouters',html,
    sort:[label.toLowerCase(),run.pass!=null&&n?run.pass/n:null,num(run.errors),num(run.opens),
          num(run.length),num(run.vias),num(run.craft),num(run.seconds),null]
   };
@@ -228,15 +229,17 @@ function routingRunDetails(run){
  const fields=['cmTask','publicPass','runErrors','runOpens','runLength','cmVias','runCraft','runTotalTime','failureReason'];
  const harnessNote=run.id==='step5'&&run.harness&&run.harnessReported&&run.harness!==run.harnessReported
   ?`<p>${esc(t('runHarnessNote').replace('{listing}',run.harness).replace('{source}',run.harnessReported))}</p>`:'';
- const provenance=run.id==='astra'
+ const provenance=run.id==='sol'
+  ?`<a class="link" href="data/sol-rejudge.json">${T('source')}</a> · <a class="link" href="${cfg.REPO_URL}/blob/25e43ad/reports/gpt62-sol-s1/README.md" target="_blank" rel="noopener noreferrer">${T('astraOriginal')}${icon('ext')}</a> · <a class="link" href="${cfg.REPO_URL}/blob/a6a4df1/reports/gpt62-sol-rejudge/README.md" target="_blank" rel="noopener noreferrer">${T('solRejudge')}${icon('ext')}</a>`
+  :run.id==='astra'
   ?`<a class="link" href="data/astra-rejudge.json">${T('source')}</a> · <a class="link" href="${cfg.REPO_URL}/blob/6c92974/reports/gpt63-astra-rerun/README.md" target="_blank" rel="noopener noreferrer">${T('astraOriginal')}${icon('ext')}</a>`
   :run.id==='freerouting'
   ?`<a class="link" href="${cfg.REPO_URL}/blob/3511302/results/v0.4/freerouting_rerun.json" target="_blank" rel="noopener noreferrer">${T('source')}${icon('ext')}</a>`
   :`<a class="link" href="${run.id==='freerouting-aligned'?'data/freerouting-project-minima.json':'data/routing-experiments.json'}">${T('source')}</a>`;
  return `<details id="run-${run.id}" class="panel run-detail"><summary>${esc(runLabel(run.id))} · ${runPass(run.pass,run.tasks.length)}</summary>
-  <p>${run.id==='astra'?`${runPass(run.previousPass,run.tasks.length)} → ${runPass(run.pass,run.tasks.length)} · ${T('astraNote')}`:run.id==='step5'?T(run.recomputed?'runStepNote':'runInternal'):T(run.id==='freerouting-aligned'?'runAlignedNote':'runRouterNote')}</p>
+  <p>${officialLabels.has(run.id)?`${runPass(run.previousPass,run.tasks.length)} → ${runPass(run.pass,run.tasks.length)} · ${T(run.id+'Note')}`:run.id==='step5'?T(run.recomputed?'runStepNote':'runInternal'):T(run.id==='freerouting-aligned'?'runAlignedNote':'runRouterNote')}</p>
   <p>${T('runTotalTime')} ${formatRunUnit(run.seconds,3,'s')} · ${run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens)}</p>
-  ${harnessNote}<p class="muted">${run.id==='astra'?esc(run.harness||'—')+' · ':T('judge')+' '}${esc(run.judge||'—')} · KiCad ${esc(run.kicad||'—')} · ${provenance}</p>
+  ${harnessNote}<p class="muted">${officialLabels.has(run.id)?esc(run.harness||'—')+' · ':T('judge')+' '}${esc(run.judge||'—')} · KiCad ${esc(run.kicad||'—')} · ${provenance}</p>
   ${table(fields.map(k=>T(k)),rows,'run-detail-table')}</details>`;
 }
 
