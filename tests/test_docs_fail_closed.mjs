@@ -1235,6 +1235,63 @@ test('Routing experiments retain actual figures and fail closed on partial evide
   assert.equal(sanitize(missing).some(run=>run.id==='step5'), false);
 });
 
+test('GPT-5.6 Sol matches both reports, keeps extension outside S1 and validates receipts', () => {
+  execFileSync(process.execPath,['scripts/export_sol56_site.mjs','--check'],{cwd:ROOT});
+  const feed=JSON.parse(readDoc('docs/data/gpt56-sol.json'));
+  const extra=JSON.parse(readDoc('docs/data/routing-extension.json')).tasks;
+  for(const lang of ['zh','en']){
+    const ui=loadRenderRuntime(lang,'leaderboard');
+    const main=d=>ui.sol56Cohort(d,RAW_RT.tasks,'s1');
+    const extension=d=>ui.sol56Cohort(d,extra,'extension');
+    const run=main(feed.s1);
+    run.extension=extension(feed.extension);
+    const site=ui.adaptFromDataJson(clone(RAW_DATA));
+    site.routingTasks=RAW_RT.tasks;
+    site.routingExtension=extra;
+    site.routingExperiments=[run];
+    ui.__setD(site);
+    for(const [r,n,pass,mean,usd] of [[run,9,9,75.78,2.3763875],[run.extension,12,11,80.67,5.53899375]]){
+      assert.deepEqual([r.tasks.length,r.pass,Number(r.craft.toFixed(2)),r.usd,r.errors,r.opens],[n,pass,mean,usd,0,0]);
+    }
+    const html=ui.leaderboard(), detail=ui.routingRunDetails(run);
+    assert.equal((html.match(/data-run="/g)||[]).length,1);
+    assert.match(html,/GPT-5\.6 Sol[\s\S]*\$2\.38[\s\S]*9\/9[\s\S]*75\.78\/100/);
+    assert.match(html,/extension-summary[\s\S]*11\/12[\s\S]*80\.67\/100[\s\S]*\$5\.54[\s\S]*motor-bridge[\s\S]*0\.100 mm[\s\S]*0\.127 mm/);
+    assert.match(html,lang==='zh'?/不计排名/:/Unranked/);
+    assert.match(detail,/gpt56-sol-s1\/README.md[\s\S]*gpt56-sol-extension\/README.md[\s\S]*motor-bridge/);
+    assert.doesNotMatch(detail,/→|误报|regraded|task.html\?id=motor-bridge/);
+    assert.equal(main(feed.extension),null);
+    assert.equal(extension(feed.s1),null);
+    for(const [cohort,adapt] of [[feed.s1,main],[feed.extension,extension]]){
+      for(const corrupt of [
+        d=>d.tasks.pop(),d=>d.tasks[1]=d.tasks[0],d=>d.tasks[0]=null,d=>d.tasks[0].recompute_match=false,
+        d=>delete d.tasks[0].status,d=>d.tasks[0].gates.l3_electrical_proxy='PASS',
+        d=>d.tasks[0].gates.l2_fab_rules_passed=!d.tasks[0].gates.l2_fab_rules_passed,
+        d=>d.model.full_name='gpt-6.2-sol',d=>delete d.run_id,d=>delete d.tasks[0].input_sha256
+      ]){
+        const bad=clone(cohort);
+        corrupt(bad);
+        assert.equal(adapt(bad),null);
+      }
+      const partial=clone(cohort);
+      delete partial.tasks[0].craft;
+      delete partial.tasks[0].estimated_usd;
+      const affected=adapt(partial);
+      assert.equal(affected.craft,null);
+      assert.equal(affected.usd,null);
+      assert.equal(affected.pass,adapt(cohort).pass);
+      assert.equal(adapt({...cohort,estimated_usd:0}).usd,null);
+    }
+    const bad=clone(feed.extension);
+    delete bad.tasks[0].width_failure.measured;
+    run.extension=extension(bad);
+    assert.doesNotMatch(ui.leaderboard(),/0\.100 mm/);
+    run.extension=null;
+    assert.match(ui.leaderboard(),/9\/9/);
+    assert.doesNotMatch(ui.leaderboard(),/11\/12|motor-bridge|\$5\.54/);
+  }
+});
+
 test('Sol is a second official nine-board run backed by the frozen run and its regrade', () => {
   const read = path=>JSON.parse(readDoc(path+'.json'));
   const feed=read('docs/data/sol-rejudge');
