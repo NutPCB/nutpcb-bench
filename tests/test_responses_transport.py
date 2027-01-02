@@ -92,7 +92,7 @@ class TransportTests(unittest.TestCase):
             host.load_catalog("other")
 
     def test_selected_model_must_match_request_response_and_receipt(self):
-        for model in ("gpt-6.2-astra", "gpt-6.2-sol"):
+        for model in ("gpt-5.6-sol", "gpt-6.2-astra", "gpt-6.2-sol"):
             with self.subTest(model=model):
                 self._check_model_receipt(model)
 

@@ -21,7 +21,7 @@ Inspect `temperature-display/row.json` in the work directory. Require a produced
 
 ## Limits and retries
 
-Choose `--model gpt-6.2-astra`, `--model gpt-6.2-sol`, or `--model gpt-6.3-astra` (default). The bridge rejects a response from a different model. All use medium effort, Standard service and no configured token cap. The Bash tool runs in the solver container, with the first and last 6,000 bytes returned for long outputs. The task clock starts before container startup. The 3,600 s budget includes model requests, backoff, tool time and shutdown. The runner accepts only a regular board after successful solver exit. Judge feedback, automatic task restarts and use of partial boards after timeout remain disabled.
+Choose `--model gpt-5.6-sol`, `--model gpt-6.2-astra`, `--model gpt-6.2-sol`, or `--model gpt-6.3-astra` (default). The bridge rejects a response from a different model. All use medium effort, Standard service and no configured token cap. The Bash tool runs in the solver container, with the first and last 6,000 bytes returned for long outputs. The task clock starts before container startup. The 3,600 s budget includes model requests, backoff, tool time and shutdown. The runner accepts only a regular board after successful solver exit. Judge feedback, automatic task restarts and use of partial boards after timeout remain disabled.
 
 The transport limits each HTTPS attempt to 360 s. Connection and TLS setup have a 15 s limit, sending 30 s, HTTP headers 45 s and idle reads 90 s. Only the complete response event can release commands. Discard interrupted streams. A retry sends the same input on a fresh connection within the original task deadline. The host accepts each tool call ID at most once per task.
 
