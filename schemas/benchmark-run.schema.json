@@ -163,13 +163,15 @@
         "downloads_allowed": {"const": false},
         "budget": {
           "type": "object",
-          "required": ["timeout_s", "max_tokens", "max_feedback_rounds", "max_retries"],
+          "required": ["timeout_s", "max_tokens", "max_feedback_rounds"],
+          "oneOf": [{"required": ["max_task_retries"]}, {"required": ["max_retries"]}],
           "additionalProperties": false,
           "properties": {
             "timeout_s": {"type": "number", "exclusiveMinimum": 0, "maximum": 3600},
             "max_tokens": {"type": ["integer", "null"], "minimum": 0},
             "max_feedback_rounds": {"const": 0},
-            "max_retries": {"const": 0}
+            "max_task_retries": {"const": 0, "description": "Restarts of the entire task. Transport retries within the same solver clock do not count."},
+            "max_retries": {"const": 0, "deprecated": true, "description": "Frozen runs only. Same meaning as max_task_retries."}
           }
         }
       }

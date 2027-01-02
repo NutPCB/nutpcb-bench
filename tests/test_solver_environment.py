@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from openpcb.solver_environment import PROMPT_VERSION, inspect_tools, reference_environment
+from openpcb.solver_environment import PROMPT_VERSION, REFERENCE_DIGEST, inspect_tools, reference_environment
 from openpcb.task_contract import build_task_contract
 from openpcb.versions import FREEROUTING_CLI_ASSETS, FREEROUTING_VERSION, KICAD_IMAGE
 
@@ -48,6 +48,11 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(task["environment"]["scope"], "reference")
         section = self.assert_prompt(task)
         self.assertIn(PROBE["image"], section)
+        self.assertEqual(env_digest := task["environment"]["image_digest"], REFERENCE_DIGEST)
+        self.assertIn(env_digest, section)
+        self.assertEqual(PROBE["tools"], task["environment"]["tools"])
+        self.assertEqual(task["environment"]["budget"]["max_task_retries"], 0)
+        self.assertNotIn("max_retries", task["environment"]["budget"])
         self.assertNotEqual(task["environment"]["image_digest"], KICAD_IMAGE.split("@")[1])
         self.assertIn("no configured token cap", section)
         self.assertIn("Freerouting 2.6.0", section)
@@ -74,13 +79,34 @@ class EnvironmentTests(unittest.TestCase):
 
     def test_reject_invalid_or_contradictory_limits(self):
         for field, value in [("timeout_s", float("nan")), ("max_tokens", -2), ("max_tokens", True),
-                             ("max_tokens", 500), ("max_feedback_rounds", 2), ("max_retries", 1)]:
+                             ("max_tokens", 500), ("max_feedback_rounds", 2), ("max_task_retries", 1), ("max_retries", 0)]:
             with self.subTest(field=field), patch.object(runner, "inspect_tools", return_value=[]):
                 with self.assertRaises(ValueError):
                     runner.solver_environment({**PROBE, field: value}, DIGEST)
         with patch.object(runner, "container", return_value=(None, None, 30)):
             with self.assertRaises(RuntimeError):
                 runner.solver_environment(PROBE, DIGEST)
+
+    def test_budget_schema_preserves_archives_without_ambiguous_limits(self):
+        from jsonschema import Draft202012Validator
+        from openpcb.solver_environment import prompt_section
+
+        schema = json.loads((runner.ROOT / "schemas/benchmark-run.schema.json").read_text())
+        validator = Draft202012Validator({"$defs": schema["$defs"], "$ref": "#/$defs/task_environment"})
+        current = dict(reference_environment(), scope="solver")
+        legacy = deepcopy(current)
+        legacy["budget"]["max_retries"] = legacy["budget"].pop("max_task_retries")
+        validator.validate(current)
+        validator.validate(legacy)
+        self.assertEqual(prompt_section(current), prompt_section(legacy))
+        for limit in ({}, {"max_retries": 0, "max_task_retries": 0}, {"max_task_retries": 1},
+                      {"max_task_retries": False}):
+            bad = deepcopy(current)
+            del bad["budget"]["max_task_retries"]
+            bad["budget"].update(limit)
+            self.assertFalse(validator.is_valid(bad))
+            with self.assertRaises(ValueError):
+                prompt_section(bad)
 
     def test_result_matches_task_profile(self):
         with patch.object(runner, "inspect_tools", return_value=[]):
@@ -110,6 +136,7 @@ class EnvironmentTests(unittest.TestCase):
             if image == KICAD_IMAGE:
                 tools = [tool for tool in tools if tool["name"] != "Freerouting"]
             else:
+                self.assertEqual(digest, REFERENCE_DIGEST)
                 rc, data, _ = runner.container(
                     digest, ["sha256sum", "/usr/local/bin/freerouting-cli"], [], 30,
                     solver=True, inventory=True)

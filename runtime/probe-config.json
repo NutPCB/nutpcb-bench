@@ -2,11 +2,21 @@
   "name": "Sandbox probe",
   "image": "nutpcb-solver-probe:kicad-9.0.9-fr-2.6.0",
   "model": null,
-  "harness": {"name": "NutPCB isolation probe", "version": "1"},
-  "tools": [{"name": "KiCad base image", "version": "9.0.9"}],
+  "harness": {"name": "NutPCB isolation probe", "version": "2"},
+  "tools": [
+    {"name": "KiCad CLI", "version": "9.0.9"},
+    {"name": "Python", "version": "3.11.2"},
+    {"name": "pcbnew", "version": "9.0.9"},
+    {"name": "numpy", "version": "1.24.2"},
+    {"name": "Pillow", "version": "9.4.0"},
+    {"name": "PyYAML", "version": "6.0"},
+    {"name": "Freerouting", "version": "2.6.0"}
+  ],
   "command": ["/probe"],
   "tool_usage": "script",
   "method_type": "standard",
   "max_tokens": 0,
+  "max_feedback_rounds": 0,
+  "max_task_retries": 0,
   "timeout_s": 30
 }

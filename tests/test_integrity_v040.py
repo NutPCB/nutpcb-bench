@@ -212,6 +212,24 @@ class IntegrityGateTests(unittest.TestCase):
         path.write_text(source.replace("(end 0.5 -0.6)", "(end 0.6 -0.6)"))
         self._assert_blocked(self._eval(path, **ref))
 
+    def test_missing_custom_face_blocks_before_scoring(self):
+        from openpcb.kicad_runner import inspect_board_pcbnew
+
+        geom = inspect_board_pcbnew(self.ref)
+        pad = geom["pads"][0]
+        pad.update(shape="custom", layer_set=["F.Cu", "B.Cu"], mask_layers=["F.Mask"])
+        front = [{"exterior": [[0, 0], [1, 0], [0, 1]]}]
+        for faces in ({"F.Cu": front}, {"F.Cu": front, "B.Cu": []},
+                      {"F.Cu": front, "B.Cu": None}, None):
+            pad["copper_polygons_mm"] = faces
+            with self.subTest(faces=faces), mock.patch("openpcb.judge.inspect_board_pcbnew", return_value=geom), \
+                    mock.patch("openpcb.judge.run_kicad_drc", side_effect=AssertionError):
+                verdict = self._eval(self.ref)
+                self._assert_blocked(verdict)
+                self.assertFalse(verdict["drc_summary"]["executed"])
+                self.assertIsNone(verdict["drc_summary"]["error_count"])
+                self.assertIsNone(verdict["continuous_metrics"]["drc"]["errors_per_pad"])
+
     def test_native_connectivity_unavailable_blocks(self):
         for count in (None, False, -1, "0"):
             with self.subTest(count=count), mock.patch("openpcb.judge.inspect_board_pcbnew",

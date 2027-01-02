@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from openpcb import task_contract as contract
+from openpcb.solver_environment import REFERENCE_DIGEST, reference_environment
 
 DATA = Path(__file__).resolve().parents[1] / "docs/data"
 ENTRIES = [entry for name in ("routing-tasks", "routing-extension")
@@ -44,12 +45,22 @@ class TaskCardTests(unittest.TestCase):
                 }), encoding="utf-8")
                 # Only substitute the file inventory. Run the production build_prompt,
                 # rule resolution and the contract's net-class appendix.
+                # Replay the exact historical image referenced by the fixture.
+                profile = reference_environment()
+                profile["image_digest"] = "sha256:2d416e4b44b076d7ac1df50d14fe6ed7cf0a0b823c6da538290a5592383ad902"
+                profile["budget"]["max_retries"] = profile["budget"].pop("max_task_retries")
                 with patch.object(contract, "input_file_entries", return_value=inputs):
-                    task = contract.build_task_contract(
+                    options = dict(
                         task_id=task_id, board_path=board, fab_tier=entry["fab_tier"],
                         reference_pad_count=entry["pads"], reference_sha256=frozen["reference_sha256"],
                         input_sha256=entry["stripped_sha256"],
                     )
+                    task = contract.build_task_contract(**options, environment=profile)
+                    current = contract.build_task_contract(**options)
+                # The updated /probe binary changes only the digest in the v2 prompt.
+                for key in ("instruction", "prompt"):
+                    self.assertEqual(current[key], frozen["prompt"].replace(profile["image_digest"], REFERENCE_DIGEST))
+                self.assertEqual(current["environment"]["budget"]["max_task_retries"], 0)
                 before = deepcopy(task)
                 contract.attach_task_card(task, entry)
                 for key in ("prompt", "instruction"):

@@ -49,7 +49,7 @@ from typing import Any
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import linemerge, unary_union
 
-from .judge import _pad_polygon
+from .judge import PadCopperError, _pad_polygon
 from .contract import (
     ContractError,
     compile_contract,
@@ -2023,6 +2023,8 @@ def evaluate_s2(geom: dict[str, Any], bundle: dict[str, Any],
             def run() -> dict[str, Any]:
                 try:
                     return _evaluate_implemented_rule(geom, bundle, rid, rule, grade, dependencies)
+                except PadCopperError as gap:
+                    return _blocked_result(rid, kind, grade, "PAD_COPPER_MISSING", {"error": str(gap)}, bundle=bundle)
                 except SpecGap as gap:
                     return _blocked_result(rid, kind, grade, gap.reason, gap.detail, bundle=bundle)
 

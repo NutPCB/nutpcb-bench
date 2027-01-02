@@ -25,6 +25,9 @@ python3 scripts/15_run_benchmark.py --config runtime/probe-config.json \
   temperature-display solar-sensor
 ~~~
 
+The probe v2 reader expects `max_task_retries`. Rebuild the solver before
+using a new export. Its normalized image ID is pinned by `REFERENCE_DIGEST`.
+The frozen probe v1 image remains associated with its original runs.
 The solver build checks the installed binary SHA-256 again. The reference build uses
 Docker BuildKit with the local image store and normalized layer timestamps.
 For a local build without timestamp rewriting, omit the `--output` option.
@@ -75,7 +78,10 @@ directory when regenerating an older task bundle.
   versions, network policy, budgets and prompt version. Existing result fields
   `solver.tools` and `environment` still describe declared use and scoring
   infrastructure respectively.
-- One invocation per task, no automatic retries and zero live judge feedback
+- The runner starts the solver once per task. `max_task_retries: 0` forbids
+  restarting the entire task. Frozen records use `max_retries` for the same
+  limit. New configs must use the new field. A [hosted API retry](hosted-responses.md#limits-and-retries)
+  reuses the same task, context and clock. The judge provides zero live feedback
   rounds. `timeout_s` covers solver startup and execution. A timeout or nonzero
   exit ends the attempt. Scoring twice only verifies the result. Local checks,
   scripts, method switches and retries inside the solver are allowed within

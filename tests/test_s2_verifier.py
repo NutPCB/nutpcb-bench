@@ -332,6 +332,15 @@ class S2VerifierGoodBoardTests(unittest.TestCase):
         self.assertEqual(rules["X1"]["thresholds"][0]["limit"], "max_exposed_mm")
         self.assertEqual(rules["X1"]["thresholds"][1]["limit"], "near_mm")
 
+    def test_incomplete_custom_pad_blocks_affected_path(self):
+        geom = _s2_board()
+        geom["pads"][0].update(shape="custom", copper_polygons_mm={})
+        bundle, compiled = _bundle("uni-s3")
+        rules = _by_id(evaluate_s2(geom, bundle, compiled))
+        self.assertEqual(rules["P1"]["status"], "BLOCKED")
+        self.assertEqual(rules["P1"]["reason"], "PAD_COPPER_MISSING")
+        self.assertEqual(rules["R1"]["status"], "PASS")
+
     def test_clean_synthetic_board_all_six_kinds(self) -> None:
         geom = _s2_board()
         bundle, compiled = _bundle("uni-s3")
