@@ -1013,6 +1013,14 @@ function officialRun(feed,catalog,id){
      ||feed.previous_judge!=='electrical-judge-'+pin[2]||feed.judge_version!=='electrical-judge-'+pin[3]
      ||feed.kicad_version!=='9.0.9'||!Array.isArray(catalog)||catalog.length!==9
      ||!Array.isArray(feed.tasks)||feed.tasks.length!==catalog.length)return [];
+  const run=verifiedRoutingRun(feed,catalog,id);
+  if(!run||!feed.tasks.every(t=>['PASS','FAIL'].includes(t.previous)))return [];
+  run.previousPass=feed.tasks.filter(row=>row.previous==='PASS').length;
+  return [run];
+}
+
+// Original submissions and regrades must both match the complete, stripped input set.
+function verifiedRoutingRun(feed,catalog,id){
   const expected=new Map(catalog.map(task=>[task?.id,task?.stripped_sha256]));
   const hash=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
   const tasks=[];
@@ -1020,19 +1028,43 @@ function officialRun(feed,catalog,id){
     const gates=row?.gates;
     if(!hash(row?.input_sha256)||expected.get(row.task_id)!==row.input_sha256
        ||!hash(row.candidate_sha256)||!hash(row.reference_sha256)||row.recompute_match!==true
-       ||!['PASS','FAIL'].includes(row.previous)||!['PASS','FAIL'].includes(row.status)
+       ||!['PASS','FAIL'].includes(row.status)
        ||gates?.l3_electrical_proxy!=='INDETERMINATE'||gates.l4_hardware_spot_check!=='NOT_EXECUTED_IN_V0_SIM_ONLY'
        ||nonNegInt(row.drc_errors)==null||nonNegInt(row.unconnected)==null
        ||gates.kicad_raw_drc_passed!==(row.drc_errors===0&&row.unconnected===0)
-       ||typeof gates.l1_integrity_passed!=='boolean'||typeof gates.l2_fab_rules_passed!=='boolean')return [];
+       ||typeof gates.l1_integrity_passed!=='boolean'||typeof gates.l2_fab_rules_passed!=='boolean')return null;
     const passed=gates.kicad_raw_drc_passed&&gates.l1_integrity_passed&&gates.l2_fab_rules_passed;
-    if(passed!==(row.status==='PASS'))return [];
+    if(passed!==(row.status==='PASS'))return null;
     expected.delete(row.task_id);
     tasks.push({...row,passed});
   }
-  const run=aggregateRoutingRun({...feed,id,tasks,recomputed:true,harness:feed.harness?.name});
-  run.previousPass=tasks.filter(row=>row.previous==='PASS').length;
-  return [run];
+  return aggregateRoutingRun({...feed,id,tasks,recomputed:true,harness:feed.harness?.name});
+}
+
+// Each cohort has its own receipts and denominator. Only S1 enters the sortable runs.
+function sol56Cohort(feed,catalog,cohort){
+  const main=cohort==='s1';
+  const runId=main?'2c458eb4fdd14005934fec5b016d5035':'90ddf7cc76cf49a1b69f635531de227a';
+  if(feed?.run_id!==runId||feed.cohort!==cohort||feed.model?.full_name!=='gpt-5.6-sol'
+     ||feed.model.version!==feed.model.full_name||feed.model.thinking_mode!=='medium'
+     ||feed.judge_version!=='electrical-judge-v0.4.3'||feed.kicad_version!=='9.0.9'
+     ||feed.timing?.timeout_s!==3600||!Array.isArray(catalog)||catalog.length!==(main?9:12)
+     ||!Array.isArray(feed.tasks)||feed.tasks.length!==catalog.length)return null;
+  const run=verifiedRoutingRun(feed,catalog,'sol56');
+  if(!run)return null;
+  const receipts=feed.tasks;
+  if(!main&&catalog.some(task=>task.reference_sha256!==receipts.find(t=>t.task_id===task.id)?.reference_sha256))return null;
+  const validUSD=x=>Number.isFinite(x)&&x>=0;
+  const cost=receipts.reduce((s,t)=>s+(validUSD(t.estimated_usd)?Math.round(t.estimated_usd*1e8):NaN),0);
+  run.usd=validUSD(feed.estimated_usd)&&Number.isSafeInteger(cost)&&cost/1e8===feed.estimated_usd?feed.estimated_usd:null;
+  if(!receipts.every(t=>nonNegInt(t.tokens)!=null)||receipts.reduce((s,t)=>s+t.tokens,0)!==run.tokens)run.tokens=null;
+  run.tasks.forEach((task,i)=>{
+    const row=receipts[i],f=row.width_failure;
+    if(!task.pass&&row.gates.l2_fab_rules_passed===false&&f?.rule_id==='L2_FAB_MIN_TRACK'
+       &&f.status==='FAIL'&&f.unit==='mm'&&Number.isFinite(f.measured)&&f.measured>=0
+       &&Number.isFinite(f.limit)&&f.measured<f.limit)task.width={measured:f.measured,limit:f.limit};
+  });
+  return run;
 }
 
 // Keep the frozen S1 feed independent of the new, project-minimum DSN replay.
@@ -1072,7 +1104,7 @@ function alignedRoutingRun(feed,catalog){
 async function loadSite() {
   const primary=fetchJson(cfg.DATA_URL);
   const cards=(page==='challenges'||page==='task')?fetchJson('./data/task-cards.json').catch(()=>null):null;
-  const extension=page==='challenges'?fetchJson('./data/routing-extension.json').catch(()=>null):null;
+  const extension=['challenges','leaderboard','changelog'].includes(page)?fetchJson('./data/routing-extension.json').catch(()=>null):null;
   const usesCatalog=page==='index'||page==='challenges'||page==='data'||page==='leaderboard'||page==='task'||page==='changelog';
   const catalog=usesCatalog?fetchJson('./data/routing-tasks.json').catch(()=>null):null;
   const continuous=(page==='task'||page==='changelog')?fetchJson('./data/continuous-metrics.json').catch(()=>null):null;
@@ -1081,6 +1113,7 @@ async function loadSite() {
   const drcMatrix=(needBoards||page==='leaderboard')?fetchJson('./data/benchmark-drc.json').catch(()=>null):null;
   const experiments=(page==='leaderboard'||page==='changelog')?fetchJson('./data/routing-experiments.json').catch(()=>null):null;
   const local=page==='leaderboard'?fetchJson('./data/neon-m4-local.json').catch(()=>null):null;
+  const sol56=experiments?fetchJson('./data/gpt56-sol.json').catch(()=>null):null;
   const sol=experiments?fetchJson('./data/sol-rejudge.json').catch(()=>null):null;
   const astra=experiments?fetchJson('./data/astra-rejudge.json').catch(()=>null):null;
   const aligned=experiments?fetchJson('./data/freerouting-project-minima.json').catch(()=>null):null;
@@ -1111,8 +1144,11 @@ async function loadSite() {
   }
   if(experiments){
     D.routingExperiments=sanitizeRoutingExperiments(await experiments,D.routingTasks);
+    const feed=await sol56;
+    const main=sol56Cohort(feed?.s1,D.routingTasks,'s1');
+    if(main)main.extension=sol56Cohort(feed?.extension,D.routingExtension,'extension');
     D.routingExperiments.unshift(...officialRun(await astra,D.routingTasks,'astra'),
-      ...officialRun(await sol,D.routingTasks,'sol'));
+      ...officialRun(await sol,D.routingTasks,'sol'),...(main?[main]:[]));
     const position=D.routingExperiments.findIndex(r=>r.id==='freerouting');
     D.routingExperiments.splice(position<0?D.routingExperiments.length:position,0,...alignedRoutingRun(await aligned,D.routingTasks));
   }

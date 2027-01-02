@@ -1092,3 +1092,12 @@ body[data-page=index] .intro{position:relative;z-index:2}
  #public-scores[data-view=scores] :is(th,td){padding-inline:5px}
  #public-scores[data-view=scores] .run-name{flex-wrap:wrap;overflow-wrap:anywhere}
 }
+
+/* Keep the unranked extension note with its main result when the table is sorted. */
+#public-scores .extension-summary td{padding-block:8px 12px;background:var(--bg-2);white-space:normal}
+.extension-summary div{
+ position:sticky;left:8px;display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap;
+ width:fit-content;max-width:calc(100vw - 2 * clamp(20px,5vw,64px) - 28px);
+ font-size:13px;line-height:1.55;color:var(--text-2)
+}
+.extension-summary .link{display:inline-flex;align-items:center;gap:5px}

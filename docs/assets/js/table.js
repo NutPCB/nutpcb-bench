@@ -124,7 +124,7 @@ function drcMatrixPanel(){
 }
 let publicView='scores';
 
-const officialLabels=new Map([['astra','GPT-6.3 Astra'],['sol','GPT-6.2 Sol']]);
+const officialLabels=new Map([['astra','GPT-6.3 Astra'],['sol','GPT-6.2 Sol'],['sol56','GPT-5.6 Sol']]);
 const runLabel=id=>officialLabels.get(id)||(id==='step5'?'Step-5':'Freerouting · '+t(id==='freerouting-aligned'?'runAligned':'runOriginal'));
 const formatRunValue=(value,digits=0)=>value==null?'—':new Intl.NumberFormat(lang==='zh'?'zh-CN':'en',{
  maximumFractionDigits:digits,minimumFractionDigits:0
@@ -136,6 +136,30 @@ const makerBadge=maker=>maker==='openai'?'<span class="maker-badge">OpenAI</span
  :maker==='deepseek'?'<span class="maker-badge deepseek">DeepSeek</span>':'';
 const PUBLIC_COLUMNS=['publicEntry','publicPass','runErrors','runOpens','runLength','cmVias','runCraft','runTotalTime','runToolUsage','runElectrical'];
 let publicSortIndex=-1, publicSortDir=1;
+const runUSD=run=>run.usd==null?'—':'$'+run.usd.toFixed(2);
+const meanCraft=run=>run.craft==null?'—':formatRunValue(run.craft,run.id==='sol56'?2:1)+'/100';
+const widthReason=task=>esc(t('runMinWidth').replace('{width}',task.width.measured.toFixed(3))
+ .replace('{limit}',task.width.limit.toFixed(3)));
+
+function extensionSummary(run){
+ const extra=run.extension;
+ if(!extra)return '';
+ const failures=extra.tasks.filter(task=>task.pass===false).map(task=>
+  `<span>${esc(task.id)} · ${T('fail')} · ${task.width?widthReason(task):'—'}</span>`).join('');
+ return `<tr class="extension-summary"><td colspan="${PUBLIC_COLUMNS.length}"><div>
+  <a class="link" href="changelog.html#run-${esc(run.id)}-extension">${T('runExtraSet')} <b>${runPass(extra.pass,extra.tasks.length)}</b>${icon('arrow')}</a>
+  <span>${T('runMeanCraft')} ${meanCraft(extra)}</span><span>${T('runEstimated')} ${runUSD(extra)}</span>${failures}
+ </div></td></tr>`;
+}
+
+function runSubtitle(run){
+ if(run.id==='sol56')return T('runMainSet')+' · '+T('runEstimated')+' '+runUSD(run);
+ if(officialLabels.has(run.id))return T(run.id+'Correction');
+ if(run.id==='step5')return esc(run.harness||'—')+' · '+T('runInternal')+' · '+
+  (run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens));
+ return T('runClassic');
+}
+
 function publicScoreTable(){
  const runs=(D.routingExperiments||[]).filter(run=>run&&run.id);
  const columns=PUBLIC_COLUMNS;
@@ -146,13 +170,13 @@ function publicScoreTable(){
   const official=officialLabels.has(run.id);
   const html=`<tr data-run="${esc(run.id)}">
    <th scope="row"><div class="run-name"><a href="changelog.html#run-${esc(run.id)}">${esc(label)}</a>${official?makerBadge('openai'):run.id==='step5'?makerBadge('stepfun'):''}</div>
-    <small>${official?T(run.id+'Correction'):run.id==='step5'?esc(run.harness||'—')+' · '+T('runInternal')+ ' · '+(run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens)):T('runClassic')}</small></th>
+    <small>${runSubtitle(run)}</small></th>
    <td><strong class="score-number">${runPass(run.pass,n)}</strong></td>
    <td>${formatRunValue(run.errors)}</td><td>${formatRunValue(run.opens)}</td>
    <td>${formatRunUnit(run.length,3,'mm')}</td><td>${formatRunValue(run.vias)}</td>
-   <td>${run.craft==null?'—':formatRunValue(run.craft,1)+'/100'}</td>
+   <td>${meanCraft(run)}</td>
    <td>${formatRunUnit(run.seconds,3,'s')}</td><td>${methodCell(run)}</td><td><span class="run-electric">${T('runS2Pending')}</span></td>
-  </tr>`;
+  </tr>${extensionSummary(run)}`;
   return {
    order,id:run.id,group:official?'publicOfficial':run.id==='step5'?'publicModels':'publicRouters',html,
    sort:[label.toLowerCase(),run.pass!=null&&n?run.pass/n:null,num(run.errors),num(run.opens),
@@ -212,8 +236,8 @@ function localBoardGroup(){
   </div></th></tr>${rows}</tbody>`;
 }
 
-function routingRunDetails(run){
- const catalog=new Map((D.routingTasks||[]).map(task=>[task.id,task]));
+function routingTaskTable(run,extension=false){
+ const catalog=new Map(((extension?D.routingExtension:D.routingTasks)||[]).map(task=>[task.id,task]));
  const title=task=>catalog.get(task.id)?.[lang]?.title||task.id;
  const drill=task=>{
   if(!task.drill)return '—';
@@ -221,12 +245,33 @@ function routingRunDetails(run){
   return esc(t(type).replace('{measured}',String(task.drill.measured)).replace('{minimum}',String(task.drill.minimum)));
  };
  const rows=run.tasks.map(task=>[
-  `<a href="task.html?id=${esc(task.id)}">${esc(title(task))}</a>`,
+  extension?esc(task.id):`<a href="task.html?id=${esc(task.id)}">${esc(title(task))}</a>`,
   task.pass===null?'—':T(task.pass?'pass':'fail'),
   formatRunValue(task.errors),formatRunValue(task.opens),formatRunUnit(task.length,3,'mm'),
-  formatRunValue(task.vias),formatRunValue(task.craft),formatRunUnit(task.seconds,3,'s'),drill(task)
+  formatRunValue(task.vias),formatRunValue(task.craft),formatRunUnit(task.seconds,3,'s'),task.width?widthReason(task):drill(task)
  ]);
  const fields=['cmTask','publicPass','runErrors','runOpens','runLength','cmVias','runCraft','runTotalTime','failureReason'];
+ return table(fields.map(k=>T(k)),rows,'run-detail-table');
+}
+
+function sol56Details(main){
+ const section=(run,extension)=>{
+  if(!run)return '';
+  const report=cfg.REPO_URL+'/blob/8fcced90da51a86315e293905ed47e275c2c8915/reports/gpt56-sol-'+(extension?'extension':'s1')+'/README.md';
+  return `<section id="run-sol56-${extension?'extension':'s1'}">
+   <h3>${T(extension?'runExtraSet':'runMainSet')} · ${runPass(run.pass,run.tasks.length)}</h3>
+   <p>${T('runMeanCraft')} ${meanCraft(run)} · ${T('runEstimated')} ${runUSD(run)} · ${T('runTotalTime')} ${formatRunUnit(run.seconds,2,'s')} · ${T('publicTokens')} ${formatRunValue(run.tokens)}
+    · <a class="link" href="${report}" target="_blank" rel="noopener noreferrer">${T('runFullReport')}${icon('ext')}</a></p>
+   ${routingTaskTable(run,extension)}</section>`;
+ };
+ return `<details id="run-sol56" class="panel run-detail"><summary>${esc(runLabel(main.id))} · ${runPass(main.pass,main.tasks.length)}</summary>
+  <p>${T('runSol56Note')}</p><p>${T('runSol56Cost')}</p>
+  <p class="muted">${esc(main.harness||'—')} · ${esc(main.judge)} · KiCad ${esc(main.kicad)} · <a class="link" href="data/gpt56-sol.json">${T('source')}</a></p>
+  ${section(main,false)}${section(main.extension,true)}</details>`;
+}
+
+function routingRunDetails(run){
+ if(run.id==='sol56')return sol56Details(run);
  const harnessNote=run.id==='step5'&&run.harness&&run.harnessReported&&run.harness!==run.harnessReported
   ?`<p>${esc(t('runHarnessNote').replace('{listing}',run.harness).replace('{source}',run.harnessReported))}</p>`:'';
  const provenance=run.id==='sol'
@@ -240,7 +285,7 @@ function routingRunDetails(run){
   <p>${officialLabels.has(run.id)?`${runPass(run.previousPass,run.tasks.length)} → ${runPass(run.pass,run.tasks.length)} · ${T(run.id+'Note')}`:run.id==='step5'?T(run.recomputed?'runStepNote':'runInternal'):T(run.id==='freerouting-aligned'?'runAlignedNote':'runRouterNote')}</p>
   <p>${T('runTotalTime')} ${formatRunUnit(run.seconds,3,'s')} · ${run.tokens==null?T('runTokenMissing'):T('publicTokens')+' '+formatRunValue(run.tokens)}</p>
   ${harnessNote}<p class="muted">${officialLabels.has(run.id)?esc(run.harness||'—')+' · ':T('judge')+' '}${esc(run.judge||'—')} · KiCad ${esc(run.kicad||'—')} · ${provenance}</p>
-  ${table(fields.map(k=>T(k)),rows,'run-detail-table')}</details>`;
+  ${routingTaskTable(run)}</details>`;
 }
 
 
