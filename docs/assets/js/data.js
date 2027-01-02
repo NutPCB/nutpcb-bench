@@ -1003,9 +1003,14 @@ function localBoardRuns(feed,catalog){
   return runs;
 }
 // A regrade of one frozen submission, never a second attempt or an extra denominator.
-function astraRun(feed,catalog){
-  if(feed?.source_run_id!=='f29b1886715d4bd5a653e5b69de9c505'||feed.model?.full_name!=='gpt-6.3-astra'
-     ||feed.previous_judge!=='electrical-judge-v0.4.1'||feed.judge_version!=='electrical-judge-v0.4.2'
+function officialRun(feed,catalog,id){
+  const pin={
+    astra:['f29b1886715d4bd5a653e5b69de9c505','gpt-6.3-astra','v0.4.1','v0.4.2'],
+    sol:['40e92ce0d97a4d7a96617cba30cb0884','gpt-6.2-sol','v0.4.2','v0.4.3']
+  }[id];
+  if(!pin||feed?.source_run_id!==pin[0]||feed.model?.full_name!==pin[1]
+     ||(id==='sol'&&feed.rejudge_run_id!=='beb57c5841735acf81f66d7946d2bf0d')
+     ||feed.previous_judge!=='electrical-judge-'+pin[2]||feed.judge_version!=='electrical-judge-'+pin[3]
      ||feed.kicad_version!=='9.0.9'||!Array.isArray(catalog)||catalog.length!==9
      ||!Array.isArray(feed.tasks)||feed.tasks.length!==catalog.length)return [];
   const expected=new Map(catalog.map(task=>[task?.id,task?.stripped_sha256]));
@@ -1025,7 +1030,7 @@ function astraRun(feed,catalog){
     expected.delete(row.task_id);
     tasks.push({...row,passed});
   }
-  const run=aggregateRoutingRun({...feed,id:'astra',tasks,recomputed:true,harness:feed.harness?.name});
+  const run=aggregateRoutingRun({...feed,id,tasks,recomputed:true,harness:feed.harness?.name});
   run.previousPass=tasks.filter(row=>row.previous==='PASS').length;
   return [run];
 }
@@ -1076,6 +1081,7 @@ async function loadSite() {
   const drcMatrix=(needBoards||page==='leaderboard')?fetchJson('./data/benchmark-drc.json').catch(()=>null):null;
   const experiments=(page==='leaderboard'||page==='changelog')?fetchJson('./data/routing-experiments.json').catch(()=>null):null;
   const local=page==='leaderboard'?fetchJson('./data/neon-m4-local.json').catch(()=>null):null;
+  const sol=experiments?fetchJson('./data/sol-rejudge.json').catch(()=>null):null;
   const astra=experiments?fetchJson('./data/astra-rejudge.json').catch(()=>null):null;
   const aligned=experiments?fetchJson('./data/freerouting-project-minima.json').catch(()=>null):null;
   const tiers=needBoards?fetchJson('./data/s1-tiers.json').catch(()=>null):null;
@@ -1105,7 +1111,8 @@ async function loadSite() {
   }
   if(experiments){
     D.routingExperiments=sanitizeRoutingExperiments(await experiments,D.routingTasks);
-    D.routingExperiments.unshift(...astraRun(await astra,D.routingTasks));
+    D.routingExperiments.unshift(...officialRun(await astra,D.routingTasks,'astra'),
+      ...officialRun(await sol,D.routingTasks,'sol'));
     const position=D.routingExperiments.findIndex(r=>r.id==='freerouting');
     D.routingExperiments.splice(position<0?D.routingExperiments.length:position,0,...alignedRoutingRun(await aligned,D.routingTasks));
   }
