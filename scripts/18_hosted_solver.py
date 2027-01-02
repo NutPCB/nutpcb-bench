@@ -17,7 +17,7 @@ from runtime.responses_transport import alarm, request
 
 runner = importlib.import_module("scripts.15_run_benchmark")
 DEFAULT_MODEL = "gpt-6.3-astra"
-MODELS = ("gpt-6.2-astra", "gpt-6.2-sol", DEFAULT_MODEL)
+MODELS = ("gpt-5.6-sol", "gpt-6.2-astra", "gpt-6.2-sol", DEFAULT_MODEL)
 SOLVER = "nutpcb-solver-probe:kicad-9.0.9-fr-2.6.0"
 COMMAND = ["python3", "-u", "-c", worker]
 
