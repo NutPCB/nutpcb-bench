@@ -13,7 +13,7 @@ env = contract["environment"]
 assert env["scope"] == "solver" and env["image_digest"] in contract["prompt"]
 assert env["network"] == "none" and env["downloads_allowed"] is False
 assert 0 < env["budget"]["timeout_s"] <= 3600
-assert all(env["budget"][k] == 0 for k in ("max_tokens", "max_feedback_rounds", "max_retries"))
+assert all(env["budget"][k] == 0 for k in ("max_tokens", "max_feedback_rounds", "max_task_retries"))
 versions = {v["name"]: v["version"] for v in env["tools"]}
 assert versions == {"KiCad CLI": subprocess.check_output(["kicad-cli","version"], text=True).strip(),
                     "Python": platform.python_version(), "pcbnew": pcbnew.GetBuildVersion(),

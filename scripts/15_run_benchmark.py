@@ -92,7 +92,9 @@ def solver_environment(config, solver_id):
             raise RuntimeError(f"Could not check {args[0]} in solver image")
         return raw.decode("utf-8").strip() if rc == 0 else None
 
-    for field in ("max_feedback_rounds", "max_retries"):
+    if "max_retries" in config:
+        raise ValueError("Use max_task_retries for fresh solver invocations")
+    for field in ("max_feedback_rounds", "max_task_retries"):
         if type(config.get(field, 0)) is not int or config.get(field, 0) != 0:
             raise ValueError(f"{field} must be zero for the single-invocation runner")
     tokens = config.get("max_tokens")

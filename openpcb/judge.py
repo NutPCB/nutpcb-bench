@@ -532,16 +532,24 @@ def _stadium_or_circle(x: float, y: float, w_mm: float, h_mm: float, orientation
     return geom
 
 
+class PadCopperError(ValueError):
+    """Missing effective copper is an integrity block, never a guessed rectangle."""
+
+
 def _pad_polygon(p: dict[str, Any], margin: float = 0.0, *, layer: str) -> Any:
     """Rotated copper on one layer, in KiCad board coordinates (Y down)."""
-    shapes = p.get("copper_polygons_mm", {})
+    shapes = p.get("copper_polygons_mm") or {}
+    if not isinstance(shapes, dict):
+        raise PadCopperError("Invalid per-layer copper table")
     if layer in shapes:
+        if not isinstance(shapes[layer], list):
+            raise PadCopperError(f"Missing pad copper on {layer}")
         copper = _outline_polygons_to_geom(shapes[layer])
         if copper is None:
-            raise ValueError("Empty pad copper")
+            raise PadCopperError(f"Empty pad copper on {layer}")
         return copper.buffer(margin) if margin else copper
     if p.get("shape") == "custom":
-        raise ValueError(f"Missing custom copper on {layer}")
+        raise PadCopperError(f"Missing custom copper on {layer}")
     x, y = p.get("copper_centers_mm", {}).get(layer, (p["x_mm"], p["y_mm"]))
     w = max(float(p["w_mm"]), 0.10) + 2.0 * margin
     h = max(float(p["h_mm"]), 0.10) + 2.0 * margin
@@ -2317,6 +2325,20 @@ def evaluate_board(
     }
 
     geom = inspect_board_pcbnew(pcb_path, **({"in_sandbox": True} if in_sandbox else {}))
+    if geom.get("load_ok"):
+        try:
+            # Validate before manifest hashing, mask, fab and Craft use the shape.
+            for pad in geom.get("pads", []):
+                if pad.get("shape") != "custom":
+                    continue
+                layers = set(pad.get("layer_set") or [])
+                layers.update(m.replace(".Mask", ".Cu") for m in pad.get("mask_layers") or [])
+                if not layers:
+                    raise PadCopperError("Custom pad has no layer information")
+                for layer in sorted(layers):
+                    _pad_polygon(pad, layer=layer)
+        except PadCopperError as exc:
+            geom = {"load_ok": False, "error": str(exc)}
     native_count = geom.get("native_unconnected_count")
     if geom.get("load_ok") and (type(native_count) is not int or native_count < 0):
         geom = {"load_ok": False, "error": "Missing or invalid KiCad connectivity"}
@@ -2367,6 +2389,8 @@ def evaluate_board(
             "joint_passed": None,
             "efdp_case": False,
             "routing_metrics": None,
+            "drc_summary": {"ok": False, "kicad_version": KICAD_VERSION_PIN, "executed": False,
+                            "error_count": None, "unconnected_count": None},
             "continuous_metrics": {"routing": None, "drc": drc_continuous_metrics({}, reference_pad_count)},
             "findings": [asdict(f) for f in findings],
         }

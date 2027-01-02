@@ -12,7 +12,7 @@ PROMPT_VERSION = "nutpcb.routing-prompt/2"
 # Standalone practice snapshot of runtime/Dockerfile.probe (linux/amd64).
 # Timed runs always resolve and inspect the actual local image independently.
 REFERENCE_IMAGE = f"nutpcb-solver-probe:kicad-{KICAD_VERSION_PIN}-fr-{FREEROUTING_VERSION}"
-REFERENCE_DIGEST = "sha256:2d416e4b44b076d7ac1df50d14fe6ed7cf0a0b823c6da538290a5592383ad902"
+REFERENCE_DIGEST = "sha256:f9184df7fe87c7b09b2ead82e5777bc34778988b4dc768ebc54beddd117bc542"
 REFERENCE_TOOLS = (
     ("KiCad CLI", KICAD_VERSION_PIN), ("Python", "3.11.2"), ("pcbnew", KICAD_VERSION_PIN),
     ("numpy", "1.24.2"), ("Pillow", "9.4.0"), ("PyYAML", "6.0"),
@@ -85,7 +85,7 @@ def environment(*, image: str, digest: str, tools: list | tuple, timeout_s: floa
         "image": image, "image_digest": digest, "platform": "linux/amd64",
         "tools": inventory, "network": "none", "downloads_allowed": False,
         "budget": {"timeout_s": timeout_s, "max_tokens": max_tokens,
-                   "max_feedback_rounds": 0, "max_retries": 0},
+                   "max_feedback_rounds": 0, "max_task_retries": 0},
     }
 
 
@@ -98,6 +98,11 @@ def reference_environment() -> dict[str, Any]:
 
 def prompt_section(env: dict[str, Any]) -> list[str]:
     budget = env["budget"]
+    # Task restarts only. Host transport recovery runs inside the original clock.
+    # Preserve the exact v2 wording when replaying historical task environments.
+    limits = [budget[key] for key in ("max_task_retries", "max_retries") if key in budget]
+    if len(limits) != 1 or type(limits[0]) is not int or limits[0] != 0:
+        raise ValueError("Expected one zero task retry limit")
     tokens = budget["max_tokens"]
     token_text = ("no configured token cap" if tokens is None else
                   "0 tokens" if tokens == 0 else f"{tokens} tokens (harness limit)")
@@ -115,7 +120,7 @@ def prompt_section(env: dict[str, Any]) -> list[str]:
         f"- Per task: {budget['timeout_s']} seconds of solver wall time including startup, "
         f"excluding setup and scoring. Token budget: {token_text}.",
         f"- Judge feedback rounds during the solve: {budget['max_feedback_rounds']}. "
-        f"Automatic retries: {budget['max_retries']}. One fresh solver invocation per task. "
+        f"Automatic retries: {limits[0]}. One fresh solver invocation per task. "
         "Timeout or nonzero exit ends the attempt. Only the final board is scored.",
         "- You may call preinstalled tools, write your own scripts, combine methods and switch "
         "methods after a failure. Local checks and internal retries share the same budget. "
