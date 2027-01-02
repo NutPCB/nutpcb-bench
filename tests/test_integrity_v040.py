@@ -179,6 +179,44 @@ class IntegrityGateTests(unittest.TestCase):
                 self.assertEqual((pad["x_mm"], pad["y_mm"]), (14.5, 16))
                 self.assertEqual(pad["copper_centers_mm"], {"F.Cu": [14.5, 15.1]})
                 self.assertEqual([f.net_name for f in _check_python_connectivity(geom)], failures)
+                self.assertEqual(geom["native_unconnected_count"], len(failures))
+
+    def test_custom_pad_contact_real_gap_and_copper_tamper(self):
+        from openpcb.judge import _pad_polygon
+        from openpcb.kicad_runner import inspect_board_pcbnew
+        from shapely.geometry import Point
+
+        path = build_board(self.td / "custom.kicad_pcb")
+        source = path.read_text().replace('(pad "1" smd rect', '(pad "1" smd custom', 1).replace(
+            "(size 1.0000 1.2000)", "(size 1.0000 1.2000) (options (clearance outline) (anchor rect)) "
+            "(primitives (gr_circle (center 0 -0.6) (end 0.5 -0.6) (width 0) (fill yes)))", 1
+        ).replace("(start 14.5000 16.0000)", "(start 14.5000 15.0000)", 1)
+        path.write_text(source)
+        geom = inspect_board_pcbnew(path)
+        self.assertTrue(geom["load_ok"], geom.get("error"))
+        pad, = [p for p in geom["pads"] if p["ref"] == "J1" and p["pad"] == "1"]
+        self.assertEqual(pad["shape"], "custom")
+        shape = _pad_polygon(pad, layer="F.Cu")
+        self.assertTrue(shape.contains(Point(14.5, 15)))  # outside the rectangular anchor
+        self.assertFalse(shape.contains(Point(14.99, 15)))  # inside the bounding box only
+        manifest = extract_reference_manifest_v04(path)
+        ref = dict(reference_manifest=manifest, expected_manifest_sha256=manifest_canonical_sha256(manifest))
+        with mock.patch("openpcb.judge._check_python_connectivity", side_effect=AssertionError):
+            self.assertEqual(self._eval(path, **ref)["hard_gates_status"], "PASS")
+        path.write_text(source.replace("(start 14.5000 15.0000)", "(start 14.5000 14.5000)"))
+        failed = self._eval(path, **ref)
+        self.assertEqual(failed["hard_gates_status"], "FAIL")
+        self.assertEqual(failed["native_connectivity"]["unconnected_count"], 1)
+        self.assertEqual([f["net_name"] for f in failed["findings"]
+                          if f["rule_id"] == "L1_NET_DISCONNECTED"], ["SIG"])
+        path.write_text(source.replace("(end 0.5 -0.6)", "(end 0.6 -0.6)"))
+        self._assert_blocked(self._eval(path, **ref))
+
+    def test_native_connectivity_unavailable_blocks(self):
+        for count in (None, False, -1, "0"):
+            with self.subTest(count=count), mock.patch("openpcb.judge.inspect_board_pcbnew",
+                    return_value={"load_ok": True, "native_unconnected_count": count}):
+                self._assert_blocked(self._eval(self.ref), reason_fragment="PARSE_FAILED")
 
     def test_clean_copy_passes_integrity_and_ignores_uuid_serialization(self) -> None:
         sub = build_board(self.td / "clean_copy.kicad_pcb")
@@ -378,7 +416,7 @@ class IntegrityGateTests(unittest.TestCase):
     def test_default_manifest_is_historical_v022_compatible(self) -> None:
         self.assertEqual(JUDGE_VERSION, "electrical-judge-v0.3.3")
         self.assertEqual(LEGACY_JUDGE_VERSION, JUDGE_VERSION)
-        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.2")
+        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.3")
         self.assertEqual(SCHEMA_VERSION_V04, "openpcb-schema-v0.4")
         default = extract_reference_manifest(self.ref)
         self.assertEqual(default["manifest_version"], "ref-manifest-v0.2.2")
@@ -389,7 +427,7 @@ class IntegrityGateTests(unittest.TestCase):
             (cf_pcb.parent / "CF0_Baseline_Nominal_ref_manifest.json").read_text(encoding="utf-8")
         )
         self.assertEqual(extract_reference_manifest(cf_pcb), cf_manifest)
-        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.2")
+        self.assertEqual(JUDGE_V04_VERSION, "electrical-judge-v0.4.3")
 
 
 if __name__ == "__main__":

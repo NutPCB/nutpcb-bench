@@ -91,6 +91,17 @@ def _outline_polygons_to_geom(outline_polys: list[dict[str, Any]]) -> Any | None
     return unary_union(polys) if polys else None
 
 
+def _copper_digest(pad: dict[str, Any]) -> str:
+    """Bind the layer, exterior and holes, independent of ring winding/start and polygon order."""
+    layers = {}
+    for layer, polygons in pad["copper_polygons_mm"].items():
+        copper = _outline_polygons_to_geom(polygons)
+        if copper is None:
+            raise ValueError("Empty effective copper")
+        layers[layer] = copper.normalize().wkb_hex
+    return manifest_canonical_sha256(layers)
+
+
 def _rings_to_geom(rings: list[list[list[float]]]) -> Any | None:
     """Convert a list of 2D coordinate rings into a valid Shapely geometry."""
     polys = []
@@ -215,6 +226,7 @@ def extract_reference_manifest(
                 "drill_y_mm": round(float(p.get("drill_y_mm", p.get("drill_mm", 0.0))), 4),
                 "is_th": bool(p.get("is_th")), "is_npth": bool(p.get("is_npth")),
                 **({"copper_centers_mm": p["copper_centers_mm"]} if p.get("copper_centers_mm") else {}),
+                **({"copper_sha256": _copper_digest(p)} if p.get("copper_polygons_mm") else {}),
                 "layer_set": sorted(str(x) for x in p.get("layer_set", [])),
             })
         fp_geometry[ref] = {
@@ -522,6 +534,14 @@ def _stadium_or_circle(x: float, y: float, w_mm: float, h_mm: float, orientation
 
 def _pad_polygon(p: dict[str, Any], margin: float = 0.0, *, layer: str) -> Any:
     """Rotated copper on one layer, in KiCad board coordinates (Y down)."""
+    shapes = p.get("copper_polygons_mm", {})
+    if layer in shapes:
+        copper = _outline_polygons_to_geom(shapes[layer])
+        if copper is None:
+            raise ValueError("Empty pad copper")
+        return copper.buffer(margin) if margin else copper
+    if p.get("shape") == "custom":
+        raise ValueError(f"Missing custom copper on {layer}")
     x, y = p.get("copper_centers_mm", {}).get(layer, (p["x_mm"], p["y_mm"]))
     w = max(float(p["w_mm"]), 0.10) + 2.0 * margin
     h = max(float(p["h_mm"]), 0.10) + 2.0 * margin
@@ -869,6 +889,8 @@ def _check_v04_extended_preservation(
                                  ("drill_mm", 0.02), ("drill_x_mm", 0.02), ("drill_y_mm", 0.02)):
                     if not _is_finite_number(ep.get(key)) or abs(float(ep[key]) - float(ap[key])) > tol:
                         return False
+                if ep.get("copper_sha256") != ap.get("copper_sha256"):
+                    return False
                 if ep.get("copper_centers_mm", {}) != ap.get("copper_centers_mm", {}):
                     return False
                 if not _is_finite_number(ep.get("orientation_deg")):
@@ -947,6 +969,10 @@ def _check_l2_fab_annular_ring(geom: dict[str, Any], min_annular_ring_mm: float)
             continue
         pad_min = min(float(p["w_mm"]), float(p["h_mm"]))
         ar = round((pad_min - drill) / 2.0, 4)
+        if p.get("copper_centers_mm") or p.get("copper_polygons_mm"):
+            hole = _drill_hole_polygon(p)
+            copper = [_pad_polygon(p, layer=ly) for ly in p["layer_set"]]
+            ar = min((g.boundary.distance(hole) if g.covers(hole) else 0.0 for g in copper), default=0.0)
         if ar < min_annular_ring_mm - 1e-4:
             if worst_ar is None or ar < worst_ar:
                 worst_ar = ar
@@ -1205,7 +1231,10 @@ def _merge_collinear_segments(
     cos_tol = math.cos(math.radians(angle_tol_deg))
     # Each cluster: [x0, y0, ux, uy, [(t_lo, t_hi, nn), ...]]
     clusters: list[list[Any]] = []
-    for x1, y1, x2, y2, nn in segs:
+    # Tolerant clustering must not depend on UUID, file order or segment direction.
+    canonical = [(min((x1, y1), (x2, y2)), max((x1, y1), (x2, y2)), nn)
+                 for x1, y1, x2, y2, nn in segs]
+    for (x1, y1), (x2, y2), nn in sorted(canonical):
         dx, dy = x2 - x1, y2 - y1
         length = math.hypot(dx, dy)
         if length <= 1e-6:
@@ -1314,16 +1343,21 @@ def _collect_track_angle_violations(
         merged = _merge_collinear_segments(raw_segs, angle_tol_deg=0.5, dist_tol_mm=vertex_tol, gap_tol_mm=vertex_tol)
         if len(merged) < 2:
             continue
-        cand_pts: list[tuple[float, float, str]] = []
-        for x1, y1, x2, y2, _ux, _uy, _mlen, nn in merged:
-            for px, py in ((x1, y1), (x2, y2)):
-                if not any(math.hypot(px - cx, py - cy) <= vertex_tol for cx, cy, _ in cand_pts):
-                    cand_pts.append((px, py, nn))
+        # Never collapse both ends of a short, non-collinear run into one
+        # junction. Start with the tightest radius at shared endpoints, so
+        # adjacent vertices cannot silently inherit a neighbouring direction.
+        ends = sorted((min(vertex_tol, length / 3), px, py, nn)
+                      for x1, y1, x2, y2, _, _, length, nn in merged
+                      for px, py in ((x1, y1), (x2, y2)))
+        cand_pts: list[tuple[float, float, float, str]] = []
+        for radius, px, py, nn in ends:
+            if not any(math.hypot(px - cx, py - cy) <= r for r, cx, cy, _ in cand_pts):
+                cand_pts.append((radius, px, py, nn))
         arc_pts = arc_endpoints_by_nl.get((nc, ly), ())
         layer_pads = pads_by_net_layer.get((nc, ly), ())
         net_vias = vias_by_net.get(nc, ())
-        for vx, vy, nn in cand_pts:
-            if any(math.hypot(vx - ax, vy - ay) <= vertex_tol for ax, ay in arc_pts):
+        for radius, vx, vy, nn in cand_pts:
+            if any(math.hypot(vx - ax, vy - ay) <= radius for ax, ay in arc_pts):
                 continue
             distinct_dirs: list[tuple[float, float]] = []
 
@@ -1334,15 +1368,15 @@ def _collect_track_angle_violations(
             for x1, y1, x2, y2, ux, uy, mlen, _mnn in merged:
                 d_start = math.hypot(vx - x1, vy - y1)
                 d_end = math.hypot(vx - x2, vy - y2)
-                if d_start <= vertex_tol and d_end > vertex_tol:
+                if d_start <= radius and d_end > radius:
                     _add_dir(ux, uy)
-                elif d_end <= vertex_tol and d_start > vertex_tol:
+                elif d_end <= radius and d_start > radius:
                     _add_dir(-ux, -uy)
-                elif mlen > 2.0 * vertex_tol:
+                elif mlen > 2.0 * radius:
                     t_proj = (vx - x1) * ux + (vy - y1) * uy
-                    if vertex_tol < t_proj < mlen - vertex_tol:
+                    if radius < t_proj < mlen - radius:
                         perp = abs(-(vx - x1) * uy + (vy - y1) * ux)
-                        if perp <= vertex_tol:
+                        if perp <= radius:
                             _add_dir(ux, uy)
                             _add_dir(-ux, -uy)
             if len(distinct_dirs) != 2:
@@ -1431,112 +1465,12 @@ def _check_l2_fab_track_angle(
       - Via-centered layer transitions have degree 1 per layer (naturally exempt); same-layer degree-2
         vertices centered on a via only flag acute acid traps (< 89 deg).
     """
-    tracks = geom.get("tracks", [])
-    if not tracks:
-        return []
-
-    vertex_tol = 0.025  # mm
-    dir_dedup_cos = math.cos(math.radians(2.0))
-
-    arc_endpoints_by_nl: dict[tuple[int, str], list[tuple[float, float]]] = {}
-    raw_segs_by_nl: dict[tuple[int, str], list[tuple[float, float, float, float, str]]] = {}
-    for tr in tracks:
-        nc = int(tr.get("net_code", 0))
-        ly = str(tr.get("layer", ""))
-        x1, y1 = float(tr["x1"]), float(tr["y1"])
-        x2, y2 = float(tr["x2"]), float(tr["y2"])
-        if tr.get("is_arc"):
-            arc_endpoints_by_nl.setdefault((nc, ly), []).extend([(x1, y1), (x2, y2)])
-            continue
-        if math.hypot(x2 - x1, y2 - y1) <= 1e-6:
-            continue
-        nn = str(tr.get("net_name") or f"net_{nc}")
-        raw_segs_by_nl.setdefault((nc, ly), []).append((x1, y1, x2, y2, nn))
-
-    pads_by_net_layer: dict[tuple[int, str], list[Any]] = {}
-    for p in geom.get("pads", []):
-        if p.get("is_npth"):
-            continue
-        nc = int(p.get("net_code", 0))
-        for ly in p.get("layer_set", []):
-            pads_by_net_layer.setdefault((nc, ly), []).append(_pad_polygon(p, margin=0.05, layer=ly))
-
-    vias_by_net: dict[int, list[tuple[float, float, float]]] = {}
-    for v in geom.get("vias", []):
-        r = max(float(v.get("diameter_mm", 0.5)) / 2.0, 0.25) + 0.05
-        vias_by_net.setdefault(int(v.get("net_code", 0)), []).append((float(v["x_mm"]), float(v["y_mm"]), r))
-
-    threshold = min_interior_angle_deg - angle_tol_deg
-    violations: list[tuple[float, str, str, list[float], str]] = []
-
-    for (nc, ly), raw_segs in raw_segs_by_nl.items():
-        merged = _merge_collinear_segments(raw_segs, angle_tol_deg=0.5, dist_tol_mm=vertex_tol, gap_tol_mm=vertex_tol)
-        if len(merged) < 2:
-            continue
-
-        # Collect deduplicated candidate vertices from merged segment endpoints
-        cand_pts: list[tuple[float, float, str]] = []
-        for x1, y1, x2, y2, _ux, _uy, _mlen, nn in merged:
-            for px, py in ((x1, y1), (x2, y2)):
-                if not any(math.hypot(px - cx, py - cy) <= vertex_tol for cx, cy, _ in cand_pts):
-                    cand_pts.append((px, py, nn))
-
-        arc_pts = arc_endpoints_by_nl.get((nc, ly), ())
-        layer_pads = pads_by_net_layer.get((nc, ly), ())
-        net_vias = vias_by_net.get(nc, ())
-
-        for vx, vy, nn in cand_pts:
-            # Skip vertices incident to a curved copper arc
-            if any(math.hypot(vx - ax, vy - ay) <= vertex_tol for ax, ay in arc_pts):
-                continue
-
-            # Gather distinct outgoing unit directions from all maximal segments touching (vx, vy)
-            distinct_dirs: list[tuple[float, float]] = []
-
-            def _add_dir(dux: float, duy: float) -> None:
-                if not any(dux * ex + duy * ey >= dir_dedup_cos for ex, ey in distinct_dirs):
-                    distinct_dirs.append((dux, duy))
-
-            for x1, y1, x2, y2, ux, uy, mlen, _mnn in merged:
-                d_start = math.hypot(vx - x1, vy - y1)
-                d_end = math.hypot(vx - x2, vy - y2)
-                if d_start <= vertex_tol and d_end > vertex_tol:
-                    _add_dir(ux, uy)
-                elif d_end <= vertex_tol and d_start > vertex_tol:
-                    _add_dir(-ux, -uy)
-                elif mlen > 2.0 * vertex_tol:
-                    # Check whether (vx, vy) lands strictly on the interior of this merged trunk (true T-junction)
-                    t_proj = (vx - x1) * ux + (vy - y1) * uy
-                    if vertex_tol < t_proj < mlen - vertex_tol:
-                        perp = abs(-(vx - x1) * uy + (vy - y1) * ux)
-                        if perp <= vertex_tol:
-                            _add_dir(ux, uy)
-                            _add_dir(-ux, -uy)
-
-            if len(distinct_dirs) != 2:
-                continue
-
-            pt = Point(vx, vy)
-            if any(pg.contains(pt) for pg in layer_pads):
-                continue
-
-            (u1, v1), (u2, v2) = distinct_dirs[0], distinct_dirs[1]
-            cos_t = max(-1.0, min(1.0, u1 * u2 + v1 * v2))
-            ang = round(math.degrees(math.acos(cos_t)), 2)
-
-            on_via = any(math.hypot(vx - via_x, vy - via_y) <= vr for via_x, via_y, vr in net_vias)
-            if on_via:
-                if ang < 89.0:
-                    violations.append((ang, nn, ly, [round(vx, 3), round(vy, 3)], "via_acute"))
-                continue
-            if ang < threshold:
-                kind = "acute" if ang < 89.0 else ("right_angle" if ang <= 91.0 else "sharp_lt135")
-                violations.append((ang, nn, ly, [round(vx, 3), round(vy, 3)], kind))
-
+    violations = _collect_track_angle_violations(geom, min_interior_angle_deg, angle_tol_deg)
     if not violations:
         return []
-    violations.sort(key=lambda item: item[0])
-    worst_ang, worst_net, worst_layer, worst_loc, worst_kind = violations[0]
+    worst = violations[0]
+    worst_ang, worst_net, worst_layer = worst["angle_deg"], worst["net"], worst["layer"]
+    worst_loc, worst_kind = worst["location_mm"], worst["kind"]
     return [AttributionFinding(
         "L2_FAB", "L2_FAB_TRACK_ANGLE", "FAIL", worst_net, worst_ang, min_interior_angle_deg, "deg",
         f"Found {len(violations)} sharp track bend(s) with interior angle < {min_interior_angle_deg:.0f} deg "
@@ -1546,42 +1480,27 @@ def _check_l2_fab_track_angle(
     )]
 
 
-def _check_python_geometry_shorts(tracks: list[dict[str, Any]]) -> list[AttributionFinding]:
-    """Independent Python/Shapely geometric cross-net short detector on same copper layer."""
-    findings: list[AttributionFinding] = []
-    by_layer: dict[str, list[tuple[int, str, Any, tuple[float, float]]]] = {}
-    for tr in tracks:
-        if tr["length_mm"] <= 0:
-            continue
-        geom = LineString([(tr["x1"], tr["y1"]), (tr["x2"], tr["y2"])]).buffer(max(tr["width_mm"] / 2.0 - 0.005, 0.001), cap_style=1)
-        by_layer.setdefault(tr["layer"], []).append((tr["net_code"], tr["net_name"], geom, ((tr["x1"] + tr["x2"]) / 2, (tr["y1"] + tr["y2"]) / 2)))
-
-    short_count = 0
-    for layer, items in by_layer.items():
-        n = len(items)
-        for i in range(n):
-            nc1, nn1, g1, pos1 = items[i]
-            b1 = g1.bounds
-            for j in range(i + 1, n):
-                nc2, nn2, g2, _ = items[j]
-                if nc1 == nc2:
-                    continue
-                b2 = g2.bounds
-                if b1[2] < b2[0] or b2[2] < b1[0] or b1[3] < b2[1] or b2[3] < b1[1]:
-                    continue
-                if g1.intersects(g2):
-                    short_count += 1
-                    if short_count <= 10:
-                        findings.append(AttributionFinding(
-                            "L1", "L1_GEOM_CROSS_NET_SHORT", "FAIL", f"{nn1}<->{nn2}", 0.0, ">0.0", "mm",
-                            f"Direct copper overlap between net '{nn1}' and '{nn2}' on layer {layer}.",
-                            location_mm=[round(pos1[0], 3), round(pos1[1], 3)],
-                        ))
-    return findings
+def _native_connectivity(geom: dict[str, Any], drc: dict[str, Any]) -> list[AttributionFinding]:
+    """Use KiCad's complete ratsnest. CLI descriptions only label the failed nets."""
+    count = geom.get("native_unconnected_count")
+    if type(count) is not int or count < 0:
+        raise ValueError("Missing or invalid KiCad connectivity")
+    if not count:
+        return []
+    labels = set()
+    for item in drc.get("unconnected_items", []):
+        for end in item.get("items", []):
+            match = re.search(r"\[(.+)\]", end.get("description", ""))
+            if match:
+                labels.add(match.group(1))
+    return [AttributionFinding(
+        "L1", "L1_NET_DISCONNECTED", "FAIL", net, count, 0, "board_unconnected",
+        f"KiCad connectivity reports {count} open connection(s) on the board.",
+    ) for net in sorted(labels or {"*"})]
 
 
 def _check_python_connectivity(geom: dict[str, Any]) -> list[AttributionFinding]:
-    """Independent graph-based connectivity verifier using accurate pad boxes, tracks, vias, and filled zones."""
+    """Diagnostic geometry approximation only. It cannot override KiCad connectivity."""
     findings: list[AttributionFinding] = []
     pads_by_net: dict[int, list[dict[str, Any]]] = {}
     for p in geom["pads"]:
@@ -1618,7 +1537,8 @@ def _check_python_connectivity(geom: dict[str, Any]) -> list[AttributionFinding]
             by_center = {}
             for layer in p["layer_set"]:
                 center = p.get("copper_centers_mm", {}).get(layer, (p["x_mm"], p["y_mm"]))
-                by_center.setdefault(tuple(center), []).append(layer)
+                key = layer if layer in p.get("copper_polygons_mm", {}) else tuple(center)
+                by_center.setdefault(key, []).append(layer)
             for layers in by_center.values():
                 nodes.append((nid, set(layers), _pad_polygon(p, margin=0.05, layer=layers[0])))
         for idx, tr in enumerate(tracks_by_net.get(nc, [])):
@@ -1708,7 +1628,8 @@ def _compute_kcl_effective_resistance_ohm(
         for nd in all_nodes:
             if nd[2] not in pset:
                 continue
-            d = math.hypot(nd[0] / 10.0 - p["x_mm"], nd[1] / 10.0 - p["y_mm"])
+            x, y = p.get("copper_centers_mm", {}).get(nd[2], (p["x_mm"], p["y_mm"]))
+            d = math.hypot(nd[0] / 10.0 - x, nd[1] / 10.0 - y)
             if d < best_d:
                 best_d, best = d, nd
         return best
@@ -2396,6 +2317,9 @@ def evaluate_board(
     }
 
     geom = inspect_board_pcbnew(pcb_path, **({"in_sandbox": True} if in_sandbox else {}))
+    native_count = geom.get("native_unconnected_count")
+    if geom.get("load_ok") and (type(native_count) is not int or native_count < 0):
+        geom = {"load_ok": False, "error": "Missing or invalid KiCad connectivity"}
     if not geom.get("load_ok"):
         findings.append(AttributionFinding("L1", "L1_KICAD_LOAD_FAIL", "FAIL", "*", "error", "load_ok", "bool", str(geom.get("error"))))
         integrity_details = {
@@ -2523,13 +2447,9 @@ def evaluate_board(
         integrity_reasons.append("MANIFEST_MISSING")
 
     refdes_pin_findings = _check_l1_refdes_and_pin_integrity(geom)
-    short_findings = _check_python_geometry_shorts(geom["tracks"])
-    conn_findings = _check_python_connectivity(geom)
-    if refdes_pin_findings or short_findings or conn_findings:
+    if refdes_pin_findings:
         l1_fail = True
     findings.extend(refdes_pin_findings)
-    findings.extend(short_findings)
-    findings.extend(conn_findings)
 
     min_tr_w = min((t["width_mm"] for t in geom["tracks"]), default=0.2)
     copper_oz = float((electrical_spec or {}).get("stackup", {}).get("copper_oz", 1.0))
@@ -2550,12 +2470,20 @@ def evaluate_board(
         impedance_controlled=has_imp_spec,
         fab_tier=tier_cfg["tier"],
     )
-    l1_status = "FAIL" if l1_fail else "PASS"
     integrity_blocked = any(c.get("status") == "BLOCKED" for c in integrity_checks.values())
 
     # --- L2a: Strict KiCad 9.0.9 DRC (also supplies schematic parity evidence for integrity) ---
     drc = run_kicad_drc(pcb_path, fab_tier_rules=fab_tier_meta, strict_drc=True, schematic_parity=schematic_parity,
                         **({"in_sandbox": True} if in_sandbox else {}))
+    conn_findings = _native_connectivity(geom, drc)
+    # Use actual copper contacts reported by KiCad, never straight-line chords of arcs.
+    for error in drc.get("errors", []):
+        if error["type"] in ("tracks_crossing", "shorting_items"):
+            conn_findings.append(AttributionFinding(
+                "L1", "L1_GEOM_CROSS_NET_SHORT", "FAIL", "*", error["type"], 0,
+                "short", error["description"]))
+    findings.extend(conn_findings)
+    l1_status = "FAIL" if l1_fail or conn_findings else "PASS"
     raw_drc_findings: list[AttributionFinding] = []
     sp_ok = (not schematic_parity) or (
         drc.get("schematic_parity_checked") is True and drc.get("schematic_parity_error_count") == 0
@@ -2736,6 +2664,7 @@ def evaluate_board(
         "board_path": _rel_path(pcb_path),
         "integrity": integrity_status,
         "integrity_details": integrity_checks,
+        "native_connectivity": {"source": "KiCad.BuildConnectivity", "unconnected_count": native_count},
         "hard_gates_status": hard_gates_status,
         "blocked": integrity_blocked,
         "blocked_reasons": sorted(set(integrity_reasons)),

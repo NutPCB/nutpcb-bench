@@ -43,7 +43,7 @@ from openpcb.s2_verifier import (  # noqa: E402
     evaluate_s2,
     summarize_rules,
 )
-from openpcb.versions import FREEROUTING_VERSION, FROZEN_JUDGE_V041, JUDGE_V04_VERSION  # noqa: E402
+from openpcb.versions import FREEROUTING_VERSION, FROZEN_JUDGE_V041, FROZEN_JUDGE_V042, JUDGE_V04_VERSION  # noqa: E402
 
 SPEC_ROOT = ROOT / "specs" / "s2-shadow-v1"
 CATALOG = ROOT / "docs" / "data" / "routing-tasks.json"
@@ -103,7 +103,7 @@ def read_evidence(run_dir: Path) -> dict[str, tuple[dict, Path]]:
     root = run_dir.resolve()
     ledger = json.loads((root / "freerouting_rerun.json").read_text(encoding="utf-8"))
     if (ledger.get("schema") != "nutpcb.v04.freerouting_rerun/1"
-            or ledger.get("judge_version") not in (FROZEN_JUDGE_V041, JUDGE_V04_VERSION)
+            or ledger.get("judge_version") not in (FROZEN_JUDGE_V041, FROZEN_JUDGE_V042, JUDGE_V04_VERSION)
             or ledger.get("router") != FREEROUTING_VERSION
             or ledger.get("n_tasks") != len(ledger.get("tasks", []))):
         raise ValueError("Incompatible routed evidence ledger")
